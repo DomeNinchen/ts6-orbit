@@ -152,7 +152,8 @@
       "musicRequestHistory": "点歌历史",
       "botFlows": "机器人流程",
       "musicBots": "音乐机器人",
-      "rankSystem": "等级系统"
+      "rankSystem": "等级系统",
+      "flowApprovals": ""
     }
   },
   "layout": {},
@@ -496,7 +497,9 @@
         "restoreDefaults": "恢复默认",
         "unsaved": "未保存的更改",
         "recordingPollLabel": "录音检查（秒）",
-        "recordingPollHint": "录音触发器多久读取一次客户端列表：每个有此流程的虚拟服务器一次请求。{{min}}-{{max}} 秒。"
+        "recordingPollHint": "录音触发器多久读取一次客户端列表：每个有此流程的虚拟服务器一次请求。{{min}}-{{max}} 秒。",
+        "versionsKeptLabel": "",
+        "versionsKeptHint": ""
       },
       "kindLabel": "类型",
       "kindFlow": "流程（按其触发器运行）",
@@ -504,6 +507,10 @@
       "subflowHint": "子流程没有触发器，也不会被开启：同一虚拟服务器上的流程通过「调用子流程」节点调用它。",
       "subflowBadge": "子流程 v{{version}}",
       "subflowInUse": "未删除：该子流程仍被 {{names}} 调用。",
+      "approveSubflow": "",
+      "subflowApproved": "",
+      "subflowApprovalHint": "",
+      "subflowNotApproved": "",
       "querySecret_other": "{{count}} 次带 ?secret= 的调用",
       "dropped_other": "24 小时内丢弃 {{count}} 次触发"
     },
@@ -1847,6 +1854,10 @@
       "descriptionApplied": "描述（应用到所有所选客户端）",
       "descriptionUpdateFailed": "更新描述失败",
       "pokeFailed": "戳一戳失败",
+      "messageName": "",
+      "messageSent": "",
+      "messageFailed": "",
+      "send": "",
       "onlineCount_other": "{{count}} 人在线",
       "selectedCount_other": "已选择 {{count}} 项",
       "moveCount_other": "移动 {{count}} 个客户端",
@@ -1881,7 +1892,9 @@
         "match": "匹配依据",
         "status": "状态",
         "created": "首次出现",
-        "loginName": "登录名"
+        "loginName": "登录名",
+        "clientVersion": "",
+        "clientPlatform": ""
       },
       "actions": {
         "details": "详情",
@@ -1998,6 +2011,9 @@
         "identity": "资料",
         "firstSeen": "首次出现",
         "avatar": "有头像",
+        "clientSeenAt": "",
+        "clientNotRecorded": "",
+        "clientNotRecordedHint": "",
         "onlineIn": "当前以客户端 {{clid}} 连接在 {{channel}} 中。",
         "traffic": "流量",
         "monthUp": "本月已上传",
@@ -2554,7 +2570,8 @@
             "bots_manage": "机器人流程",
             "secrets_manage": "机器人流程的密钥",
             "ranks_manage": "等级系统",
-            "telegram_use": "使用 Telegram 机器人"
+            "telegram_use": "使用 Telegram 机器人",
+            "bots_approve": ""
           }
         },
         "editUserTitle": "编辑用户"
@@ -2930,7 +2947,8 @@
         "empty-segment": "路径中包含空的文件夹名。",
         "dot-segment": "“.”和“..”不是有效名称。",
         "name-too-long": "名称过长（最多 255 字节）。",
-        "path-too-long": "路径过长。"
+        "path-too-long": "路径过长。",
+        "windows-name": ""
       },
       "errors": {
         "network": "无法访问服务器，或传输过程中连接中断。",
@@ -2938,7 +2956,7 @@
         "notFound": "文件已不存在。",
         "nonAscii": "TeamSpeak 服务器拒绝了这个文件名。Linux 上某些 TS6 服务器无法存储带变音符号或其他非 ASCII 字符的名称 - 请重命名后重试。",
         "io": "TeamSpeak 服务器无法写入文件（文件 I/O 错误）。请检查服务器上的剩余空间和文件权限。",
-        "invalidPath": "TeamSpeak 服务器拒绝了该路径（例如文件夹不存在）。",
+        "invalidPath": "",
         "invalidName": "TeamSpeak 服务器拒绝了该文件名。",
         "tooLarge": "文件超过本应用的最大上传大小。",
         "tooLargeFor": "文件超过最大上传大小（{{size}}）。",
@@ -3043,6 +3061,17 @@
       "serverVersion": "服务器版本",
       "platform": "平台",
       "botFlows": "机器人流程",
+      "onlineGroups": {
+        "title": "",
+        "choose": "",
+        "empty": "",
+        "nobody": "",
+        "editHint": "",
+        "limitFor": "",
+        "saved": "",
+        "saveFailed": "",
+        "more_other": ""
+      },
       "supportQueue": {
         "title": "支持",
         "waiting": "等待中",
@@ -3069,6 +3098,7 @@
         "width3": "完整",
         "botFlowsHint": "仅当此服务器有机器人流程时显示。",
         "supportQueueHint": "仅当此虚拟服务器开启了支持队列时才显示。",
+        "onlineGroupsHint": "",
         "saved": "仪表盘布局已保存",
         "saveFailed": "无法保存布局",
         "dnd": {
@@ -3701,10 +3731,40 @@
       "selectChannel": "选择频道",
       "useAsTemplate": "用作模板",
       "query": "查询",
-      "away": "离开",
-      "muted": "已静音",
+      "status": {
+        "query": "",
+        "active": "",
+        "away": "",
+        "awayWith": "",
+        "inputMuted": "",
+        "outputMuted": "",
+        "recording": "",
+        "idle_other": "",
+        "moreGroups_other": ""
+      },
+      "idleAfter": "",
+      "idleAfterSaveFailed": "",
+      "actions": {
+        "message": "",
+        "poke": "",
+        "move": "",
+        "info": "",
+        "groups": "",
+        "profile": "",
+        "kick": "",
+        "ban": ""
+      },
+      "card": {
+        "channel": "",
+        "version": "",
+        "platform": "",
+        "ip": "",
+        "groups": "",
+        "traffic": ""
+      },
       "createChannel": "创建频道",
       "editSelected": "编辑所选",
+      "deleteSelected": "",
       "channelTree": "频道树",
       "channelNamesLabel": "频道名称",
       "channelNamesPlaceholder": "新建频道\n每行一个名称，可一次创建多个",
@@ -3728,6 +3788,9 @@
       "channelDeleteFailed": "删除频道失败",
       "channelMoved": "频道已移动",
       "channelMoveFailed": "移动频道失败",
+      "minutes_other": "",
+      "bulkDeleteDescription_other": "",
+      "bulkDeleteSuccess_other": "",
       "channelCount_other": "{{count}} 个频道",
       "clientsOnlineCount_other": "{{count}} 个客户端在线",
       "selectedCount_other": "已选择 {{count}} 项",
@@ -3776,12 +3839,14 @@
         "summary": "步骤：{{steps}} · 未执行的更改：{{writes}} · 空占位符：{{empty}} · 读取：{{reads}}",
         "steps": "步骤",
         "stepTitle": "跳转到节点 {{label}}",
+        "inSubflow": "",
         "iteration": "循环 #{{n}}",
         "branch": {
           "true": "是",
           "false": "否",
           "error": "失败分支",
           "case": "分支 {{n}}",
+          "exit": "",
           "else": "否则"
         },
         "conditionError": "表达式失败（视为假）：{{error}}",
@@ -3795,14 +3860,21 @@
           "voice": "将告知音乐机器人：{{action}}",
           "variable": "变量 {{name}}：“{{from}}” → “{{to}}”",
           "delay": "将等待 {{seconds}} 秒（测试不会等待）",
-          "rankTime": "会给数据库 ID {{cldbid}} 增加 {{hours}} 小时等级时长"
+          "rankTime": "会给数据库 ID {{cldbid}} 增加 {{hours}} 小时等级时长",
+          "mock": {
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          }
         },
         "note": {
           "animationManagedByEngine": "流程开启后动画频道按自己的定时器运行；测试不会启动它。",
           "rankCheckCapped": "测试只检查了前 20 个客户端。",
           "responseUnknown": "结果未知（未发送）；其占位符保持为空。",
           "debounceNotWaited": "实际运行会在这里等待安静时间，只有期间没有相同 key 的其他运行时才继续；测试会立即继续，且 temp.debounceCount = 1。",
-          "retryNotRun": "这个错误在实际运行时会重试（重试设置）；测试不会等待或重试。"
+          "retryNotRun": "这个错误在实际运行时会重试（重试设置）；测试不会等待或重试。",
+          "approvalSimulated": ""
         },
         "commands": {
           "clientkick": "踢出",
@@ -3858,11 +3930,36 @@
           "failed": "失败",
           "dropped": "已断开",
           "interrupted": "已中断",
-          "cancelled": "已取消"
+          "cancelled": "已取消",
+          "awaiting_approval": ""
         },
         "waitingUntil": "直到 {{time}}",
         "droppedRow_other": "丢弃 {{count}} 次 {{trigger}} 触发",
         "droppedDetail_other": "本分钟有 {{count}} 次触发未运行：该流程已达到最大并发执行数。"
+      },
+      "versions": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "current": "",
+        "pickOne": "",
+        "compareTitle": "",
+        "note": "",
+        "addNote": "",
+        "noteFailed": "",
+        "restore": "",
+        "restoreTitle": "",
+        "restoreDescription": "",
+        "restoreConfirm": "",
+        "restored": "",
+        "restoreFailed": "",
+        "source": {
+          "initial": "",
+          "create": "",
+          "import": "",
+          "save": "",
+          "restore": ""
+        }
       },
       "nodeLabels": {
         "trigger_event": "TS 事件",
@@ -3919,7 +4016,8 @@
         "action_rankBonus": "增加等级时长",
         "subflow_start": "子流程开始",
         "subflow_exit": "子流程结束",
-        "subflow_call": "调用子流程"
+        "subflow_call": "调用子流程",
+        "approval": ""
       },
       "categories": {
         "triggers": "触发器",
@@ -4152,7 +4250,14 @@
           "songIdLabel": "歌曲 ID",
           "songIdPlaceholder": "要播放的歌曲 ID",
           "playlistIdLabel": "播放列表 ID（可选方式）",
-          "playlistIdPlaceholder": "改为加载播放列表"
+          "playlistIdPlaceholder": "改为加载播放列表",
+          "radioStationIdLabel": "",
+          "radioStationIdPlaceholder": "",
+          "modeLabel": "",
+          "modeAppend": "",
+          "modeSwitch": "",
+          "modeAppendHint": "",
+          "modeSwitchHint": ""
         },
         "actionVoiceVolume": {
           "volumeLabel": "音量（0-100）"
@@ -4339,6 +4444,37 @@
           "storeAs": "结果存入（temp.*）",
           "timeout": "时间限制（秒）",
           "callHint": "在本次执行中运行子流程并等待它完成。每个出口对应一个输出；temp.{{storeAs}}.exit 保存出口名称，temp.{{storeAs}}.<name> 保存其返回值。当子流程失败、超过时间限制、不存在或嵌套超过 5 层时，会走错误输出（temp.lastError）；没有连错误输出则本次执行失败。"
+        },
+        "testResponse": {
+          "label": "",
+          "kind": {
+            "none": "",
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          },
+          "status": "",
+          "body": "",
+          "hint": ""
+        },
+        "approval": {
+          "out_approved": "",
+          "out_rejected": "",
+          "out_expired": "",
+          "textLabel": "",
+          "textPlaceholder": "",
+          "timeoutLabel": "",
+          "timeoutHint": "",
+          "rolesLabel": "",
+          "rolesHint": "",
+          "notifyGroupsLabel": "",
+          "notifyGroupsHint": "",
+          "notifyModeLabel": "",
+          "notifyMessage": "",
+          "notifyPoke": "",
+          "hint": "",
+          "misplaced": ""
         }
       },
       "paletteButton": "节点",
@@ -4867,6 +5003,16 @@
         "voteSkipMinVotesError": "1 到 100 之间的整数。",
         "voteSkipHintLabel": "每首新曲目在频道中提示",
         "voteSkipHintHint": "新曲目开始时，机器人会在频道聊天中发一行简短提示，让听众知道可以投票跳过。",
+        "fairQueueLabel": "",
+        "fairQueueHint": "",
+        "clientPlatformLabel": "",
+        "clientPlatformHint": "",
+        "normalizeLoudnessLabel": "",
+        "normalizeLoudnessHint": "",
+        "loudnessTargetLabel": "",
+        "loudnessTargetHint": "",
+        "loudnessTargetError": "",
+        "loudnessProgress": "",
         "autoplayOff": "关",
         "autoplaySong": "播放歌曲",
         "autoplayRadio": "播放电台",
@@ -5015,6 +5161,8 @@
         "botLabel": "机器人：",
         "selectBotPlaceholder": "选择机器人",
         "tracksCount": "{{count}} 首曲目",
+        "fairBadge": "",
+        "requestedBy": "",
         "clear": "清除",
         "selectBotHint": "选择机器人以管理其队列",
         "queueEmpty": "队列为空",
@@ -5192,9 +5340,45 @@
         "flowNote": "其他奖励——参加活动、来自你网站的 webhook、惩罚——请使用机器人流程节点「增加等级时长」。"
       },
       "members_other": "{{count}} 个客户端有已计入的时长"
+    },
+    "flowApprovals": {
+      "title": "",
+      "intro": "",
+      "until": "",
+      "asked": "",
+      "decided": "",
+      "actions": "",
+      "approve": "",
+      "reject": "",
+      "otherRoles": "",
+      "noneTitle": "",
+      "noneDescription": "",
+      "recent": "",
+      "approvedToast": "",
+      "rejectedToast": "",
+      "gone": "",
+      "flowOff": "",
+      "decideFailed": "",
+      "status": {
+        "approved": "",
+        "rejected": "",
+        "expired": "",
+        "cancelled": ""
+      },
+      "eventData_other": ""
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "",
+      "hint": "",
+      "search": "",
+      "pending": "",
+      "alreadyMember": "",
+      "notMember": "",
+      "defaultGroup": "",
+      "saved_other": ""
+    },
     "variableTypes": {
       "label": "类型",
       "text": "文本",
@@ -5312,7 +5496,9 @@
       "secretMapHint": "为每一项分配此虚拟服务器上的一个密钥。留空未分配的会让流程保持关闭，直到存在同名密钥。",
       "secretNotAssigned": "未分配",
       "secretsUnassigned": "尚未分配：{{names}}。在「密钥」卡片上创建这些密钥后，流程才能开启。",
-      "exportSubflowsLater": "子流程以及调用子流程的流程暂时无法导出。"
+      "isSubflow": "",
+      "subflowsIncluded_other": "",
+      "subflowsImported_other": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5823,6 +6009,30 @@
       "templates": {
         "intro": "除上述通用占位符外，模板库中的特定模板还会自动解析额外占位符。"
       }
+    },
+    "channelPerms": {
+      "title": "",
+      "hint": "",
+      "notSet": "",
+      "wholeNumbers": "",
+      "loadFailed": "",
+      "saveFailed": "",
+      "createdButFailed": "",
+      "cidUnknown": "",
+      "bulkHint": "",
+      "perms": {
+        "i_channel_needed_join_power": "",
+        "i_channel_needed_subscribe_power": "",
+        "i_channel_description_view_power": "",
+        "i_channel_needed_modify_power": "",
+        "i_channel_needed_delete_power": "",
+        "i_ft_needed_file_browse_power": "",
+        "i_ft_needed_file_download_power": "",
+        "i_ft_needed_file_upload_power": "",
+        "i_ft_needed_file_rename_power": "",
+        "i_ft_needed_directory_create_power": ""
+      },
+      "filledCount_other": ""
     },
     "editChannelDialog": {
       "title": "编辑频道",
@@ -6393,6 +6603,18 @@
             },
             "message": {
               "label": "戳一戳文本（最多 100 个字符）"
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "botId": {
+              "label": ""
+            },
+            "entries": {
+              "label": ""
             }
           }
         },

@@ -3155,12 +3155,12 @@
         "choose": "Choose groups",
         "empty": "Pick the server groups whose online members you want to see here.",
         "nobody": "Nobody online",
-        "more_one": "+{{count}} more",
-        "more_other": "+{{count}} more",
         "editHint": "Tick the groups to show and how many members each lists (1-{{max}}). The choice is saved to your account for this virtual server.",
         "limitFor": "How many members of {{name}}",
         "saved": "Groups saved",
-        "saveFailed": "Could not save the groups"
+        "saveFailed": "Could not save the groups",
+        "more_one": "+{{count}} more",
+        "more_other": "+{{count}} more"
       },
       "supportQueue": {
         "title": "Support",
@@ -3838,18 +3838,16 @@
         "active": "Active",
         "away": "Away",
         "awayWith": "Away: {{message}}",
-        "idle_one": "Idle for {{count}} minute",
-        "idle_other": "Idle for {{count}} minutes",
         "inputMuted": "Microphone muted",
         "outputMuted": "Speakers muted",
         "recording": "Recording",
+        "idle_one": "Idle for {{count}} minute",
+        "idle_other": "Idle for {{count}} minutes",
         "moreGroups_one": "{{count}} more group. All groups: {{names}}",
         "moreGroups_other": "{{count}} more groups. All groups: {{names}}"
       },
       "idleAfter": "Idle after",
       "idleAfterSaveFailed": "Could not save the idle time",
-      "minutes_one": "{{count}} min",
-      "minutes_other": "{{count}} min",
       "actions": {
         "message": "Private message",
         "poke": "Poke",
@@ -3871,10 +3869,6 @@
       "createChannel": "Create Channel",
       "editSelected": "Edit Selected",
       "deleteSelected": "Delete Selected",
-      "bulkDeleteDescription_one": "Delete this channel? Its sub-channels are deleted with it. This cannot be undone.",
-      "bulkDeleteDescription_other": "Delete these {{count}} channels? Their sub-channels are deleted with them. This cannot be undone.",
-      "bulkDeleteSuccess_one": "{{count}} channel deleted",
-      "bulkDeleteSuccess_other": "{{count}} channels deleted",
       "channelTree": "Channel Tree",
       "channelNamesLabel": "Channel Name(s)",
       "channelNamesPlaceholder": "New Channel\nOne name per line to create multiple at once",
@@ -3898,6 +3892,12 @@
       "channelDeleteFailed": "Failed to delete channel",
       "channelMoved": "Channel moved",
       "channelMoveFailed": "Failed to move channel",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "bulkDeleteDescription_one": "Delete this channel? Its sub-channels are deleted with it. This cannot be undone.",
+      "bulkDeleteDescription_other": "Delete these {{count}} channels? Their sub-channels are deleted with them. This cannot be undone.",
+      "bulkDeleteSuccess_one": "{{count}} channel deleted",
+      "bulkDeleteSuccess_other": "{{count}} channels deleted",
       "channelCount_one": "{{count}} channel",
       "channelCount_other": "{{count}} channels",
       "clientsOnlineCount_one": "{{count}} client online",
@@ -5494,8 +5494,6 @@
       "asked": "Asked {{time}} · trigger: {{trigger}}",
       "decided": "decided {{time}} by {{by}}",
       "actions": "What runs when approved",
-      "eventData_one": "Trigger data ({{count}} value)",
-      "eventData_other": "Trigger data ({{count}} values)",
       "approve": "Approve",
       "reject": "Reject",
       "otherRoles": "This flow lets other roles decide this approval.",
@@ -5512,7 +5510,9 @@
         "rejected": "Rejected",
         "expired": "Expired",
         "cancelled": "Cancelled"
-      }
+      },
+      "eventData_one": "Trigger data ({{count}} value)",
+      "eventData_other": "Trigger data ({{count}} values)"
     }
   },
   "components": {
@@ -5521,11 +5521,11 @@
       "hint": "Tick the groups the client should be in. Each change is saved on its own.",
       "search": "Search groups",
       "pending": "{{add}} to add, {{remove}} to remove",
-      "saved_one": "{{count}} change saved",
-      "saved_other": "{{count}} changes saved",
       "alreadyMember": "Already in this group",
       "notMember": "Not in this group (any more)",
-      "defaultGroup": "The default group and query groups cannot be assigned"
+      "defaultGroup": "The default group and query groups cannot be assigned",
+      "saved_one": "{{count}} change saved",
+      "saved_other": "{{count}} changes saved"
     },
     "variableTypes": {
       "label": "Type",
@@ -6165,8 +6165,6 @@
       "title": "Additional parameters",
       "hint": "Channel permissions set on the channel itself. An empty field is not set; emptying a field that was set removes the permission.",
       "notSet": "not set",
-      "filledCount_one": "{{count}} set",
-      "filledCount_other": "{{count}} set",
       "wholeNumbers": "Only whole numbers from -2147483647 to 2147483647 are allowed.",
       "loadFailed": "The channel's permissions could not be loaded.",
       "saveFailed": "The other changes were saved, but these permissions could not be set: {{list}}",
@@ -6184,7 +6182,9 @@
         "i_ft_needed_file_upload_power": "Needed power: upload files",
         "i_ft_needed_file_rename_power": "Needed power: rename files",
         "i_ft_needed_directory_create_power": "Needed power: create folders"
-      }
+      },
+      "filledCount_one": "{{count}} set",
+      "filledCount_other": "{{count}} set"
     },
     "editChannelDialog": {
       "title": "Edit Channel",

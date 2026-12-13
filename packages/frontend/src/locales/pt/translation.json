@@ -152,7 +152,8 @@
       "musicRequestHistory": "Histórico de pedidos de música",
       "botFlows": "Fluxos de bot",
       "musicBots": "Bots de música",
-      "rankSystem": "Sistema de ranking"
+      "rankSystem": "Sistema de ranking",
+      "flowApprovals": ""
     }
   },
   "layout": {},
@@ -497,7 +498,9 @@
         "restoreDefaults": "Restaurar padrões",
         "unsaved": "Alterações não salvas",
         "recordingPollLabel": "Verificação de gravação (segundos)",
-        "recordingPollHint": "Com que frequência os gatilhos de gravação leem a lista de clientes: uma requisição por servidor virtual com esse fluxo. {{min}}-{{max}} s."
+        "recordingPollHint": "Com que frequência os gatilhos de gravação leem a lista de clientes: uma requisição por servidor virtual com esse fluxo. {{min}}-{{max}} s.",
+        "versionsKeptLabel": "",
+        "versionsKeptHint": ""
       },
       "kindLabel": "",
       "kindFlow": "",
@@ -505,6 +508,10 @@
       "subflowHint": "",
       "subflowBadge": "",
       "subflowInUse": "",
+      "approveSubflow": "",
+      "subflowApproved": "",
+      "subflowApprovalHint": "",
+      "subflowNotApproved": "",
       "querySecret_other": "{{count}} chamadas com ?secret=",
       "querySecret_one": "{{count}} chamada com ?secret=",
       "dropped_one": "{{count}} gatilho descartado (24 h)",
@@ -1877,6 +1884,10 @@
       "descriptionApplied": "Descrição (aplicada a todos os clientes selecionados)",
       "descriptionUpdateFailed": "Falha ao atualizar descrições",
       "pokeFailed": "Falha ao cutucar",
+      "messageName": "",
+      "messageSent": "",
+      "messageFailed": "",
+      "send": "",
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",
       "selectedCount_one": "{{count}} selecionado",
@@ -1921,7 +1932,9 @@
         "match": "Correspondência em",
         "status": "Status",
         "created": "Visto pela primeira vez",
-        "loginName": "Nome de login"
+        "loginName": "Nome de login",
+        "clientVersion": "",
+        "clientPlatform": ""
       },
       "actions": {
         "details": "Detalhes",
@@ -2039,6 +2052,9 @@
         "identity": "Perfil",
         "firstSeen": "Visto pela primeira vez",
         "avatar": "Tem avatar",
+        "clientSeenAt": "",
+        "clientNotRecorded": "",
+        "clientNotRecordedHint": "",
         "onlineIn": "Conectado agora como cliente {{clid}} em {{channel}}.",
         "traffic": "Tráfego",
         "monthUp": "Enviado neste mês",
@@ -2607,7 +2623,8 @@
             "bots_manage": "Fluxos de bot",
             "secrets_manage": "",
             "ranks_manage": "Sistema de ranking",
-            "telegram_use": ""
+            "telegram_use": "",
+            "bots_approve": ""
           }
         },
         "editUserTitle": "Editar usuário"
@@ -3005,7 +3022,8 @@
         "empty-segment": "O caminho contém um nome de pasta vazio.",
         "dot-segment": "\".\" e \"..\" não são nomes válidos.",
         "name-too-long": "O nome é longo demais (no máximo 255 bytes).",
-        "path-too-long": "O caminho é longo demais."
+        "path-too-long": "O caminho é longo demais.",
+        "windows-name": ""
       },
       "errors": {
         "network": "Não foi possível alcançar o servidor, ou a conexão caiu durante a transferência.",
@@ -3013,7 +3031,7 @@
         "notFound": "O arquivo não existe mais.",
         "nonAscii": "O servidor TeamSpeak recusou este nome de arquivo. Alguns servidores TS6 em Linux não conseguem guardar nomes com umlauts ou outros caracteres não ASCII - renomeie o arquivo e tente de novo.",
         "io": "O servidor TeamSpeak não conseguiu gravar o arquivo (erro de entrada/saída). Verifique o espaço livre e as permissões do arquivo no servidor.",
-        "invalidPath": "O servidor TeamSpeak rejeitou o caminho (por exemplo, porque a pasta não existe).",
+        "invalidPath": "",
         "invalidName": "O servidor TeamSpeak rejeitou o nome do arquivo.",
         "tooLarge": "O arquivo é maior do que o tamanho máximo de envio deste app.",
         "tooLargeFor": "O arquivo é maior do que o tamanho máximo de envio ({{size}}).",
@@ -3132,6 +3150,18 @@
       "serverVersion": "Versão do servidor",
       "platform": "Plataforma",
       "botFlows": "Fluxos de bot",
+      "onlineGroups": {
+        "title": "",
+        "choose": "",
+        "empty": "",
+        "nobody": "",
+        "editHint": "",
+        "limitFor": "",
+        "saved": "",
+        "saveFailed": "",
+        "more_one": "",
+        "more_other": ""
+      },
       "supportQueue": {
         "title": "Suporte",
         "waiting": "Aguardando",
@@ -3158,6 +3188,7 @@
         "width3": "Total",
         "botFlowsHint": "Aparece somente quando este servidor tem fluxos de bot.",
         "supportQueueHint": "Aparece somente quando este servidor virtual tem uma fila de suporte ativada.",
+        "onlineGroupsHint": "",
         "saved": "Layout do painel salvo",
         "saveFailed": "Não foi possível salvar o layout",
         "dnd": {
@@ -3802,10 +3833,42 @@
       "selectChannel": "Selecionar canal",
       "useAsTemplate": "Usar como modelo",
       "query": "Query",
-      "away": "Ausente",
-      "muted": "Silenciado",
+      "status": {
+        "query": "",
+        "active": "",
+        "away": "",
+        "awayWith": "",
+        "inputMuted": "",
+        "outputMuted": "",
+        "recording": "",
+        "idle_one": "",
+        "idle_other": "",
+        "moreGroups_one": "",
+        "moreGroups_other": ""
+      },
+      "idleAfter": "",
+      "idleAfterSaveFailed": "",
+      "actions": {
+        "message": "",
+        "poke": "",
+        "move": "",
+        "info": "",
+        "groups": "",
+        "profile": "",
+        "kick": "",
+        "ban": ""
+      },
+      "card": {
+        "channel": "",
+        "version": "",
+        "platform": "",
+        "ip": "",
+        "groups": "",
+        "traffic": ""
+      },
       "createChannel": "Criar canal",
       "editSelected": "Editar selecionados",
+      "deleteSelected": "",
       "channelTree": "Árvore de canais",
       "channelNamesLabel": "Nome(s) do canal",
       "channelNamesPlaceholder": "Novo canal\nUm nome por linha para criar vários de uma vez",
@@ -3829,6 +3892,12 @@
       "channelDeleteFailed": "Falha ao excluir canal",
       "channelMoved": "Canal movido",
       "channelMoveFailed": "Falha ao mover canal",
+      "minutes_one": "",
+      "minutes_other": "",
+      "bulkDeleteDescription_one": "",
+      "bulkDeleteDescription_other": "",
+      "bulkDeleteSuccess_one": "",
+      "bulkDeleteSuccess_other": "",
       "channelCount_one": "{{count}} canal",
       "channelCount_other": "{{count}} canais",
       "clientsOnlineCount_one": "{{count}} cliente online",
@@ -3883,12 +3952,14 @@
         "summary": "Passos: {{steps}} · alterações não feitas: {{writes}} · marcadores vazios: {{empty}} · leituras: {{reads}}",
         "steps": "Passos",
         "stepTitle": "Ir para o nó {{label}}",
+        "inSubflow": "",
         "iteration": "loop nº {{n}}",
         "branch": {
           "true": "verdadeiro",
           "false": "falso",
           "error": "ramo de erro",
           "case": "caso {{n}}",
+          "exit": "",
           "else": "senão"
         },
         "conditionError": "Expressão falhou (conta como falso): {{error}}",
@@ -3902,14 +3973,21 @@
           "voice": "Informaria um bot de música: {{action}}",
           "variable": "Variável {{name}}: \"{{from}}\" → \"{{to}}\"",
           "delay": "Esperaria {{seconds}} s (o teste não espera)",
-          "rankTime": "Daria {{hours}} h de tempo de ranking ao ID de banco de dados {{cldbid}}"
+          "rankTime": "Daria {{hours}} h de tempo de ranking ao ID de banco de dados {{cldbid}}",
+          "mock": {
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          }
         },
         "note": {
           "animationManagedByEngine": "O Canal animado roda no próprio temporizador quando o fluxo está ligado; o teste não o inicia.",
           "rankCheckCapped": "O teste verificou somente os primeiros 20 clientes.",
           "responseUnknown": "A resposta é desconhecida (não enviada); o marcador fica vazio.",
           "debounceNotWaited": "Uma execução real aguardaria aqui o tempo sem novos eventos e só continuaria se nenhuma outra execução com a mesma chave chegasse nesse meio tempo; o teste continua imediatamente com temp.debounceCount = 1.",
-          "retryNotRun": "Este é um erro em que uma execução real tentaria novamente (configuração de nova tentativa); o teste não espera nem tenta novamente."
+          "retryNotRun": "Este é um erro em que uma execução real tentaria novamente (configuração de nova tentativa); o teste não espera nem tenta novamente.",
+          "approvalSimulated": ""
         },
         "commands": {
           "clientkick": "expulsar",
@@ -3968,13 +4046,38 @@
           "failed": "Falhou",
           "dropped": "Descartada",
           "interrupted": "Interrompida",
-          "cancelled": "Cancelada"
+          "cancelled": "Cancelada",
+          "awaiting_approval": ""
         },
         "waitingUntil": "até {{time}}",
         "droppedRow_one": "{{count}} gatilho {{trigger}} descartado",
         "droppedRow_other": "{{count}} gatilhos {{trigger}} descartados",
         "droppedDetail_one": "{{count}} gatilho neste minuto não foi executado: o fluxo já estava rodando o número máximo de execuções simultâneas.",
         "droppedDetail_other": "{{count}} gatilhos neste minuto não foram executados: o fluxo já estava rodando o número máximo de execuções simultâneas."
+      },
+      "versions": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "current": "",
+        "pickOne": "",
+        "compareTitle": "",
+        "note": "",
+        "addNote": "",
+        "noteFailed": "",
+        "restore": "",
+        "restoreTitle": "",
+        "restoreDescription": "",
+        "restoreConfirm": "",
+        "restored": "",
+        "restoreFailed": "",
+        "source": {
+          "initial": "",
+          "create": "",
+          "import": "",
+          "save": "",
+          "restore": ""
+        }
       },
       "nodeLabels": {
         "trigger_event": "Evento do TS",
@@ -4031,7 +4134,8 @@
         "action_rankBonus": "Dar tempo de ranking",
         "subflow_start": "",
         "subflow_exit": "",
-        "subflow_call": ""
+        "subflow_call": "",
+        "approval": ""
       },
       "categories": {
         "triggers": "Gatilhos",
@@ -4265,7 +4369,14 @@
           "songIdLabel": "ID da música",
           "songIdPlaceholder": "ID da música a tocar",
           "playlistIdLabel": "ID da playlist (alternativa)",
-          "playlistIdPlaceholder": "Carregar a playlist em vez disso"
+          "playlistIdPlaceholder": "Carregar a playlist em vez disso",
+          "radioStationIdLabel": "",
+          "radioStationIdPlaceholder": "",
+          "modeLabel": "",
+          "modeAppend": "",
+          "modeSwitch": "",
+          "modeAppendHint": "",
+          "modeSwitchHint": ""
         },
         "actionVoiceVolume": {
           "volumeLabel": "Volume (0-100)"
@@ -4452,6 +4563,37 @@
           "storeAs": "",
           "timeout": "",
           "callHint": ""
+        },
+        "testResponse": {
+          "label": "",
+          "kind": {
+            "none": "",
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          },
+          "status": "",
+          "body": "",
+          "hint": ""
+        },
+        "approval": {
+          "out_approved": "",
+          "out_rejected": "",
+          "out_expired": "",
+          "textLabel": "",
+          "textPlaceholder": "",
+          "timeoutLabel": "",
+          "timeoutHint": "",
+          "rolesLabel": "",
+          "rolesHint": "",
+          "notifyGroupsLabel": "",
+          "notifyGroupsHint": "",
+          "notifyModeLabel": "",
+          "notifyMessage": "",
+          "notifyPoke": "",
+          "hint": "",
+          "misplaced": ""
         }
       },
       "paletteButton": "Nós",
@@ -5000,6 +5142,16 @@
         "voteSkipMinVotesError": "Um número inteiro de 1 a 100.",
         "voteSkipHintLabel": "Aviso no canal a cada nova faixa",
         "voteSkipHintHint": "O bot escreve uma linha curta no chat do canal quando começa uma nova faixa, para que os ouvintes saibam que podem eliminá-la por votação.",
+        "fairQueueLabel": "",
+        "fairQueueHint": "",
+        "clientPlatformLabel": "",
+        "clientPlatformHint": "",
+        "normalizeLoudnessLabel": "",
+        "normalizeLoudnessHint": "",
+        "loudnessTargetLabel": "",
+        "loudnessTargetHint": "",
+        "loudnessTargetError": "",
+        "loudnessProgress": "",
         "autoplayOff": "Desligado",
         "autoplaySong": "Tocar uma música",
         "autoplayRadio": "Tocar uma rádio",
@@ -5152,6 +5304,8 @@
         "botLabel": "Bot:",
         "selectBotPlaceholder": "Selecionar bot",
         "tracksCount": "{{count}} faixas",
+        "fairBadge": "",
+        "requestedBy": "",
         "clear": "Limpar",
         "selectBotHint": "Selecione um bot para gerenciar a fila dele",
         "queueEmpty": "A fila está vazia",
@@ -5332,9 +5486,47 @@
       },
       "members_one": "{{count}} cliente com tempo contado",
       "members_other": "{{count}} clientes com tempo contado"
+    },
+    "flowApprovals": {
+      "title": "",
+      "intro": "",
+      "until": "",
+      "asked": "",
+      "decided": "",
+      "actions": "",
+      "approve": "",
+      "reject": "",
+      "otherRoles": "",
+      "noneTitle": "",
+      "noneDescription": "",
+      "recent": "",
+      "approvedToast": "",
+      "rejectedToast": "",
+      "gone": "",
+      "flowOff": "",
+      "decideFailed": "",
+      "status": {
+        "approved": "",
+        "rejected": "",
+        "expired": "",
+        "cancelled": ""
+      },
+      "eventData_one": "",
+      "eventData_other": ""
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "",
+      "hint": "",
+      "search": "",
+      "pending": "",
+      "alreadyMember": "",
+      "notMember": "",
+      "defaultGroup": "",
+      "saved_one": "",
+      "saved_other": ""
+    },
     "variableTypes": {
       "label": "",
       "text": "",
@@ -5452,7 +5644,11 @@
       "secretMapHint": "",
       "secretNotAssigned": "",
       "secretsUnassigned": "",
-      "exportSubflowsLater": ""
+      "isSubflow": "",
+      "subflowsIncluded_one": "",
+      "subflowsIncluded_other": "",
+      "subflowsImported_one": "",
+      "subflowsImported_other": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5964,6 +6160,31 @@
       "templates": {
         "intro": "Marcadores extras específicos dos modelos da Galeria de Modelos são resolvidos automaticamente, além dos gerais acima."
       }
+    },
+    "channelPerms": {
+      "title": "",
+      "hint": "",
+      "notSet": "",
+      "wholeNumbers": "",
+      "loadFailed": "",
+      "saveFailed": "",
+      "createdButFailed": "",
+      "cidUnknown": "",
+      "bulkHint": "",
+      "perms": {
+        "i_channel_needed_join_power": "",
+        "i_channel_needed_subscribe_power": "",
+        "i_channel_description_view_power": "",
+        "i_channel_needed_modify_power": "",
+        "i_channel_needed_delete_power": "",
+        "i_ft_needed_file_browse_power": "",
+        "i_ft_needed_file_download_power": "",
+        "i_ft_needed_file_upload_power": "",
+        "i_ft_needed_file_rename_power": "",
+        "i_ft_needed_directory_create_power": ""
+      },
+      "filledCount_one": "",
+      "filledCount_other": ""
     },
     "editChannelDialog": {
       "title": "Editar canal",
@@ -6534,6 +6755,18 @@
             },
             "message": {
               "label": "Texto do cutucão (máx. 100 caracteres)"
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "botId": {
+              "label": ""
+            },
+            "entries": {
+              "label": ""
             }
           }
         },

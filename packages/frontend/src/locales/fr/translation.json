@@ -152,7 +152,8 @@
       "musicRequestHistory": "Historique des demandes musicales",
       "botFlows": "Flux de bots",
       "musicBots": "Bots musique",
-      "rankSystem": ""
+      "rankSystem": "",
+      "flowApprovals": ""
     }
   },
   "layout": {},
@@ -497,7 +498,9 @@
         "restoreDefaults": "Rétablir les valeurs par défaut",
         "unsaved": "Modifications non enregistrées",
         "recordingPollLabel": "",
-        "recordingPollHint": ""
+        "recordingPollHint": "",
+        "versionsKeptLabel": "",
+        "versionsKeptHint": ""
       },
       "kindLabel": "",
       "kindFlow": "",
@@ -505,6 +508,10 @@
       "subflowHint": "",
       "subflowBadge": "",
       "subflowInUse": "",
+      "approveSubflow": "",
+      "subflowApproved": "",
+      "subflowApprovalHint": "",
+      "subflowNotApproved": "",
       "querySecret_other": "{{count}} appels avec ?secret=",
       "querySecret_one": "{{count}} appel avec ?secret=",
       "dropped_one": "{{count}} déclenchement rejeté (24 h)",
@@ -1877,6 +1884,10 @@
       "descriptionApplied": "Description (appliquée à tous les clients sélectionnés)",
       "descriptionUpdateFailed": "Échec de la mise à jour des descriptions",
       "pokeFailed": "Échec du poke",
+      "messageName": "",
+      "messageSent": "",
+      "messageFailed": "",
+      "send": "",
       "onlineCount_one": "{{count}} en ligne",
       "onlineCount_other": "{{count}} en ligne",
       "selectedCount_one": "{{count}} sélectionné",
@@ -1921,7 +1932,9 @@
         "match": "Correspondance sur",
         "status": "Statut",
         "created": "Vu pour la première fois",
-        "loginName": "Nom de login"
+        "loginName": "Nom de login",
+        "clientVersion": "",
+        "clientPlatform": ""
       },
       "actions": {
         "details": "Détails",
@@ -2039,6 +2052,9 @@
         "identity": "Profil",
         "firstSeen": "Vu pour la première fois",
         "avatar": "A un avatar",
+        "clientSeenAt": "",
+        "clientNotRecorded": "",
+        "clientNotRecordedHint": "",
         "onlineIn": "Connecté en ce moment comme client {{clid}} dans {{channel}}.",
         "traffic": "Trafic",
         "monthUp": "Envoyé ce mois-ci",
@@ -2607,7 +2623,8 @@
             "bots_manage": "Flux de bots",
             "secrets_manage": "",
             "ranks_manage": "",
-            "telegram_use": ""
+            "telegram_use": "",
+            "bots_approve": ""
           }
         },
         "editUserTitle": "Modifier l'utilisateur"
@@ -3005,7 +3022,8 @@
         "empty-segment": "Le chemin contient un nom de dossier vide.",
         "dot-segment": "« . » et « .. » ne sont pas des noms valides.",
         "name-too-long": "Le nom est trop long (255 octets au maximum).",
-        "path-too-long": "Le chemin est trop long."
+        "path-too-long": "Le chemin est trop long.",
+        "windows-name": ""
       },
       "errors": {
         "network": "Le serveur n'a pas pu être joint, ou la connexion a été coupée pendant le transfert.",
@@ -3013,7 +3031,7 @@
         "notFound": "Le fichier n'existe plus.",
         "nonAscii": "Le serveur TeamSpeak a refusé ce nom de fichier. Certains serveurs TS6 sous Linux ne peuvent pas stocker de noms avec des trémas ou d'autres caractères non ASCII - renommez le fichier et réessayez.",
         "io": "Le serveur TeamSpeak n'a pas pu écrire le fichier (erreur d'entrée/sortie). Vérifiez l'espace libre et les droits d'accès aux fichiers sur le serveur.",
-        "invalidPath": "Le serveur TeamSpeak a rejeté le chemin (par exemple parce que le dossier n'existe pas).",
+        "invalidPath": "",
         "invalidName": "Le serveur TeamSpeak a rejeté le nom du fichier.",
         "tooLarge": "Le fichier dépasse la taille d'import maximale de cette application.",
         "tooLargeFor": "Le fichier dépasse la taille d'import maximale ({{size}}).",
@@ -3132,6 +3150,18 @@
       "serverVersion": "Version du serveur",
       "platform": "Plateforme",
       "botFlows": "Flux de bots",
+      "onlineGroups": {
+        "title": "",
+        "choose": "",
+        "empty": "",
+        "nobody": "",
+        "editHint": "",
+        "limitFor": "",
+        "saved": "",
+        "saveFailed": "",
+        "more_one": "",
+        "more_other": ""
+      },
       "supportQueue": {
         "title": "Support",
         "waiting": "En attente",
@@ -3158,6 +3188,7 @@
         "width3": "Pleine",
         "botFlowsHint": "N'apparaît que si ce serveur a des flux de bots.",
         "supportQueueHint": "N'apparaît que si une file d'attente du support est activée sur ce serveur virtuel.",
+        "onlineGroupsHint": "",
         "saved": "Disposition du tableau de bord enregistrée",
         "saveFailed": "La disposition n'a pas pu être enregistrée",
         "dnd": {
@@ -3802,10 +3833,42 @@
       "selectChannel": "Sélectionner un salon",
       "useAsTemplate": "Utiliser comme modèle",
       "query": "Requête",
-      "away": "Absent",
-      "muted": "Muet",
+      "status": {
+        "query": "",
+        "active": "",
+        "away": "",
+        "awayWith": "",
+        "inputMuted": "",
+        "outputMuted": "",
+        "recording": "",
+        "idle_one": "",
+        "idle_other": "",
+        "moreGroups_one": "",
+        "moreGroups_other": ""
+      },
+      "idleAfter": "",
+      "idleAfterSaveFailed": "",
+      "actions": {
+        "message": "",
+        "poke": "",
+        "move": "",
+        "info": "",
+        "groups": "",
+        "profile": "",
+        "kick": "",
+        "ban": ""
+      },
+      "card": {
+        "channel": "",
+        "version": "",
+        "platform": "",
+        "ip": "",
+        "groups": "",
+        "traffic": ""
+      },
       "createChannel": "Créer un salon",
       "editSelected": "Modifier la sélection",
+      "deleteSelected": "",
       "channelTree": "Arborescence des salons",
       "channelNamesLabel": "Nom(s) de salon",
       "channelNamesPlaceholder": "Nouveau salon\nUn nom par ligne pour en créer plusieurs à la fois",
@@ -3829,6 +3892,12 @@
       "channelDeleteFailed": "Échec de la suppression du salon",
       "channelMoved": "Salon déplacé",
       "channelMoveFailed": "Échec du déplacement du salon",
+      "minutes_one": "",
+      "minutes_other": "",
+      "bulkDeleteDescription_one": "",
+      "bulkDeleteDescription_other": "",
+      "bulkDeleteSuccess_one": "",
+      "bulkDeleteSuccess_other": "",
       "channelCount_one": "{{count}} salon",
       "channelCount_other": "{{count}} salons",
       "clientsOnlineCount_one": "{{count}} client en ligne",
@@ -3883,12 +3952,14 @@
         "summary": "Étapes : {{steps}} · modifications non effectuées : {{writes}} · espaces réservés vides : {{empty}} · lectures : {{reads}}",
         "steps": "Étapes",
         "stepTitle": "Aller au nœud {{label}}",
+        "inSubflow": "",
         "iteration": "boucle #{{n}}",
         "branch": {
           "true": "vrai",
           "false": "faux",
           "error": "branche d'erreur",
           "case": "",
+          "exit": "",
           "else": ""
         },
         "conditionError": "Expression en échec (compte comme faux) : {{error}}",
@@ -3902,14 +3973,21 @@
           "voice": "Dirait à un bot musical : {{action}}",
           "variable": "Variable {{name}} : « {{from}} » → « {{to}} »",
           "delay": "Attendrait {{seconds}} s (le test n'attend pas)",
-          "rankTime": ""
+          "rankTime": "",
+          "mock": {
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          }
         },
         "note": {
           "animationManagedByEngine": "Le salon animé tourne avec son propre minuteur une fois le flux activé ; le test ne le démarre pas.",
           "rankCheckCapped": "Le test n'a vérifié que les 20 premiers clients.",
           "responseUnknown": "La réponse est inconnue (non envoyée) ; son espace réservé reste vide.",
           "debounceNotWaited": "",
-          "retryNotRun": ""
+          "retryNotRun": "",
+          "approvalSimulated": ""
         },
         "commands": {
           "clientkick": "expulser",
@@ -3968,13 +4046,38 @@
           "failed": "Échec",
           "dropped": "Rejetée",
           "interrupted": "Interrompue",
-          "cancelled": "Annulée"
+          "cancelled": "Annulée",
+          "awaiting_approval": ""
         },
         "waitingUntil": "jusqu'à {{time}}",
         "droppedRow_one": "{{count}} déclenchement {{trigger}} rejeté",
         "droppedRow_other": "{{count}} déclenchements {{trigger}} rejetés",
         "droppedDetail_one": "{{count}} déclenchement de cette minute n'a pas été exécuté : le flux exécutait déjà son nombre maximal d'exécutions simultanées.",
         "droppedDetail_other": "{{count}} déclenchements de cette minute n'ont pas été exécutés : le flux exécutait déjà son nombre maximal d'exécutions simultanées."
+      },
+      "versions": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "current": "",
+        "pickOne": "",
+        "compareTitle": "",
+        "note": "",
+        "addNote": "",
+        "noteFailed": "",
+        "restore": "",
+        "restoreTitle": "",
+        "restoreDescription": "",
+        "restoreConfirm": "",
+        "restored": "",
+        "restoreFailed": "",
+        "source": {
+          "initial": "",
+          "create": "",
+          "import": "",
+          "save": "",
+          "restore": ""
+        }
       },
       "nodeLabels": {
         "trigger_event": "Événement TS",
@@ -4031,7 +4134,8 @@
         "action_rankBonus": "",
         "subflow_start": "",
         "subflow_exit": "",
-        "subflow_call": ""
+        "subflow_call": "",
+        "approval": ""
       },
       "categories": {
         "triggers": "Déclencheurs",
@@ -4265,7 +4369,14 @@
           "songIdLabel": "ID du morceau",
           "songIdPlaceholder": "ID du morceau à lire",
           "playlistIdLabel": "ID de playlist (alternative)",
-          "playlistIdPlaceholder": "Charger plutôt la playlist"
+          "playlistIdPlaceholder": "Charger plutôt la playlist",
+          "radioStationIdLabel": "",
+          "radioStationIdPlaceholder": "",
+          "modeLabel": "",
+          "modeAppend": "",
+          "modeSwitch": "",
+          "modeAppendHint": "",
+          "modeSwitchHint": ""
         },
         "actionVoiceVolume": {
           "volumeLabel": "Volume (0-100)"
@@ -4452,6 +4563,37 @@
           "storeAs": "",
           "timeout": "",
           "callHint": ""
+        },
+        "testResponse": {
+          "label": "",
+          "kind": {
+            "none": "",
+            "success": "",
+            "httpError": "",
+            "timeout": "",
+            "networkError": ""
+          },
+          "status": "",
+          "body": "",
+          "hint": ""
+        },
+        "approval": {
+          "out_approved": "",
+          "out_rejected": "",
+          "out_expired": "",
+          "textLabel": "",
+          "textPlaceholder": "",
+          "timeoutLabel": "",
+          "timeoutHint": "",
+          "rolesLabel": "",
+          "rolesHint": "",
+          "notifyGroupsLabel": "",
+          "notifyGroupsHint": "",
+          "notifyModeLabel": "",
+          "notifyMessage": "",
+          "notifyPoke": "",
+          "hint": "",
+          "misplaced": ""
         }
       },
       "paletteButton": "Nœuds",
@@ -5000,6 +5142,16 @@
         "voteSkipMinVotesError": "Un nombre entier de 1 à 100.",
         "voteSkipHintLabel": "Rappel dans le salon à chaque nouveau titre",
         "voteSkipHintHint": "Le bot écrit une courte ligne dans le chat du salon à chaque nouveau titre, pour que les auditeurs sachent qu'ils peuvent voter pour le passer.",
+        "fairQueueLabel": "",
+        "fairQueueHint": "",
+        "clientPlatformLabel": "",
+        "clientPlatformHint": "",
+        "normalizeLoudnessLabel": "",
+        "normalizeLoudnessHint": "",
+        "loudnessTargetLabel": "",
+        "loudnessTargetHint": "",
+        "loudnessTargetError": "",
+        "loudnessProgress": "",
         "autoplayOff": "Désactivé",
         "autoplaySong": "Lire un morceau",
         "autoplayRadio": "Lire une station radio",
@@ -5152,6 +5304,8 @@
         "botLabel": "Bot :",
         "selectBotPlaceholder": "Sélectionner un bot",
         "tracksCount": "{{count}} pistes",
+        "fairBadge": "",
+        "requestedBy": "",
         "clear": "Effacer",
         "selectBotHint": "Sélectionnez un bot pour gérer sa file d’attente",
         "queueEmpty": "La file d’attente est vide",
@@ -5332,9 +5486,47 @@
       },
       "members_one": "",
       "members_other": ""
+    },
+    "flowApprovals": {
+      "title": "",
+      "intro": "",
+      "until": "",
+      "asked": "",
+      "decided": "",
+      "actions": "",
+      "approve": "",
+      "reject": "",
+      "otherRoles": "",
+      "noneTitle": "",
+      "noneDescription": "",
+      "recent": "",
+      "approvedToast": "",
+      "rejectedToast": "",
+      "gone": "",
+      "flowOff": "",
+      "decideFailed": "",
+      "status": {
+        "approved": "",
+        "rejected": "",
+        "expired": "",
+        "cancelled": ""
+      },
+      "eventData_one": "",
+      "eventData_other": ""
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "",
+      "hint": "",
+      "search": "",
+      "pending": "",
+      "alreadyMember": "",
+      "notMember": "",
+      "defaultGroup": "",
+      "saved_one": "",
+      "saved_other": ""
+    },
     "variableTypes": {
       "label": "",
       "text": "",
@@ -5452,7 +5644,11 @@
       "secretMapHint": "",
       "secretNotAssigned": "",
       "secretsUnassigned": "",
-      "exportSubflowsLater": ""
+      "isSubflow": "",
+      "subflowsIncluded_one": "",
+      "subflowsIncluded_other": "",
+      "subflowsImported_one": "",
+      "subflowsImported_other": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5964,6 +6160,31 @@
       "templates": {
         "intro": "Les placeholders supplémentaires propres aux modèles de la Galerie de modèles se résolvent automatiquement, en plus des généraux ci-dessus."
       }
+    },
+    "channelPerms": {
+      "title": "",
+      "hint": "",
+      "notSet": "",
+      "wholeNumbers": "",
+      "loadFailed": "",
+      "saveFailed": "",
+      "createdButFailed": "",
+      "cidUnknown": "",
+      "bulkHint": "",
+      "perms": {
+        "i_channel_needed_join_power": "",
+        "i_channel_needed_subscribe_power": "",
+        "i_channel_description_view_power": "",
+        "i_channel_needed_modify_power": "",
+        "i_channel_needed_delete_power": "",
+        "i_ft_needed_file_browse_power": "",
+        "i_ft_needed_file_download_power": "",
+        "i_ft_needed_file_upload_power": "",
+        "i_ft_needed_file_rename_power": "",
+        "i_ft_needed_directory_create_power": ""
+      },
+      "filledCount_one": "",
+      "filledCount_other": ""
     },
     "editChannelDialog": {
       "title": "Modifier le salon",
@@ -6533,6 +6754,18 @@
               "label": ""
             },
             "message": {
+              "label": ""
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "botId": {
+              "label": ""
+            },
+            "entries": {
               "label": ""
             }
           }
