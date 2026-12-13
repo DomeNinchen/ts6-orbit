@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.168.0 · frontend 3.196.1 · sidecar 2.6.2**
+Versions at the end of the month: **backend 2.168.1 · frontend 3.196.2 · sidecar 2.6.2**
 
 ### New Features
 
@@ -65,6 +65,7 @@ Versions at the end of the month: **backend 2.168.0 · frontend 3.196.1 · sidec
 
 ### Bug Fixes
 
+- Fixed music bots dropping their connection and claiming a wrong server password whenever the server refused one of their commands for a missing permission (error 2568), for example a private reply to `!np` or joining a default channel with a higher join power. The bot now stays connected, and its card names what was refused and which permission is missing. A wrong server password and a full server are now recognized at once and stop the bot with the right reason, instead of timing out and retrying ten times. *backend 2.168.1, frontend 3.196.2* reported in [#543](https://github.com/DomeNinchen/ts6forkmanager/issues/543)
 - Fixed the **Server groups** dialog of the channel tree forgetting what was ticked: every few seconds, when the tree refreshed its client list, the ticks jumped back to the client's current groups, so picking several groups at once hardly worked. The choice now stays until it is saved or the dialog is closed. *frontend 3.195.1* [#539](https://github.com/DomeNinchen/ts6forkmanager/pull/539), reported in [#527](https://github.com/DomeNinchen/ts6forkmanager/issues/527)
 - Fixed uploads and new folders on the **Files** page with names TeamSpeak 6.0.0-beta15 no longer accepts (`: * ? " < > |`, a dot or space at the end, device names such as `CON`, `NUL`, `COM1` or `LPT1`, also with an extension): such a name is now refused with an explanation before the upload starts, instead of a misleading "path rejected" after all bytes were sent. *backend 2.160.1, frontend 3.185.1* [#522](https://github.com/DomeNinchen/ts6forkmanager/pull/522)
 - Fixed the Telegram bot offering only the first 60 server groups or channels to choose from; long lists now have pages with **<** and **>**. *backend 2.154.1* [#511](https://github.com/DomeNinchen/ts6forkmanager/pull/511), reported in [#506](https://github.com/DomeNinchen/ts6forkmanager/issues/506)
