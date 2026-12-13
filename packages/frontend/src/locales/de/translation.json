@@ -3155,12 +3155,12 @@
         "choose": "Gruppen wählen",
         "empty": "Wähle die Servergruppen, deren verbundene Mitglieder du hier sehen willst.",
         "nobody": "Niemand online",
-        "more_one": "+{{count}} weiterer",
-        "more_other": "+{{count}} weitere",
         "editHint": "Hake die Gruppen an, die angezeigt werden sollen, und wie viele Mitglieder jede auflistet (1-{{max}}). Die Auswahl wird in deinem Konto für diesen virtuellen Server gespeichert.",
         "limitFor": "Wie viele Mitglieder von {{name}}",
         "saved": "Gruppen gespeichert",
-        "saveFailed": "Die Gruppen konnten nicht gespeichert werden"
+        "saveFailed": "Die Gruppen konnten nicht gespeichert werden",
+        "more_one": "+{{count}} weiterer",
+        "more_other": "+{{count}} weitere"
       },
       "supportQueue": {
         "title": "Support",
@@ -3838,18 +3838,16 @@
         "active": "Aktiv",
         "away": "Abwesend",
         "awayWith": "Abwesend: {{message}}",
-        "idle_one": "Seit {{count}} Minute im Leerlauf",
-        "idle_other": "Seit {{count}} Minuten im Leerlauf",
         "inputMuted": "Mikrofon stumm",
         "outputMuted": "Lautsprecher stumm",
         "recording": "Nimmt auf",
+        "idle_one": "Seit {{count}} Minute im Leerlauf",
+        "idle_other": "Seit {{count}} Minuten im Leerlauf",
         "moreGroups_one": "{{count}} weitere Gruppe. Alle Gruppen: {{names}}",
         "moreGroups_other": "{{count}} weitere Gruppen. Alle Gruppen: {{names}}"
       },
       "idleAfter": "Leerlauf ab",
       "idleAfterSaveFailed": "Die Leerlauf-Zeit konnte nicht gespeichert werden",
-      "minutes_one": "{{count}} Min.",
-      "minutes_other": "{{count}} Min.",
       "actions": {
         "message": "Private Nachricht",
         "poke": "Anstupsen",
@@ -3871,10 +3869,6 @@
       "createChannel": "Channel erstellen",
       "editSelected": "Auswahl bearbeiten",
       "deleteSelected": "Auswahl löschen",
-      "bulkDeleteDescription_one": "Diesen Channel löschen? Seine Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
-      "bulkDeleteDescription_other": "Diese {{count}} Channels löschen? Ihre Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
-      "bulkDeleteSuccess_one": "{{count}} Channel gelöscht",
-      "bulkDeleteSuccess_other": "{{count}} Channels gelöscht",
       "channelTree": "Channel-Baum",
       "channelNamesLabel": "Channel-Name(n)",
       "channelNamesPlaceholder": "Neuer Channel\nEin Name pro Zeile, um mehrere auf einmal zu erstellen",
@@ -3898,6 +3892,12 @@
       "channelDeleteFailed": "Channel konnte nicht gelöscht werden",
       "channelMoved": "Channel verschoben",
       "channelMoveFailed": "Channel konnte nicht verschoben werden",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "bulkDeleteDescription_one": "Diesen Channel löschen? Seine Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "bulkDeleteDescription_other": "Diese {{count}} Channels löschen? Ihre Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "bulkDeleteSuccess_one": "{{count}} Channel gelöscht",
+      "bulkDeleteSuccess_other": "{{count}} Channels gelöscht",
       "channelCount_one": "{{count}} Channel",
       "channelCount_other": "{{count}} Channels",
       "clientsOnlineCount_one": "{{count}} Client online",
@@ -5501,8 +5501,6 @@
       "asked": "Angefragt {{time}} · Auslöser: {{trigger}}",
       "decided": "entschieden {{time}} von {{by}}",
       "actions": "Was bei Bestätigung ausgeführt wird",
-      "eventData_one": "Daten des Auslösers ({{count}} Wert)",
-      "eventData_other": "Daten des Auslösers ({{count}} Werte)",
       "approve": "Bestätigen",
       "reject": "Ablehnen",
       "otherRoles": "Dieser Flow lässt andere Rollen über diese Freigabe entscheiden.",
@@ -5519,7 +5517,9 @@
         "rejected": "Abgelehnt",
         "expired": "Abgelaufen",
         "cancelled": "Abgebrochen"
-      }
+      },
+      "eventData_one": "Daten des Auslösers ({{count}} Wert)",
+      "eventData_other": "Daten des Auslösers ({{count}} Werte)"
     }
   },
   "components": {
@@ -5528,11 +5528,11 @@
       "hint": "Hake die Gruppen an, in denen der Client sein soll. Jede Änderung wird einzeln gespeichert.",
       "search": "Gruppen suchen",
       "pending": "{{add}} hinzufügen, {{remove}} entfernen",
-      "saved_one": "{{count}} Änderung gespeichert",
-      "saved_other": "{{count}} Änderungen gespeichert",
       "alreadyMember": "Ist bereits in dieser Gruppe",
       "notMember": "Ist nicht (mehr) in dieser Gruppe",
-      "defaultGroup": "Die Standardgruppe und Query-Gruppen lassen sich nicht zuweisen"
+      "defaultGroup": "Die Standardgruppe und Query-Gruppen lassen sich nicht zuweisen",
+      "saved_one": "{{count}} Änderung gespeichert",
+      "saved_other": "{{count}} Änderungen gespeichert"
     },
     "variableTypes": {
       "label": "Typ",
@@ -6172,8 +6172,6 @@
       "title": "Zusätzliche Parameter",
       "hint": "Channel-Rechte, die direkt am Channel gesetzt werden. Ein leeres Feld wird nicht gesetzt; wird ein gesetztes Feld geleert, wird das Recht entfernt.",
       "notSet": "nicht gesetzt",
-      "filledCount_one": "{{count}} gesetzt",
-      "filledCount_other": "{{count}} gesetzt",
       "wholeNumbers": "Nur ganze Zahlen von -2147483647 bis 2147483647 sind erlaubt.",
       "loadFailed": "Die Rechte des Channels konnten nicht geladen werden.",
       "saveFailed": "Die übrigen Änderungen wurden gespeichert, aber diese Rechte konnten nicht gesetzt werden: {{list}}",
@@ -6191,7 +6189,9 @@
         "i_ft_needed_file_upload_power": "Benötigte Power: Dateien hochladen",
         "i_ft_needed_file_rename_power": "Benötigte Power: Dateien umbenennen",
         "i_ft_needed_directory_create_power": "Benötigte Power: Ordner anlegen"
-      }
+      },
+      "filledCount_one": "{{count}} gesetzt",
+      "filledCount_other": "{{count}} gesetzt"
     },
     "editChannelDialog": {
       "title": "Channel bearbeiten",

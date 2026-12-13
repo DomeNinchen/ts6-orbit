@@ -21,6 +21,14 @@ test('Portuguese without accents and Chinese without spaces still match', () => 
   assert.deepEqual(names(searchEntries(entries, '服务器')), ['服务器组', '虚拟服务器']);
 });
 
+test('Cyrillic matches ignoring case, and ё as е', () => {
+  const entries = [e('Пользователи'), e('Серверные группы'), e('Настройки учётной записи')];
+  assert.deepEqual(names(searchEntries(entries, 'ПОЛЬЗ')), ['Пользователи']);
+  assert.deepEqual(names(searchEntries(entries, 'группы')), ['Серверные группы']);
+  assert.deepEqual(names(searchEntries(entries, 'учетной')), ['Настройки учётной записи']);
+  assert.deepEqual(names(searchEntries(entries, 'учётной')), ['Настройки учётной записи']);
+});
+
 test('matches part of a word, ignoring case and umlauts', () => {
   const entries = [e('Server-Gruppen'), e('Bans'), e('Änderungsprotokoll'), e('Kanäle')];
   assert.deepEqual(names(searchEntries(entries, 'grup')), ['Server-Gruppen']);

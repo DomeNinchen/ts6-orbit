@@ -211,6 +211,14 @@ test('check: refuses broken, too new, too large and unknown things with readable
   assert.match((parseFlowTemplate('{nope') as any).errors[0], /not valid JSON/);
 });
 
+test('check: translations in every UI language are taken, an unknown language is refused', () => {
+  const withLang = (lang: string) => checkFlowTemplate({ ...validTemplate(), translations: { [lang]: { name: 'Служба поддержки' } } });
+  for (const lang of ['de', 'en', 'fr', 'pl', 'pt', 'ru', 'zh']) assert.ok(withLang(lang).ok, lang);
+  const unknown = withLang('xx');
+  assert.equal(unknown.ok, false);
+  assert.match((unknown as any).errors.join('\n'), /"translations\.xx": only de, en, fr, pl, pt, ru and zh/);
+});
+
 test('semver comparison is numeric, not text', () => {
   assert.equal(compareSemver('1.10.0', '1.9.0'), 1);
   assert.equal(compareSemver('1.2.3', '1.2.3'), 0);

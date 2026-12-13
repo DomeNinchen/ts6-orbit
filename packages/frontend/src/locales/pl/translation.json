@@ -152,7 +152,8 @@
       "musicRequestHistory": "Historia żądań muzycznych",
       "botFlows": "Przepływy botów",
       "musicBots": "Boty muzyczne",
-      "rankSystem": "System rang"
+      "rankSystem": "System rang",
+      "flowApprovals": "Zatwierdzenia"
     }
   },
   "layout": {},
@@ -499,14 +500,20 @@
         "restoreDefaults": "Przywróć ustawienia domyślne",
         "unsaved": "Zmiany nie zostały zapisane",
         "recordingPollLabel": "Kontrola nagrania (w sekundach)",
-        "recordingPollHint": "Jak często wyzwalacze nagrywania sprawdzają listę klientów: jedno zapytanie na serwer wirtualny z takim przepływem. {{min}}-{{max}} s."
+        "recordingPollHint": "Jak często wyzwalacze nagrywania sprawdzają listę klientów: jedno zapytanie na serwer wirtualny z takim przepływem. {{min}}-{{max}} s.",
+        "versionsKeptLabel": "Liczba wersji przechowywanych na przepływ",
+        "versionsKeptHint": "Starsze wersje przepływu są usuwane przy jego kolejnym zapisie; zmniejszenie tej wartości usuwa je jednocześnie dla wszystkich przepływów. {{min}}-{{max}}."
       },
-      "kindLabel": "",
-      "kindFlow": "",
-      "kindSubflow": "",
-      "subflowHint": "",
-      "subflowBadge": "",
-      "subflowInUse": "",
+      "kindLabel": "Typ",
+      "kindFlow": "Przepływ (uruchamiany przez swoje wyzwalacze)",
+      "kindSubflow": "Podprzepływ (wywoływany przez inne przepływy)",
+      "subflowHint": "Podprzepływ nie ma wyzwalacza i nigdy nie jest włączany: przepływy tego samego serwera wirtualnego wywołują go za pomocą węzła Wywołaj podprzepływ.",
+      "subflowBadge": "Podprzepływ v{{version}}",
+      "subflowInUse": "Nie usunięto: podprzepływ jest nadal wywoływany przez {{names}}.",
+      "approveSubflow": "Zatwierdź",
+      "subflowApproved": "Zatwierdzono podprzepływ",
+      "subflowApprovalHint": "Zaimportowany podprzepływ: przepływy mogą go wywołać dopiero po zatwierdzeniu przez administratora.",
+      "subflowNotApproved": "Nie włączono: administrator musi najpierw zatwierdzić te zaimportowane podprzepływy: {{names}}",
       "querySecret_few": "{{count}} wywołania z ?secret=",
       "querySecret_many": "{{count}} wywołań z ?secret=",
       "querySecret_other": "{{count}} wywołań z ?secret=",
@@ -1937,6 +1944,10 @@
       "descriptionApplied": "Opis (dotyczy wszystkich wybranych klientów)",
       "descriptionUpdateFailed": "Nie udało się zaktualizować opisów",
       "pokeFailed": "Nie udało się wysłać zaczepki",
+      "messageName": "Nazwa wiadomości",
+      "messageSent": "Wysłano wiadomość do {{name}}",
+      "messageFailed": "Nie udało się wysłać wiadomości",
+      "send": "Wyślij",
       "onlineCount_one": "{{count}} online",
       "onlineCount_few": "{{count}} online",
       "onlineCount_many": "{{count}} online",
@@ -2001,7 +2012,9 @@
         "match": "Dopasowano po",
         "status": "Status",
         "created": "Pierwsza wizyta",
-        "loginName": "Nazwa logowania"
+        "loginName": "Nazwa logowania",
+        "clientVersion": "Wersja klienta TeamSpeak",
+        "clientPlatform": "System operacyjny"
       },
       "actions": {
         "details": "Szczegóły",
@@ -2121,6 +2134,9 @@
         "identity": "Profil",
         "firstSeen": "Po raz pierwszy widziany",
         "avatar": "Posiada awatar",
+        "clientSeenAt": "Wersja oraz system operacyjny ostatnio widziane dnia {{date}}.",
+        "clientNotRecorded": "Nie zarejestrowano",
+        "clientNotRecordedHint": "Widoczne tylko wtedy, gdy klient jest połączony lub gdy dziennik połączeń monitorował ten serwer podczas jednej z jego wizyt.",
         "onlineIn": "W tej chwili jestem zalogowany jako klient {{clid}} na stronie {{channel}}.",
         "traffic": "Transfer danych",
         "monthUp": "Wysłano w tym miesiącu",
@@ -2713,7 +2729,8 @@
             "bots_manage": "Przepływy botów",
             "secrets_manage": "Tajne klucze dla przepływów botów",
             "ranks_manage": "System rang",
-            "telegram_use": "Korzystaj z bota Telegram"
+            "telegram_use": "Korzystaj z bota Telegram",
+            "bots_approve": "Zatwierdzanie akcji przepływów"
           }
         },
         "editUserTitle": "Edytuj użytkownika"
@@ -3155,7 +3172,8 @@
         "empty-segment": "Ścieżka zawiera pustą nazwę folderu.",
         "dot-segment": "„.” i „..” nie są prawidłowymi nazwami.",
         "name-too-long": "Nazwa jest zbyt długa (maksymalnie 255 bajtów).",
-        "path-too-long": "Ścieżka jest zbyt długa."
+        "path-too-long": "Ścieżka jest zbyt długa.",
+        "windows-name": "TeamSpeak 6 nie zezwala na tę nazwę: bez znaków : * ? \" < > |, bez kropki ani spacji na końcu oraz bez nazw urządzeń takich jak CON, NUL, COM1 lub LPT1 (z rozszerzeniem lub bez)."
       },
       "errors": {
         "network": "Nie udało się nawiązać połączenia z serwerem lub połączenie zostało przerwane w trakcie przesyłania.",
@@ -3163,7 +3181,7 @@
         "notFound": "Plik już nie istnieje.",
         "nonAscii": "Serwer TeamSpeak odrzucił tę nazwę pliku. Niektóre serwery TS6 działające w systemie Linux nie obsługują nazw zawierających umlauty lub inne znaki spoza zestawu ASCII - zmień nazwę pliku i spróbuj ponownie.",
         "io": "Serwer TeamSpeak nie mógł zapisać pliku (błąd wejścia/wyjścia pliku). Sprawdź wolne miejsce oraz uprawnienia do plików na serwerze.",
-        "invalidPath": "Serwer TeamSpeak odrzucił podaną ścieżkę (na przykład dlatego, że folder nie istnieje).",
+        "invalidPath": "Serwer TeamSpeak odrzucił ścieżkę (na przykład dlatego, że folder nie istnieje lub TeamSpeak 6 nie zezwala na tę nazwę).",
         "invalidName": "Serwer TeamSpeak odrzucił nazwę pliku.",
         "tooLarge": "Plik przekracza maksymalny rozmiar pliku, jaki można przesłać w tej aplikacji.",
         "tooLargeFor": "Plik jest większy niż maksymalny rozmiar przesyłanego pliku ({{size}}).",
@@ -3310,6 +3328,20 @@
       "serverVersion": "Wersja serwera",
       "platform": "Platforma",
       "botFlows": "Przepływy botów",
+      "onlineGroups": {
+        "title": "Online według grup",
+        "choose": "Wybierz grupy",
+        "empty": "Wybierz grupy serwera, których członków online chcesz tutaj widzieć.",
+        "nobody": "Nikt nie jest online",
+        "editHint": "Zaznacz grupy do wyświetlenia oraz ilu członków ma pokazywać każda z nich (1-{{max}}). Wybór jest zapisywany na Twoim koncie dla tego serwera wirtualnego.",
+        "limitFor": "Ilu członków grupy {{name}}",
+        "saved": "Zapisano grupy",
+        "saveFailed": "Nie udało się zapisać grup",
+        "more_one": "+{{count}} więcej",
+        "more_few": "+{{count}} więcej",
+        "more_many": "+{{count}} więcej",
+        "more_other": "+{{count}} więcej"
+      },
       "supportQueue": {
         "title": "Wsparcie",
         "waiting": "Oczekujący",
@@ -3336,6 +3368,7 @@
         "width3": "Pełna",
         "botFlowsHint": "Pojawia się tylko wtedy, gdy na tym serwerze występują przepływy botów.",
         "supportQueueHint": "Pojawia się tylko wtedy, gdy dla tego serwera wirtualnego włączono kolejkę wsparcia.",
+        "onlineGroupsHint": "Połączeni członkowie wybranych grup serwera wraz z ich aktualnym kanałem. Tylko dla ról, które mają uprawnienie do podglądu grup serwera.",
         "saved": "Zapisano układ panelu głównego",
         "saveFailed": "Nie udało się zapisać układu",
         "dnd": {
@@ -4004,10 +4037,46 @@
       "selectChannel": "Wybierz kanał",
       "useAsTemplate": "Użyj jako szablonu",
       "query": "Query",
-      "away": "Zaraz wracam",
-      "muted": "Wyciszony",
+      "status": {
+        "query": "Klient Query",
+        "active": "Aktywny",
+        "away": "Zaraz wracam (AFK)",
+        "awayWith": "Zaraz wracam (AFK): {{message}}",
+        "inputMuted": "Mikrofon wyciszony",
+        "outputMuted": "Głośniki wyciszone",
+        "recording": "Nagrywanie",
+        "idle_one": "Bezczynny przez {{count}} minutę",
+        "idle_few": "Bezczynny przez {{count}} minuty",
+        "idle_many": "Bezczynny przez {{count}} minut",
+        "idle_other": "Bezczynny przez {{count}} minut",
+        "moreGroups_one": "Jeszcze {{count}} grupa. Wszystkie grupy: {{names}}",
+        "moreGroups_few": "Jeszcze {{count}} grupy. Wszystkie grupy: {{names}}",
+        "moreGroups_many": "Jeszcze {{count}} grup. Wszystkie grupy: {{names}}",
+        "moreGroups_other": "Jeszcze {{count}} grup. Wszystkie grupy: {{names}}"
+      },
+      "idleAfter": "Bezczynny po",
+      "idleAfterSaveFailed": "Nie udało się zapisać czasu bezczynności",
+      "actions": {
+        "message": "Prywatna wiadomość",
+        "poke": "Zaczep (Poke)",
+        "move": "Przenieś",
+        "info": "Informacje o połączeniu",
+        "groups": "Grupy serwera",
+        "profile": "Pełny profil",
+        "kick": "Wyrzuć z serwera",
+        "ban": "Zbanuj"
+      },
+      "card": {
+        "channel": "Kanał",
+        "version": "Wersja klienta",
+        "platform": "System operacyjny",
+        "ip": "Adres IP",
+        "groups": "Grupy serwera",
+        "traffic": "Transfer wysyłanie/pobieranie"
+      },
       "createChannel": "Utwórz kanał",
       "editSelected": "Edytuj zaznaczone",
+      "deleteSelected": "Usuń zaznaczone",
       "channelTree": "Drzewo kanałów",
       "channelNamesLabel": "Nazwa(y) kanału",
       "channelNamesPlaceholder": "Nowy kanał\n– jedna nazwa w każdym wierszu, aby utworzyć wiele kanałów jednocześnie",
@@ -4031,6 +4100,18 @@
       "channelDeleteFailed": "Nie udało się usunąć kanału",
       "channelMoved": "Kanał przeniesiono",
       "channelMoveFailed": "Nie udało się przenieść kanału",
+      "minutes_one": "{{count}} min",
+      "minutes_few": "{{count}} min",
+      "minutes_many": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "bulkDeleteDescription_one": "Usunąć ten kanał? Jego podkanały zostaną usunięte razem z nim. Tej operacji nie można cofnąć.",
+      "bulkDeleteDescription_few": "Usunąć te {{count}} kanały? Ich podkanały zostaną usunięte razem z nimi. Tej operacji nie można cofnąć.",
+      "bulkDeleteDescription_many": "Usunąć te {{count}} kanałów? Ich podkanały zostaną usunięte razem z nimi. Tej operacji nie można cofnąć.",
+      "bulkDeleteDescription_other": "Usunąć te {{count}} kanałów? Ich podkanały zostaną usunięte razem z nimi. Tej operacji nie można cofnąć.",
+      "bulkDeleteSuccess_one": "Usunięto {{count}} kanał",
+      "bulkDeleteSuccess_few": "Usunięto {{count}} kanały",
+      "bulkDeleteSuccess_many": "Usunięto {{count}} kanałów",
+      "bulkDeleteSuccess_other": "Usunięto {{count}} kanałów",
       "channelCount_one": "{{count}} kanał",
       "channelCount_few": "{{count}} kanały",
       "channelCount_many": "{{count}} kanałów",
@@ -4097,12 +4178,14 @@
         "summary": "Kroki: {{steps}} · niewykonane zmiany: {{writes}} · puste symbole zastępcze: {{empty}} · odczyty: {{reads}}",
         "steps": "Kroki",
         "stepTitle": "Przejdź do węzła {{label}}",
+        "inSubflow": "Podprzepływ: {{name}}",
         "iteration": "pętla #{{n}}",
         "branch": {
           "true": "prawda",
           "false": "fałsz",
           "error": "gałąź błędu",
           "case": "przypadek {{n}}",
+          "exit": "wyjście {{name}}",
           "else": "w przeciwnym razie"
         },
         "conditionError": "Błąd wyrażenia (liczone jako fałsz): {{error}}",
@@ -4116,14 +4199,21 @@
           "voice": "Zleciłoby botowi muzycznemu: {{action}}",
           "variable": "Zmienna {{name}}: \"{{from}}\" → \"{{to}}\"",
           "delay": "Odczekałoby {{seconds}} s (test nie czeka)",
-          "rankTime": "Nadałoby {{hours}} godz. czasu rangi dla ID w bazie danych {{cldbid}}"
+          "rankTime": "Nadałoby {{hours}} godz. czasu rangi dla ID w bazie danych {{cldbid}}",
+          "mock": {
+            "success": "Odpowiedź testowa: {{status}}",
+            "httpError": "Odpowiedź testowa: status błędu {{status}}",
+            "timeout": "Odpowiedź testowa: przekroczono limit czasu",
+            "networkError": "Odpowiedź testowa: brak połączenia"
+          }
         },
         "note": {
           "animationManagedByEngine": "Kanał animowany działa według własnego harmonogramu po uruchomieniu przepływu; test nie powoduje jego uruchomienia.",
           "rankCheckCapped": "Test sprawdził tylko 20 pierwszych klientów.",
           "responseUnknown": "Odpowiedź jest nieznana (nie została wysłana); jej symbol zastępczy pozostaje pusty.",
           "debounceNotWaited": "Rzeczywiste uruchomienie poczekałoby tutaj przez czas wyciszenia i ruszyło dalej tylko wtedy, gdy w międzyczasie nie pojawi się żadne inne uruchomienie z tym samym kluczem; test przechodzi dalej od razu z wartością temp.debounceCount = 1.",
-          "retryNotRun": "Ten błąd kwalifikuje się do ponowienia w rzeczywistym uruchomieniu (ustawienie Ponów); test nie czeka ani nie ponawia próby."
+          "retryNotRun": "Ten błąd kwalifikuje się do ponowienia w rzeczywistym uruchomieniu (ustawienie Ponów); test nie czeka ani nie ponawia próby.",
+          "approvalSimulated": "Rzeczywiste uruchomienie zatrzymałoby się w tym miejscu i czekało, aż ktoś zatwierdzi lub odrzuci akcję w panelu (Przepływy botów → Zatwierdzenia). Test przechodzi dalej tak, jakby została ona zatwierdzona."
         },
         "commands": {
           "clientkick": "wyrzuć",
@@ -4188,7 +4278,8 @@
           "failed": "Niepowodzenie",
           "dropped": "Odrzucono",
           "interrupted": "Przerwano",
-          "cancelled": "Anulowano"
+          "cancelled": "Anulowano",
+          "awaiting_approval": "Oczekuje na zatwierdzenie"
         },
         "waitingUntil": "do {{time}}",
         "droppedRow_one": "Odrzucono {{count}} wyzwalacz {{trigger}}",
@@ -4199,6 +4290,30 @@
         "droppedDetail_few": "{{count}} wyzwalacze w tej minucie nie zostały uruchomione: przepływ osiągnął już maksymalną liczbę równoczesnych wykonań.",
         "droppedDetail_many": "{{count}} wyzwalaczy w tej minucie nie zostało uruchomionych: przepływ osiągnął już maksymalną liczbę równoczesnych wykonań.",
         "droppedDetail_other": "{{count}} wyzwalaczy w tej minucie nie zostało uruchomionych: przepływ osiągnął już maksymalną liczbę równoczesnych wykonań."
+      },
+      "versions": {
+        "button": "Wersje",
+        "title": "Wersje",
+        "hint": "Każdy zapis zmieniający przepływ jest zachowywany. Wybierz jedną wersję, aby porównać ją z bieżącą, lub dwie, aby porównać je ze sobą.",
+        "current": "bieżąca",
+        "pickOne": "Wybierz wersję, aby zobaczyć, co zmieniło się od tamtego czasu.",
+        "compareTitle": "Zmiany z {{from}} na {{to}}",
+        "note": "Notatka",
+        "addNote": "Dodaj notatkę",
+        "noteFailed": "Nie udało się zapisać notatki.",
+        "restore": "Przywróć wersję #{{id}}",
+        "restoreTitle": "Przywrócić wersję z {{when}}?",
+        "restoreDescription": "Zostaje zapisana jako nowa wersja; nowsze wersje pozostają bez zmian. Niezapisane zmiany w edytorze są odrzucane. Zaimportowany przepływ może wymagać ponownego zatwierdzenia przez administratora, tak samo jak po zapisaniu.",
+        "restoreConfirm": "Przywróć",
+        "restored": "Przywrócono wersję.",
+        "restoreFailed": "Nie udało się przywrócić wersji.",
+        "source": {
+          "initial": "Stan w momencie aktualizacji",
+          "create": "Utworzono",
+          "import": "Zaimportowano",
+          "save": "Zapisano",
+          "restore": "Przywrócono z"
+        }
       },
       "nodeLabels": {
         "trigger_event": "Zdarzenie TS",
@@ -4253,9 +4368,10 @@
         "action_inactiveClients": "Nieaktywni klienci",
         "action_channelPool": "Pula kanałów",
         "action_rankBonus": "Nadaj czas rangi",
-        "subflow_start": "",
-        "subflow_exit": "",
-        "subflow_call": ""
+        "subflow_start": "Początek podprzepływu",
+        "subflow_exit": "Wyjście podprzepływu",
+        "subflow_call": "Wywołaj podprzepływ",
+        "approval": "Poproś o zatwierdzenie"
       },
       "categories": {
         "triggers": "Wyzwalacze",
@@ -4263,7 +4379,7 @@
         "voice": "Głos",
         "smartActions": "Inteligentne akcje",
         "logic": "Logika",
-        "subflows": ""
+        "subflows": "Podprzepływy"
       },
       "editFullscreen": "Dodaj/usuń z listy",
       "hidePlaceholders": "Ukryj symbole zastępcze",
@@ -4491,7 +4607,14 @@
           "songIdLabel": "ID utworu",
           "songIdPlaceholder": "ID utworu do odtworzenia",
           "playlistIdLabel": "ID playlisty (alternatywnie)",
-          "playlistIdPlaceholder": "Zamiast tego załaduj playlistę"
+          "playlistIdPlaceholder": "Zamiast tego załaduj playlistę",
+          "radioStationIdLabel": "ID stacji radiowej (alternatywnie)",
+          "radioStationIdPlaceholder": "Odtwórz zamiast tego stację radiową",
+          "modeLabel": "Tryb",
+          "modeAppend": "Dodaj do kolejki",
+          "modeSwitch": "Przełącz (harmonogram muzyczny)",
+          "modeAppendHint": "Utwór oraz playlista trafiają do kolejki; stacja radiowa uruchamia się natychmiast.",
+          "modeSwitchHint": "Dla harmonogramu muzycznego: utwory z poprzedniego przełączenia opuszczają kolejkę, a życzenia użytkowników pozostają. Aktualnie grany utwór odtwarza się do końca; stacja radiowa jest zastępowana natychmiast. Docelowa stacja radiowa uruchomi się po odtworzeniu życzeń z kolejki."
         },
         "actionVoiceVolume": {
           "volumeLabel": "Głośność (0-100)"
@@ -4658,37 +4781,68 @@
           "reasonPlaceholder": "Udział w wydarzeniu"
         },
         "subflow": {
-          "paramsLabel": "",
-          "paramName": "",
-          "paramType": "",
-          "removeParam": "",
-          "addParam": "",
-          "startHint": "",
-          "exitName": "",
-          "defaultExit": "",
-          "valuesLabel": "",
-          "valueName": "",
-          "valueValue": "",
-          "removeValue": "",
-          "addValue": "",
-          "exitHint": "",
-          "subflowLabel": "",
-          "choose": "",
-          "noneYet": "",
-          "storeAs": "",
-          "timeout": "",
-          "callHint": ""
+          "paramsLabel": "Parametry",
+          "paramName": "Nazwa parametru",
+          "paramType": "Typ parametru",
+          "removeParam": "Usuń parametr",
+          "addParam": "Dodaj parametr",
+          "startHint": "Wypełnia je przepływ wywołujący. Wewnątrz podprzepływu są one dostępne jako event.<name>, dzięki czemu akcje Wyrzuć, Przenieś oraz Wiadomość działają na parametrze o nazwie clid. Wartość niezgodna z wybranym typem kończy wywołanie na wyjściu błędu przepływu wywołującego.",
+          "exitName": "Nazwa wyjścia",
+          "defaultExit": "Gotowe",
+          "valuesLabel": "Wartości zwracane",
+          "valueName": "Nazwa",
+          "valueValue": "Wartość",
+          "removeValue": "Usuń wartość zwracaną",
+          "addValue": "Dodaj wartość zwracaną",
+          "exitHint": "Kończy podprzepływ. Przepływ wywołujący przechodzi dalej wyjściem o tej nazwie i odczytuje wartości zwracane w temp.<store as>.<name>.",
+          "subflowLabel": "Podprzepływ",
+          "choose": "Wybierz podprzepływ",
+          "noneYet": "Ten serwer wirtualny nie ma jeszcze żadnego innego podprzepływu. Utwórz go w sekcji Przepływy botów jako typ Podprzepływ.",
+          "storeAs": "Zapisz wyniki jako (temp.*)",
+          "timeout": "Limit czasu (sekundy)",
+          "callHint": "Uruchamia podprzepływ wewnątrz tego wykonania i czeka na jego zakończenie. Jedno wyjście na każdy punkt wyjścia; zmienna temp.{{storeAs}}.exit przechowuje nazwę wyjścia, a temp.{{storeAs}}.<name> jego wartości zwracane. Wyjście błędu (temp.lastError) jest wybierane, gdy podprzepływ zakończy się niepowodzeniem, przekroczy limit czasu, nie istnieje lub jest zagnieżdżony głębiej niż 5 poziomów; bez niego wykonanie kończy się błędem."
+        },
+        "testResponse": {
+          "label": "Odpowiedź testowa (tylko w trybie testowym)",
+          "kind": {
+            "none": "Brak (odpowiedź pozostaje nieznana)",
+            "success": "Sukces",
+            "httpError": "Status błędu",
+            "timeout": "Przekroczono limit czasu",
+            "networkError": "Brak połączenia"
+          },
+          "status": "Kod statusu",
+          "body": "Treść odpowiedzi (zapisywana jak prawdziwa odpowiedź)",
+          "hint": "Odpowiedź symulowana w teście jako zwrot z adresu, aby sprawdzić kolejne węzły oraz wyjście błędu. Zapisywana razem z przepływem; rzeczywiste uruchomienie zawsze wysyła prawdziwe żądanie, a eksport szablonu ją pomija."
+        },
+        "approval": {
+          "out_approved": "zatwierdzono",
+          "out_rejected": "odrzucono",
+          "out_expired": "wygasło",
+          "textLabel": "Tekst dla osoby podejmującej decyzję (opcjonalnie)",
+          "textPlaceholder": "Wyrzucić {{event.client_nickname}} z serwera? Powód: {{temp.reason}}",
+          "timeoutLabel": "Czekaj maksymalnie (minuty)",
+          "timeoutHint": "Od {{min}} do {{max}} minut. Jeśli do tego czasu nie zapadnie decyzja, przepływ przejdzie dalej wyjściem „wygasło”.",
+          "rolesLabel": "Kto może podjąć decyzję (opcjonalnie)",
+          "rolesHint": "Nic nie wybrano: każdy z uprawnieniem „Zatwierdzanie akcji przepływów”. Administrator zawsze może podjąć decyzję. Wybrana rola nadal musi posiadać to uprawnienie.",
+          "notifyGroupsLabel": "Powiadom te grupy serwera (opcjonalnie)",
+          "notifyGroupsHint": "ID grup serwera rozdzielone przecinkami. Ich członkowie, którzy są online, otrzymają wiadomość z prośbą o zatwierdzenie.",
+          "notifyModeLabel": "Powiadom ich przez",
+          "notifyMessage": "Prywatną wiadomość",
+          "notifyPoke": "Zaczepkę / poke (maksymalnie 100 znaków)",
+          "hint": "Zatrzymuje uruchomienie do momentu, aż ktoś zatwierdzi lub odrzuci akcję w sekcji Przepływy botów → Zatwierdzenia, albo upłynie wyznaczony czas. Oczekujące uruchomienie przetrwa restart backendu i nie wlicza się do limitu czasu ani limitu równoległych wykonań. Umieść krytyczną akcję na wyjściu „zatwierdzono”. Dozwolone tylko tam, gdzie żadna inna część uruchomienia nadal nie czeka: nie wewnątrz Pętli, nie w podprzepływie i nie za węzłem z kilkoma połączeniami na jednym wyjściu.",
+          "misplaced": "Zapisano, ale te węzły zatwierdzania znajdują się w miejscu, w którym uruchomienie nie może czekać na decyzję (wewnątrz Pętli, w podprzepływie lub za węzłem z kilkoma połączeniami na jednym wyjściu): {{names}}. Takie uruchomienie kończy się tam błędem."
         }
       },
       "paletteButton": "Węzły",
       "subflow": {
-        "callersApprovalRevoked": "",
-        "cycle": "",
-        "notFound": "",
-        "strip": "",
-        "calledBy": "",
-        "calledByNone": "",
-        "oneStart": ""
+        "callersApprovalRevoked": "Zapisano. Te zaimportowane przepływy używają tego podprzepływu i pozostają wyłączone, dopóki administrator nie zatwierdzi ich ponownie: {{names}}",
+        "cycle": "Nie zapisano: podprzepływy wywoływałyby się nawzajem w pętli.",
+        "notFound": "Nie zapisano: węzeł Wywołaj podprzepływ wskazuje podprzepływ, który nie istnieje na tym serwerze wirtualnym.",
+        "strip": "Podprzepływ, wersja {{version}}",
+        "calledBy": "Wywoływany przez: {{names}}",
+        "calledByNone": "Żaden przepływ jeszcze go nie wywołuje.",
+        "oneStart": "Podprzepływ ma dokładnie jeden węzeł Początek (Start)."
       },
       "nodesCount_one": "{{count}} węzeł",
       "nodesCount_few": "{{count}} węzły",
@@ -5266,6 +5420,16 @@
         "voteSkipMinVotesError": "Liczba całkowita od 1 do 100.",
         "voteSkipHintLabel": "Podpowiedź na kanale przy każdym nowym utworze",
         "voteSkipHintHint": "Bot wysyła krótką wiadomość na czacie kanału po rozpoczęciu nowego utworu, aby słuchacze wiedzieli, że mogą przegłosować jego pominięcie.",
+        "fairQueueLabel": "Sprawiedliwa kolejka",
+        "fairQueueHint": "Życzenia od kilku osób są odtwarzane na zmianę: po jednym utworze na osobę w każdej rundzie, dzięki czemu nikt nie czeka za długą listą od kogoś innego. Utwory dodane przez samego bota (przepływy, autoodtwarzanie) liczą się jako jedna osoba. Opcja „Odtwórz teraz” nadal omija kolejkę.",
+        "clientPlatformLabel": "Zgłaszany system operacyjny",
+        "clientPlatformHint": "Wyświetlane w informacjach o kliencie na serwerze TeamSpeak wraz z oficjalną wersją klienta TeamSpeak 6. Zmiana zaczyna obowiązywać przy następnym połączeniu bota.",
+        "normalizeLoudnessLabel": "Wyrównaj głośność",
+        "normalizeLoudnessHint": "Utwory muzyczne, nagrania z YouTube oraz stacje radiowe są odtwarzane z mniej więcej taką samą głośnością. Każdy utwór jest mierzony raz przed pierwszym odtworzeniem (około 0,3 s na minutę nagrania), a stacja radiowa podczas pierwszej minuty — do tego czasu gra bez zmian. Limiter wychwytuje wyłącznie szczyty dźwięku, więc nic nie „pompuje”. Strumienie na żywo pozostają bez zmian. Suwak głośności działa tak jak dotychczas. Zmiany obowiązują od następnego utworu.",
+        "loudnessTargetLabel": "Docelowa głośność (LUFS)",
+        "loudnessTargetHint": "-16 to typowa wartość dla strumieniowania muzyki; bliżej 0 oznacza głośniej, -23 to standard nadawczy.",
+        "loudnessTargetError": "Wpisz liczbę całkowitą od -30 do -6.",
+        "loudnessProgress": "Mierzenie głośności biblioteki i stacji w tle: {{done}} z {{total}}",
         "autoplayOff": "Wyłączone",
         "autoplaySong": "Odtwórz utwór",
         "autoplayRadio": "Odtwórz stację radiową",
@@ -5426,6 +5590,8 @@
         "botLabel": "Bot:",
         "selectBotPlaceholder": "Wybierz bota",
         "tracksCount": "{{count}} utworów",
+        "fairBadge": "Sprawiedliwa kolejność",
+        "requestedBy": "dodane przez {{name}}",
         "clear": "Wyczyść",
         "selectBotHint": "Wybierz bota, aby zarządzać jego kolejką",
         "queueEmpty": "Kolejka jest pusta",
@@ -5612,9 +5778,51 @@
       "members_few": "{{count}} klientów z naliczonym czasem",
       "members_many": "{{count}} klientów z naliczonym czasem",
       "members_other": "{{count}} klientów z naliczonym czasem"
+    },
+    "flowApprovals": {
+      "title": "Zatwierdzenia",
+      "intro": "Przepływy botów pytają tutaj przed wykonaniem krytycznej akcji. Zatwierdź lub odrzuć; bez podjęcia decyzji przepływ przechodzi dalej wyjściem „wygasło” po upływie czasu.",
+      "until": "czeka do {{time}}",
+      "asked": "Zapytano {{time}} · wyzwalacz: {{trigger}}",
+      "decided": "zdecydowano {{time}} przez {{by}}",
+      "actions": "Co zostanie uruchomione po zatwierdzeniu",
+      "approve": "Zatwierdź",
+      "reject": "Odrzuć",
+      "otherRoles": "Ten przepływ pozwala innym rolom podjąć decyzję w sprawie tego zatwierdzenia.",
+      "noneTitle": "Brak oczekujących",
+      "noneDescription": "Żaden przepływ nie oczekuje teraz na zatwierdzenie.",
+      "recent": "Ostatnio rozpatrzone",
+      "approvedToast": "Zatwierdzono — przepływ jest kontynuowany.",
+      "rejectedToast": "Odrzucono — przepływ przechodzi dalej wyjściem „odrzucono”.",
+      "gone": "Ktoś inny już rozpatrzył to zatwierdzenie lub straciło ono ważność.",
+      "flowOff": "Przepływ został w międzyczasie wyłączony; jego uruchomienie zostało anulowane.",
+      "decideFailed": "Nie udało się zapisać decyzji.",
+      "status": {
+        "approved": "Zatwierdzono",
+        "rejected": "Odrzucono",
+        "expired": "Wygasło",
+        "cancelled": "Anulowano"
+      },
+      "eventData_one": "Dane wyzwalacza ({{count}} wartość)",
+      "eventData_few": "Dane wyzwalacza ({{count}} wartości)",
+      "eventData_many": "Dane wyzwalacza ({{count}} wartości)",
+      "eventData_other": "Dane wyzwalacza ({{count}} wartości)"
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "Grupy serwera użytkownika {{name}}",
+      "hint": "Zaznacz grupy serwera, do których klient powinien należeć. Każda zmiana jest zapisywana osobno.",
+      "search": "Szukaj grup serwera",
+      "pending": "{{add}} do nadania, {{remove}} do zdjęcia",
+      "alreadyMember": "Należy już do tej grupy",
+      "notMember": "Nie należy już do tej grupy",
+      "defaultGroup": "Grupy domyślnej oraz grup Query nie można nadawać",
+      "saved_one": "Zapisano {{count}} zmianę",
+      "saved_few": "Zapisano {{count}} zmiany",
+      "saved_many": "Zapisano {{count}} zmian",
+      "saved_other": "Zapisano {{count}} zmian"
+    },
     "variableTypes": {
       "label": "Typ",
       "text": "Tekst",
@@ -5732,7 +5940,15 @@
       "secretMapHint": "Przypisz każdy z nich do tajnego klucza tego serwera wirtualnego. Pozostawienie któregokolwiek bez przypisania utrzyma przepływ wyłączony, dopóki nie powstanie tajny klucz o tej nazwie.",
       "secretNotAssigned": "Nie przypisano",
       "secretsUnassigned": "Jeszcze nie przypisano: {{names}}. Przepływ będzie można włączyć, gdy te tajne klucze zostaną utworzone na karcie Tajne klucze.",
-      "exportSubflowsLater": ""
+      "isSubflow": "Ten plik jest podprzepływem.",
+      "subflowsIncluded_one": "Zawiera 1 podprzepływ: {{names}}",
+      "subflowsIncluded_few": "Zawiera {{count}} podprzepływy: {{names}}",
+      "subflowsIncluded_many": "Zawiera {{count}} podprzepływów: {{names}}",
+      "subflowsIncluded_other": "Zawiera {{count}} podprzepływów: {{names}}",
+      "subflowsImported_one": "Zaimportowano również 1 podprzepływ ({{names}}). Administrator musi go zatwierdzić na stronie przepływy botów, zanim będzie można włączyć przepływ.",
+      "subflowsImported_few": "Zaimportowano również {{count}} podprzepływy ({{names}}). Administrator musi je zatwierdzić na stronie przepływy botów, zanim będzie można włączyć przepływ.",
+      "subflowsImported_many": "Zaimportowano również {{count}} podprzepływów ({{names}}). Administrator musi je zatwierdzić na stronie przepływy botów, zanim będzie można włączyć przepływ.",
+      "subflowsImported_other": "Zaimportowano również {{count}} podprzepływów ({{names}}). Administrator musi je zatwierdzić na stronie przepływy botów, zanim będzie można włączyć przepływ."
     },
     "onlineCountFilter": {
       "title": {
@@ -6246,6 +6462,33 @@
       "templates": {
         "intro": "Dodatkowe symbole zastępcze, które konkretne szablony z Galerii szablonów podstawiają automatycznie, poza ogólnymi wymienionymi powyżej."
       }
+    },
+    "channelPerms": {
+      "title": "Dodatkowe parametry",
+      "hint": "Uprawnienia kanału ustawione bezpośrednio na samym kanale. Puste pole oznacza brak ustawienia; wyczyszczenie ustawionego wcześniej pola usuwa to uprawnienie.",
+      "notSet": "nie ustawiono",
+      "wholeNumbers": "Dozwolone są wyłącznie liczby całkowite od -2147483647 do 2147483647.",
+      "loadFailed": "Nie udało się wczytać uprawnień kanału.",
+      "saveFailed": "Pozostałe zmiany zostały zapisane, ale nie udało się ustawić tych uprawnień: {{list}}",
+      "createdButFailed": "Kanał został utworzony, ale nie udało się ustawić tych uprawnień: {{list}}",
+      "cidUnknown": "nie udało się odnaleźć ID nowego kanału",
+      "bulkHint": "Wypełnione pole jest zapisywane we wszystkich wybranych kanałach; puste pole pozostawia dotychczasowe ustawienie wszędzie bez zmian. Aby usunąć uprawnienie, użyj okna edycji pojedynczego kanału.",
+      "perms": {
+        "i_channel_needed_join_power": "Wymagana moc: dołączanie do kanału",
+        "i_channel_needed_subscribe_power": "Wymagana moc: subskrypcja kanału",
+        "i_channel_description_view_power": "Moc: podgląd opisu kanału",
+        "i_channel_needed_modify_power": "Wymagana moc: edycja kanału",
+        "i_channel_needed_delete_power": "Wymagana moc: usuwanie kanału",
+        "i_ft_needed_file_browse_power": "Wymagana moc: przeglądanie plików",
+        "i_ft_needed_file_download_power": "Wymagana moc: pobieranie plików",
+        "i_ft_needed_file_upload_power": "Wymagana moc: wysyłanie plików",
+        "i_ft_needed_file_rename_power": "Wymagana moc: zmiana nazw plików",
+        "i_ft_needed_directory_create_power": "Wymagana moc: tworzenie folderów"
+      },
+      "filledCount_one": "ustawiono {{count}}",
+      "filledCount_few": "ustawiono {{count}}",
+      "filledCount_many": "ustawiono {{count}}",
+      "filledCount_other": "ustawiono {{count}}"
     },
     "editChannelDialog": {
       "title": "Edytuj kanał",
@@ -6816,6 +7059,18 @@
             },
             "message": {
               "label": "Treść zaczepki (maks. 100 znaków)"
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "Harmonogram muzyczny",
+          "description": "Przełącza bota muzycznego między playlistami a stacjami radiowymi o określonych porach dnia. Życzenia w kolejce pozostają; aktualnie grany utwór odtwarza się do końca.",
+          "fields": {
+            "botId": {
+              "label": "ID bota muzycznego"
+            },
+            "entries": {
+              "label": "Godziny przełączeń, po jednej w linii: GG:MM playlist <ID> lub GG:MM radio <ID> (maks. 12)"
             }
           }
         },
