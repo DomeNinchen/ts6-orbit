@@ -656,6 +656,7 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
     res.json({
       status: bot.status,
       connection: manager.getConnectionInfo(bot.id),
+      deniedAction: bot.deniedAction,
       nowPlaying: bot.nowPlaying,
       position: progress?.position ?? 0,
       duration: progress?.duration ?? 0,

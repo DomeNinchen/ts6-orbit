@@ -125,6 +125,14 @@ async function resolveHostIPv4(host: string): Promise<string> {
   return address;
 }
 
+/** Answers to clientinit that end the attempt (measured on TS6 beta15, #543):
+ * 1027 server full, 1028 wrong or missing server password, 2568 missing
+ * permission, 3329 banned or flood protection. */
+export const CONNECT_REFUSALS: ReadonlySet<number> = new Set([1027, 1028, 2568, 3329]);
+
+/** return_code of the clientmove into the default channel right after connecting. */
+export const DEFAULT_CHANNEL_MOVE_RC = "defaultchannel";
+
 // The three packet kinds TeamSpeak's connection info counts separately
 const STAT_KINDS = ["speech", "keepalive", "control"] as const;
 
@@ -894,13 +902,17 @@ export class Ts3Client extends EventEmitter {
         break;
       case "error": {
         this.emit("ts3error", parsed.params);
-        // Fatal TS3 errors: reject connect promise and disconnect immediately
+        // Only a refused clientinit is fatal: reject the connect promise and disconnect.
+        // Once connected, an error (e.g. 2568 for a message the bot may not send)
+        // ends just that one command, never the connection (#543).
         const errId = parseInt(parsed.params.id || "0");
-        if (errId === 2568 || errId === 3329 || errId === 1796) {
+        if (this.state !== "connected" && CONNECT_REFUSALS.has(errId)) {
           const errMsg = parsed.params.msg || "unknown error";
           // 3329 "banned" covers real bans and the flood protection; extra_msg is what tells them apart
           const extra = parsed.params.extra_msg;
-          this.emit("error", new Error(`TS3 error ${errId}: ${errMsg}${extra ? ` (${extra.replace(/\s+/g, " ")})` : ""}`));
+          const permid = parsed.params.failed_permid;
+          const detail = extra ? ` (${extra.replace(/\s+/g, " ")})` : permid ? ` (missing permission id ${permid})` : "";
+          this.emit("error", new Error(`TS3 error ${errId}: ${errMsg}${detail}`));
           this.disconnect();
         }
         break;
@@ -1102,6 +1114,7 @@ export class Ts3Client extends EventEmitter {
       cid,
       clid: this.clientId,
       cpw: this.opts.channelPassword ?? "",
+      return_code: DEFAULT_CHANNEL_MOVE_RC,
     });
     this.emit("debug", `Moving to channel "${target}" (cid=${cid})`);
     this.sendCommand(moveCmd);
