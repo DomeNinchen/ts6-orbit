@@ -5070,7 +5070,8 @@
             "privateMessage": "The last private reply was refused: missing permission {{permission}}. The bot stays connected.",
             "channelMessage": "The last channel message was refused: missing permission {{permission}}. The bot stays connected.",
             "joinChannel": "Could not join the default channel: missing permission {{permission}}. The bot stays in the server's default channel.",
-            "other": "The last action was refused: missing permission {{permission}}. The bot stays connected."
+            "other": "The last action was refused: missing permission {{permission}}. The bot stays connected.",
+            "raisePower": "The bot's value is lower than {{needed}} on the other side; raise it."
           }
         },
         "queueCount": "Queue ({{count}})",

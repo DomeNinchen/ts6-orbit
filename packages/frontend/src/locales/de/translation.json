@@ -5070,7 +5070,8 @@
             "privateMessage": "Die letzte private Antwort wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
             "channelMessage": "Die letzte Kanalnachricht wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
             "joinChannel": "Konnte den Standardkanal nicht betreten: fehlendes Recht {{permission}}. Der Bot bleibt im Standardkanal des Servers.",
-            "other": "Die letzte Aktion wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden."
+            "other": "Die letzte Aktion wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
+            "raisePower": "Der Wert des Bots ist niedriger als {{needed}} auf der Gegenseite; hebe ihn an."
           }
         },
         "queueCount": "Warteschlange ({{count}})",
