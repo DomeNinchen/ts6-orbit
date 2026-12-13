@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatDistance } from 'date-fns';
-import { de, enUS, fr, pl, ptBR, zhCN } from 'date-fns/locale';
+import { de, enUS, fr, pl, ptBR, ru, zhCN } from 'date-fns/locale';
 import { getDateFnsLocale } from '../src/lib/date-fns-locale.ts';
 
 test('each UI language maps to its date-fns locale', () => {
   const cases: [string | undefined, unknown][] = [
     ['de', de], ['de-AT', de], ['en', enUS], ['fr', fr], ['pl', pl],
     ['pt', ptBR], ['pt-BR', ptBR], ['pt-PT', ptBR],
+    ['ru', ru], ['ru-RU', ru],
     ['zh', zhCN], ['zh-CN', zhCN], ['zh-TW', zhCN],
     ['', enUS], [undefined, enUS], ['xx', enUS],
   ];
@@ -21,4 +22,5 @@ test('relative times come out in the language', () => {
   assert.notEqual(ago('fr'), ago('en'));
   assert.notEqual(ago('pl'), ago('en'));
   assert.notEqual(ago('pt'), ago('en'));
+  assert.equal(ago('ru'), 'около 2 часов назад');
 });

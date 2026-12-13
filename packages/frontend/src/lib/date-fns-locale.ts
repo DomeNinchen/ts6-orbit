@@ -1,4 +1,4 @@
-import { de, enUS, fr, pl, ptBR, zhCN } from 'date-fns/locale';
+import { de, enUS, fr, pl, ptBR, ru, zhCN } from 'date-fns/locale';
 
 /** Locale object for date-fns calls (formatDistanceToNow, etc.) for a WebGUI
  * language code (pass i18n.language). Unlike the translation strings themselves,
@@ -13,6 +13,7 @@ export function getDateFnsLocale(language: string | undefined) {
   if (lang.startsWith('pl')) return pl;
   // The pt and zh UI texts are Brazilian Portuguese and Simplified Chinese.
   if (lang.startsWith('pt')) return ptBR;
+  if (lang.startsWith('ru')) return ru;
   if (lang.startsWith('zh')) return zhCN;
   return enUS;
 }
