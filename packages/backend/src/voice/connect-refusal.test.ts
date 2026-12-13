@@ -1,9 +1,22 @@
 // #543: a refused command of a connected bot must not end its connection, and
 // a refused connect must name the right reason (codes measured on TS6 beta15).
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Ts3Client } from './tslib/client.js';
-import { VoiceBot, classifyConnectRefusal } from './voice-bot.js';
+
+// Importing voice-bot creates the music folders at MUSIC_DIR (voice/audio/media-dirs.ts), /data/music by
+// default - not writable on a CI runner; a temp dir instead, imported dynamically so this line runs first.
+let tempMusicDir: string | null = null;
+if (!process.env.MUSIC_DIR) {
+  tempMusicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-connect-refusal-test-'));
+  process.env.MUSIC_DIR = tempMusicDir;
+}
+after(() => { if (tempMusicDir) fs.rmSync(tempMusicDir, { recursive: true, force: true }); });
+const { VoiceBot, classifyConnectRefusal } = await import('./voice-bot.js');
+type VoiceBot = InstanceType<typeof VoiceBot>;
 
 test('connect refusals: kind and whether retrying is pointless', () => {
   assert.deepEqual(classifyConnectRefusal(1028), { kind: 'password', fatal: true });
