@@ -179,6 +179,13 @@ function BotPlayerCard({ bot, onEdit, onDelete, onPlay }: {
         {/* Connecting, waiting for the next attempt, or done trying - and why */}
         {connection && <BotConnectionNotice connection={connection} />}
 
+        {/* The server refused something the running bot sent; it stays connected */}
+        {isRunning && state?.deniedAction && (
+          <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-muted-foreground break-words">
+            {t(`pages.musicBots.botPlayerCard.connection.denied.${state.deniedAction.action}`, { permission: state.deniedAction.permission })}
+          </p>
+        )}
+
         {/* Play button when connected but idle */}
         {isRunning && !state?.nowPlaying && (
           <div className="flex gap-2">

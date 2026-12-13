@@ -5063,7 +5063,14 @@
             "flood": "The server's flood protection refused the connection. This is not a ban, it lifts by itself.",
             "banned": "The bot is banned on this server.",
             "password": "The server password is wrong.",
-            "serverFull": "The server is full."
+            "serverFull": "The server is full.",
+            "permission": "The bot lacks a permission it needs to connect."
+          },
+          "denied": {
+            "privateMessage": "The last private reply was refused: missing permission {{permission}}. The bot stays connected.",
+            "channelMessage": "The last channel message was refused: missing permission {{permission}}. The bot stays connected.",
+            "joinChannel": "Could not join the default channel: missing permission {{permission}}. The bot stays in the server's default channel.",
+            "other": "The last action was refused: missing permission {{permission}}. The bot stays connected."
           }
         },
         "queueCount": "Queue ({{count}})",

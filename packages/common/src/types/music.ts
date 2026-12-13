@@ -4,8 +4,19 @@ export type VoiceBotStatus = 'stopped' | 'starting' | 'connected' | 'playing' | 
 
 /** Why the TeamSpeak server refused a bot's connection, as far as it said so.
  * 'flood' is the server's flood protection (reported as a ban, but no ban
- * exists and it lifts by itself); 'banned' is a real ban. */
-export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'other';
+ * exists and it lifts by itself); 'banned' is a real ban; 'permission' is a
+ * missing permission (TS error 2568) while connecting. */
+export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'other';
+
+/** Something a connected bot sent that the server refused for a missing
+ * permission (TS error 2568). The connection stays up; this is only shown. */
+export interface BotDeniedAction {
+  action: 'privateMessage' | 'channelMessage' | 'joinChannel' | 'other';
+  /** Name of the missing permission (e.g. i_channel_join_power), or its id when no name could be looked up. */
+  permission: string;
+  /** ISO time of the refusal. */
+  at: string;
+}
 
 /** What a music bot that is not connected is doing about it. Absent (null)
  * when there is nothing to report: connected, or stopped on purpose. */
@@ -163,6 +174,8 @@ export type RepeatMode = 'off' | 'track';
 export interface PlaybackState {
   status: VoiceBotStatus;
   connection?: BotConnectionInfo | null;
+  /** The last action the server refused this connection, null when none since it connected. */
+  deniedAction?: BotDeniedAction | null;
   nowPlaying: QueueItemInfo | null;
   position: number;
   duration: number;

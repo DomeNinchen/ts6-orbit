@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import { Ts3Client, type Ts3ClientOptions, generateIdentity, type IdentityData, buildCommand, uploadAvatar, deleteAvatar } from './tslib/index.js';
+import { DEFAULT_CHANNEL_MOVE_RC } from './tslib/client.js';
 import { renderDescriptionTemplate, renderIdleDescriptionTemplate } from './description-template.js';
 import { AudioPipeline, FRAME_MS, BYTES_PER_FRAME } from './audio/pipeline.js';
 import { PlayQueue, type QueueItem } from './playlist/queue.js';
@@ -12,7 +13,7 @@ import { STREAM_PRESETS, DEFAULT_PRESET, type VideoViewerInfo, type VideoStreamS
 import { downloadVideoForStream, safeUnlinkStreamTemp } from './streaming/video-download.js';
 import { isDebugEnabled } from '../utils/debug-flags.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
-import type { BotFailureKind, ClientPlatform } from '@ts6/common';
+import type { BotDeniedAction, BotFailureKind, ClientPlatform } from '@ts6/common';
 import { ChannelOccupancy } from './channel-occupancy.js';
 import { DEFAULT_MAX_VIDEO_MINUTES } from '../utils/stream-defaults.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -126,6 +127,34 @@ interface VideoLiveWatch {
   thumbnail?: string;
 }
 
+// return_codes the bot sends with its own commands, so a refusal can name what was refused
+const RC_PRIVATE_MESSAGE = 'pm';
+const RC_CHANNEL_MESSAGE = 'channelmsg';
+const DENIED_ACTIONS: Record<string, BotDeniedAction['action']> = {
+  [RC_PRIVATE_MESSAGE]: 'privateMessage',
+  [RC_CHANNEL_MESSAGE]: 'channelMessage',
+  [DEFAULT_CHANNEL_MOVE_RC]: 'joinChannel',
+};
+
+/** permid -> permname per WebQuery client, filled on the first refusal that needs a name. */
+const permissionNames = new WeakMap<WebQueryClient, Map<string, string>>();
+
+/**
+ * What the server's answer to clientinit means for the bot (codes measured on
+ * TS6 beta15, #543): the kind the panel shows and whether retrying is
+ * pointless. null for anything that is not a refused connection.
+ */
+export function classifyConnectRefusal(id: number, extraMsg?: string): { kind: BotFailureKind; fatal: boolean } | null {
+  switch (id) {
+    // 3329 is also the flood protection's answer to a burst of connections from one IP: no ban, it lifts by itself
+    case 3329: return extraMsg && /flood/i.test(extraMsg) ? { kind: 'flood', fatal: false } : { kind: 'banned', fatal: true };
+    case 1028: return { kind: 'password', fatal: true };
+    case 1027: return { kind: 'serverFull', fatal: true };
+    case 2568: return { kind: 'permission', fatal: true };
+    default: return null;
+  }
+}
+
 export class VoiceBot extends EventEmitter {
   private client: Ts3Client;
   private pipeline: AudioPipeline;
@@ -199,6 +228,7 @@ export class VoiceBot extends EventEmitter {
   // (null when it said nothing specific); cleared by the next start().
   private _failureKind: BotFailureKind | null = null;
   private _failureReason: string = '';
+  private _deniedAction: BotDeniedAction | null = null;
 
   // Video streaming state
   private signaling: StreamSignaling | null = null;
@@ -270,27 +300,29 @@ export class VoiceBot extends EventEmitter {
 
     this.client.on('ts3error', (params: Record<string, string>) => {
       const id = parseInt(params.id || '0');
+      if (id === 0) return; // success answer to a command sent with a return_code
       const msg = params.msg || 'unknown error';
       // extra_msg tells what "banned" means: 'flood prevention, please try
       // again later', or a real ban's reason and remaining time
       const extra = params.extra_msg;
       this._lastError = `TS3 error ${id}: ${msg}${extra ? ` (${extra.replace(/\s+/g, ' ')})` : ''}`;
-      // 3329 is also what the flood protection answers a burst of connections
-      // from one IP with (several bots starting together); that is no ban.
-      if (id === 3329 && extra && /flood/i.test(extra)) {
-        this._floodBlocked = true;
-        this._failureKind = 'flood';
+      // Connected: the server refused one command; the connection stays (#543)
+      if (this.client.getState() === 'connected') {
+        if (id === 2568) this.recordDenied(params);
         return;
       }
-      // Fatal errors that should not trigger reconnect
-      // 2568 = invalid password, 3329 = banned, 1796 = max clients reached
-      if (id === 2568 || id === 3329 || id === 1796) {
-        this._failureKind = id === 2568 ? 'password' : id === 3329 ? 'banned' : 'serverFull';
-        this._fatalError = true;
-        this._status = 'error';
-        this.emit('statusChange', this._status);
-        this.emit('fatalError', this._lastError);
+      const refusal = classifyConnectRefusal(id, extra);
+      if (!refusal) return;
+      this._failureKind = refusal.kind;
+      if (refusal.kind === 'permission') this.namePermissionInFailure(params.failed_permid);
+      if (!refusal.fatal) {
+        this._floodBlocked = true;
+        return;
       }
+      this._fatalError = true;
+      this._status = 'error';
+      this.emit('statusChange', this._status);
+      this.emit('fatalError', this._lastError);
     });
 
     this.client.on('command', (cmd) => {
@@ -344,6 +376,49 @@ export class VoiceBot extends EventEmitter {
     return this._failureKind;
   }
 
+  /** The last command the server refused this connection for a missing permission; null since (re)connecting. */
+  get deniedAction(): BotDeniedAction | null {
+    return this._deniedAction;
+  }
+
+  private recordDenied(params: Record<string, string>): void {
+    const denied: BotDeniedAction = {
+      action: DENIED_ACTIONS[params.return_code ?? ''] ?? 'other',
+      permission: params.failed_permid ? `id ${params.failed_permid}` : 'unknown',
+      at: new Date().toISOString(),
+    };
+    this._deniedAction = denied;
+    void this.permissionName(params.failed_permid).then((name) => {
+      if (name) denied.permission = name;
+      console.warn(`[VoiceBot ${this.config.id}] The server refused ${denied.action} (2568, missing permission ${denied.permission}); the bot stays connected`);
+    });
+  }
+
+  /** A connect refused with 2568: put the permission's name into the reason the panel shows. */
+  private namePermissionInFailure(permid?: string): void {
+    void this.permissionName(permid).then((name) => {
+      if (name) this._failureReason = this._failureReason.replace(`permission id ${permid}`, name);
+    });
+  }
+
+  /** Name of a permission id via WebQuery `permissionlist` (once per query client); null without WebQuery or on failure. */
+  private async permissionName(permid?: string): Promise<string | null> {
+    const webQuery = this.config.getWebQuery?.();
+    if (!permid || !webQuery) return null;
+    try {
+      let names = permissionNames.get(webQuery);
+      if (!names) {
+        const list = await webQuery.execute(0, 'permissionlist');
+        names = new Map((Array.isArray(list) ? list : [list]).map((p: any) => [String(p.permid), String(p.permname)]));
+        permissionNames.set(webQuery, names);
+      }
+      return names.get(permid) ?? null;
+    } catch (err: any) {
+      console.warn(`[VoiceBot ${this.config.id}] Looking up permission id ${permid} failed: ${err.message}`);
+      return null;
+    }
+  }
+
   /** The server's (or the network's) own words for why the last connection attempt failed; '' if none did. */
   get failureReason(): string {
     return this._failureReason;
@@ -375,7 +450,7 @@ export class VoiceBot extends EventEmitter {
 
   /** Chat message to the channel the bot sits in (a voice client's channel message always goes there). */
   sendChannelMessage(msg: string): void {
-    this.client.sendCommand(buildCommand('sendtextmessage', { targetmode: 2, msg }));
+    this.client.sendCommand(buildCommand('sendtextmessage', { targetmode: 2, msg, return_code: RC_CHANNEL_MESSAGE }));
   }
 
   sendTextMessage(targetClid: number, msg: string): void {
@@ -383,6 +458,7 @@ export class VoiceBot extends EventEmitter {
       targetmode: 1,
       target: targetClid,
       msg,
+      return_code: RC_PRIVATE_MESSAGE,
     });
     this.client.sendCommand(cmd);
   }
@@ -674,6 +750,7 @@ export class VoiceBot extends EventEmitter {
     this._floodBlocked = false;
     this._failureKind = null;
     this._failureReason = '';
+    this._deniedAction = null;
     this._status = 'starting';
     this.emit('statusChange', this._status);
 

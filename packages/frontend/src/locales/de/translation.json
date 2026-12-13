@@ -5063,7 +5063,14 @@
             "flood": "Der Flood-Schutz des Servers hat die Verbindung abgelehnt. Das ist kein Bann, die Sperre löst sich von selbst.",
             "banned": "Der Bot ist auf diesem Server gebannt.",
             "password": "Das Serverpasswort ist falsch.",
-            "serverFull": "Der Server ist voll."
+            "serverFull": "Der Server ist voll.",
+            "permission": "Dem Bot fehlt ein Recht, das er zum Verbinden braucht."
+          },
+          "denied": {
+            "privateMessage": "Die letzte private Antwort wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
+            "channelMessage": "Die letzte Kanalnachricht wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
+            "joinChannel": "Konnte den Standardkanal nicht betreten: fehlendes Recht {{permission}}. Der Bot bleibt im Standardkanal des Servers.",
+            "other": "Die letzte Aktion wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden."
           }
         },
         "queueCount": "Warteschlange ({{count}})",
