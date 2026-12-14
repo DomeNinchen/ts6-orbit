@@ -1,4 +1,8 @@
-// QuickLZ level 1 decompression (ported from TSLib QuickerLz.cs)
+// QuickLZ level 1 decompression, ported from QuickerLz.cs of
+// TSLib, part of TS3AudioBot (https://github.com/Splamy/TS3AudioBot/tree/master/TSLib)
+// Copyright (C) 2017 TSLib contributors
+// Licensed under the Open Software License v. 3.0 (https://opensource.org/licenses/OSL-3.0),
+// not under this project's GPL-3.0; see THIRD_PARTY_NOTICES.md.
 
 const TABLE_SIZE = 4096;
 const MAX_DECOMPRESSED_SIZE = 1024 * 1024;

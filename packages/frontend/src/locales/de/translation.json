@@ -2870,6 +2870,7 @@
         "upToDate": "aktuell",
         "lastChecked": "Zuletzt geprüft: {{date}}",
         "notCheckedYet": "Noch nicht geprüft",
+        "thirdPartyNotices": "Lizenzen von Drittanbietern",
         "githubTokenTitle": "GitHub-API-Token",
         "githubTokenDescriptionPrefix": "Optional. Diese Prüfung liest pro Durchlauf drei kleine Dateien von GitHub, was innerhalb von GitHubs unauthentifiziertem Limit von 60 Anfragen/Stunde problemlos passt — aber dieses Budget wird mit allem anderen auf diesem Server geteilt, das GitHubs API aufruft, und \"Jetzt erneut prüfen\" ist ohne Token auf 20/Stunde gedrosselt, um innerhalb des Limits zu bleiben. Füge ein Token hinzu (ein einfaches",
         "githubTokenLinkText": "Fine-grained Personal Access Token",

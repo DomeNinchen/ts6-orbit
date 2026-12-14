@@ -2286,6 +2286,9 @@ function UpdateStatusTab() {
           <p className="text-[11px] text-muted-foreground pt-3">
             {data.checkedAt ? t('pages.settings.updateStatus.lastChecked', { date: new Date(data.checkedAt).toLocaleString(i18n.language) }) : t('pages.settings.updateStatus.notCheckedYet')}
           </p>
+          <p className="text-[11px] text-muted-foreground">
+            <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`} target="_blank" rel="noreferrer" className="underline">{t('pages.settings.updateStatus.thirdPartyNotices')}</a>
+          </p>
         </CardContent>
       </Card>
 

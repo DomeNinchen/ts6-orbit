@@ -16,6 +16,8 @@ https://github.com/uniplayer1/ts6-manager
 
 This fork contains modifications and original contributions by DomeNinchen. Unless otherwise stated, the modifications and original contributions in this fork are licensed under the GNU General Public License v3.0, whose full text is in the LICENSE file.
 
+Parts of the TeamSpeak client protocol code in packages/backend/src/voice/tslib/ are ported from TSLib, part of TS3AudioBot (https://github.com/Splamy/TS3AudioBot), Copyright (C) 2017 TSLib contributors. Those parts are licensed under the Open Software License v. 3.0, not under the GPL; the head of each affected file names them. Third-party software and data used by this project, with their licenses, are listed in THIRD_PARTY_NOTICES.md.
+
 For the original code, the permissions granted by the MIT License remain applicable. Nothing in this notice removes or restricts rights granted by the original MIT License.
 
 -------------------------------------------------------------------------------

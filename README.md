@@ -168,4 +168,4 @@ The [Wiki](https://github.com/DomeNinchen/ts6forkmanager/wiki) has the full docu
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE). The fork notice and the terms that still apply to the code of the original project are in [NOTICE](NOTICE).
+GPLv3, see [LICENSE](LICENSE). The fork notice and the terms that still apply to the code of the original project are in [NOTICE](NOTICE). Third-party software and data, with their licenses, are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); parts of the TeamSpeak client protocol code are ported from TSLib and stay under the OSL-3.0.

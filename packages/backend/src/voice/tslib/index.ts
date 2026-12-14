@@ -1,4 +1,4 @@
-// TS3 Protocol Library (ported from DreamSpeak/TSLib)
+// TS3 protocol library; parts are ported from TSLib (Splamy/TS3AudioBot), see the head of each file and THIRD_PARTY_NOTICES.md
 
 export { Ts3Client } from './client.js';
 export type { Ts3ClientOptions } from './client.js';
