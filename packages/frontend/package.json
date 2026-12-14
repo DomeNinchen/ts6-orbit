@@ -1,6 +1,6 @@
 {
   "name": "@ts6/frontend",
-  "version": "3.196.3",
+  "version": "3.197.0",
   "private": true,
   "type": "module",
   "scripts": {

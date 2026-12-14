@@ -1,3 +1,9 @@
+// deriveKeyNonce in this file is ported from TsCrypt.cs (GetKeyNonce) of
+// TSLib, part of TS3AudioBot (https://github.com/Splamy/TS3AudioBot/tree/master/TSLib)
+// Copyright (C) 2017 TSLib contributors
+// Licensed under the Open Software License v. 3.0 (https://opensource.org/licenses/OSL-3.0),
+// not under this project's GPL-3.0; see THIRD_PARTY_NOTICES.md.
+
 import * as crypto from "crypto";
 
 // AES-CMAC (OMAC1) implementation

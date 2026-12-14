@@ -12,7 +12,8 @@
     "db:seed": "pnpm --filter @ts6/backend exec prisma db seed",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test"
+    "test": "pnpm -r run test",
+    "notices": "node scripts/third-party-notices.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

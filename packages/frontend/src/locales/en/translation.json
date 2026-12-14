@@ -2870,6 +2870,7 @@
         "upToDate": "up to date",
         "lastChecked": "Last checked: {{date}}",
         "notCheckedYet": "Not checked yet",
+        "thirdPartyNotices": "Third-party licenses",
         "githubTokenTitle": "GitHub API Token",
         "githubTokenDescriptionPrefix": "Optional. This check reads three small files from GitHub per run, which is fine within GitHub's unauthenticated limit of 60 requests/hour — but that budget is shared with anything else on this server calling GitHub's API, and \"Recheck Now\" is throttled to 20/hour without a token to stay inside it. Add a token (a plain",
         "githubTokenLinkText": "fine-grained personal access token",
