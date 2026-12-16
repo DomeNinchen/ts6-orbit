@@ -1,0 +1,14 @@
+# The workflows pin every action to a full commit SHA (with the version as a
+# comment), so a moved or replaced tag can never change what runs. Dependabot
+# keeps those pins current: once a week it opens one pull request that moves
+# the SHAs and their version comments to the newest releases. Nothing else is
+# covered here; npm, Go and Docker updates stay manual.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
