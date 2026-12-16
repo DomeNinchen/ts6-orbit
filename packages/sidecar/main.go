@@ -131,12 +131,8 @@ func debugLogsEnabled() bool {
 
 func debugf(format string, args ...any) {
 	if debugLogsEnabled() {
-		for i, a := range args {
-			if str, ok := a.(string); ok {
-				args[i] = logSafe(str)
-			}
-		}
-		log.Printf(format, args...)
+		// The whole line, so errors and other values printed with %v are cleaned as well.
+		log.Print(logSafe(fmt.Sprintf(format, args...)))
 	}
 }
 
