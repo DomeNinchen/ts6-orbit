@@ -5113,6 +5113,18 @@
       },
       "botsTab": {
         "newBot": "New Bot",
+        "duplicate": {
+          "button": "Duplicate",
+          "title": "Duplicate music bot",
+          "hint": "Makes an independent copy with the same settings and avatar. The copy gets its own new identity, does not start on its own and has no playlists.",
+          "copyName": "{{name}} (Copy)",
+          "otherVirtualServer": "On another virtual server the default channel is not copied: the copy joins the server's default channel until you set one.",
+          "otherConnection": "On another connection the server and channel passwords are not copied: set them on the copy if the target needs them.",
+          "working": "Creating the new identity can take up to half a minute.",
+          "submit": "Duplicate",
+          "done": "Music bot duplicated: {{name}}",
+          "failed": "Duplicating failed"
+        },
         "noBotsYetTitle": "No music bots yet",
         "noBotsYetDescription": "Create your first voice bot to play music on your TeamSpeak server.",
         "selectServerError": "Please select a server",

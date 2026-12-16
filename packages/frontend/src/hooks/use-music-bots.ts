@@ -33,6 +33,14 @@ export function useCreateMusicBot() {
   });
 }
 
+export function useDuplicateMusicBot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: { name: string; serverConfigId: number; voicePort: number } }) => musicBotsApi.duplicate(id, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['music-bots'] }),
+  });
+}
+
 export function useUpdateMusicBot() {
   const qc = useQueryClient();
   return useMutation({

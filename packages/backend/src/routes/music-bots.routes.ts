@@ -12,7 +12,7 @@ import { DESCRIPTION_PLACEHOLDERS } from '../voice/description-template.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LOUDNESS_TARGET_MIN, LOUDNESS_TARGET_MAX } from '../voice/audio/loudness.js';
 import { mayUseMusicBot } from '../utils/vs-access.js';
-import { CLIENT_PLATFORMS } from '@ts6/common';
+import { CLIENT_PLATFORMS, type ClientPlatform } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
@@ -212,6 +212,67 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
     if (normalizeLoudness) manager.loudnessBackfill.start();
 
     res.status(201).json(result);
+  } catch (err) { next(err); }
+});
+
+// POST /:id/duplicate — An independent copy of a bot on the same or another virtual server (#545). The ':id'
+// check covers the source. The copy gets a new identity, keeps settings and avatar, starts with autoStart off and
+// no playlists. Passwords stay only on the same connection, the default channel only on the same virtual server.
+musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const src = await prisma.musicBot.findUnique({ where: { id: parseInt(req.params.id as string) } });
+    if (!src) throw new AppError(404, 'Music bot not found');
+    const { name, serverConfigId = src.serverConfigId, voicePort = src.voicePort } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
+    const target = { serverConfigId: Number(serverConfigId), voicePort: Number(voicePort) };
+    if (!Number.isInteger(target.serverConfigId) || !Number.isInteger(target.voicePort) || target.voicePort < 1 || target.voicePort > 65535) {
+      throw new AppError(400, 'serverConfigId and voicePort must be whole numbers');
+    }
+    if (!(await prisma.tsServerConfig.findUnique({ where: { id: target.serverConfigId }, select: { id: true } }))) {
+      throw new AppError(404, 'Server not found');
+    }
+    if (req.user!.role !== 'admin' && !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, target))) {
+      throw new AppError(403, 'No access to this virtual server');
+    }
+    const sameConnection = target.serverConfigId === src.serverConfigId;
+    const sameVirtualServer = sameConnection && target.voicePort === src.voicePort;
+
+    const result = await manager.createBot({
+      name: name.trim(),
+      serverConfigId: target.serverConfigId,
+      voicePort: target.voicePort,
+      nickname: src.nickname,
+      serverPassword: sameConnection ? src.serverPassword ?? undefined : undefined,
+      channelPassword: sameConnection ? src.channelPassword ?? undefined : undefined,
+      // Elsewhere empty: the bot joins the server's default channel
+      defaultChannel: sameVirtualServer ? src.defaultChannel ?? undefined : undefined,
+      volume: src.volume,
+      autoStart: false,
+      descriptionTemplate: src.descriptionTemplate ?? undefined,
+      autoplayMode: src.autoplayMode,
+      autoplaySongId: src.autoplaySongId ?? undefined,
+      autoplayRadioStationId: src.autoplayRadioStationId ?? undefined,
+      idlePauseMinutes: src.idlePauseMinutes,
+      voteSkipEnabled: src.voteSkipEnabled,
+      voteSkipPercent: src.voteSkipPercent,
+      voteSkipMinVotes: src.voteSkipMinVotes,
+      voteSkipHint: src.voteSkipHint,
+      fairQueue: src.fairQueue,
+      normalizeLoudness: src.normalizeLoudness,
+      loudnessTargetLufs: src.loudnessTargetLufs,
+      clientPlatform: src.clientPlatform as ClientPlatform,
+      avatar: src.avatarData ? { data: new Uint8Array(src.avatarData), mimeType: src.avatarMimeType || 'image/png' } : undefined,
+    });
+    if (src.normalizeLoudness) manager.loudnessBackfill.start();
+
+    res.status(201).json({
+      id: result.id,
+      // What the dialog tells the user to set on the target
+      defaultChannelCleared: !sameVirtualServer && !!src.defaultChannel,
+      passwordsCleared: !sameConnection && !!(src.serverPassword || src.channelPassword),
+    });
   } catch (err) { next(err); }
 });
 

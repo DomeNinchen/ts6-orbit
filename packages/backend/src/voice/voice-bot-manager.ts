@@ -14,6 +14,7 @@ import { UNDECRYPTABLE_HINT, decryptOrNull, encrypt } from '../utils/crypto.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LoudnessBackfill, LoudnessStore } from './audio/loudness.js';
 import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
+import { AppError } from '../middleware/error-handler.js';
 import { IDENTITY_RAISE_MAX_LEVEL, type BotConnectionInfo, type ClientPlatform, type IdentityRaiseStatus } from '@ts6/common';
 
 /** H8: a bot identity is stored encrypted, bigints as strings. */
@@ -361,6 +362,8 @@ export class VoiceBotManager extends EventEmitter {
     loudnessTargetLufs?: number;
     clientPlatform?: ClientPlatform;
     /** Imported identity (#552); without it one is generated. */
+    /** Avatar of the bot it was duplicated from (#545). */
+    avatar?: { data: Uint8Array<ArrayBuffer>; mimeType: string };
     identity?: IdentityData;
   }): Promise<{ id: number }> {
     // Enforce bot limit
@@ -368,7 +371,7 @@ export class VoiceBotManager extends EventEmitter {
     const limit = parseInt(limitSetting?.value ?? '10') || 10;
     const currentCount = await this.prisma.musicBot.count();
     if (currentCount >= limit) {
-      throw new Error(`Music bot limit reached (${limit}). Adjust the limit in Settings.`);
+      throw new AppError(409, `Music bot limit reached (${limit}). Adjust the limit in Settings.`);
     }
 
     // An imported identity (#552) as it is; otherwise one with a security level high enough for most
@@ -405,6 +408,8 @@ export class VoiceBotManager extends EventEmitter {
         normalizeLoudness: data.normalizeLoudness,
         loudnessTargetLufs: data.loudnessTargetLufs,
         clientPlatform: data.clientPlatform,
+        avatarData: data.avatar?.data,
+        avatarMimeType: data.avatar?.mimeType,
       },
     });
 
@@ -427,6 +432,7 @@ export class VoiceBotManager extends EventEmitter {
       normalizeLoudness: dbBot.normalizeLoudness,
       loudnessTargetLufs: dbBot.loudnessTargetLufs,
       clientPlatform: dbBot.clientPlatform as ClientPlatform,
+      avatarImage: data.avatar ? { data: Buffer.from(data.avatar.data), mimeType: data.avatar.mimeType } : undefined,
       getWebQuery: this.webQueryFor(data.serverConfigId),
     };
 

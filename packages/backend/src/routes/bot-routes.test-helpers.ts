@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import express from 'express';
+import express, { type Router } from 'express';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { botRoutes } from './bots.routes.js';
@@ -36,10 +36,12 @@ export function freshDatabase(file: string, before?: RegExp): DatabaseSync {
 /**
  * Runs `body` against the bots router on a fresh database. `send(..., op)` calls as the bot operator, otherwise as the admin.
  * `setup` gets the raw database before Prisma opens it.
+ * `routes` mounts another router instead (path under /api, router, extra app.locals).
  */
 export async function withBotRoutes(
   body: (ctx: { prisma: PrismaClient; send: (method: string, url: string, body?: unknown, op?: boolean) => Promise<{ status: number; body: any }> }) => Promise<void>,
   setup?: (db: DatabaseSync) => void,
+  routes: { path: string; router: Router; locals?: Record<string, unknown> } = { path: 'bots', router: botRoutes },
 ): Promise<void> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-bot-routes-'));
   const dbFile = path.join(dir, 'ts6webui.db');
@@ -52,15 +54,15 @@ export async function withBotRoutes(
     const app = express();
     app.disable('x-powered-by');
     app.use(express.json());
-    app.locals.prisma = prisma;
+    Object.assign(app.locals, { prisma }, routes.locals);
     app.use((req, _res, next) => {
       (req as any).user = req.headers['x-role'] === 'op' ? { id: 2, username: 'testbotop', role: 'bot-operator' } : { id: 1, username: 'testadmin', role: 'admin' };
       next();
     });
-    app.use('/api/bots', botRoutes);
+    app.use(`/api/${routes.path}`, routes.router);
     app.use(errorHandler);
     server = await new Promise<http.Server>((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/bots`;
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/${routes.path}`;
     const send = async (method: string, url: string, payload?: unknown, op = false) => {
       const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(op && { 'x-role': 'op' }) }, body: payload === undefined ? undefined : JSON.stringify(payload) });
       return { status: res.status, body: (res.status === 204 ? null : await res.json()) as any };

@@ -23,6 +23,8 @@ export const musicBotsApi = {
   list: () => api.get('/music-bots').then((r) => r.data),
   get: (id: number) => api.get(`/music-bots/${id}`).then((r) => r.data),
   create: (data: any) => api.post('/music-bots', data).then((r) => r.data),
+  duplicate: (id: number, data: { name: string; serverConfigId: number; voicePort: number }) =>
+    api.post<{ id: number; defaultChannelCleared: boolean; passwordsCleared: boolean }>(`/music-bots/${id}/duplicate`, data).then((r) => r.data),
   update: (id: number, data: any) => api.put(`/music-bots/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/music-bots/${id}`),
   start: (id: number) => api.post(`/music-bots/${id}/start`).then((r) => r.data),
