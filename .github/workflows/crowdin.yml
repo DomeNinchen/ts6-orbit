@@ -29,18 +29,18 @@ on:
         type: boolean
         default: false
 
+# Read-only by default; only the job that opens the translations PR may write.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   upload-sources:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Upload English source strings to Crowdin
-        uses: crowdin/github-action@v3
+        uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
         with:
           upload_sources: true
           upload_translations: false
@@ -58,10 +58,10 @@ jobs:
       matrix:
         language: [en, de]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Upload the ${{ matrix.language }} translations to Crowdin
-        uses: crowdin/github-action@v3
+        uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
         with:
           upload_sources: false
           upload_translations: true
@@ -78,11 +78,14 @@ jobs:
   download-translations:
     if: github.event_name == 'workflow_dispatch' && !inputs.upload_translations
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Pull translations from Crowdin and open a PR
-        uses: crowdin/github-action@v3
+        uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
         with:
           upload_sources: false
           upload_translations: false
