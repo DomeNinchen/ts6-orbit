@@ -39,6 +39,7 @@ import type { IpBanService } from '../utils/ip-bans.js';
 import type { TsBanLookup } from '../utils/ts-ip-ban.js';
 import { geoIpRoutes } from './geoip.routes.js';
 import { ipBanRoutes } from './ip-bans.routes.js';
+import { logLine } from '../utils/log-line.js';
 
 /**
  * The connection journal. Mounted behind the admin check (app.ts): the rows
@@ -172,10 +173,10 @@ connectionJournalRoutes.put('/settings', async (req: Request, res: Response, nex
     }
     const prisma = req.app.locals.prisma;
     await setConnectionJournalSettings(prisma, { enabled, retentionDays, maxRows, recordQueryClients, recordOwnBots });
-    console.log(
+    console.log(logLine(
       `[ConnectionJournal] Settings updated by ${req.user?.username}: enabled=${enabled}, ${retentionDays} days, ${maxRows} rows, ` +
       `query clients ${recordQueryClients ? 'on' : 'off'}, own bots ${recordOwnBots ? 'on' : 'off'}`,
-    );
+    ));
     await pruneJournal(prisma);
     // The TeamSpeak side picks the switches up now, not at its next pass.
     await (req.app.locals.tsLoginJournal as TsLoginJournal | undefined)?.refresh();

@@ -5,6 +5,7 @@ import multer from 'multer';
 import { GEOIP_EDITIONS, type GeoIpEdition } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
 import { GeoIpError, MAX_UPLOAD_BYTES, type GeoIpService } from '../utils/geoip.js';
+import { logLine } from '../utils/log-line.js';
 
 /**
  * The GeoIP database of the Connection Journal: what is installed, getting one (DB-IP's free
@@ -82,7 +83,7 @@ geoIpRoutes.post('/upload', (req: Request, res: Response, next: NextFunction) =>
         throw new AppError(409, 'A GeoIP download or installation is already running');
       }
       await service.installUpload(tmp, path.basename(req.file.originalname));
-      console.log(`[GeoIP] A database file was uploaded by ${req.user?.username}: ${path.basename(req.file.originalname)}`);
+      console.log(logLine(`[GeoIP] A database file was uploaded by ${req.user?.username}: ${path.basename(req.file.originalname)}`));
       res.json(service.status());
     } catch (err) {
       if (tmp) fs.rmSync(tmp, { force: true });
