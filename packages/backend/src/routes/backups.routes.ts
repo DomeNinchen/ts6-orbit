@@ -46,6 +46,7 @@ import {
 } from '../utils/backups.js';
 import { archiveSize } from '../utils/zip-stream.js';
 import { OPENSSL_DECRYPT_COMMAND, encryptedSize, encryptor } from '../utils/backup-crypt.js';
+import { logLine } from '../utils/log-line.js';
 
 /**
  * The Backups page (R7). Mounted behind the admin check (app.ts): a backup holds password
@@ -186,7 +187,7 @@ backupRoutes.put('/settings', async (req: Request, res: Response, next) => {
       if (problem) throw new AppError(400, 'This directory cannot hold the backups', problem);
     }
     await setBackupSettings(req.app.locals.prisma, body);
-    console.log(`[Backups] Settings updated by ${req.user?.username}: schedule ${body.scheduleEnabled ? `on at ${body.time}` : 'off'}, keep ${body.keep}, upload limit ${body.maxUploadMb} MB, TeamSpeak snapshots ${body.includeTsSnapshots ? 'on' : 'off'}, target ${body.targetDir ?? 'none'}, backup before deleting ${body.bulkBackupThreshold}+ profiles`);
+    console.log(logLine(`[Backups] Settings updated by ${req.user?.username}: schedule ${body.scheduleEnabled ? `on at ${body.time}` : 'off'}, keep ${body.keep}, upload limit ${body.maxUploadMb} MB, TeamSpeak snapshots ${body.includeTsSnapshots ? 'on' : 'off'}, target ${body.targetDir ?? 'none'}, backup before deleting ${body.bulkBackupThreshold}+ profiles`));
     res.json(await overview(req));
   } catch (err) { next(err); }
 });

@@ -11,7 +11,7 @@ COPY . .
 # readable for its owner only would be answered with 403. Readable for
 # everyone, directories searchable; nothing gets writable.
 RUN chmod -R a+rX /app
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @ts6/common run build
 RUN pnpm --filter @ts6/frontend run build
 

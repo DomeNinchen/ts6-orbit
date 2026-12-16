@@ -1,12 +1,10 @@
 # syntax=docker/dockerfile:1.4
 
-# Deno (yt-dlp's JavaScript runtime) is fetched in a stage of its own: its
-# installer needs curl and unzip, and neither of them has any business in the
-# image that actually runs.
-FROM node:24-trixie-slim AS deno
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl unzip ca-certificates && \
-    curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
+# Deno (yt-dlp's JavaScript runtime) comes from Deno's official image, which
+# holds nothing but the binary: no install script piped into a shell. The "bin"
+# tag is always the newest release, as the install script was before; yt-dlp
+# has to keep up with YouTube, and Deno with yt-dlp.
+FROM denoland/deno:bin AS deno
 
 # A fingerprint of Debian's package indexes: only the file hashes, without the
 # date and signature that Debian refreshes every few days. It changes exactly
@@ -42,11 +40,11 @@ RUN apt-get update && \
       python3 \
       python3-pip \
       ca-certificates \
-    && python3 -m pip install --break-system-packages --no-cache-dir -U "yt-dlp[default]" \
+    && python3 -m pip install --break-system-packages --no-cache-dir --only-binary :all: -U "yt-dlp[default]" \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-COPY --from=deno /usr/local/bin/deno /usr/local/bin/deno
+COPY --from=deno /deno /usr/local/bin/deno
 
 # Only the build stage gets pnpm. It lives in corepack's cache under /root, and
 # when it was part of the shared base it ended up in the production image as
@@ -63,7 +61,7 @@ COPY . .
 # that wrote it that way) would stop the backend at start with "permission
 # denied". Readable for everyone, directories searchable; nothing gets writable.
 RUN chmod -R a+rX /app
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @ts6/common run build
 RUN pnpm --filter @ts6/backend exec prisma generate
 RUN pnpm --filter @ts6/backend run build
@@ -130,7 +128,7 @@ COPY --from=build /app/packages/backend/node_modules ./packages/backend/node_mod
 
 WORKDIR /app/packages/backend
 # --js-runtimes deno: YouTube extraction needs a JS runtime to solve the nsig
-# challenge; Deno is yt-dlp's supported default (see deno.land install above).
+# challenge; Deno is yt-dlp's supported default (see the deno stage above).
 # (No player_client override here: web_music was this vserver's SinusBot
 # audio-only workaround and caps video formats to itag 18/360p -- wrong for
 # the video streaming path, which needs the default client's full format list.)

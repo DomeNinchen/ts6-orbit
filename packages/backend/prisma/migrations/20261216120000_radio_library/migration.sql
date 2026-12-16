@@ -13,7 +13,7 @@ CREATE UNIQUE INDEX "RadioLibraryStation_url_key" ON "RadioLibraryStation"("url"
 
 -- Shared station library (#553): the own stations already added on a server go into the library once,
 -- one per URL (the oldest one's name and genre). The built-in stations (RADIO_PRESETS in
--- radio-library.routes.ts as of this migration, plus the https Jazz Radio URL of PR #564) are in the
+-- radio-library.routes.ts, plus BBC Radio 1 and the http Jazz Radio URL that PR #564 removed) are in the
 -- library anyway, and a server's copy of one is no own station: left out.
 -- The servers' own stations (RadioStation) are not touched.
 INSERT INTO "RadioLibraryStation" ("name", "url", "genre", "imageUrl", "createdAt")

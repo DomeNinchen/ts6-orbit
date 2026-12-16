@@ -9,6 +9,7 @@ import {
   type UiChangeStatus,
 } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
+import { logLine } from '../utils/log-line.js';
 import {
   CHANGE_LOG_MAX_ROWS_MAX,
   CHANGE_LOG_MAX_ROWS_MIN,
@@ -116,7 +117,7 @@ changeLogRoutes.put('/settings', async (req: Request, res: Response, next) => {
     }
     const prisma = req.app.locals.prisma;
     await setChangeLogSettings(prisma, { enabled, retentionDays, maxRows, recordIp, writeToTsLog });
-    console.log(`[ChangeLog] Settings updated by ${req.user?.username}: enabled=${enabled}, ${retentionDays} days, ${maxRows} rows, ip ${recordIp ? 'on' : 'off'}, TS log ${writeToTsLog ? 'on' : 'off'}`);
+    console.log(logLine(`[ChangeLog] Settings updated by ${req.user?.username}: enabled=${enabled}, ${retentionDays} days, ${maxRows} rows, ip ${recordIp ? 'on' : 'off'}, TS log ${writeToTsLog ? 'on' : 'off'}`));
     await pruneChangeLog(prisma);
     res.json(await settingsDto(req));
   } catch (err) { next(err); }
