@@ -15,7 +15,7 @@ import {
   useVideoStreamStatus, useStartVideoStream, useSetStreamSource, useQueueVideo,
 } from '@/hooks/use-music-bots';
 import { useSongs, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
-import { useRadioStations, useRadioPresets, useCreateRadioStation, useDeleteRadioStation, usePlayRadio } from '@/hooks/use-radio-stations';
+import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlayRadio, useRadioLibrary, useSaveLibraryStation, useDeleteLibraryStation, useSetRadioPresetHidden } from '@/hooks/use-radio-stations';
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
@@ -42,7 +42,7 @@ import {
   Volume2, VolumeX, Upload, Search, Download, ListMusic, Shuffle,
   Repeat, Repeat1, Power, PowerOff, RefreshCw, Pencil, X, Loader2,
   Film, FileAudio, Link, GripVertical, Music2, Radio, Clock,
-  Video, ArrowUp, ArrowDown, ArrowUpDown, ImageIcon, UserRound, ShieldCheck, Copy,
+  Video, ArrowUp, ArrowDown, ArrowUpDown, ImageIcon, UserRound, ShieldCheck, Copy, Eye, EyeOff, Check,
 } from 'lucide-react';
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
@@ -52,7 +52,7 @@ import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { settingsApi } from '@/api/settings.api';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS } from '@ts6/common';
-import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioPreset, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
+import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
 import { Checkbox } from '@/components/ui/checkbox';
 import { groupsApi } from '@/api/groups.api';
 import {
@@ -2106,7 +2106,6 @@ function RadioTab() {
   const configId = serverId || selectedConfigId;
 
   const { data: stations, isLoading } = useRadioStations(configId);
-  const { data: presets } = useRadioPresets(configId);
   const createStation = useCreateRadioStation();
   const deleteStation = useDeleteRadioStation();
   const playRadio = usePlayRadio();
@@ -2120,11 +2119,22 @@ function RadioTab() {
   const [showAdd, setShowAdd] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', url: '', genre: '' });
+  // Where the station form saves: this server ('server'), a new own library station (null) or that library station (id)
+  const [formTarget, setFormTarget] = useState<'server' | number | null>('server');
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [libraryDeleteId, setLibraryDeleteId] = useState<number | null>(null);
+  const [showHidden, setShowHidden] = useState(false);
+  const { data: library } = useRadioLibrary(showPresets);
+  const saveLibraryStation = useSaveLibraryStation();
+  const deleteLibraryStation = useDeleteLibraryStation();
+  const setPresetHidden = useSetRadioPresetHidden();
 
   const serverList = Array.isArray(servers) ? servers : [];
   const stationList = (Array.isArray(stations) ? stations : []) as RadioStationInfo[];
-  const presetList = (Array.isArray(presets) ? presets : []) as RadioPreset[];
+  const libraryList = Array.isArray(library) ? library : [];
+  const visibleLibrary = libraryList.filter((e) => !e.hidden);
+  const hiddenLibrary = libraryList.filter((e) => e.hidden);
+  const onThisServer = new Set(stationList.map((s) => s.url));
 
   // Auto-select first running bot
   useEffect(() => {
@@ -2133,22 +2143,34 @@ function RadioTab() {
     }
   }, [runningBots, selectedBotId]);
 
+  const openStationForm = (target: 'server' | number | null, entry?: RadioLibraryEntry) => {
+    setFormTarget(target);
+    setAddForm({ name: entry?.name ?? '', url: entry?.url ?? '', genre: entry?.genre ?? '' });
+    setShowAdd(true);
+  };
+
   const handleAddStation = () => {
     if (!configId || !addForm.name || !addForm.url) return;
-    createStation.mutate({
-      configId,
-      data: { name: addForm.name, url: addForm.url, genre: addForm.genre || undefined },
-    }, {
-      onSuccess: () => { toast.success(t('pages.musicBots.radioTab.stationAdded')); setShowAdd(false); setAddForm({ name: '', url: '', genre: '' }); },
+    const data = { name: addForm.name, url: addForm.url, genre: addForm.genre || undefined };
+    const done = { onSuccess: () => { toast.success(t('pages.musicBots.radioTab.stationAdded')); setShowAdd(false); setAddForm({ name: '', url: '', genre: '' }); } };
+    if (formTarget !== 'server') {
+      saveLibraryStation.mutate({ id: formTarget, data }, {
+        ...done,
+        onError: (err: any) => toast.error(err?.response?.status === 409 ? t('pages.musicBots.radioTab.libraryUrlTaken') : t('pages.musicBots.radioTab.addStationFailed')),
+      });
+      return;
+    }
+    createStation.mutate({ configId, data }, {
+      ...done,
       onError: () => toast.error(t('pages.musicBots.radioTab.addStationFailed')),
     });
   };
 
-  const handleAddPreset = (preset: RadioPreset) => {
+  const handleAddPreset = (preset: RadioLibraryEntry) => {
     if (!configId) return;
     createStation.mutate({
       configId,
-      data: { name: preset.name, url: preset.url, genre: preset.genre },
+      data: { name: preset.name, url: preset.url, genre: preset.genre ?? undefined },
     }, {
       onSuccess: () => toast.success(t('pages.musicBots.radioTab.addedName', { name: preset.name })),
       onError: () => toast.error(t('pages.musicBots.radioTab.addFailedName', { name: preset.name })),
@@ -2205,7 +2227,7 @@ function RadioTab() {
         <Button variant="outline" size="sm" onClick={() => setShowPresets(true)}>
           <Radio className="h-4 w-4 mr-1" /> {t('pages.musicBots.radioTab.presets')}
         </Button>
-        <Button size="sm" onClick={() => setShowAdd(true)}>
+        <Button size="sm" onClick={() => openStationForm('server')}>
           <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.radioTab.addStation')}
         </Button>
       </div>
@@ -2264,8 +2286,8 @@ function RadioTab() {
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('pages.musicBots.radioTab.addStationTitle')}</DialogTitle>
-            <DialogDescription>{t('pages.musicBots.radioTab.addStationDescription')}</DialogDescription>
+            <DialogTitle>{t(typeof formTarget === 'number' ? 'pages.musicBots.radioTab.editLibraryStationTitle' : 'pages.musicBots.radioTab.addStationTitle')}</DialogTitle>
+            <DialogDescription>{t(formTarget === 'server' ? 'pages.musicBots.radioTab.addStationDescription' : 'pages.musicBots.radioTab.libraryStationDescription')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -2283,8 +2305,8 @@ function RadioTab() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdd(false)}>{t('pages.musicBots.shared.cancel')}</Button>
-            <Button onClick={handleAddStation} disabled={!addForm.name || !addForm.url || createStation.isPending}>
-              {t('pages.musicBots.radioTab.addStation')}
+            <Button onClick={handleAddStation} disabled={!addForm.name || !addForm.url || createStation.isPending || saveLibraryStation.isPending}>
+              {t(typeof formTarget === 'number' ? 'common.save' : 'pages.musicBots.radioTab.addStation')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2298,25 +2320,74 @@ function RadioTab() {
             <DialogDescription>{t('pages.musicBots.radioTab.presetsDescription')}</DialogDescription>
           </DialogHeader>
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {presetList.length === 0 ? (
+            {visibleLibrary.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.radioTab.noPresetsAvailable')}</p>
-            ) : presetList.map((preset, i) => (
-              <div key={i} className="flex items-center gap-3 px-2 py-2 hover:bg-muted/50 transition-colors rounded-sm">
+            ) : visibleLibrary.map((preset) => (
+              <div key={preset.url} className="group flex items-center gap-3 px-2 py-2 hover:bg-muted/50 transition-colors rounded-sm">
                 <Radio className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium">{preset.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{preset.genre}</p>
+                  <p className="text-xs font-medium truncate">
+                    {preset.name}
+                    {!preset.builtIn && <Badge variant="outline" className="text-[9px] ml-1.5">{t('pages.musicBots.radioTab.ownStation')}</Badge>}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground truncate">{preset.genre}</p>
                 </div>
-                <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
-                  onClick={() => handleAddPreset(preset)}
-                  disabled={createStation.isPending}
-                >
-                  <Plus className="h-3 w-3 mr-1" /> {t('pages.musicBots.shared.add')}
-                </Button>
+                {preset.builtIn ? (
+                  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('pages.musicBots.radioTab.hidePreset')} title={t('pages.musicBots.radioTab.hidePreset')}
+                    onClick={() => setPresetHidden.mutate({ url: preset.url, hidden: true })} disabled={setPresetHidden.isPending}>
+                    <EyeOff className="h-3 w-3" />
+                  </Button>
+                ) : (
+                  <>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('common.edit')} title={t('common.edit')}
+                      onClick={() => openStationForm(preset.id, preset)}>
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-destructive hover:text-destructive" aria-label={t('common.delete')} title={t('common.delete')}
+                      onClick={() => setLibraryDeleteId(preset.id)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </>
+                )}
+                {onThisServer.has(preset.url) ? (
+                  <span className="h-7 text-xs shrink-0 inline-flex items-center px-2 text-muted-foreground">
+                    <Check className="h-3 w-3 mr-1" /> {t('pages.musicBots.radioTab.onThisServer')}
+                  </span>
+                ) : (
+                  <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
+                    onClick={() => handleAddPreset(preset)}
+                    disabled={createStation.isPending}
+                  >
+                    <Plus className="h-3 w-3 mr-1" /> {t('pages.musicBots.shared.add')}
+                  </Button>
+                )}
               </div>
             ))}
+            {hiddenLibrary.length > 0 && (
+              <div className="mt-2 border-t pt-2">
+                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setShowHidden(!showHidden)} aria-expanded={showHidden}>
+                  {t('pages.musicBots.radioTab.hiddenPresets', { count: hiddenLibrary.length })}
+                </Button>
+                {showHidden && hiddenLibrary.map((preset) => (
+                  <div key={preset.url} className="flex items-center gap-3 px-2 py-2 rounded-sm text-muted-foreground">
+                    <Radio className="h-4 w-4 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium truncate">{preset.name}</p>
+                      <p className="text-[10px] truncate">{preset.genre}</p>
+                    </div>
+                    <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
+                      onClick={() => setPresetHidden.mutate({ url: preset.url, hidden: false })} disabled={setPresetHidden.isPending}>
+                      <Eye className="h-3 w-3 mr-1" /> {t('pages.musicBots.radioTab.showPreset')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <DialogFooter>
+            <Button variant="outline" className="mr-auto" onClick={() => openStationForm(null)}>
+              <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.radioTab.newLibraryStation')}
+            </Button>
             <Button variant="outline" onClick={() => setShowPresets(false)}>{t('pages.musicBots.shared.done')}</Button>
           </DialogFooter>
         </DialogContent>
@@ -2331,6 +2402,18 @@ function RadioTab() {
         onConfirm={() => {
           if (deleteId && configId) deleteStation.mutate({ configId, id: deleteId }, {
             onSuccess: () => { toast.success(t('pages.musicBots.radioTab.stationRemoved')); setDeleteId(null); },
+          });
+        }}
+        destructive
+      />
+      <ConfirmDialog
+        open={libraryDeleteId !== null}
+        onOpenChange={() => setLibraryDeleteId(null)}
+        title={t('pages.musicBots.radioTab.deleteLibraryStationTitle')}
+        description={t('pages.musicBots.radioTab.deleteLibraryStationDescription')}
+        onConfirm={() => {
+          if (libraryDeleteId) deleteLibraryStation.mutate(libraryDeleteId, {
+            onSuccess: () => { toast.success(t('pages.musicBots.radioTab.stationRemoved')); setLibraryDeleteId(null); },
           });
         }}
         destructive
