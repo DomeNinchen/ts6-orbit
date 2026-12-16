@@ -1,6 +1,12 @@
 package main
 
-import "testing"
+import (
+	"bytes"
+	"errors"
+	"log"
+	"os"
+	"testing"
+)
 
 // Text from the API cannot start a log line of its own.
 func TestLogSafeReplacesControlCharacters(t *testing.T) {
@@ -13,5 +19,18 @@ func TestLogSafeReplacesControlCharacters(t *testing.T) {
 		if got := logSafe(in); got != want {
 			t.Errorf("logSafe(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// debugf cleans the whole line, values printed with %v (errors) included.
+func TestDebugfCleansWholeLine(t *testing.T) {
+	t.Setenv("SIDECAR_DEBUG_LOGS", "1")
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	log.SetFlags(0)
+	defer func() { log.SetOutput(os.Stderr); log.SetFlags(log.LstdFlags) }()
+	debugf("[API] peer %s: %v", "p\n1", errors.New("bad\r\nforged"))
+	if got, want := buf.String(), "[API] peer p?1: bad??forged\n"; got != want {
+		t.Errorf("debugf wrote %q, want %q", got, want)
 	}
 }
