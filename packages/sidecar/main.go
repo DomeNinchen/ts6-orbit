@@ -1519,7 +1519,7 @@ func main() {
 		if req.Volume != nil {
 			volume = *req.Volume
 		}
-		log.Printf("[API] Setting source: %s (%dx%d @ %dfps, %s, loop=%v, volume=%d%%, separate audio=%v)", logSafe(req.Source), req.Width, req.Height, req.Framerate, logSafe(req.Bitrate), loop, volume, req.AudioSource != "")
+		log.Print(logSafe(fmt.Sprintf("[API] Setting source: %s (%dx%d @ %dfps, %s, loop=%v, volume=%d%%, separate audio=%v)", req.Source, req.Width, req.Height, req.Framerate, req.Bitrate, loop, volume, req.AudioSource != "")))
 		sidecar.StartFFmpeg(req.Source, req.AudioSource, req.Width, req.Height, req.Framerate, req.Bitrate, loop, volume, req.Text)
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
