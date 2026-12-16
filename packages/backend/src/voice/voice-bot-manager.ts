@@ -2,7 +2,10 @@ import { EventEmitter } from 'events';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { WebSocketServer } from 'ws';
 import { VoiceBot, type VoiceBotConfig, type VoiceBotStatus } from './voice-bot.js';
-import { generateIdentityAsync, restoreIdentity, type IdentityData } from './tslib/index.js';
+import { generateIdentityAsync, restoreIdentity, securityLevelOf, type IdentityData } from './tslib/index.js';
+import { Worker } from 'worker_threads';
+import { fileURLToPath } from 'url';
+import path from 'path';
 import type { QueueItem } from './playlist/queue.js';
 import type { MusicCommandHandler } from './music-command-handler.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
@@ -11,7 +14,16 @@ import { UNDECRYPTABLE_HINT, decryptOrNull, encrypt } from '../utils/crypto.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LoudnessBackfill, LoudnessStore } from './audio/loudness.js';
 import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
-import type { BotConnectionInfo, ClientPlatform } from '@ts6/common';
+import { IDENTITY_RAISE_MAX_LEVEL, type BotConnectionInfo, type ClientPlatform, type IdentityRaiseStatus } from '@ts6/common';
+
+/** H8: a bot identity is stored encrypted, bigints as strings. */
+const encryptIdentity = (identity: IdentityData): string =>
+  encrypt(JSON.stringify(identity, (_key, value) => (typeof value === 'bigint' ? value.toString() : value)));
+
+/** Thrown for a request the current state does not allow (a raise already running, a level out of range). */
+export class IdentityRaiseError extends Error {
+  constructor(message: string, readonly status: 400 | 409) { super(message); }
+}
 
 const PROGRESS_INTERVAL_MS = 1000;
 const MAX_RECONNECT_ATTEMPTS = 10;
@@ -348,6 +360,8 @@ export class VoiceBotManager extends EventEmitter {
     normalizeLoudness?: boolean;
     loudnessTargetLufs?: number;
     clientPlatform?: ClientPlatform;
+    /** Imported identity (#552); without it one is generated. */
+    identity?: IdentityData;
   }): Promise<{ id: number }> {
     // Enforce bot limit
     const limitSetting = await this.prisma.appSetting.findUnique({ where: { key: 'max_music_bots' } });
@@ -357,13 +371,10 @@ export class VoiceBotManager extends EventEmitter {
       throw new Error(`Music bot limit reached (${limit}). Adjust the limit in Settings.`);
     }
 
-    // Generate identity with security level high enough for most servers (default minimum is 8, many use 21+)
-    // Uses worker thread to avoid blocking the event loop (~5s of SHA1 brute-force)
-    const identity = await generateIdentityAsync(23);
-    // H8: Encrypt identity data at rest
-    const identityData = encrypt(JSON.stringify(identity, (_key, value) =>
-      typeof value === 'bigint' ? value.toString() : value
-    ));
+    // An imported identity (#552) as it is; otherwise one with a security level high enough for most
+    // servers (default minimum is 8, many use 21+), made in a worker thread (~5s of SHA1 brute-force)
+    const identity = data.identity ?? await generateIdentityAsync(23);
+    const identityData = encryptIdentity(identity);
 
     // Get server config for host
     const serverConfig = await this.prisma.tsServerConfig.findUnique({ where: { id: data.serverConfigId } });
@@ -440,6 +451,110 @@ export class VoiceBotManager extends EventEmitter {
     return this.bots.get(id)?.currentConfig.identity?.uid ?? null;
   }
 
+  /** Security level of the bot's stored identity (#552); null without one. */
+  getIdentityLevel(id: number): number | null {
+    const identity = this.bots.get(id)?.currentConfig.identity;
+    return identity ? securityLevelOf(identity) : null;
+  }
+
+  /**
+   * Store a new identity for a bot and use it from its next connect on (#552). A
+   * connected bot stays connected with the old one until then. The unique ID's
+   * groups and permissions are not carried over - that is the admin's business.
+   */
+  async replaceIdentity(id: number, identity: IdentityData): Promise<void> {
+    if (!this.bots.get(id)) throw new Error(`Music bot ${id} not found`);
+    if (this.identityRaise?.botId === id) throw new IdentityRaiseError('The security level of this bot is being raised; cancel that first', 409);
+    await this.saveIdentity(id, identity);
+    this.lastRaiseOutcome.delete(id);
+  }
+
+  private async saveIdentity(id: number, identity: IdentityData): Promise<void> {
+    await this.prisma.musicBot.update({ where: { id }, data: { identityData: encryptIdentity(identity) } });
+    this.bots.get(id)?.updateConfig({ identity });
+  }
+
+  // #552: raising a security level by hand. One at a time per instance (his decision): each takes a CPU core.
+  private identityRaise: { botId: number; target: number; startedAt: string; worker: Worker; saving: Promise<void> } | null = null;
+  private lastRaiseOutcome = new Map<number, 'reached' | 'cancelled' | 'failed'>();
+
+  getIdentityRaiseStatus(id: number): IdentityRaiseStatus {
+    const run = this.identityRaise?.botId === id ? this.identityRaise : null;
+    return {
+      runningBotId: this.identityRaise?.botId ?? null,
+      level: this.getIdentityLevel(id) ?? 0,
+      target: run?.target ?? null,
+      startedAt: run?.startedAt ?? null,
+      lastOutcome: this.lastRaiseOutcome.get(id) ?? null,
+    };
+  }
+
+  /**
+   * Start raising the bot's security level to target in a worker thread. Every
+   * better level found is saved at once (same unique ID, another key offset), so
+   * cancelling keeps what was reached; it is used from the bot's next connect on.
+   */
+  startIdentityRaise(id: number, target: number): IdentityRaiseStatus {
+    const bot = this.bots.get(id);
+    const identity = bot?.currentConfig.identity;
+    if (!bot || !identity) throw new IdentityRaiseError('This bot has no stored identity', 400);
+    if (this.identityRaise) throw new IdentityRaiseError(`Another bot's security level is being raised (bot ${this.identityRaise.botId}); only one runs at a time`, 409);
+    const level = securityLevelOf(identity);
+    if (!Number.isInteger(target) || target <= level || target > IDENTITY_RAISE_MAX_LEVEL) {
+      throw new IdentityRaiseError(`The target level must be a whole number above the current level ${level} and at most ${IDENTITY_RAISE_MAX_LEVEL}`, 400);
+    }
+
+    const worker = new Worker(path.join(path.dirname(fileURLToPath(import.meta.url)), 'tslib', 'identity-raise-worker.js'), {
+      workerData: { publicKeyString: identity.publicKeyString, keyOffset: identity.keyOffset.toString(), target },
+    });
+    worker.unref(); // a backend shutdown does not wait for it; every level reached is saved already
+    const run = { botId: id, target, startedAt: new Date().toISOString(), worker, saving: Promise.resolve() };
+    this.identityRaise = run;
+    this.lastRaiseOutcome.delete(id);
+
+    const end = (outcome: 'reached' | 'cancelled' | 'failed') => {
+      if (this.identityRaise !== run) return;
+      this.identityRaise = null;
+      // After the last save, so a finished raise never reports a level that is not stored yet
+      void run.saving.then(() => this.lastRaiseOutcome.set(id, outcome));
+    };
+    worker.on('message', (msg: { offset: string; level?: number; done?: boolean }) => {
+      const current = this.bots.get(id)?.currentConfig.identity;
+      if (current && current.publicKeyString === identity.publicKeyString) {
+        const raised = { ...current, keyOffset: BigInt(msg.offset) };
+        if (securityLevelOf(raised) > securityLevelOf(current)) {
+          run.saving = run.saving.then(() => this.saveIdentity(id, raised)).catch((err) => {
+            console.error(`[VoiceBotManager] Saving the raised identity of bot ${id} failed: ${err.message}`);
+          });
+        }
+      }
+      if (msg.done) {
+        end('reached');
+        void worker.terminate();
+      }
+    });
+    worker.on('error', (err) => {
+      console.error(`[VoiceBotManager] Raising the security level of bot ${id} failed: ${err.message}`);
+      end('failed');
+    });
+    worker.on('exit', () => end('failed'));
+    console.log(`[VoiceBotManager] Raising the security level of bot ${id} from ${level} to ${target}`);
+    return this.getIdentityRaiseStatus(id);
+  }
+
+  /** Stop a running raise; the best level reached so far stays saved. */
+  async cancelIdentityRaise(id: number): Promise<IdentityRaiseStatus> {
+    const run = this.identityRaise;
+    if (run?.botId === id) {
+      this.identityRaise = null;
+      await run.worker.terminate();
+      await run.saving;
+      this.lastRaiseOutcome.set(id, 'cancelled');
+      console.log(`[VoiceBotManager] Raising the security level of bot ${id} cancelled at level ${this.getIdentityLevel(id)}`);
+    }
+    return this.getIdentityRaiseStatus(id);
+  }
+
   /**
    * Every unique ID one of this app's bots has, stored or in use right now - what
    * tells a bot from a person in a client list. A bot without a stored identity
@@ -463,6 +578,8 @@ export class VoiceBotManager extends EventEmitter {
 
   async removeBot(id: number): Promise<void> {
     this.clearReconnect(id);
+    await this.cancelIdentityRaise(id);
+    this.lastRaiseOutcome.delete(id);
     const bot = this.bots.get(id);
     if (bot && bot.status !== 'stopped') {
       await bot.stop();

@@ -151,6 +151,10 @@ export function classifyConnectRefusal(id: number, extraMsg?: string): { kind: B
     case 1028: return { kind: 'password', fatal: true };
     case 1027: return { kind: 'serverFull', fatal: true };
     case 2568: return { kind: 'permission', fatal: true };
+    // #552: the identity's security level is below the server's (extra_msg = level needed)
+    case 519: return { kind: 'securityLevel', fatal: true };
+    // #552: the unique ID is connected already (e.g. a person's own client with the imported identity)
+    case 521: return { kind: 'clones', fatal: true };
     default: return null;
   }
 }

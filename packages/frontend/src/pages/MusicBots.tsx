@@ -47,6 +47,7 @@ import {
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
+import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
 import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { settingsApi } from '@/api/settings.api';
@@ -698,7 +699,7 @@ function BotsTab() {
     name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
     autoplayMode: 'none' as 'none' | 'song' | 'radio', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
     voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
-    normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform,
+    normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform, identity: '',
   });
 
   const bots = Array.isArray(data) ? data : [];
@@ -747,6 +748,7 @@ function BotsTab() {
       normalizeLoudness: form.normalizeLoudness,
       loudnessTargetLufs: loudnessTargetValid ? Number(form.loudnessTargetLufs) : undefined,
       clientPlatform: form.clientPlatform,
+      identity: form.identity.trim() || undefined,
     }, {
       onSuccess: (result: { id: number }) => {
         toast.success(t('pages.musicBots.botsTab.botCreated'));
@@ -758,7 +760,8 @@ function BotsTab() {
         setShowCreate(false);
         resetForm();
       },
-      onError: () => toast.error(t('pages.musicBots.botsTab.createFailed')),
+      // An unreadable identity is refused with a reason the user can act on
+      onError: (err: any) => toast.error(isInvalidIdentityError(err) ? t('pages.musicBots.botsTab.identity.invalid') : t('pages.musicBots.botsTab.createFailed')),
     });
   };
 
@@ -806,7 +809,7 @@ function BotsTab() {
       name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
       autoplayMode: 'none', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
       voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
-    normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux',
+    normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux', identity: '',
     });
     setAvatarFile(null);
     setAvatarRemoved(false);
@@ -855,6 +858,7 @@ function BotsTab() {
                   normalizeLoudness: bot.normalizeLoudness ?? false,
                   loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
                   clientPlatform: bot.clientPlatform ?? 'Linux',
+                  identity: '',
                 });
                 setAvatarFile(null);
                 setAvatarRemoved(false);
@@ -957,6 +961,18 @@ function BotsTab() {
                 {editBot.uid
                   ? <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.uidHint')}</p>
                   : <p className="text-[11px] text-amber-500 mt-1">{t('pages.musicBots.botsTab.uidMissing')}</p>}
+                {editBot.uid && (
+                  <div className="mt-3">
+                    <BotIdentityPanel botId={editBot.id} onReplaced={(uid) => setEditBot({ ...editBot, uid })} />
+                  </div>
+                )}
+              </div>
+            )}
+            {!editBot && (
+              <div>
+                <Label className="text-xs" htmlFor="bot-identity-import">{t('pages.musicBots.botsTab.identity.importLabel')}</Label>
+                <IdentityImportInput id="bot-identity-import" value={form.identity} onChange={(identity) => setForm({ ...form, identity })} />
+                <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.identity.createHint')} {t('pages.musicBots.botsTab.identity.importHint')}</p>
               </div>
             )}
             <div>

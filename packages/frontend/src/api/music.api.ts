@@ -1,4 +1,5 @@
 import api from './client';
+import type { IdentityRaiseStatus } from '@ts6/common';
 
 // === Music Bot API ===
 
@@ -27,6 +28,14 @@ export const musicBotsApi = {
   start: (id: number) => api.post(`/music-bots/${id}/start`).then((r) => r.data),
   stop: (id: number) => api.post(`/music-bots/${id}/stop`).then((r) => r.data),
   restart: (id: number) => api.post(`/music-bots/${id}/restart`).then((r) => r.data),
+
+  // Identity (#552): the key only ever goes to the backend; only unique ID and level come back
+  replaceIdentity: (id: number, identity: string) =>
+    api.put(`/music-bots/${id}/identity`, { identity }).then((r) => r.data as { uid: string; securityLevel: number }),
+  identityRaise: (id: number) => api.get(`/music-bots/${id}/identity/raise`).then((r) => r.data as IdentityRaiseStatus),
+  startIdentityRaise: (id: number, targetLevel: number) =>
+    api.post(`/music-bots/${id}/identity/raise`, { targetLevel }).then((r) => r.data as IdentityRaiseStatus),
+  cancelIdentityRaise: (id: number) => api.delete(`/music-bots/${id}/identity/raise`).then((r) => r.data as IdentityRaiseStatus),
 
   // Playback
   playRadio: (id: number, stationId: number) => api.post(`/music-bots/${id}/play-radio`, { stationId }).then((r) => r.data),
