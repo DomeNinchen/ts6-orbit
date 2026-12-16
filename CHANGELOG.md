@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.171.0 · frontend 3.200.0 · sidecar 2.6.2**
+Versions at the end of the month: **backend 2.171.1 · frontend 3.200.1 · sidecar 2.6.3**
 
 ### New Features
 
@@ -63,6 +63,7 @@ Versions at the end of the month: **backend 2.171.0 · frontend 3.200.0 · sidec
 
 ### Security
 
+- **Hardening after a SonarCloud scan** — The **Generate** button for temporary server passwords on the **Tokens** page now draws from the browser's cryptographic random generator, with every character equally likely. The backend image takes Deno from Deno's official image instead of running a downloaded install script, installs yt-dlp's Python packages only as prebuilt wheels, and both images install exactly the versions in the lockfile. Log lines that carry usernames, file names, paths or stream sources no longer pass line breaks or other control characters through. *backend 2.171.1, sidecar 2.6.3, frontend 3.200.1*
 - **Fewer credentials in flow exports and the change log** — A template export now also empties tokens that sit in the path of webhook and bot addresses (Discord and Slack webhooks, Telegram bots) and API-key style parameters such as `key=` or `access_key=` in addresses and `auth` or `key` in request bodies, and the HTTP Request node's headers as the editor keeps them typed; the export dialog lists them with the other emptied fields. The change log keeps a bot flow's definition only as "changed" instead of storing its nodes with their headers, addresses and bodies. *backend 2.151.1 and 2.152.1, frontend 3.178.1 and 3.179.1* [#505](https://github.com/DomeNinchen/ts6forkmanager/pull/505), [#507](https://github.com/DomeNinchen/ts6forkmanager/pull/507)
 
 - **`ws` updated to 8.23.1 in the backend** — Closes a high Dependabot alert (#81, [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)): a signed-in user can no longer exhaust the backend's memory through its live-update WebSocket by flooding it with pings while not reading the replies; such a connection is now closed. *backend 2.139.1* [#486](https://github.com/DomeNinchen/ts6forkmanager/pull/486)
@@ -72,6 +73,7 @@ Versions at the end of the month: **backend 2.171.0 · frontend 3.200.0 · sidec
 
 ### Bug Fixes
 
+- Fixed the **BBC Radio 1** radio preset, which only led to the BBC homepage: it is removed from the presets, and **Jazz Radio** now streams over https. *backend 2.171.1*
 - Fixed creating a music bot over the limit set in Settings showing only "Internal server error"; it now says that the limit is reached. *backend 2.171.0* [#561](https://github.com/DomeNinchen/ts6forkmanager/pull/561)
 - Fixed music bots dropping their connection and claiming a wrong server password whenever the server refused one of their commands for a missing permission (error 2568), for example a private reply to `!np` or joining a default channel with a higher join power. The bot now stays connected, and its card names what was refused and which permission is missing; when the other side's needed value blocks it (such as `i_client_needed_private_textmessage_power`), the card names the bot's own power to raise (`i_client_private_textmessage_power`). A wrong server password and a full server are now recognized at once and stop the bot with the right reason, instead of timing out and retrying ten times. *backend 2.168.1, frontend 3.196.2–3.196.3* [#548](https://github.com/DomeNinchen/ts6forkmanager/pull/548), [#549](https://github.com/DomeNinchen/ts6forkmanager/pull/549), reported in [#543](https://github.com/DomeNinchen/ts6forkmanager/issues/543)
 - Fixed the **Server groups** dialog of the channel tree forgetting what was ticked: every few seconds, when the tree refreshed its client list, the ticks jumped back to the client's current groups, so picking several groups at once hardly worked. The choice now stays until it is saved or the dialog is closed. *frontend 3.195.1* [#539](https://github.com/DomeNinchen/ts6forkmanager/pull/539), reported in [#527](https://github.com/DomeNinchen/ts6forkmanager/issues/527)
