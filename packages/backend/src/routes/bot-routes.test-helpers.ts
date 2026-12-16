@@ -50,6 +50,7 @@ export async function withBotRoutes(
   let server: http.Server | undefined;
   try {
     const app = express();
+    app.disable('x-powered-by');
     app.use(express.json());
     app.locals.prisma = prisma;
     app.use((req, _res, next) => {
