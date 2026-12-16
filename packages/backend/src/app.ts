@@ -47,6 +47,7 @@ import { musicBotRoutes } from './routes/music-bots.routes.js';
 import { musicLibraryRoutes } from './routes/music-library.routes.js';
 import { playlistRoutes } from './routes/playlists.routes.js';
 import { radioStationRoutes } from './routes/radio-stations.routes.js';
+import { radioLibraryRoutes } from './routes/radio-library.routes.js';
 import { musicRequestRoutes } from './routes/music-requests.routes.js';
 import { commandPermissionRoutes } from './routes/command-permissions.routes.js';
 import { widgetPublicRoutes } from './routes/widget-public.routes.js';
@@ -353,6 +354,8 @@ export function createApp(): Express {
     { method: 'DELETE', path: '/:key', permission: SIGNED_IN },
   ]), userSettingsRoutes);
   app.use('/api/music-bots', musicBotRoutes);
+  // The shared radio station library (#553): every connection's, so not under :configId. Same right as a server's stations.
+  app.use('/api/radio-library', adminExcept([{ method: '*', path: '/*', permission: 'music.manage' }]), radioLibraryRoutes);
   app.use('/api/playlists', playlistRoutes);
   app.use('/api/widgets', requireRole('admin'), widgetRoutes);
   app.use('/api/settings', adminExcept([

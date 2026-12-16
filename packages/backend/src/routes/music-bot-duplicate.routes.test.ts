@@ -61,5 +61,17 @@ test('music bot duplicate: what is copied where, and who may', async () => {
     assert.equal(created.length, before);
     // The original is untouched
     assert.equal((await prisma.musicBot.findUniqueOrThrow({ where: { id: src.id } })).autoStart, true);
+
+    // Autoplay radio (#553): a station is one connection's - elsewhere the target's station with that URL, added there once
+    const station = await prisma.radioStation.create({ data: { name: 'Jazz', url: 'http://93.184.215.14/jazz', genre: 'Jazz', serverConfigId: 1 } });
+    await prisma.musicBot.update({ where: { id: src.id }, data: { autoplayRadioStationId: station.id } });
+    await dup(src.id, { name: 'Same' });
+    assert.equal(created.at(-1).autoplayRadioStationId, station.id);
+    await dup(src.id, { name: 'Far 1', serverConfigId: 2 });
+    const onTarget = await prisma.radioStation.findFirstOrThrow({ where: { serverConfigId: 2, url: station.url } });
+    assert.deepEqual([created.at(-1).autoplayRadioStationId, onTarget.name, onTarget.genre], [onTarget.id, 'Jazz', 'Jazz']);
+    await dup(src.id, { name: 'Far 2', serverConfigId: 2 });
+    assert.equal(created.at(-1).autoplayRadioStationId, onTarget.id);
+    assert.equal(await prisma.radioStation.count({ where: { serverConfigId: 2 } }), 1);
   }, secondConnection, { path: 'music-bots', router: musicBotRoutes, locals: { voiceBotManager } });
 });

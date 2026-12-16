@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { radioStationsApi, musicBotsApi } from '../api/music.api';
+import { radioStationsApi, radioLibraryApi, musicBotsApi } from '../api/music.api';
+import type { RadioLibraryEntry } from '@ts6/common';
 
 export function useRadioStations(configId: number | null) {
   return useQuery({
@@ -9,20 +10,16 @@ export function useRadioStations(configId: number | null) {
   });
 }
 
-export function useRadioPresets(configId: number | null) {
-  return useQuery({
-    queryKey: ['radio-presets', configId],
-    queryFn: () => radioStationsApi.presets(configId!),
-    enabled: !!configId,
-  });
-}
-
 export function useCreateRadioStation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ configId, data }: { configId: number; data: { name: string; url: string; genre?: string } }) =>
       radioStationsApi.create(configId, data),
-    onSuccess: (_, { configId }) => qc.invalidateQueries({ queryKey: ['radio-stations', configId] }),
+    onSuccess: (_, { configId }) => {
+      qc.invalidateQueries({ queryKey: ['radio-stations', configId] });
+      // An own station added on a server goes into the library too
+      qc.invalidateQueries({ queryKey: ['radio-library'] });
+    },
   });
 }
 
@@ -33,6 +30,31 @@ export function useDeleteRadioStation() {
       radioStationsApi.delete(configId, id),
     onSuccess: (_, { configId }) => qc.invalidateQueries({ queryKey: ['radio-stations', configId] }),
   });
+}
+
+// === Shared library (#553) ===
+
+export function useRadioLibrary(enabled: boolean) {
+  return useQuery<RadioLibraryEntry[]>({ queryKey: ['radio-library'], queryFn: radioLibraryApi.list, enabled });
+}
+
+function useLibraryMutation<T>(fn: (v: T) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: ['radio-library'] }) });
+}
+
+/** Creates an own station, or edits it when an id is given. */
+export function useSaveLibraryStation() {
+  return useLibraryMutation(({ id, data }: { id: number | null; data: { name: string; url: string; genre?: string } }) =>
+    id === null ? radioLibraryApi.create(data) : radioLibraryApi.update(id, data));
+}
+
+export function useDeleteLibraryStation() {
+  return useLibraryMutation((id: number) => radioLibraryApi.delete(id));
+}
+
+export function useSetRadioPresetHidden() {
+  return useLibraryMutation(({ url, hidden }: { url: string; hidden: boolean }) => radioLibraryApi.setHidden(url, hidden));
 }
 
 export function usePlayRadio() {
