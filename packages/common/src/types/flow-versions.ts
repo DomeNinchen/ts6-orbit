@@ -6,7 +6,7 @@ export const FLOW_VERSIONS_KEPT_MIN = 5;
 export const FLOW_VERSIONS_KEPT_MAX = 500;
 export const FLOW_VERSION_NOTE_MAX = 200;
 
-export type FlowVersionSource = 'initial' | 'create' | 'import' | 'save' | 'restore';
+export type FlowVersionSource = 'initial' | 'create' | 'import' | 'duplicate' | 'save' | 'restore';
 
 /** One entry of a flow's version list (without its flowData). */
 export interface FlowVersionSummary {

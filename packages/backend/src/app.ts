@@ -337,6 +337,8 @@ export function createApp(): Express {
     { method: 'GET', path: '/:botId/executions/:execId/logs', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/test', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/export', permission: 'bots.manage' },
+    // Another virtual server is admin only, checked in the route (like an import).
+    { method: 'POST', path: '/:botId/duplicate', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/versions', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/versions/:versionId', permission: 'bots.manage' },
     { method: 'PATCH', path: '/:botId/versions/:versionId', permission: 'bots.manage' },

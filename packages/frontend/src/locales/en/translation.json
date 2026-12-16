@@ -4076,6 +4076,7 @@
           "initial": "State at the update",
           "create": "Created",
           "import": "Imported",
+          "duplicate": "Duplicated",
           "save": "Saved",
           "restore": "Restored from"
         }
@@ -5592,6 +5593,25 @@
       }
     },
     "flowTemplates": {
+      "duplicate": {
+        "button": "Duplicate",
+        "title": "Duplicate \"{{name}}\"",
+        "hint": "Creates an independent copy with its subflows. The original stays unchanged.",
+        "copyName": "{{name}} (Copy)",
+        "connection": "Connection",
+        "virtualServer": "Virtual server",
+        "sameServerOnly": "The copy is created on the same virtual server. Only an admin can copy to another virtual server.",
+        "sameServer": "Same virtual server: channels and groups are kept.",
+        "otherServer": "Another virtual server: pick the matching channels and groups there.",
+        "objects": "Channels, groups and music bots",
+        "disabledNote": "The copy starts switched off. Subflows are always copied as new subflows. Version history and runs are not copied.",
+        "submit": "Duplicate",
+        "done": "\"{{name}}\" was created (switched off).",
+        "failed": "Duplicating failed",
+        "missingGlobals": "Global variables not on the target virtual server yet: {{names}}. The flow creates them on its first write, or add them on the Global variables card.",
+        "warningsTitle": "These places may still hold channels or groups of the original server and were not mapped:",
+        "open": "Open flow"
+      },
       "import": "Import",
       "importTitle": "Import flow template",
       "importHint": "Loads a template file (.ts6flow.json) and creates a new flow from it on the selected server.",

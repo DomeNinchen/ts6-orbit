@@ -3299,6 +3299,15 @@
     "server-admin": "403",
     "moderator": "403"
   },
+  "POST /api/bots/:botId/duplicate": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
   "POST /api/bots/import/preview": {
     "portal": "401",
     "admin": "ok",

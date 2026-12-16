@@ -1,19 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import express from 'express';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import { PrismaClient } from '../generated/prisma/client.js';
 import { flowDiff } from '@ts6/common';
-import { botRoutes } from './bots.routes.js';
-import { errorHandler } from '../middleware/error-handler.js';
-import { encrypt } from '../utils/crypto.js';
 import { migrationNames } from '../db-migrate.js';
 import { pruneAllFlowVersions } from '../utils/flow-versions.js';
+import { freshDatabase, withBotRoutes } from './bot-routes.test-helpers.js';
 
 // Flow version history (#48): a version per save that changes flowData, the diff, restore with the
 // save's checks, the retention limit, and the migration's start version.
@@ -43,23 +36,6 @@ test('comparing two versions names added, removed and changed nodes and connecti
 
 // --- Routes against a real database ----------------------------------------------------------
 
-/** `before`: apply only the migrations before the first one whose name matches it. */
-function freshDatabase(file: string, before?: RegExp): DatabaseSync {
-  const db = new DatabaseSync(file);
-  const dir = path.resolve('prisma/migrations');
-  db.exec('CREATE TABLE _prisma_migrations (migration_name TEXT, finished_at TEXT, rolled_back_at TEXT)');
-  const names = migrationNames();
-  const stop = before ? names.findIndex((n) => before.test(n)) : -1;
-  for (const m of stop >= 0 ? names.slice(0, stop) : names) {
-    db.exec(fs.readFileSync(path.join(dir, m, 'migration.sql'), 'utf8'));
-    db.prepare("INSERT INTO _prisma_migrations VALUES (?, '2026-01-01', NULL)").run(m);
-  }
-  db.prepare("INSERT INTO TsServerConfig (id, name, host, webqueryPort, apiKey, updatedAt) VALUES (1, 'Test', '127.0.0.1', 10080, ?, '2026-01-01')").run(encrypt('k'));
-  db.prepare("INSERT INTO User (id, username, displayName, role, updatedAt) VALUES (2, 'testbotop', 'Bot Op', 'bot-operator', '2026-01-01')").run();
-  db.prepare('INSERT INTO UserServerAccess (userId, serverConfigId, allVirtualServers) VALUES (2, 1, 1)').run();
-  return db;
-}
-
 test('the migration gives every existing flow a start version with its current flowData', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-versions-mig-'));
   const db = freshDatabase(path.join(dir, 'ts6webui.db'), /_flow_versions$/);
@@ -75,28 +51,8 @@ test('the migration gives every existing flow a start version with its current f
 });
 
 test('saves keep versions, restore puts an old one back with the save checks, retention keeps the newest', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-versions-'));
-  const dbFile = path.join(dir, 'ts6webui.db');
-  freshDatabase(dbFile).close();
-  const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: `file:${dbFile}` }) });
-  let server: http.Server | undefined;
-  try {
-    const app = express();
-    app.use(express.json());
-    app.locals.prisma = prisma;
-    // x-role picks who calls: the admin, or a bot operator with access to server 1.
-    app.use((req, _res, next) => {
-      (req as any).user = req.headers['x-role'] === 'op' ? { id: 2, username: 'testbotop', role: 'bot-operator' } : { id: 1, username: 'testadmin', role: 'admin' };
-      next();
-    });
-    app.use('/api/bots', botRoutes);
-    app.use(errorHandler);
-    server = await new Promise<http.Server>((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/bots`;
-    const send = async (method: string, url: string, body?: unknown, op = false) => {
-      const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(op && { 'x-role': 'op' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
-      return { status: res.status, body: (res.status === 204 ? null : await res.json()) as any };
-    };
+  // send(..., true) calls as a bot operator with access to server 1, otherwise as the admin.
+  await withBotRoutes(async ({ prisma, send }) => {
     const versions = async (id: number) => (await send('GET', `/${id}/versions`)).body as any[];
 
     // Create = version 1; a save that changes flowData = a new one, by whom; a name-only or unchanged save = none.
@@ -170,9 +126,5 @@ test('saves keep versions, restore puts an old one back with the save checks, re
     // Deleting the flow deletes its versions.
     assert.equal((await send('DELETE', `/${other}`)).status, 204);
     assert.equal(await prisma.botFlowVersion.count({ where: { flowId: other } }), 0);
-  } finally {
-    if (server) await new Promise((r) => server!.close(r));
-    await prisma.$disconnect();
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  });
 });
