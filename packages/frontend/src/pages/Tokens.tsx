@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { normalizeIconId } from '@ts6/common';
+import { normalizeIconId, randomPassword } from '@ts6/common';
 import { tokensApi, tempPasswordsApi } from '@/api/bans.api';
 import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
@@ -22,11 +22,6 @@ import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 
 const DURATION_UNIT_SECONDS: Record<string, number> = { minutes: 60, hours: 3600, days: 86400 };
-
-function randomPassword(length = 10): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-}
 
 export default function Tokens() {
   const { t } = useTranslation();
