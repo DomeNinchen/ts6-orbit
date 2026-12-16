@@ -13,11 +13,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
+import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, Copy, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { TemplateGallery } from '@/components/bots/TemplateGallery';
-import { ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
+import { DuplicateFlowDialog, ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
 import { BotLogSettingsCard } from '@/components/bots/BotLogSettingsCard';
 import { WebhookSettingsCard } from '@/components/bots/WebhookSettingsCard';
 import { GlobalVariablesCard } from '@/components/bots/GlobalVariablesCard';
@@ -46,6 +46,7 @@ export default function BotList() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [exportBot, setExportBot] = useState<{ id: number; serverConfigId: number; virtualServerId: number } | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [duplicateBot, setDuplicateBot] = useState<{ id: number; name: string; serverConfigId: number; virtualServerId: number } | null>(null);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newKind, setNewKind] = useState<'flow' | 'subflow'>('flow');
@@ -186,12 +187,15 @@ export default function BotList() {
                   </p>
                 )}
 
-                <div className="flex items-center gap-1 pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 pt-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                   <Button variant="outline" size="sm" className="h-7 text-xs flex-1" onClick={() => navigate(`/bots/${bot.id}`)}>
                     <Pencil className="h-3 w-3 mr-1" /> {t('pages.botList.editFlow')}
                   </Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowTemplates.exportTitle')} aria-label={t('components.flowTemplates.exportTitle')} onClick={() => setExportBot(bot)}>
                     <Download className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowTemplates.duplicate.button')} aria-label={t('components.flowTemplates.duplicate.button')} onClick={() => setDuplicateBot(bot)}>
+                    <Copy className="h-3.5 w-3.5" />
                   </Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteId(bot.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -251,6 +255,7 @@ export default function BotList() {
       />
 
       <ExportTemplateDialog bot={exportBot} onOpenChange={(open) => { if (!open) setExportBot(null); }} />
+      {duplicateBot && <DuplicateFlowDialog bot={duplicateBot} onClose={() => setDuplicateBot(null)} onOpen={(id) => navigate(`/bots/${id}`)} />}
       <ImportTemplateDialog
         open={showImport}
         onOpenChange={setShowImport}

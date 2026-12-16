@@ -6,10 +6,11 @@ import { flowLogicKey, withStoredImport } from '../utils/flow-approval.js';
 import { assertSubflowCalls, calledSubflowIds, callersOf, loadCallGraph, reachableSubflows, type CallGraphFlow } from '../utils/subflows.js';
 import { assertSecretFields, assertSecretsExist, missingSecrets } from '../utils/bot-secrets.js';
 import { flowVersionsKept, recordFlowVersion } from '../utils/flow-versions.js';
+import { globalVariableUses } from '../utils/global-variable-uses.js';
 import {
   FLOW_VERSION_NOTE_MAX,
   FLOW_TEST_MAX_FLOW_BYTES, FLOW_TEST_MAX_FORCED, flowToTemplate, renameFlowSecrets, SECRET_NAME_PATTERN, flowTemplateUpdate, flowTemplateWarnings, parseFlowTemplate, templateNodes, templateToFlowData,
-  type FlowTemplateFile, type FlowTemplateUpdate, type ImportedTemplateRef,
+  type FlowTemplateEdge, type FlowTemplateFile, type FlowTemplateNode, type FlowTemplateUpdate, type ImportedTemplateRef,
 } from '@ts6/common';
 
 export const botRoutes: Router = Router();
@@ -450,6 +451,119 @@ botRoutes.get('/:botId/export', requirePermission('bots.manage'), async (req: Re
   } catch (err) { next(err); }
 });
 
+type TemplateFlow = { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
+
+/**
+ * Creates a flow and its subflows from a template (import and duplicate): always new subflows (never an existing
+ * one, R16), always disabled, all of it or nothing. The subflows are created first, so the Call nodes can be given
+ * their ids in place of the template's refs (sf1, sf2 ...).
+ */
+async function createFlowWithSubflows(prisma: any, o: {
+  flowData: TemplateFlow; subflows: { ref: string; name: string; description?: string; flow: TemplateFlow }[];
+  name: string; description: string | null; kind: 'flow' | 'subflow'; serverConfigId: number; virtualServerId: number;
+  createdBy: string | null; source: 'import' | 'duplicate';
+}): Promise<{ bot: any; createdSubflows: { id: number; name: string }[] }> {
+  const keep = await flowVersionsKept(prisma);
+  return prisma.$transaction(async (tx: any) => {
+    const ids = new Map<string, number>();
+    for (const sub of o.subflows) {
+      const row = await tx.botFlow.create({ data: { name: sub.name.slice(0, 100), description: sub.description ?? null, serverConfigId: o.serverConfigId, virtualServerId: o.virtualServerId, kind: 'subflow', enabled: false, flowData: '{}' } });
+      ids.set(sub.ref, row.id);
+    }
+    const withIds = <T extends TemplateFlow>(f: T): T => ({
+      ...f, nodes: f.nodes.map((n) => (n.type === 'subflow_call' ? { ...n, config: { ...n.config, subflowId: ids.get(String(n.config.subflowId)) ?? 0 } } : n)),
+    });
+    for (const sub of o.subflows) await tx.botFlow.update({ where: { id: ids.get(sub.ref)! }, data: { flowData: JSON.stringify(withIds(sub.flow)) } });
+    const created = await tx.botFlow.create({
+      data: { name: o.name, description: o.description, serverConfigId: o.serverConfigId, virtualServerId: o.virtualServerId, kind: o.kind, enabled: false, flowData: JSON.stringify(withIds(o.flowData)) },
+    });
+    const by = { createdBy: o.createdBy, source: o.source };
+    for (const id of [...ids.values(), created.id]) {
+      const row = await tx.botFlow.findUnique({ where: { id }, select: { flowData: true } });
+      await recordFlowVersion(tx, keep, id, row.flowData, by);
+    }
+    return { bot: created, createdSubflows: o.subflows.map((sub) => ({ id: ids.get(sub.ref)!, name: sub.name })) };
+  });
+}
+
+/** Secrets the flows name that their virtual server does not have (yet). */
+async function unassignedSecrets(prisma: any, configId: number, sid: number, flows: unknown[]): Promise<string[]> {
+  const out = new Set<string>();
+  for (const f of flows) for (const n of await missingSecrets(prisma, configId, sid, f)) out.add(n);
+  return [...out];
+}
+
+/**
+ * Duplicate (#545): a new, disabled copy of a flow and the subflows it calls, on the same or another virtual server,
+ * built like an export followed by an import (no file in between). Another virtual server is admin only, like an
+ * import; the same one needs bots.manage. Server object ids come from `values` (the same inputs the import asks for).
+ */
+botRoutes.post('/:botId/duplicate', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const source = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+    if (!source) throw new AppError(404, 'Bot flow not found');
+    await assertServerAccess(req, prisma, source.serverConfigId, source.virtualServerId);
+
+    const { values = {}, name, secretMap = {}, serverConfigId, virtualServerId } = req.body ?? {};
+    const configId = serverConfigId === undefined ? source.serverConfigId : parseInt(serverConfigId);
+    const sid = virtualServerId === undefined ? source.virtualServerId : parseInt(virtualServerId);
+    if (!Number.isInteger(configId) || !Number.isInteger(sid) || sid < 1) throw new AppError(400, 'A valid serverConfigId and virtualServerId are required');
+    if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'A name is required');
+    if (typeof values !== 'object' || values === null || Array.isArray(values) || Object.values(values).some((v) => typeof v !== 'string')) {
+      throw new AppError(400, 'values must map input keys to texts');
+    }
+    if (typeof secretMap !== 'object' || secretMap === null || Array.isArray(secretMap)
+      || Object.entries(secretMap).some(([k, v]) => !SECRET_NAME_PATTERN.test(k) || typeof v !== 'string' || !SECRET_NAME_PATTERN.test(v))) {
+      throw new AppError(400, 'secretMap must map secret names to secret names');
+    }
+    const sameServer = configId === source.serverConfigId && sid === source.virtualServerId;
+    if (!sameServer && req.user!.role !== 'admin') throw new AppError(403, 'Only an admin copies a flow to another virtual server', undefined, 'DUPLICATE_ADMIN_ONLY');
+    if (!(await prisma.tsServerConfig.findUnique({ where: { id: configId } }))) throw new AppError(400, `Server config ${configId} does not exist`);
+    await assertServerAccess(req, prisma, configId, sid);
+
+    // The same file an export would give (secrets emptied, server ids as inputs), with every subflow it reaches.
+    const sourceData = JSON.parse(source.flowData);
+    const graph = await loadCallGraph(prisma, source.serverConfigId, source.virtualServerId);
+    const sourceSubflows = reachableSubflows(graph, calledSubflowIds(sourceData));
+    const { template } = flowToTemplate(sourceData, {
+      id: sourceData?.imported?.id, version: sourceData?.imported?.version, name: source.name,
+      description: source.description ?? undefined, ...(source.kind === 'subflow' ? { kind: 'subflow' as const } : {}),
+    }, sourceSubflows);
+    const { flowData: copyFlow, subflows: copySubs, missing, invalid } = templateToFlowData(template, values);
+    if (missing.length) return res.status(400).json({ error: 'Required inputs are empty', details: missing });
+    if (invalid.length) return res.status(400).json({ error: 'These inputs need the id of a server object', details: invalid });
+    // Another virtual server: marked imported like an import (an admin approves it by switching it on). The same one:
+    // each copy keeps the import mark its original has, never the approval (that lives in its own columns).
+    const markOf = (original: any, made: TemplateFlow & { imported?: unknown }): TemplateFlow => {
+      if (!sameServer) return made;
+      const { imported: _made, ...rest } = made;
+      return original?.imported ? { ...rest, imported: original.imported } as TemplateFlow : rest;
+    };
+    const flowData = markOf(sourceData, renameFlowSecrets(copyFlow, secretMap as Record<string, string>));
+    const subflows = copySubs.map((sub, i) => ({ ...sub, flow: markOf(sourceSubflows[i].flowData, renameFlowSecrets(sub.flow, secretMap as Record<string, string>)) }));
+    for (const f of [flowData, ...subflows.map((sub) => sub.flow)]) assertSecretFields(f);
+
+    const { bot, createdSubflows } = await createFlowWithSubflows(prisma, {
+      flowData, subflows, name: name.trim().slice(0, 100), description: source.description ?? null, kind: source.kind === 'subflow' ? 'subflow' : 'flow',
+      serverConfigId: configId, virtualServerId: sid, createdBy: req.user?.username ?? null, source: 'duplicate',
+    });
+    const flows = [flowData, ...subflows.map((sub) => sub.flow)];
+    // Global variables are per virtual server; a flow may create one on its first write, so a missing one is only a hint.
+    const globals = new Set<string>();
+    for (const f of flows) for (const n of globalVariableUses(JSON.stringify(f)).names) globals.add(n);
+    const existing = globals.size
+      ? new Set((await prisma.globalVariable.findMany({ where: { serverConfigId: configId, virtualServerId: sid, name: { in: [...globals] } }, select: { name: true } })).map((g: { name: string }) => g.name))
+      : new Set<string>();
+    res.status(201).json({
+      id: bot.id, name: bot.name, subflows: createdSubflows, secrets: template.secrets,
+      missingSecrets: await unassignedSecrets(prisma, configId, sid, flows),
+      missingGlobals: [...globals].filter((g) => !existing.has(g)),
+      warnings: flowTemplateWarnings(templateNodes({ flow: flowData, subflows }), template.inputs.flatMap((i) => i.targets)),
+    });
+  } catch (err) { next(err); }
+});
+
 /** The checked file and target server of an import request; null when a 400 with the file's errors was sent. */
 async function readImportRequest(req: Request, res: Response): Promise<{ template: FlowTemplateFile; configId: number; sid: number } | null> {
   const { file, serverConfigId, virtualServerId } = req.body ?? {};
@@ -517,36 +631,9 @@ botRoutes.post('/import', requireRole('admin'), async (req: Request, res: Respon
     if (missing.length) return res.status(400).json({ error: 'Required inputs are empty', details: missing });
     if (invalid.length) return res.status(400).json({ error: 'These inputs need the id of a server object', details: invalid });
     const flowName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 100) : template.name;
-    // The file's subflows become new subflows here (never an existing one, R16), all of it or nothing:
-    // created first, so the Call nodes can be given their ids in place of the file's refs.
-    const keep = await flowVersionsKept(prisma);
-    const { bot, createdSubflows } = await prisma.$transaction(async (tx: any) => {
-      const ids = new Map<string, number>();
-      for (const sub of subflows) {
-        const row = await tx.botFlow.create({ data: { name: sub.name.slice(0, 100), description: sub.description ?? null, serverConfigId: parsedConfigId, virtualServerId: parsedSid, kind: 'subflow', enabled: false, flowData: '{}' } });
-        ids.set(sub.ref, row.id);
-      }
-      const withIds = <T extends { nodes: { type: string; config: Record<string, unknown> }[] }>(f: T): T => ({
-        ...f, nodes: f.nodes.map((n) => (n.type === 'subflow_call' ? { ...n, config: { ...n.config, subflowId: ids.get(String(n.config.subflowId)) ?? 0 } } : n)),
-      });
-      for (const sub of subflows) await tx.botFlow.update({ where: { id: ids.get(sub.ref)! }, data: { flowData: JSON.stringify(withIds(sub.flow)) } });
-      const created = await tx.botFlow.create({
-        data: {
-          name: flowName,
-          description: template.description ?? null,
-          serverConfigId: parsedConfigId,
-          virtualServerId: parsedSid,
-          kind: template.kind === 'subflow' ? 'subflow' : 'flow',
-          enabled: false,
-          flowData: JSON.stringify(withIds(flowData)),
-        },
-      });
-      const by = { createdBy: req.user?.username ?? null, source: 'import' as const };
-      for (const id of [...ids.values(), created.id]) {
-        const row = await tx.botFlow.findUnique({ where: { id }, select: { flowData: true } });
-        await recordFlowVersion(tx, keep, id, row.flowData, by);
-      }
-      return { bot: created, createdSubflows: subflows.map((sub) => ({ id: ids.get(sub.ref)!, name: sub.name })) };
+    const { bot, createdSubflows } = await createFlowWithSubflows(prisma, {
+      flowData, subflows, name: flowName, description: template.description ?? null, kind: template.kind === 'subflow' ? 'subflow' : 'flow',
+      serverConfigId: parsedConfigId, virtualServerId: parsedSid, createdBy: req.user?.username ?? null, source: 'import',
     });
     // Kept so the next version of this template can be compared with it.
     const kept = { name: template.name, file: JSON.stringify(template), importedBy: req.user?.username ?? null, importedAt: new Date() };
@@ -555,10 +642,9 @@ botRoutes.post('/import', requireRole('admin'), async (req: Request, res: Respon
       create: { templateId: template.id, version: template.version, ...kept },
       update: kept,
     });
-    const unassigned = new Set<string>();
-    for (const f of [flowData, ...subflows.map((sub) => sub.flow)]) for (const n of await missingSecrets(prisma, parsedConfigId, parsedSid, f)) unassigned.add(n);
     res.status(201).json({
-      id: bot.id, name: bot.name, subflows: createdSubflows, secrets: template.secrets, missingSecrets: [...unassigned],
+      id: bot.id, name: bot.name, subflows: createdSubflows, secrets: template.secrets,
+      missingSecrets: await unassignedSecrets(prisma, parsedConfigId, parsedSid, [flowData, ...subflows.map((sub) => sub.flow)]),
       warnings: flowTemplateWarnings(templateNodes({ flow: flowData, subflows }), template.inputs.flatMap((i) => i.targets)),
     });
   } catch (err) { next(err); }

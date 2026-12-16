@@ -15,6 +15,9 @@ import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
 import { musicBotsApi } from '@/api/music.api';
 import { useBot } from '@/hooks/use-bots';
+import { serverCapabilities, useServers } from '@/hooks/use-servers';
+import { serversApi } from '@/api/servers.api';
+import { useAuthStore } from '@/stores/auth.store';
 import { TestPanel } from '@/components/bots/TestPanel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -569,6 +572,186 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
             <Button variant="outline" onClick={finish}>{t('components.flowTemplates.keepDisabled')}</Button>
             <Button onClick={() => enable.mutate()} disabled={!tested || !!created?.missingSecrets.length || enable.isPending}>{t('components.flowTemplates.enable')}</Button>
           </>}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type DuplicateResult = Awaited<ReturnType<typeof botsApi.duplicate>>;
+
+/**
+ * Duplicate (#545): a disabled copy of a flow and the subflows it calls, here or (admins only) on another virtual
+ * server. The same virtual server keeps the channels and groups; another one starts with them empty and the same
+ * pickers the import has. Mounted only while open, so every opening starts fresh.
+ */
+export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
+  bot: { id: number; name: string; serverConfigId: number; virtualServerId: number };
+  onClose: () => void;
+  onOpen: (botId: number) => void;
+}) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
+  const { data, isLoading, isError } = useQuery({ queryKey: ['bot-export', bot.id], queryFn: () => botsApi.exportTemplate(bot.id), gcTime: 0 });
+  const template = data?.template ?? null;
+  const [name, setName] = useState(t('components.flowTemplates.duplicate.copyName', { name: bot.name }));
+  const [configId, setConfigId] = useState(bot.serverConfigId);
+  const [sid, setSid] = useState(bot.virtualServerId);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [secretMap, setSecretMap] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<DuplicateResult | null>(null);
+  const sameServer = configId === bot.serverConfigId && sid === bot.virtualServerId;
+
+  const { data: servers } = useServers();
+  const connections: { id: number; name: string }[] = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery);
+  const { data: virtualServers } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId), enabled: isAdmin });
+  const virtualList: { id: number; name: string }[] = (Array.isArray(virtualServers) ? virtualServers : [])
+    .map((v: any) => ({ id: Number(v.virtualserver_id), name: String(v.virtualserver_name ?? '') }))
+    .filter((v: { id: number }) => Number.isInteger(v.id) && v.id > 0);
+
+  // The same virtual server: the old ids are still valid. Another one: picked anew (never guessed by name).
+  useEffect(() => {
+    if (template) setValues(Object.fromEntries(template.inputs.map((i) => [i.key, sameServer ? i.default ?? '' : ''])));
+  }, [template, sameServer]);
+  const hasObjects = !!template?.inputs.some((i) => isObjectType(i.type));
+  const objects = useServerObjects(configId, sid, hasObjects);
+  // The original's object names as a hint on another virtual server (as the export does).
+  const sourceObjects = useServerObjects(bot.serverConfigId, bot.virtualServerId, hasObjects && !sameServer);
+  const inputs = useMemo(() => (template?.inputs ?? []).map((input) => {
+    const list = isObjectType(input.type) ? sourceObjects[input.type] : undefined;
+    if (!list || !input.default) return input;
+    const names = input.default.split(',').map((id) => list.find((o) => o.id === id)?.name ?? '');
+    return names.some(Boolean) ? { ...input, names } : input;
+  }), [template, sourceObjects]);
+  const secretNames = useMemo(() => (template ? flowSecretUsage({ nodes: templateNodes(template) }).names : []), [template]);
+  const { data: targetSecrets } = useQuery({
+    queryKey: ['bot-secrets', configId, sid],
+    queryFn: () => botSecretsApi.list(configId, sid),
+    enabled: secretNames.length > 0,
+  });
+  useEffect(() => {
+    if (targetSecrets) setSecretMap(Object.fromEntries(secretNames.map((n) => [n, targetSecrets.some((s) => s.name === n) ? n : ''])));
+  }, [targetSecrets, secretNames]);
+  const missing = template?.inputs.filter((i) => i.required && !values[i.key]?.trim()) ?? [];
+
+  const duplicate = useMutation({
+    mutationFn: () => botsApi.duplicate(bot.id, {
+      name: name.trim(), serverConfigId: configId, virtualServerId: sid, values,
+      secretMap: Object.fromEntries(Object.entries(secretMap).filter(([, v]) => v)),
+    }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['bots'] });
+      toast.success(t('components.flowTemplates.duplicate.done', { name: res.name }));
+      const notes = res.secrets.length + res.missingSecrets.length + res.missingGlobals.length + res.warnings.length;
+      if (notes) setResult(res);
+      else { onClose(); onOpen(res.id); }
+    },
+    onError: (err: any) => {
+      const secretText = secretErrorMessage(t, err);
+      if (secretText) return void toast.error(secretText);
+      const details: string[] = err?.response?.data?.details ?? [];
+      toast.error([err?.response?.data?.error ?? t('components.flowTemplates.duplicate.failed'), ...details].join('\n'));
+    },
+  });
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="break-words">{t('components.flowTemplates.duplicate.title', { name: bot.name })}</DialogTitle>
+          <DialogDescription>{t('components.flowTemplates.duplicate.hint')}</DialogDescription>
+        </DialogHeader>
+        {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
+        {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}</p>}
+        {template && !result && (
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+            <div>
+              <Label htmlFor="dup-name" className="text-xs">{t('common.name')}</Label>
+              <Input id="dup-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            </div>
+            {isAdmin ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="dup-config" className="text-xs">{t('components.flowTemplates.duplicate.connection')}</Label>
+                  <Select value={String(configId)} onValueChange={(v) => { setConfigId(Number(v)); setSid(1); }}>
+                    <SelectTrigger id="dup-config"><SelectValue /></SelectTrigger>
+                    <SelectContent>{connections.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="dup-sid" className="text-xs">{t('components.flowTemplates.duplicate.virtualServer')}</Label>
+                  <Select value={String(sid)} onValueChange={(v) => setSid(Number(v))}>
+                    <SelectTrigger id="dup-sid"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {(virtualList.some((v) => v.id === sid) ? virtualList : [{ id: sid, name: '' }, ...virtualList]).map((v) => (
+                        <SelectItem key={v.id} value={String(v.id)}>{v.name ? `${v.name} (#${v.id})` : `#${v.id}`}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t('components.flowTemplates.duplicate.sameServerOnly')}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {t(sameServer ? 'components.flowTemplates.duplicate.sameServer' : 'components.flowTemplates.duplicate.otherServer')}
+            </p>
+            <SubflowsLine template={template} />
+            {template.inputs.length > 0 && (
+              <div className="space-y-3 rounded-md border p-3">
+                <p className="text-xs font-medium">{t('components.flowTemplates.duplicate.objects')}</p>
+                {inputs.map((input) => (
+                  <InputField key={input.key} input={input} objects={objects} value={values[input.key] ?? ''} onChange={(v) => setValues((prev) => ({ ...prev, [input.key]: v }))} />
+                ))}
+                {missing.length > 0 && <p role="status" className="text-xs text-destructive">{t('components.flowTemplates.missingCount', { count: missing.length })}</p>}
+              </div>
+            )}
+            {secretNames.length > 0 && (
+              <div className="space-y-2 rounded-md border p-3">
+                <p className="text-xs font-medium flex items-center gap-1.5"><KeyRound className="h-3.5 w-3.5" aria-hidden /> {t('components.flowTemplates.secretMapTitle')}</p>
+                {secretNames.map((n) => (
+                  <div key={n} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+                    <Label htmlFor={`dup-secret-${n}`} className="text-xs font-mono-data truncate">{`{{secret.${n}}}`}</Label>
+                    <Select value={secretMap[n] || '__none'} onValueChange={(v) => setSecretMap((prev) => ({ ...prev, [n]: v === '__none' ? '' : v }))}>
+                      <SelectTrigger id={`dup-secret-${n}`} className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">{t('components.flowTemplates.secretNotAssigned')}</SelectItem>
+                        {(targetSecrets ?? []).map((s) => <SelectItem key={s.id} value={s.name}>{s.name} ({s.allowedHosts.join(', ')})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            )}
+            <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />
+            <p className="text-xs text-muted-foreground">{t('components.flowTemplates.duplicate.disabledNote')}</p>
+          </div>
+        )}
+        {template && result && (
+          <div role="status" className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+            <p className="text-sm">{t('components.flowTemplates.duplicate.done', { name: result.name })}</p>
+            {result.subflows.length > 0 && <p className="text-xs text-muted-foreground">{t('components.flowTemplates.subflowsImported', { count: result.subflows.length, names: result.subflows.map((s) => s.name).join(', ') })}</p>}
+            <TargetList template={template} items={result.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />
+            {result.missingSecrets.length > 0 && <p className="text-xs text-warning">{t('components.flowTemplates.secretsUnassigned', { names: result.missingSecrets.join(', ') })}</p>}
+            {result.missingGlobals.length > 0 && <p className="text-xs text-warning">{t('components.flowTemplates.duplicate.missingGlobals', { names: result.missingGlobals.join(', ') })}</p>}
+            <TargetList template={template} items={result.warnings} icon={AlertTriangle} title={t('components.flowTemplates.duplicate.warningsTitle')} />
+          </div>
+        )}
+        <DialogFooter className="gap-2 sm:gap-4">
+          {result ? (
+            <>
+              <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>
+              <Button onClick={() => { onClose(); onOpen(result.id); }}>{t('components.flowTemplates.duplicate.open')}</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+              <Button onClick={() => duplicate.mutate()} disabled={!template || !name.trim() || missing.length > 0 || duplicate.isPending}>
+                {t('components.flowTemplates.duplicate.submit')}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

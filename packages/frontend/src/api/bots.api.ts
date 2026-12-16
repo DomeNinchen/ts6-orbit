@@ -20,6 +20,8 @@ export const botsApi = {
     api.post('/bots/import/preview', data).then((r) => r.data),
   importTemplate: (data: { file: string; serverConfigId: number; virtualServerId: number; values?: Record<string, string>; secretMap?: Record<string, string>; name?: string }): Promise<{ id: number; name: string; subflows: { id: number; name: string }[]; secrets: FlowTemplateTarget[]; missingSecrets: string[]; warnings: FlowTemplateWarning[] }> =>
     api.post('/bots/import', data).then((r) => r.data),
+  duplicate: (id: number, data: { name: string; serverConfigId: number; virtualServerId: number; values: Record<string, string>; secretMap: Record<string, string> }): Promise<{ id: number; name: string; subflows: { id: number; name: string }[]; secrets: FlowTemplateTarget[]; missingSecrets: string[]; missingGlobals: string[]; warnings: FlowTemplateWarning[] }> =>
+    api.post(`/bots/${id}/duplicate`, data).then((r) => r.data),
   executions: (id: number) => api.get(`/bots/${id}/executions`).then((r) => r.data),
   executionLogs: (botId: number, execId: number) =>
     api.get(`/bots/${botId}/executions/${execId}/logs`).then((r) => r.data),

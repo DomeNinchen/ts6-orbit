@@ -4076,6 +4076,7 @@
           "initial": "Stand beim Update",
           "create": "Angelegt",
           "import": "Importiert",
+          "duplicate": "Dupliziert",
           "save": "Gespeichert",
           "restore": "Wiederhergestellt aus"
         }
@@ -5560,6 +5561,25 @@
       }
     },
     "flowTemplates": {
+      "duplicate": {
+        "button": "Duplizieren",
+        "title": "\"{{name}}\" duplizieren",
+        "hint": "Legt eine unabhängige Kopie mit ihren Subflows an. Das Original bleibt unverändert.",
+        "copyName": "{{name}} (Kopie)",
+        "connection": "Verbindung",
+        "virtualServer": "Virtueller Server",
+        "sameServerOnly": "Die Kopie entsteht auf demselben virtuellen Server. Auf einen anderen virtuellen Server kopiert nur ein Admin.",
+        "sameServer": "Derselbe virtuelle Server: Kanäle und Gruppen bleiben erhalten.",
+        "otherServer": "Anderer virtueller Server: Wähle dort die passenden Kanäle und Gruppen.",
+        "objects": "Kanäle, Gruppen und Musikbots",
+        "disabledNote": "Die Kopie startet ausgeschaltet. Subflows werden immer als neue Subflows kopiert. Versionsverlauf und Ausführungen werden nicht kopiert.",
+        "submit": "Duplizieren",
+        "done": "\"{{name}}\" wurde angelegt (ausgeschaltet).",
+        "failed": "Duplizieren fehlgeschlagen",
+        "missingGlobals": "Globale Variablen, die es auf dem virtuellen Ziel-Server noch nicht gibt: {{names}}. Der Flow legt sie beim ersten Schreiben an, oder du legst sie auf der Karte „Globale Variablen“ an.",
+        "warningsTitle": "Diese Stellen können noch Kanäle oder Gruppen des Original-Servers enthalten und wurden nicht zugeordnet:",
+        "open": "Flow öffnen"
+      },
       "import": "Importieren",
       "importTitle": "Ablauf-Vorlage importieren",
       "importHint": "Lädt eine Vorlagendatei (.ts6flow.json) und legt daraus einen neuen Ablauf auf dem gewählten Server an.",
