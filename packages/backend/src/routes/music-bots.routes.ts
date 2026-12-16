@@ -239,6 +239,17 @@ musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) 
     const sameConnection = target.serverConfigId === src.serverConfigId;
     const sameVirtualServer = sameConnection && target.voicePort === src.voicePort;
 
+    // A radio station belongs to one connection: elsewhere take the target's station with the same URL, or add it there (#553)
+    let autoplayRadioStationId = src.autoplayRadioStationId ?? undefined;
+    const srcStation = !sameConnection && autoplayRadioStationId
+      ? await prisma.radioStation.findUnique({ where: { id: autoplayRadioStationId } })
+      : null;
+    if (srcStation) {
+      const onTarget = await prisma.radioStation.findFirst({ where: { serverConfigId: target.serverConfigId, url: srcStation.url } })
+        ?? await prisma.radioStation.create({ data: { name: srcStation.name, url: srcStation.url, genre: srcStation.genre, imageUrl: srcStation.imageUrl, serverConfigId: target.serverConfigId } });
+      autoplayRadioStationId = onTarget.id;
+    }
+
     const result = await manager.createBot({
       name: name.trim(),
       serverConfigId: target.serverConfigId,
@@ -253,7 +264,7 @@ musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) 
       descriptionTemplate: src.descriptionTemplate ?? undefined,
       autoplayMode: src.autoplayMode,
       autoplaySongId: src.autoplaySongId ?? undefined,
-      autoplayRadioStationId: src.autoplayRadioStationId ?? undefined,
+      autoplayRadioStationId,
       idlePauseMinutes: src.idlePauseMinutes,
       voteSkipEnabled: src.voteSkipEnabled,
       voteSkipPercent: src.voteSkipPercent,

@@ -50,7 +50,7 @@ export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   // the connection itself (add, edit, delete, identity, bot-identity, global message)
   'servers',
   // top-level mounts
-  'users', 'roles', 'settings', 'bots', 'music-bots', 'playlists', 'widgets', 'connection-journal', 'change-log',
+  'users', 'roles', 'settings', 'bots', 'music-bots', 'playlists', 'radio-library', 'widgets', 'connection-journal', 'change-log',
   // database backups: they hold password hashes and encrypted credentials
   'backups',
   // the Telegram bot: its token and the linked Telegram accounts that may act with a user's rights

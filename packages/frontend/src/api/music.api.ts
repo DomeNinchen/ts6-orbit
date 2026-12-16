@@ -137,11 +137,21 @@ export const musicLibraryApi = {
 
 export const radioStationsApi = {
   list: (configId: number) => api.get(`/servers/${configId}/radio-stations`).then((r) => r.data),
-  presets: (configId: number) => api.get(`/servers/${configId}/radio-stations/presets`).then((r) => r.data),
+
   create: (configId: number, data: { name: string; url: string; genre?: string }) =>
     api.post(`/servers/${configId}/radio-stations`, data).then((r) => r.data),
   delete: (configId: number, id: number) =>
     api.delete(`/servers/${configId}/radio-stations/${id}`).then((r) => r.data),
+};
+
+// The shared station library (#553): built-in + own stations, the same for every server
+type LibraryStationData = { name: string; url: string; genre?: string };
+export const radioLibraryApi = {
+  list: () => api.get('/radio-library').then((r) => r.data),
+  create: (data: LibraryStationData) => api.post('/radio-library', data).then((r) => r.data),
+  update: (id: number, data: LibraryStationData) => api.put(`/radio-library/${id}`, data).then((r) => r.data),
+  delete: (id: number) => api.delete(`/radio-library/${id}`).then((r) => r.data),
+  setHidden: (url: string, hidden: boolean) => api.put('/radio-library/hidden', { url, hidden }).then((r) => r.data),
 };
 
 // === Playlist API ===

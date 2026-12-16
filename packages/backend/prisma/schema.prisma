@@ -668,6 +668,17 @@ model RadioStation {
   autoplayingBots MusicBot[]
 }
 
+// The shared station library (#553): own stations for every server connection, added to a server's
+// selection (RadioStation) as a copy. The built-in ones live in code, the hidden ones in AppSetting.
+model RadioLibraryStation {
+  id        Int      @id @default(autoincrement())
+  name      String
+  url       String   @unique
+  genre     String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+}
+
 // === Server Widget / Banner ===
 
 model Widget {

@@ -250,6 +250,16 @@ export interface RadioPreset {
   genre: string;
 }
 
+/** A station of the shared library (#553): built in (id null, can only be hidden) or the instance's own. */
+export interface RadioLibraryEntry {
+  id: number | null;
+  name: string;
+  url: string;
+  genre: string | null;
+  builtIn: boolean;
+  hidden: boolean;
+}
+
 export interface YouTubeUrlInfo {
   type: 'video' | 'playlist';
   items: YouTubeSearchResult[];
