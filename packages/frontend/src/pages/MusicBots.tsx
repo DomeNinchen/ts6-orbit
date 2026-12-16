@@ -4,7 +4,7 @@ import { musicRequestsApi } from '@/api/music-requests.api';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
 import { musicBotsApi } from '@/api/music.api';
 import {
-  useMusicBots, useCreateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
+  useMusicBots, useCreateMusicBot, useDuplicateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
   useStartMusicBot, useStopMusicBot, useMusicBotState,
   usePlaySong, usePlayUrl, usePausePlayback, useResumePlayback, useStopPlayback,
   useSkipTrack, usePreviousTrack, useSeek, useSetVolume,
@@ -90,9 +90,10 @@ const statusColors: Record<string, string> = {
 
 // ─── Bot Player Card ─────────────────────────────────────────────────────────
 
-function BotPlayerCard({ bot, onEdit, onDelete, onPlay }: {
+function BotPlayerCard({ bot, onEdit, onDuplicate, onDelete, onPlay }: {
   bot: MusicBotSummary;
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onPlay: () => void;
 }) {
@@ -159,6 +160,9 @@ function BotPlayerCard({ bot, onEdit, onDelete, onPlay }: {
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit}>
               <Pencil className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" title={t('pages.musicBots.botsTab.duplicate.button')} aria-label={t('pages.musicBots.botsTab.duplicate.button')} onClick={onDuplicate}>
+              <Copy className="h-3.5 w-3.5" />
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={onDelete}>
               <Trash2 className="h-3.5 w-3.5" />
@@ -668,6 +672,62 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
   );
 }
 
+/** #545: an independent copy of a music bot on the same or another connection / voice port. */
+function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSummary; servers: any[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const duplicate = useDuplicateMusicBot();
+  const [name, setName] = useState(() => t('pages.musicBots.botsTab.duplicate.copyName', { name: bot.name }));
+  const [serverConfigId, setServerConfigId] = useState(String(bot.serverConfigId));
+  const [voicePort, setVoicePort] = useState(bot.voicePort ?? 9987);
+  const sameConnection = serverConfigId === String(bot.serverConfigId);
+  const sameVirtualServer = sameConnection && voicePort === (bot.voicePort ?? 9987);
+
+  const submit = () => duplicate.mutate({ id: bot.id, data: { name: name.trim(), serverConfigId: parseInt(serverConfigId), voicePort } }, {
+    onSuccess: () => { toast.success(t('pages.musicBots.botsTab.duplicate.done', { name: name.trim() })); onClose(); },
+    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.musicBots.botsTab.duplicate.failed')),
+  });
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t('pages.musicBots.botsTab.duplicate.title')}</DialogTitle>
+          <DialogDescription>{t('pages.musicBots.botsTab.duplicate.hint')}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs">{t('pages.musicBots.shared.name')}</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div>
+            <Label className="text-xs">{t('pages.musicBots.botsTab.serverLabel')}</Label>
+            <Select value={serverConfigId} onValueChange={setServerConfigId}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {servers.map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
+            <Input type="number" value={voicePort} onChange={(e) => setVoicePort(parseInt(e.target.value) || 9987)} placeholder="9987" />
+          </div>
+          {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
+          {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
+          {duplicate.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.musicBots.botsTab.duplicate.working')}</p>}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button onClick={submit} disabled={!name.trim() || duplicate.isPending}>
+            {duplicate.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+            {t('pages.musicBots.botsTab.duplicate.submit')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Bots Tab ────────────────────────────────────────────────────────────────
 
 function BotsTab() {
@@ -690,6 +750,7 @@ function BotsTab() {
   const [showCreate, setShowCreate] = useState(false);
   const [editBot, setEditBot] = useState<MusicBotSummary | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [duplicateBot, setDuplicateBot] = useState<MusicBotSummary | null>(null);
   const [showPlayDialog, setShowPlayDialog] = useState<number | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarRemoved, setAvatarRemoved] = useState(false);
@@ -864,12 +925,15 @@ function BotsTab() {
                 setAvatarRemoved(false);
                 setEditBot(bot);
               }}
+              onDuplicate={() => setDuplicateBot(bot)}
               onDelete={() => setDeleteId(bot.id)}
               onPlay={() => setShowPlayDialog(bot.id)}
             />
           ))}
         </div>
       )}
+
+      {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} onClose={() => setDuplicateBot(null)} />}
 
       {/* Create / Edit Dialog */}
       <Dialog open={showCreate || editBot !== null} onOpenChange={(open) => { if (!open) { setShowCreate(false); setEditBot(null); } }}>
