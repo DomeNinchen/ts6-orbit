@@ -5,8 +5,26 @@ export type VoiceBotStatus = 'stopped' | 'starting' | 'connected' | 'playing' | 
 /** Why the TeamSpeak server refused a bot's connection, as far as it said so.
  * 'flood' is the server's flood protection (reported as a ban, but no ban
  * exists and it lifts by itself); 'banned' is a real ban; 'permission' is a
- * missing permission (TS error 2568) while connecting. */
-export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'other';
+ * missing permission (TS error 2568) while connecting; 'securityLevel' is an
+ * identity below the server's needed security level (519); 'clones' means the
+ * bot's unique ID is already connected as often as the server allows (521). */
+export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'securityLevel' | 'clones' | 'other';
+
+/** Highest security level a bot's identity can be raised to in the panel (#552): about two days on one core. */
+export const IDENTITY_RAISE_MAX_LEVEL = 36;
+
+/** Raising a bot identity's security level by hand (#552). One raise runs at a time per instance. */
+export interface IdentityRaiseStatus {
+  /** The bot whose identity is being raised right now, or null when none is. */
+  runningBotId: number | null;
+  /** This bot's identity: its security level now (raised levels are saved as they are found). */
+  level: number;
+  /** Level aimed at, while this bot's raise runs. */
+  target: number | null;
+  startedAt: string | null;
+  /** How this bot's last raise ended, until the next one starts. */
+  lastOutcome: 'reached' | 'cancelled' | 'failed' | null;
+}
 
 /** Something a connected bot sent that the server refused for a missing
  * permission (TS error 2568). The connection stays up; this is only shown. */
@@ -80,6 +98,8 @@ export interface MusicBotSummary {
   hasAvatar: boolean;
   /** The bot's TeamSpeak unique ID (client_unique_identifier); null when it has no stored identity. */
   uid: string | null;
+  /** Security level of that identity (#552); null without one. */
+  securityLevel: number | null;
   status: VoiceBotStatus;
   connection: BotConnectionInfo | null;
   nowPlaying: QueueItemInfo | null;

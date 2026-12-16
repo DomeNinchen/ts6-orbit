@@ -29,7 +29,7 @@ const VALUE_MAX_LENGTH = 512;
  * `passphrase` the backups' one). `flowdata` is a bot flow's whole definition: its HTTP nodes hold headers, addresses and
  * bodies whose credentials no field name gives away, so only the fact that it changed is kept.
  */
-const APP_SECRET_FIELDS: ReadonlySet<string> = new Set(['identitydata', 'cookiefile', 'cookies', 'cookiecontent', 'code', 'passphrase', 'flowdata']);
+const APP_SECRET_FIELDS: ReadonlySet<string> = new Set(['identitydata', 'identity', 'cookiefile', 'cookies', 'cookiecontent', 'code', 'passphrase', 'flowdata']);
 
 export function isSecretField(key: string): boolean {
   const k = key.toLowerCase();

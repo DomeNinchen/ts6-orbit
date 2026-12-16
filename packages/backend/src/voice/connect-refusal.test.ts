@@ -24,6 +24,9 @@ test('connect refusals: kind and whether retrying is pointless', () => {
   assert.deepEqual(classifyConnectRefusal(2568), { kind: 'permission', fatal: true });
   assert.deepEqual(classifyConnectRefusal(3329, 'You are banned permanently.'), { kind: 'banned', fatal: true });
   assert.deepEqual(classifyConnectRefusal(3329, 'flood prevention, please try again later'), { kind: 'flood', fatal: false });
+  // #552, measured on TS6 beta15: identity level below the server's (extra_msg = level needed), unique ID already connected
+  assert.deepEqual(classifyConnectRefusal(519, '19'), { kind: 'securityLevel', fatal: true });
+  assert.deepEqual(classifyConnectRefusal(521), { kind: 'clones', fatal: true });
   assert.equal(classifyConnectRefusal(1796), null);
   assert.equal(classifyConnectRefusal(768), null);
 });

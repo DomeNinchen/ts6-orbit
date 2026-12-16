@@ -3506,6 +3506,42 @@
     "server-admin": "ok",
     "moderator": "403"
   },
+  "PUT /api/music-bots/:id/identity": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "ok",
+    "server-admin": "ok",
+    "moderator": "403"
+  },
+  "GET /api/music-bots/:id/identity/raise": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "ok",
+    "server-admin": "ok",
+    "moderator": "403"
+  },
+  "POST /api/music-bots/:id/identity/raise": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "ok",
+    "server-admin": "ok",
+    "moderator": "403"
+  },
+  "DELETE /api/music-bots/:id/identity/raise": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "ok",
+    "server-admin": "ok",
+    "moderator": "403"
+  },
   "POST /api/music-bots/:id/avatar": {
     "portal": "401",
     "admin": "ok",

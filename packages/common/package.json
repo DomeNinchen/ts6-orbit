@@ -1,6 +1,6 @@
 {
   "name": "@ts6/common",
-  "version": "2.63.0",
+  "version": "2.64.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",

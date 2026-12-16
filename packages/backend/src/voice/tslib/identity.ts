@@ -10,13 +10,14 @@ import { fileURLToPath } from "url";
 import path from "path";
 import { sha1, xorInto } from "./crypto.js";
 
-// Static obfuscation key used by TS3 identity export
+// Static obfuscation key used by TS3 identity export: the 128 ASCII characters themselves, not
+// their hex value (up to 100 bytes of it are used). Checked against a real TeamSpeak 3 client export.
 const OBFUSCATION_KEY = Buffer.from(
   "b9dfaa7bee6ac57ac7b65f1094a1c155" +
     "e747327bc2fe5d51c512023fe54a2802" +
     "01004e90ad1daaae1075d53b7d571c30" +
     "e063b5a62a4a017bb394833aa0983e6e",
-  "hex"
+  "ascii"
 );
 
 export interface IdentityData {
@@ -107,10 +108,34 @@ export function fromTsIdentity(identityStr: string): IdentityData {
   xorInto(ident, OBFUSCATION_KEY, Math.min(100, ident.length));
 
   // The result is base64-encoded ASN.1 DER data (as UTF-8 bytes)
-  const innerB64 = ident.toString("utf-8").replace(/\0.*$/, "");
+  const innerB64 = ident.toString("utf-8").replace(/\0.*$/s, "");
   const asnData = Buffer.from(innerB64, "base64");
 
   return importKeyFromAsn(asnData, keyOffset);
+}
+
+/** Longest text parseIdentityImport takes: a TS3 .ini export is about 300 characters. */
+export const IDENTITY_IMPORT_MAX_LENGTH = 8192;
+
+/**
+ * An identity a user brings along: the content of a TeamSpeak identity export
+ * (.ini, written by the TeamSpeak 3 client and read by TeamSpeak 6's import),
+ * or just its identity value, "<offset>V<base64>". Throws a message that never
+ * quotes the input, since the input is the private key.
+ */
+export function parseIdentityImport(text: string): IdentityData {
+  if (typeof text !== "string" || !text.trim()) throw new Error("No identity given");
+  if (text.length > IDENTITY_IMPORT_MAX_LENGTH) throw new Error("This is too long for a TeamSpeak identity");
+  const line = text.match(/^\s*identity\s*=\s*"?([^"\r\n]*)"?\s*$/m);
+  const value = (line ? line[1] : text).trim();
+  if (!/^\d+V[\w/+]+={0,2}$/.test(value)) {
+    throw new Error('Not a TeamSpeak identity: expected an identity export (.ini) or its identity value ("<number>V<key>")');
+  }
+  try {
+    return fromTsIdentity(value);
+  } catch {
+    throw new Error("The identity could not be read: the key in it is damaged or not a TeamSpeak identity");
+  }
 }
 
 // Import from raw base64 ASN.1 key (libtomcrypt format)
@@ -168,6 +193,12 @@ function importKeyFromAsn(
       y: yBuf.toString("base64url"),
       d: dBuf.toString("base64url"),
     };
+    // The stored public key has to be the private key's own, or the UID would belong to another identity
+    const derived = crypto.createECDH("prime256v1");
+    derived.setPrivateKey(dBuf);
+    if (!derived.getPublicKey().subarray(1).equals(Buffer.concat([xBuf, yBuf]))) {
+      throw new Error("Public and private key do not belong together");
+    }
     ecPrivKey = crypto.createPrivateKey({ key: jwk, format: "jwk" });
     ecPubKey = crypto.createPublicKey(ecPrivKey);
   } else {
@@ -250,7 +281,12 @@ export function generateIdentityAsync(securityLevel: number = 8): Promise<Identi
   });
 }
 
-function improveSecurity(identity: IdentityData, toLevel: number): void {
+/** Searches key offsets upwards until the identity reaches toLevel; onBetter hears every new best (level, offset). */
+export function improveSecurity(
+  identity: { publicKeyString: string; keyOffset: bigint },
+  toLevel: number,
+  onBetter?: (level: number, offset: bigint) => void
+): void {
   const pubKeyBytes = Buffer.from(identity.publicKeyString, "ascii");
   let offset = identity.keyOffset;
   let best = getSecurityLevel(pubKeyBytes, offset);
@@ -264,8 +300,14 @@ function improveSecurity(identity: IdentityData, toLevel: number): void {
     if (curr > best) {
       offset = checked_;
       best = curr;
+      onBetter?.(best, offset);
     }
   }
+}
+
+/** The identity's security level as the server counts it (leading zero bits of sha1(publicKey + offset)), checked on TS6. */
+export function securityLevelOf(identity: { publicKeyString: string; keyOffset: bigint }): number {
+  return getSecurityLevel(Buffer.from(identity.publicKeyString, "ascii"), identity.keyOffset);
 }
 
 function getSecurityLevel(pubKeyBytes: Buffer, offset: bigint): number {

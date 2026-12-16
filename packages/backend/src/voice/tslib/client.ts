@@ -127,8 +127,9 @@ async function resolveHostIPv4(host: string): Promise<string> {
 
 /** Answers to clientinit that end the attempt (measured on TS6 beta15, #543):
  * 1027 server full, 1028 wrong or missing server password, 2568 missing
- * permission, 3329 banned or flood protection. */
-export const CONNECT_REFUSALS: ReadonlySet<number> = new Set([1027, 1028, 2568, 3329]);
+ * permission, 3329 banned or flood protection, 519 identity security level too
+ * low (extra_msg = level needed), 521 unique ID already connected too often. */
+export const CONNECT_REFUSALS: ReadonlySet<number> = new Set([519, 521, 1027, 1028, 2568, 3329]);
 
 /** return_code of the clientmove into the default channel right after connecting. */
 export const DEFAULT_CHANNEL_MOVE_RC = "defaultchannel";

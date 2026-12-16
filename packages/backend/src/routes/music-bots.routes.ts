@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
-import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
 import { playerWidgetToken } from './widget-public.routes.js';
@@ -113,6 +114,7 @@ musicBotRoutes.get('/', async (req: Request, res: Response, next) => {
         clientPlatform: b.clientPlatform,
         hasAvatar: b.avatarData != null,
         uid: manager.getIdentityUid(b.id),
+        securityLevel: manager.getIdentityLevel(b.id),
         status: runtime?.status ?? 'stopped',
         connection: runtime?.connection ?? null,
         nowPlaying: runtime?.nowPlaying ?? null,
@@ -152,6 +154,7 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
       avatarData: undefined, // served separately via GET /:id/avatar
       hasAvatar: dbBot.avatarData != null,
       uid: manager.getIdentityUid(id),
+      securityLevel: manager.getIdentityLevel(id),
       status: bot?.status ?? 'stopped',
       connection: manager.getConnectionInfo(id),
       nowPlaying: bot?.nowPlaying ?? null,
@@ -164,8 +167,10 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform } = req.body;
+    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, identity } = req.body;
     if (!name || !serverConfigId) throw new AppError(400, 'name and serverConfigId are required');
+    // #552: an imported identity, checked before anything is created; without one the bot gets a new identity
+    const importedIdentity = identity != null && identity !== '' ? readIdentity(identity) : undefined;
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
@@ -202,6 +207,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
       normalizeLoudness: normalizeLoudness ?? undefined,
       loudnessTargetLufs: loudnessTargetLufs ?? undefined,
       clientPlatform: clientPlatform ?? undefined,
+      identity: importedIdentity,
     });
     if (normalizeLoudness) manager.loudnessBackfill.start();
 
@@ -289,6 +295,64 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     if (normalizeLoudness) manager.loudnessBackfill.start();
 
     res.json({ success: true });
+  } catch (err) { next(err); }
+});
+
+/** #552: an identity from the request, as a TS identity export (.ini) or its identity value. The error never
+ * repeats the input: it is the private key. */
+function readIdentity(text: unknown) {
+  if (typeof text !== 'string') throw new AppError(400, 'identity must be text');
+  try {
+    return parseIdentityImport(text);
+  } catch (err: any) {
+    throw new AppError(400, err.message, undefined, 'INVALID_IDENTITY');
+  }
+}
+
+function identityRaiseError(err: unknown): unknown {
+  return err instanceof IdentityRaiseError ? new AppError(err.status, err.message) : err;
+}
+
+// PUT /:id/identity — Replace the bot's TeamSpeak identity with an imported one (#552). Only the unique ID
+// and security level come back; the private key never leaves the backend.
+musicBotRoutes.put('/:id/identity', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    const identity = readIdentity(req.body?.identity);
+    await manager.replaceIdentity(id, identity);
+    res.json({ uid: manager.getIdentityUid(id), securityLevel: manager.getIdentityLevel(id) });
+  } catch (err) { next(identityRaiseError(err)); }
+});
+
+// GET /:id/identity/raise — Progress of raising the security level by hand (#552)
+musicBotRoutes.get('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.json(manager.getIdentityRaiseStatus(id));
+  } catch (err) { next(err); }
+});
+
+// POST /:id/identity/raise — Start raising the security level to targetLevel (#552); only ever started by a user
+musicBotRoutes.post('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.status(202).json(manager.startIdentityRaise(id, Number(req.body?.targetLevel)));
+  } catch (err) { next(identityRaiseError(err)); }
+});
+
+// DELETE /:id/identity/raise — Cancel it; the best level reached so far stays saved
+musicBotRoutes.delete('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.json(await manager.cancelIdentityRaise(id));
   } catch (err) { next(err); }
 });
 
