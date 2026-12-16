@@ -1,7 +1,18 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { musicBotRoutes } from './music-bots.routes.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { withBotRoutes } from './bot-routes.test-helpers.js';
+
+// Importing the music routes creates the music folders at MUSIC_DIR, /data/music by default - a temp dir instead.
+let tempMusicDir: string | null = null;
+if (!process.env.MUSIC_DIR) {
+  tempMusicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-music-duplicate-test-'));
+  process.env.MUSIC_DIR = tempMusicDir;
+}
+after(() => { if (tempMusicDir) fs.rmSync(tempMusicDir, { recursive: true, force: true }); });
+const { musicBotRoutes } = await import('./music-bots.routes.js');
 
 // Duplicate a music bot (#545): settings and avatar copied, new identity (createBot makes one), autoStart off,
 // passwords only on the same connection, default channel only on the same virtual server, rights on both ends.
