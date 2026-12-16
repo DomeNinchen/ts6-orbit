@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.171.0 · frontend 3.200.0 · sidecar 2.6.2**
+Versions at the end of the month: **backend 2.171.1 · frontend 3.200.1 · sidecar 2.6.2**
 
 ### New Features
 
@@ -63,6 +63,7 @@ Versions at the end of the month: **backend 2.171.0 · frontend 3.200.0 · sidec
 
 ### Security
 
+- **`vite` updated to 8.3.8 in the frontend, `semver` to 7.8.6** — Closes a critical and a medium Dependabot alert (#83, [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7); #82, [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). Neither was reachable in the published images: `vite` only runs while the frontend is built (the frontend container serves the finished files through nginx), and `semver` only checks fixed version ranges against the Node.js version, never input from outside. *backend 2.171.1, frontend 3.200.1* [#563](https://github.com/DomeNinchen/ts6forkmanager/pull/563)
 - **Fewer credentials in flow exports and the change log** — A template export now also empties tokens that sit in the path of webhook and bot addresses (Discord and Slack webhooks, Telegram bots) and API-key style parameters such as `key=` or `access_key=` in addresses and `auth` or `key` in request bodies, and the HTTP Request node's headers as the editor keeps them typed; the export dialog lists them with the other emptied fields. The change log keeps a bot flow's definition only as "changed" instead of storing its nodes with their headers, addresses and bodies. *backend 2.151.1 and 2.152.1, frontend 3.178.1 and 3.179.1* [#505](https://github.com/DomeNinchen/ts6forkmanager/pull/505), [#507](https://github.com/DomeNinchen/ts6forkmanager/pull/507)
 
 - **`ws` updated to 8.23.1 in the backend** — Closes a high Dependabot alert (#81, [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)): a signed-in user can no longer exhaust the backend's memory through its live-update WebSocket by flooding it with pings while not reading the replies; such a connection is now closed. *backend 2.139.1* [#486](https://github.com/DomeNinchen/ts6forkmanager/pull/486)
