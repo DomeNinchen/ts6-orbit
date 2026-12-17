@@ -4,9 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.172.1 · frontend 3.201.1 · sidecar 2.6.5**
+Versions at the end of the month: **backend 2.173.0 · frontend 3.202.0 · sidecar 2.6.5**
 
 ### New Features
+
+- **Public server page** — An embed widget can now be shown as a complete public page: in the widget dialog (**Dashboard → Embed widgets**) choose the display **Public server page**. The page has its own navigation, works on phones, and shows the whole channel tree in the middle with a join link per channel (password channels show a lock and no link) and a box with the server address, the online count and a join button. Pointing at or tapping a user shows only the nickname, status and server group icons. Besides the token link, a page can get a readable address `/s/<name>` (3–40 characters a–z, 0–9 and `-`). Per widget, **Visible channels** can be all or only the ticked ones: hidden channels and their users are left out of the page, both images and the online count, and channels created later stay hidden until they are ticked. An optional public address replaces the connection's host in the join links. The page loads nothing from other sites and stores nothing in the visitor's browser. Managing widgets now needs the new permission **Embed widgets and public server pages** (admin only by default), and a user who holds it sees and changes only widgets of the virtual servers they can access. *backend 2.173.0, frontend 3.202.0* — Issue [#555](https://github.com/DomeNinchen/ts6forkmanager/issues/555)
 
 - **Shared radio station library** — The **Presets** of the Radio tab became the **Station library**: the built-in stations plus your own, the same for every server connection, including ones added later. Each server keeps its own selection, filled with **Add**; a station added directly on a server joins the library too. Own stations can be edited and deleted (servers keep the copies they already added), built-in ones can only be hidden for the whole instance and shown again. Whoever manages music bots may edit the library. *backend 2.172.0, frontend 3.201.0* [#565](https://github.com/DomeNinchen/ts6forkmanager/pull/565), requested in [#553](https://github.com/DomeNinchen/ts6forkmanager/issues/553)
 - **Duplicate music bots** — Every music bot card has a **Duplicate** button: it makes an independent copy on the same or another connection and voice port, with the bot's settings and avatar and a new TeamSpeak identity. The copy does not start on its own and has no playlists; its default channel is kept only on the same virtual server (elsewhere it joins the server's default channel), server and channel passwords only on the same connection. Anyone who manages music bots may duplicate onto virtual servers they have access to. A copy on another connection with radio autoplay uses that server's station with the same stream URL, added there if it is missing. *backend 2.171.0–2.172.0, frontend 3.200.0* [#561](https://github.com/DomeNinchen/ts6forkmanager/pull/561), [#565](https://github.com/DomeNinchen/ts6forkmanager/pull/565), requested in [#545](https://github.com/DomeNinchen/ts6forkmanager/issues/545)
@@ -76,6 +78,7 @@ Versions at the end of the month: **backend 2.172.1 · frontend 3.201.1 · sidec
 
 ### Bug Fixes
 
+- Fixed embed widgets (page and image) never showing the lock on password-protected channels. *backend 2.173.0*
 - Fixed uploads to the music library (**Music Bots → Library**) failing above 150 MB with a bare "413 Request Entity Too Large" from the frontend container, although the library takes files up to 500 MB: such files now go through, a slow upload is no longer cut off after five minutes, and a file over 500 MB is turned down right away with a message naming the limit. *backend 2.172.1, frontend 3.201.1* [#569](https://github.com/DomeNinchen/ts6forkmanager/pull/569)
 - Fixed the **BBC Radio 1** radio preset, which only led to the BBC homepage: it is removed from the presets, and **Jazz Radio** now streams over https. *backend 2.171.2* [#564](https://github.com/DomeNinchen/ts6forkmanager/pull/564)
 - Fixed creating a music bot over the limit set in Settings showing only "Internal server error"; it now says that the limit is reached. *backend 2.171.0* [#561](https://github.com/DomeNinchen/ts6forkmanager/pull/561)
@@ -91,6 +94,10 @@ Versions at the end of the month: **backend 2.172.1 · frontend 3.201.1 · sidec
 - Fixed downloading and importing a bot flow that uses the **Recording Started/Stopped** trigger, which failed with `unknown node type "trigger_recording"`; the allowed server groups and channels of the trigger now become import fields like other server ids. *backend 2.137.1, frontend 3.162.1* [#480](https://github.com/DomeNinchen/ts6forkmanager/pull/480), reported in [#475](https://github.com/DomeNinchen/ts6forkmanager/discussions/475)
 
 ### Upgrade Notes
+
+**Docker & reverse proxy**
+
+- Readable addresses of public server pages start with `/s/`: a reverse proxy of your own in front of the manager has to pass `/s/` to the frontend container like `/widget/`, and may not forbid framing there if the page is to be embedded on another site. Domain and HTTPS for a public page are up to you.
 
 **Bot flows & music bots**
 
