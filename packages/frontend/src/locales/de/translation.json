@@ -5288,6 +5288,7 @@
         "addToStreamQueueFailed": "Konnte nicht zur Stream-Warteschlange hinzugefügt werden",
         "uploadedFile": "Hochgeladen: {{name}}",
         "uploadFileFailed": "Hochladen fehlgeschlagen: {{name}}",
+        "uploadFileTooLarge": "{{name}} ist größer als die Upload-Grenze von {{limit}} MB.",
         "youtubeSearchFailed": "YouTube-Suche fehlgeschlagen",
         "downloadStarted": "Download gestartet",
         "downloadFailed": "Download fehlgeschlagen",

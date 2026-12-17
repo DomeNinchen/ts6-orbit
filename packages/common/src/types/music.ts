@@ -355,3 +355,6 @@ export interface CommandPermissionsResponse {
   permissions: BotCommandPermissionInfo[];
   adminGroupIds: string[];
 }
+
+/** Largest file the music library accepts per upload, in MB (checked by the backend, shown by the frontend). */
+export const MUSIC_UPLOAD_MAX_MB = 500;
