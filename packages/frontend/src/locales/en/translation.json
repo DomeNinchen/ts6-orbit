@@ -5288,6 +5288,7 @@
         "addToStreamQueueFailed": "Failed to add to stream queue",
         "uploadedFile": "Uploaded: {{name}}",
         "uploadFileFailed": "Failed to upload: {{name}}",
+        "uploadFileTooLarge": "{{name}} is larger than the upload limit of {{limit}} MB.",
         "youtubeSearchFailed": "YouTube search failed",
         "downloadStarted": "Download started",
         "downloadFailed": "Download failed",

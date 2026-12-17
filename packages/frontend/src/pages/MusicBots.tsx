@@ -51,7 +51,7 @@ import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@
 import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { settingsApi } from '@/api/settings.api';
-import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS } from '@ts6/common';
+import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
 import { Checkbox } from '@/components/ui/checkbox';
 import { groupsApi } from '@/api/groups.api';
@@ -1461,6 +1461,8 @@ function LibraryTab() {
     const files = e.target.files;
     if (!files || !configId) return;
     Array.from(files).forEach((file) => {
+      const tooLarge = () => toast.error(t('pages.musicBots.libraryTab.uploadFileTooLarge', { name: file.name, limit: MUSIC_UPLOAD_MAX_MB }));
+      if (file.size > MUSIC_UPLOAD_MAX_MB * 1024 * 1024) return tooLarge();
       const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
       const mediaType = VIDEO_ONLY_EXTENSIONS.includes(ext) ? 'video' : 'audio';
       const formData = new FormData();
@@ -1468,7 +1470,7 @@ function LibraryTab() {
       formData.append('mediaType', mediaType);
       uploadSong.mutate({ configId, formData }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.uploadedFile', { name: file.name })),
-        onError: () => toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name })),
+        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name })),
       });
     });
     e.target.value = '';
