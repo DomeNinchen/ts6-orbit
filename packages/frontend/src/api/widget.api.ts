@@ -1,5 +1,5 @@
 import api from './client';
-import type { WidgetConfig, CreateWidgetRequest, UpdateWidgetRequest } from '@ts6/common';
+import type { WidgetConfig, CreateWidgetRequest, UpdateWidgetRequest, WidgetChannelOption } from '@ts6/common';
 
 export const widgetApi = {
   list: (): Promise<WidgetConfig[]> =>
@@ -13,6 +13,9 @@ export const widgetApi = {
 
   delete: (id: number): Promise<void> =>
     api.delete(`/widgets/${id}`),
+
+  channels: (serverConfigId: number, virtualServerId: number): Promise<WidgetChannelOption[]> =>
+    api.get('/widgets/channels', { params: { serverConfigId, virtualServerId } }).then((r) => r.data),
 
   regenerateToken: (id: number): Promise<WidgetConfig> =>
     api.post(`/widgets/${id}/regenerate-token`).then((r) => r.data),

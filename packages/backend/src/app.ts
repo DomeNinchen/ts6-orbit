@@ -357,7 +357,8 @@ export function createApp(): Express {
   // The shared radio station library (#553): every connection's, so not under :configId. Same right as a server's stations.
   app.use('/api/radio-library', adminExcept([{ method: '*', path: '/*', permission: 'music.manage' }]), radioLibraryRoutes);
   app.use('/api/playlists', playlistRoutes);
-  app.use('/api/widgets', requireRole('admin'), widgetRoutes);
+  // Embed widgets and public server pages (#555): not under :configId, the router checks the virtual server per widget.
+  app.use('/api/widgets', adminExcept([{ method: '*', path: '/*', permission: 'widgets.manage' }]), widgetRoutes);
   app.use('/api/settings', adminExcept([
     { method: 'GET', path: '/webgui-theme', permission: SIGNED_IN },
     { method: 'GET', path: '/webgui-base-theme', permission: SIGNED_IN },

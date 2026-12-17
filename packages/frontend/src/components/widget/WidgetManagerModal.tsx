@@ -15,9 +15,24 @@ import { useWidgets, useCreateWidget, useUpdateWidget, useDeleteWidget, useRegen
 import { useQuery } from '@tanstack/react-query';
 import { serversApi } from '@/api/servers.api';
 import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilterEditor';
-import type { WidgetConfig, WidgetTheme, ServerConfig } from '@ts6/common';
-import { WIDGET_THEME_LABELS } from '@ts6/common';
+import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
+import { useAuthStore } from '@/stores/auth.store';
+import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
+import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
 import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image } from 'lucide-react';
+
+/** Where a widget is opened: the readable path of a public page, else its token URL. */
+const pageUrl = (w: WidgetConfig) => (w.displayMode === 'page' && w.publicPath ? `/s/${w.publicPath}` : `/widget/${w.token}`);
+
+/** The backend's reason for a refused save, in the user's language. */
+function saveErrorText(err: any, t: (key: string) => string): string | null {
+  if (!err) return null;
+  const code = err?.response?.data?.code;
+  if (code === 'PUBLIC_PATH_TAKEN') return t('components.widgetManager.errors.pathTaken');
+  if (code === 'INVALID_PUBLIC_PATH') return t('components.widgetManager.errors.pathInvalid');
+  if (code === 'INVALID_PUBLIC_ADDRESS') return t('components.widgetManager.errors.addressInvalid');
+  return err?.response?.data?.error || t('components.widgetManager.errors.saveFailed');
+}
 
 interface Props {
   open: boolean;
@@ -54,6 +69,14 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [showClients, setShowClients] = useState(true);
   const [hideEmptyChannels, setHideEmptyChannels] = useState(false);
   const [maxChannelDepth, setMaxChannelDepth] = useState(5);
+  const [displayMode, setDisplayMode] = useState<WidgetDisplayMode>('simple');
+  const [publicPath, setPublicPath] = useState('');
+  const [channelVisibility, setChannelVisibility] = useState<WidgetChannelVisibility>('all');
+  const [visibleChannels, setVisibleChannels] = useState<number[]>([]);
+  const [publicAddress, setPublicAddress] = useState('');
+  // The online count filter is the admin's (its own route), not part of widgets.manage.
+  const isAdmin = useAuthStore((s) => s.isAdmin());
+  const pathValid = publicPath.trim() === '' || WIDGET_PUBLIC_PATH_PATTERN.test(publicPath.trim().toLowerCase());
 
   const resetForm = () => {
     setName('');
@@ -64,7 +87,22 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowClients(true);
     setHideEmptyChannels(false);
     setMaxChannelDepth(5);
+    setDisplayMode('simple');
+    setPublicPath('');
+    setChannelVisibility('all');
+    setVisibleChannels([]);
+    setPublicAddress('');
+    createWidget.reset();
+    updateWidget.reset();
   };
+
+  const pageSettings = () => ({
+    displayMode,
+    publicPath: publicPath.trim().toLowerCase() || null,
+    channelVisibility,
+    visibleChannels,
+    publicAddress: publicAddress.trim(),
+  });
 
   const openCreate = () => {
     resetForm();
@@ -80,6 +118,13 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowClients(w.showClients);
     setHideEmptyChannels(w.hideEmptyChannels ?? false);
     setMaxChannelDepth(w.maxChannelDepth);
+    setDisplayMode(w.displayMode ?? 'simple');
+    setPublicPath(w.publicPath ?? '');
+    setChannelVisibility(w.channelVisibility ?? 'all');
+    setVisibleChannels(w.visibleChannels ?? []);
+    setPublicAddress(w.publicAddress ?? '');
+    createWidget.reset();
+    updateWidget.reset();
     setView('edit');
   };
 
@@ -99,30 +144,27 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
       showClients,
       hideEmptyChannels,
       maxChannelDepth,
-    });
-    setView('list');
+      ...pageSettings(),
+    }).then(() => setView('list'), () => { /* shown under the form */ });
   };
 
   const handleUpdate = async () => {
     if (!editTarget || !name.trim()) return;
     await updateWidget.mutateAsync({
       id: editTarget.id,
-      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, maxChannelDepth },
-    });
-    setView('list');
+      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, maxChannelDepth, ...pageSettings() },
+    }).then(() => setView('list'), () => { /* shown under the form */ });
   };
+  const saveError = saveErrorText(view === 'create' ? createWidget.error : updateWidget.error, t);
 
   const handleDelete = async (id: number) => {
     await deleteWidget.mutateAsync(id);
   };
 
   const handleRegenerate = async (w: WidgetConfig) => {
-    await regenerateToken.mutateAsync(w.id);
-    if (embedTarget?.id === w.id) {
-      // Refresh embed target with new token
-      const updated = widgets.find(x => x.id === w.id);
-      if (updated) setEmbedTarget(updated);
-    }
+    const updated = await regenerateToken.mutateAsync(w.id);
+    // The answer carries the new token; the cached list still holds the old one until it refetches.
+    if (embedTarget?.id === w.id) setEmbedTarget(updated);
   };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -168,16 +210,22 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                       <Badge variant="outline" className="text-[10px]">
                         {WIDGET_THEME_LABELS[w.theme] || w.theme}
                       </Badge>
+                      {w.displayMode === 'page' && (
+                        <Badge variant="secondary" className="text-[10px]">{t('components.widgetManager.displayModes.page')}</Badge>
+                      )}
+                      {w.channelVisibility === 'selected' && (
+                        <Badge variant="outline" className="text-[10px]">{t('components.widgetManager.visibility.selected')}</Badge>
+                      )}
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {t('components.widgetManager.serverLabel', { name: (w as any).serverConfig?.name || `#${w.serverConfigId}`, vs: w.virtualServerId })}
+                    {t('components.widgetManager.serverLabel', { name: w.serverConfig?.name || `#${w.serverConfigId}`, vs: w.virtualServerId })}
                   </p>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEmbed(w)}>
                       <Code2 className="h-3 w-3 mr-1" /> {t('components.widgetManager.embed')}
                     </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => window.open(`/widget/${w.token}`, '_blank')}>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => window.open(pageUrl(w), '_blank', 'noopener')}>
                       <ExternalLink className="h-3 w-3 mr-1" /> {t('components.widgetManager.preview')}
                     </Button>
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => window.open(`/api/widget/${w.token}/image.svg`, '_blank')}>
@@ -236,6 +284,74 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 </Select>
               </div>
 
+              <div className="space-y-2">
+                <Label>{t('components.widgetManager.displayMode')}</Label>
+                <Select value={displayMode} onValueChange={(v) => setDisplayMode(v as WidgetDisplayMode)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="simple">{t('components.widgetManager.displayModes.simple')}</SelectItem>
+                    <SelectItem value="page">{t('components.widgetManager.displayModes.page')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {displayMode === 'page' ? t('components.widgetManager.displayModeHints.page') : t('components.widgetManager.displayModeHints.simple')}
+                </p>
+              </div>
+
+              {displayMode === 'page' && (
+                <div className="space-y-2">
+                  <Label htmlFor="widget-public-path">{t('components.widgetManager.publicPath')}</Label>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="text-sm text-muted-foreground shrink-0">{origin}/s/</span>
+                    <Input
+                      id="widget-public-path"
+                      value={publicPath}
+                      onChange={(e) => setPublicPath(e.target.value)}
+                      placeholder={t('components.widgetManager.publicPathPlaceholder')}
+                      maxLength={40}
+                      aria-invalid={!pathValid}
+                    />
+                  </div>
+                  <p className={`text-xs ${pathValid ? 'text-muted-foreground' : 'text-destructive'}`}>{t('components.widgetManager.publicPathHint')}</p>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="widget-public-address">{t('components.widgetManager.publicAddress')}</Label>
+                <Input
+                  id="widget-public-address"
+                  value={publicAddress}
+                  onChange={(e) => setPublicAddress(e.target.value)}
+                  placeholder={(view === 'edit' ? editTarget?.serverConfig?.host : servers.find((s) => s.id === serverConfigId)?.host) ?? ''}
+                  maxLength={253}
+                />
+                <p className="text-xs text-muted-foreground">{t('components.widgetManager.publicAddressHint')}</p>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label>{t('components.widgetManager.channelVisibility')}</Label>
+                <Select value={channelVisibility} onValueChange={(v) => setChannelVisibility(v as WidgetChannelVisibility)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('components.widgetManager.visibility.all')}</SelectItem>
+                    <SelectItem value="selected">{t('components.widgetManager.visibility.selected')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                {channelVisibility === 'selected' && (
+                  <>
+                    <p className="text-xs text-muted-foreground">{t('components.widgetManager.visibilityHint')}</p>
+                    <WidgetChannelPicker
+                      serverConfigId={view === 'edit' ? editTarget?.serverConfigId ?? 0 : serverConfigId}
+                      virtualServerId={view === 'edit' ? editTarget?.virtualServerId ?? 0 : virtualServerId}
+                      value={visibleChannels}
+                      onChange={setVisibleChannels}
+                    />
+                  </>
+                )}
+              </div>
+
               <Separator />
 
               <div className="flex items-center justify-between">
@@ -253,20 +369,28 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <Switch checked={hideEmptyChannels} onCheckedChange={setHideEmptyChannels} />
               </div>
 
-              <div className="space-y-2">
-                <Label>{t('components.widgetManager.maxChannelDepth', { depth: maxChannelDepth })}</Label>
-                <Slider min={1} max={10} step={1} value={[maxChannelDepth]} onValueChange={([v]) => setMaxChannelDepth(v)} />
-              </div>
+              {/* The public page always shows the whole tree. */}
+              {displayMode === 'simple' && (
+                <div className="space-y-2">
+                  <Label>{t('components.widgetManager.maxChannelDepth', { depth: maxChannelDepth })}</Label>
+                  <Slider min={1} max={10} step={1} value={[maxChannelDepth]} onValueChange={([v]) => setMaxChannelDepth(v)} />
+                </div>
+              )}
+
+              {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="outline" onClick={() => setView('list')}>{t('common.cancel')}</Button>
-                <Button onClick={view === 'create' ? handleCreate : handleUpdate} disabled={!name.trim()}>
+                <Button
+                  onClick={view === 'create' ? handleCreate : handleUpdate}
+                  disabled={!name.trim() || !pathValid || createWidget.isPending || updateWidget.isPending}
+                >
                   {view === 'create' ? t('common.create') : t('common.save')}
                 </Button>
               </div>
 
               {/* Belongs to the virtual server, not to this one widget, and saves on its own button. */}
-              {view === 'edit' && editTarget && (
+              {isAdmin && view === 'edit' && editTarget && (
                 <>
                   <Separator />
                   <OnlineCountFilterEditor configId={editTarget.serverConfigId} sid={editTarget.virtualServerId} scope="widgets" />
@@ -285,6 +409,21 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 </Button>
               </div>
 
+              {embedTarget.displayMode === 'page' && (
+                <div className="space-y-2 rounded-md border p-3">
+                  <Label className="text-xs text-muted-foreground">{t('components.widgetManager.pageLinks')}</Label>
+                  {[`${origin}/widget/${embedTarget.token}`, ...(embedTarget.publicPath ? [`${origin}/s/${embedTarget.publicPath}`] : [])].map((url) => (
+                    <div key={url} className="flex items-center gap-2">
+                      <code className="flex-1 bg-muted rounded-md p-2 text-xs font-mono break-all">{url}</code>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t('common.copy')} onClick={() => copyText(url)}>
+                        <Copy className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('components.widgetManager.pageLinksHint')}</p>
+                </div>
+              )}
+
               <Tabs defaultValue="iframe">
                 <TabsList className="w-full">
                   <TabsTrigger value="iframe" className="flex-1">iFrame</TabsTrigger>
@@ -296,12 +435,12 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                   <Label className="text-xs text-muted-foreground">{t('components.widgetManager.pasteIntoHtml')}</Label>
                   <div className="relative">
                     <code className="block bg-muted rounded-md p-3 text-xs font-mono break-all leading-relaxed">
-                      {`<iframe src="${origin}/widget/${embedTarget.token}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`}
+                      {`<iframe src="${origin}${pageUrl(embedTarget)}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`}
                     </code>
                     <Button
                       size="icon" variant="ghost"
                       className="absolute top-1 right-1 h-7 w-7"
-                      onClick={() => copyText(`<iframe src="${origin}/widget/${embedTarget.token}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`)}
+                      onClick={() => copyText(`<iframe src="${origin}${pageUrl(embedTarget)}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`)}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </Button>

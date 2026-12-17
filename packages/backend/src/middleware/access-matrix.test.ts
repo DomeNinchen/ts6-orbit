@@ -287,7 +287,7 @@ const ADMIN_ONLY = [
   /^\/api\/servers\/:configId\/virtual-servers(\/:sid)?(\/(start|stop|snapshot|snapshot\/deploy|permission-reset))?$/,
   /^\/api\/servers\/:configId\/vs\/:sid\/permissions\/automatic-groups\//,
   /^\/api\/servers\/:configId\/(identity|global-message|test|bot-identity)$/,
-  /^\/api\/(users|roles|widgets|backups|change-log|connection-journal)(\/|$)/,
+  /^\/api\/(users|roles|backups|change-log|connection-journal)(\/|$)/,
   /^\/api\/settings\/(?!webgui-theme$|webgui-base-theme$|webgui-design$)/,
 ];
 const isAdminOnly = (method: string, p: string) =>
@@ -406,6 +406,22 @@ test('the secrets of bot flows: a custom role never reaches them, a fixed role o
   await setUpRoles([], []);
   const plain = await columnOf(104, 'bot-operator');
   for (const r of routes) assert.equal(plain[r], '403', `${r} reached by a default bot operator`);
+});
+
+test('embed widgets and public pages (#555): no default role but the admin, any role once given widgets.manage', async () => {
+  const routes = Object.keys(matrix).filter((key) => key.split(' ')[1].startsWith('/api/widgets'));
+  assert.ok(routes.length >= 6);
+  for (const role of ROLES.filter((r) => r !== 'admin')) {
+    for (const r of routes) assert.equal(matrix[r][role], '403', `${r} reached by a default ${role}`);
+  }
+  await setUpRoles([{ role: 'viewer', permissions: [...ROLE_PERMISSIONS.viewer, 'widgets.manage'] }], [{ id: 9, permissions: ['widgets.manage'] }]);
+  const fixed = await columnOf(103, 'viewer');
+  const custom = await columnOf(104, 'custom:9');
+  for (const r of routes) {
+    assert.notEqual(fixed[r], '403', `${r} refused although the fixed role has widgets.manage`);
+    assert.notEqual(custom[r], '403', `${r} refused although the custom role has widgets.manage`);
+  }
+  await setUpRoles([], []);
 });
 
 test('a changed fixed role answers like its new permissions, and a reset brings the defaults back', async () => {

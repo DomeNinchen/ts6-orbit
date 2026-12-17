@@ -22,6 +22,40 @@ function parseSpacerInfo(name: string): { isSpacer: boolean; spacerType: WidgetC
   return { isSpacer: true, spacerType, spacerText: text };
 }
 
+/**
+ * The channels a widget may show (#555). With "selected", a channel is shown only when it and every
+ * channel above it are in the list - so a channel created later, or a child of a hidden channel,
+ * never reaches a public answer until it is picked. Everything else uses this set: the tree, the
+ * clients and the online count, all before the data is cached.
+ */
+export function visibleChannelIds(channels: any[], visibility: string, selected: number[]): Set<number> {
+  const parentOf = new Map<number, number>(channels.map((ch) => [Number(ch.cid), Number(ch.pid)]));
+  if (visibility !== 'selected') return new Set(parentOf.keys());
+  const picked = new Set(selected);
+  const shown = new Set<number>();
+  for (const cid of parentOf.keys()) {
+    let cur: number | undefined = cid;
+    let ok = true;
+    // A parent missing from the list (or a loop) counts as hidden; the bound stops a broken list.
+    for (let hops = 0; cur !== 0; hops++) {
+      if (cur === undefined || !picked.has(cur) || hops > parentOf.size) { ok = false; break; }
+      cur = parentOf.get(cur);
+    }
+    if (ok) shown.add(cid);
+  }
+  return shown;
+}
+
+/** The stored channel selection (a JSON array of cids); anything unreadable selects nothing. */
+export function parseChannelList(stored: string): number[] {
+  try {
+    const list = JSON.parse(stored);
+    return Array.isArray(list) ? list.filter((cid) => Number.isSafeInteger(cid) && cid > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
 function hasClients(node: WidgetChannelNode): boolean {
   if (node.clients.length > 0) return true;
   return node.children.some(hasClients);
@@ -33,6 +67,8 @@ export function buildWidgetTree(
   maxDepth: number,
   showClients: boolean,
   hideEmptyChannels: boolean = false,
+  /** For the public page: the server groups (with an icon) a client may show; undefined = no groups at all. */
+  iconGroups?: Set<number>,
 ): WidgetChannelNode[] {
   // Group human clients by channel
   const clientsByChannel = new Map<number, WidgetClient[]>();
@@ -41,12 +77,17 @@ export function buildWidgetTree(
       if (String(c.client_type) !== '0') continue;
       const cid = Number(c.cid);
       if (!clientsByChannel.has(cid)) clientsByChannel.set(cid, []);
-      clientsByChannel.get(cid)!.push({
+      // Only these fields leave the server: never the unique ID, IP address or client version.
+      const client: WidgetClient = {
         clid: Number(c.clid),
         nickname: String(c.client_nickname || '?'),
         isAway: Number(c.client_away) === 1,
         isMuted: Number(c.client_input_muted) === 1,
-      });
+      };
+      if (iconGroups) {
+        client.groups = String(c.client_servergroups ?? '').split(',').map(Number).filter((sgid) => iconGroups.has(sgid));
+      }
+      clientsByChannel.get(cid)!.push(client);
     }
   }
 

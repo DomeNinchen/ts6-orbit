@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
+import { isPublicPagePath } from '@/lib/public-page';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -32,8 +33,8 @@ async function frontendState(): Promise<'same' | 'changed' | 'down'> {
 export function RestartNotice() {
   const { pathname } = useLocation();
   const down = useRestartStore((s) => s.down);
-  // The widget is an iframe on someone else's page; it retries by itself.
-  if (!down || pathname.startsWith('/widget/')) return null;
+  // The public pages (widget, server page) may be iframes on someone else's site; they retry by themselves.
+  if (!down || isPublicPagePath(pathname)) return null;
   return <RestartOverlay />;
 }
 

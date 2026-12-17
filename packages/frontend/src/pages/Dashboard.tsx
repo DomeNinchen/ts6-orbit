@@ -60,6 +60,7 @@ export default function Dashboard() {
   // genuinely just not having picked a server yet.
   const { error: virtualServersError } = useVirtualServers();
   const isAdmin = useAuthStore((s) => s.isAdmin());
+  const mayWidgets = useAuthStore((s) => s.can('widgets.manage'));
   const [showWidgets, setShowWidgets] = useState(false);
   const [showOnlineFilter, setShowOnlineFilter] = useState(false);
 
@@ -160,7 +161,7 @@ export default function Dashboard() {
                   <UserMinus className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.onlineCount')}
                 </Button>
               )}
-              {isAdmin && (
+              {mayWidgets && (
                 <Button size="sm" variant="outline" onClick={() => setShowWidgets(true)}>
                   <LayoutGrid className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.widgets')}
                 </Button>
@@ -195,8 +196,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* The dialog loads the widget list the moment it mounts, and only an admin may read it - the button that opens it is admin-only too. */}
-      {isAdmin && <WidgetManagerModal open={showWidgets} onOpenChange={setShowWidgets} />}
+      {/* The dialog loads the widget list the moment it mounts, which needs widgets.manage - like the button that opens it. */}
+      {mayWidgets && <WidgetManagerModal open={showWidgets} onOpenChange={setShowWidgets} />}
       {isAdmin && (
         <Dialog open={showOnlineFilter} onOpenChange={setShowOnlineFilter}>
           <DialogContent className="max-w-lg">

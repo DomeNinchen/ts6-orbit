@@ -2624,7 +2624,8 @@
             "secrets_manage": "Secrets for bot flows",
             "ranks_manage": "Rank system",
             "telegram_use": "Use the Telegram bot",
-            "bots_approve": "Approve flow actions"
+            "bots_approve": "Approve flow actions",
+            "widgets_manage": "Embed widgets and public server pages"
           }
         },
         "editUserTitle": "Edit User"
@@ -5872,7 +5873,39 @@
       "svgLabel": "SVG (scalable, best quality):",
       "pngLabel": "PNG (for forums / signatures):",
       "htmlImgLabel": "HTML img tag:",
-      "bbcodeLabel": "Forum BBCode (uses PNG):"
+      "bbcodeLabel": "Forum BBCode (uses PNG):",
+      "displayMode": "Display",
+      "displayModes": {
+        "simple": "Simple widget",
+        "page": "Public server page"
+      },
+      "displayModeHints": {
+        "simple": "The compact widget for embedding on other sites.",
+        "page": "A complete public page with navigation, the full channel tree and join links per channel."
+      },
+      "publicPath": "Readable path (optional)",
+      "publicPathPlaceholder": "my-server",
+      "publicPathHint": "3-40 characters: a-z, 0-9 and \"-\". The token link always works as well.",
+      "publicAddress": "Public address for join links (optional)",
+      "publicAddressHint": "The host name or IP address visitors connect to. Empty = the address of the server connection.",
+      "channelVisibility": "Visible channels",
+      "visibility": {
+        "all": "All channels",
+        "selected": "Selected channels"
+      },
+      "visibilityHint": "Only ticked channels and their users appear anywhere in public, the images included. Channels created later stay hidden until you tick them.",
+      "channelsLoadFailed": "The channel list could not be loaded.",
+      "selectAllChannels": "Select all",
+      "selectNoChannels": "Select none",
+      "channelsSelected": "{{count}} of {{total}} selected",
+      "errors": {
+        "pathTaken": "Another widget already uses this path.",
+        "pathInvalid": "The path may only use a-z, 0-9 and \"-\" (3-40 characters, not starting or ending with \"-\").",
+        "addressInvalid": "Enter a host name or IP address only (no port, no \"ts3server://\").",
+        "saveFailed": "The widget could not be saved."
+      },
+      "pageLinks": "Links to the public page",
+      "pageLinksHint": "Put a domain, HTTPS and your reverse proxy in front of the manager to publish it."
     },
     "videoPlayer": {
       "failedToConnect": "Failed to connect",
@@ -6321,6 +6354,28 @@
       "bannerMode0": "Don't adjust",
       "bannerMode1": "Adjust, ignore aspect ratio",
       "bannerMode2": "Adjust, keep aspect ratio"
+    },
+    "publicPage": {
+      "nav": {
+        "label": "Page sections",
+        "channels": "Channels"
+      },
+      "status": {
+        "online": "Online",
+        "away": "Away",
+        "muted": "Muted"
+      },
+      "passwordChannel": "Password-protected: join it from TeamSpeak",
+      "joinChannel": "Join \"{{name}}\" in TeamSpeak",
+      "channelsTitle": "Channels",
+      "treeHint": "Click a channel to join it in TeamSpeak. Point at or tap a user to see their card.",
+      "noChannels": "No channels to show.",
+      "address": "Address",
+      "online": "Online",
+      "onlineCount": "{{count}} / {{max}}",
+      "joinServer": "Join server",
+      "alreadyConnected": "Already connected to this server? Then switch the channel in TeamSpeak itself - TeamSpeak ignores links to a server it is connected to.",
+      "footer": "TS6 Manager public page"
     }
   },
   "data": {

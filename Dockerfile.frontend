@@ -172,7 +172,8 @@ RUN printf 'server {\n\
         proxy_set_header X-Forwarded-Proto $scheme;\n\
     }\n\
 \n\
-    location /widget/ {\n\
+    # The embed widget and the public server page (/s/name) may be framed by other sites.\n\
+    location ~ ^/(widget|s)/ {\n\
         add_header X-Frame-Options "" always;\n\
         add_header Content-Security-Policy "default-src '"'"'self'"'"'; script-src '"'"'self'"'"'; style-src '"'"'self'"'"' '"'"'unsafe-inline'"'"'; font-src '"'"'self'"'"' data:; img-src '"'"'self'"'"' data: blob:; media-src '"'"'self'"'"' blob:; connect-src '"'"'self'"'"'; frame-ancestors *; base-uri '"'"'self'"'"'; form-action '"'"'self'"'"'; object-src '"'"'none'"'"'" always;\n\
         add_header X-Content-Type-Options "nosniff" always;\n\
@@ -184,7 +185,7 @@ RUN printf 'server {\n\
         # index.html is served in place. A last try_files argument of /index.html\n\
         # would be an internal redirect that is matched against location / again,\n\
         # and the response would carry the SAMEORIGIN headers of that block\n\
-        # instead of the ones above, so the widget could not be embedded elsewhere.\n\
+        # instead of the ones above, so these pages could not be embedded elsewhere.\n\
         try_files $uri /index.html =404;\n\
     }\n\
 \n\

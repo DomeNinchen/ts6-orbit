@@ -91,7 +91,7 @@ async function listIcons(req: Request): Promise<ServerIcon[]> {
 /** Sniff the image type from the file's own bytes. The uploaded bytes are
  * stored verbatim, so a wrong `Content-Type` header is the only way the
  * browser could end up unable to render an icon it received correctly. */
-function detectImageType(data: Buffer): string | null {
+export function detectImageType(data: Buffer): string | null {
   if (data.length >= 8 && data.readUInt32BE(0) === 0x89504e47) return 'image/png';
   if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'image/jpeg';
   if (data.length >= 6 && data.subarray(0, 6).toString('latin1').startsWith('GIF8')) return 'image/gif';

@@ -9,7 +9,7 @@ import type { CustomRoleKey, UserRole } from './types/auth.js';
  * Anything not named there stays admin-only: the console, the instance, creating/starting/stopping/
  * deleting virtual servers, the server log (client IP addresses), the statistics page, the server
  * connections and their API keys, users, app settings, backups, the change log, the connection
- * journal and the embed widgets.
+ * journal.
  */
 export const USER_PERMISSIONS = [
   'server.view',        // dashboard, channel/client lists, icons, the virtual server list, the flow list
@@ -39,6 +39,7 @@ export const USER_PERMISSIONS = [
   'secrets.manage',     // the secrets bot flows send out ({{secret.name}}): create, replace, delete, never read back
   'ranks.manage',       // the rank system: settings, taking over old rank flows (it gives server groups)
   'telegram.use',       // control the server through the Telegram bot (each action still needs its own permission)
+  'widgets.manage',     // the embed widgets and public server pages (#555) of the virtual servers the user may access
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number];
@@ -77,8 +78,8 @@ export type RoleTable = Readonly<Record<string, readonly UserPermission[]>>;
 /** What each fixed role may do by default. The admin may do everything, including what no permission names. */
 export const ROLE_PERMISSIONS: Record<UserRole, readonly UserPermission[]> = {
   admin: USER_PERMISSIONS,
-  // Secrets are admin-only by default; the admin may still give them to a fixed role.
-  'server-admin': USER_PERMISSIONS.filter((p) => p !== 'bots.manage' && p !== 'secrets.manage'),
+  // Secrets and the public pages (#555) are admin-only by default; the admin may still give them to a fixed role.
+  'server-admin': USER_PERMISSIONS.filter((p) => p !== 'bots.manage' && p !== 'secrets.manage' && p !== 'widgets.manage'),
   moderator: [
     'server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban',
     'bans.view', 'complaints.manage', 'bots.approve',

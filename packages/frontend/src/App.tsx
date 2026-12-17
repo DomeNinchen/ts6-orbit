@@ -92,6 +92,7 @@ export function App() {
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/widget/:token" element={<WidgetPage />} />
+            <Route path="/s/:path" element={<WidgetPage />} />
 
             <Route element={<AppLayout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
