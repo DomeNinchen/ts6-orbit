@@ -702,7 +702,12 @@ model Widget {
   visibleChannels String         @default("[]")
   // Address put into join links; empty = the connection's host
   publicAddress   String         @default("")
-  createdAt       DateTime       @default(now())
+  // Page sections (#555 stage 2): mini-Markdown text; faq = JSON array of { question, answer } in page order
+  rulesEnabled    Boolean        @default(false)
+  rules           String         @default("")
+  faqEnabled      Boolean        @default(false)
+  faq             String         @default("[]")
+  createdAt      DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
 

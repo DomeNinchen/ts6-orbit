@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { serversApi } from '@/api/servers.api';
 import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilterEditor';
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
+import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
@@ -31,6 +32,7 @@ function saveErrorText(err: any, t: (key: string) => string): string | null {
   if (code === 'PUBLIC_PATH_TAKEN') return t('components.widgetManager.errors.pathTaken');
   if (code === 'INVALID_PUBLIC_PATH') return t('components.widgetManager.errors.pathInvalid');
   if (code === 'INVALID_PUBLIC_ADDRESS') return t('components.widgetManager.errors.addressInvalid');
+  if (code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
   return err?.response?.data?.error || t('components.widgetManager.errors.saveFailed');
 }
 
@@ -74,6 +76,13 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [channelVisibility, setChannelVisibility] = useState<WidgetChannelVisibility>('all');
   const [visibleChannels, setVisibleChannels] = useState<number[]>([]);
   const [publicAddress, setPublicAddress] = useState('');
+  const [rulesEnabled, setRulesEnabled] = useState(false);
+  const [rules, setRules] = useState('');
+  const [faqEnabled, setFaqEnabled] = useState(false);
+  const [faq, setFaq] = useState<FaqDraft[]>([]);
+  // Entries left completely blank are dropped on save; one with only a question or only an answer blocks it.
+  const faqToSave = faq.filter((e) => e.question.trim() || e.answer.trim());
+  const faqValid = faqToSave.every((e) => e.question.trim() && e.answer.trim());
   // The online count filter is the admin's (its own route), not part of widgets.manage.
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const pathValid = publicPath.trim() === '' || WIDGET_PUBLIC_PATH_PATTERN.test(publicPath.trim().toLowerCase());
@@ -92,6 +101,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setChannelVisibility('all');
     setVisibleChannels([]);
     setPublicAddress('');
+    setRulesEnabled(false);
+    setRules('');
+    setFaqEnabled(false);
+    setFaq([]);
     createWidget.reset();
     updateWidget.reset();
   };
@@ -102,6 +115,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     channelVisibility,
     visibleChannels,
     publicAddress: publicAddress.trim(),
+    rulesEnabled,
+    rules,
+    faqEnabled,
+    faq: faqToSave.map(({ question, answer }) => ({ question, answer })),
   });
 
   const openCreate = () => {
@@ -123,6 +140,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setChannelVisibility(w.channelVisibility ?? 'all');
     setVisibleChannels(w.visibleChannels ?? []);
     setPublicAddress(w.publicAddress ?? '');
+    setRulesEnabled(w.rulesEnabled ?? false);
+    setRules(w.rules ?? '');
+    setFaqEnabled(w.faqEnabled ?? false);
+    setFaq((w.faq ?? []).map((e) => faqDraft(e.question, e.answer)));
     createWidget.reset();
     updateWidget.reset();
     setView('edit');
@@ -377,13 +398,24 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 </div>
               )}
 
+              {displayMode === 'page' && (
+                <>
+                  <Separator />
+                  <WidgetPageSectionsEditor
+                    rulesEnabled={rulesEnabled} rules={rules} faqEnabled={faqEnabled} faq={faq}
+                    onRulesEnabled={setRulesEnabled} onRules={setRules} onFaqEnabled={setFaqEnabled} onFaq={setFaq}
+                  />
+                </>
+              )}
+
+              {!faqValid && <p role="alert" className="text-sm text-destructive">{t('components.widgetManager.errors.faqIncomplete')}</p>}
               {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="outline" onClick={() => setView('list')}>{t('common.cancel')}</Button>
                 <Button
                   onClick={view === 'create' ? handleCreate : handleUpdate}
-                  disabled={!name.trim() || !pathValid || createWidget.isPending || updateWidget.isPending}
+                  disabled={!name.trim() || !pathValid || !faqValid || createWidget.isPending || updateWidget.isPending}
                 >
                   {view === 'create' ? t('common.create') : t('common.save')}
                 </Button>

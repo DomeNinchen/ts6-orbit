@@ -1,4 +1,4 @@
-import type { WidgetChannelNode, WidgetClient } from '@ts6/common';
+import type { WidgetChannelNode, WidgetClient, WidgetFaqEntry } from '@ts6/common';
 
 // Parse TS spacer channel names: [*spacer0]=, [cspacer0]Center Text, [rspacer]Right, etc.
 function parseSpacerInfo(name: string): { isSpacer: boolean; spacerType: WidgetChannelNode['spacerType']; spacerText: string } {
@@ -51,6 +51,18 @@ export function parseChannelList(stored: string): number[] {
   try {
     const list = JSON.parse(stored);
     return Array.isArray(list) ? list.filter((cid) => Number.isSafeInteger(cid) && cid > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The stored FAQ (a JSON array of { question, answer }); anything unreadable is dropped. */
+export function parseFaq(stored: string): WidgetFaqEntry[] {
+  try {
+    const list = JSON.parse(stored);
+    return Array.isArray(list)
+      ? list.filter((e) => typeof e?.question === 'string' && typeof e?.answer === 'string').map((e) => ({ question: e.question, answer: e.answer }))
+      : [];
   } catch {
     return [];
   }

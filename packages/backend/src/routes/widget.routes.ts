@@ -3,10 +3,13 @@ import { nanoid } from 'nanoid';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { widgetDataCache } from './widget-public.routes.js';
-import { parseChannelList } from '../widget/build-widget-tree.js';
+import { parseChannelList, parseFaq } from '../widget/build-widget-tree.js';
 import { grantCovers, grantOf } from '../utils/vs-access.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEMES, type WidgetChannelOption } from '@ts6/common';
+import {
+  WIDGET_FAQ_ANSWER_MAX_LENGTH, WIDGET_FAQ_MAX_ENTRIES, WIDGET_FAQ_QUESTION_MAX_LENGTH, WIDGET_PUBLIC_PATH_PATTERN,
+  WIDGET_RULES_MAX_LENGTH, WIDGET_THEMES, type WidgetChannelOption,
+} from '@ts6/common';
 
 // The embed widgets and their public server pages (#555). widgets.manage, admin-only by default;
 // a non-admin only ever sees and changes the widgets of the virtual servers their grant covers.
@@ -21,9 +24,9 @@ async function assertAccess(req: Request, serverConfigId: number, virtualServerI
   if (!grantCovers(grant, virtualServerId)) throw new AppError(403, 'No access to this virtual server');
 }
 
-/** The stored row as the API returns it: the channel selection as a list. */
+/** The stored row as the API returns it: the channel selection and the FAQ as lists. */
 function toConfig(w: any) {
-  return { ...w, visibleChannels: parseChannelList(w.visibleChannels) };
+  return { ...w, visibleChannels: parseChannelList(w.visibleChannels), faq: parseFaq(w.faq) };
 }
 
 /** The settings of a create or update body, validated; absent fields stay absent. */
@@ -74,6 +77,25 @@ function settingsOf(body: any): Record<string, unknown> {
       throw new AppError(400, 'Invalid public address', undefined, 'INVALID_PUBLIC_ADDRESS');
     }
     out.publicAddress = address;
+  }
+  for (const key of ['rulesEnabled', 'faqEnabled'] as const) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== 'boolean') throw new AppError(400, `Invalid ${key}`);
+    out[key] = body[key];
+  }
+  if (body.rules !== undefined) {
+    if (typeof body.rules !== 'string' || body.rules.length > WIDGET_RULES_MAX_LENGTH) throw new AppError(400, 'Invalid rules', undefined, 'INVALID_RULES');
+    out.rules = body.rules;
+  }
+  if (body.faq !== undefined) {
+    // The whole list is sent on every change, in page order, so a reorder is just a new array.
+    const list = body.faq;
+    const valid = Array.isArray(list) && list.length <= WIDGET_FAQ_MAX_ENTRIES && list.every((e) =>
+      e && typeof e === 'object'
+      && typeof e.question === 'string' && e.question.trim() !== '' && e.question.length <= WIDGET_FAQ_QUESTION_MAX_LENGTH
+      && typeof e.answer === 'string' && e.answer.trim() !== '' && e.answer.length <= WIDGET_FAQ_ANSWER_MAX_LENGTH);
+    if (!valid) throw new AppError(400, 'Invalid FAQ', undefined, 'INVALID_FAQ');
+    out.faq = JSON.stringify(list.map((e: any) => ({ question: e.question.trim(), answer: e.answer.trim() })));
   }
   return out;
 }

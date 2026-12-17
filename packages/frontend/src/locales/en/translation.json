@@ -5902,10 +5902,51 @@
         "pathTaken": "Another widget already uses this path.",
         "pathInvalid": "The path may only use a-z, 0-9 and \"-\" (3-40 characters, not starting or ending with \"-\").",
         "addressInvalid": "Enter a host name or IP address only (no port, no \"ts3server://\").",
-        "saveFailed": "The widget could not be saved."
+        "saveFailed": "The widget could not be saved.",
+        "sectionsInvalid": "The rules or the FAQ could not be saved: check the lengths and that every entry has a question and an answer.",
+        "faqIncomplete": "Every FAQ entry needs a question and an answer."
       },
       "pageLinks": "Links to the public page",
-      "pageLinksHint": "Put a domain, HTTPS and your reverse proxy in front of the manager to publish it."
+      "pageLinksHint": "Put a domain, HTTPS and your reverse proxy in front of the manager to publish it.",
+      "sections": {
+        "title": "Rules and FAQ",
+        "hint": "Extra sections of the public page. A section that is switched off or empty does not appear in the page's navigation.",
+        "rulesEnabled": "Show rules",
+        "rules": "Rules",
+        "faqEnabled": "Show FAQ",
+        "answer": "Answer",
+        "faqEntry": "Entry {{n}}",
+        "questionPlaceholder": "Question",
+        "addEntry": "Add question",
+        "removeEntry": "Remove {{name}}",
+        "moveEarlier": "Move {{name}} up",
+        "moveLater": "Move {{name}} down",
+        "dragHandle": "Move {{name}}",
+        "write": "Write",
+        "preview": "Preview",
+        "previewEmpty": "Nothing to show yet.",
+        "format": {
+          "label": "Formatting for {{field}}",
+          "heading": "Heading",
+          "bold": "Bold",
+          "italic": "Italic",
+          "list": "Bulleted list",
+          "ordered": "Numbered list",
+          "link": "Link (http or https only)",
+          "sample": {
+            "bold": "bold text",
+            "italic": "italic text",
+            "link": "link text"
+          }
+        },
+        "dnd": {
+          "instructions": "Press space or enter to pick up the question. Move it with the arrow keys, drop it with space or enter, cancel with escape.",
+          "start": "Picked up {{name}}.",
+          "over": "{{name}} is now at {{target}}.",
+          "end": "{{name}} dropped in the place of {{target}}.",
+          "cancel": "Moving cancelled, {{name}} stays where it was."
+        }
+      }
     },
     "videoPlayer": {
       "failedToConnect": "Failed to connect",
@@ -6358,7 +6399,9 @@
     "publicPage": {
       "nav": {
         "label": "Page sections",
-        "channels": "Channels"
+        "channels": "Channels",
+        "rules": "Rules",
+        "faq": "FAQ"
       },
       "status": {
         "online": "Online",
@@ -6368,6 +6411,7 @@
       "passwordChannel": "Password-protected: join it from TeamSpeak",
       "joinChannel": "Join \"{{name}}\" in TeamSpeak",
       "channelsTitle": "Channels",
+      "faqTitle": "Frequently asked questions",
       "treeHint": "Click a channel to join it in TeamSpeak. Point at or tap a user to see their card.",
       "noChannels": "No channels to show.",
       "address": "Address",
