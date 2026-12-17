@@ -117,7 +117,8 @@ export const musicLibraryApi = {
   upload: (configId: number, formData: FormData) =>
     api.post(`/servers/${configId}/music-library/upload`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 300000, // 5 min for large uploads (raised limit also fits video - see media-dirs.ts)
+      // No client-side timeout: a large video on a slow line takes long; the backend allows up to an hour.
+      timeout: 0,
     }).then((r) => r.data),
   deleteSong: (configId: number, songId: number) =>
     api.delete(`/servers/${configId}/music-library/songs/${songId}`).then((r) => r.data),

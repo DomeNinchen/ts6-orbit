@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.172.0 · frontend 3.201.0 · sidecar 2.6.4**
+Versions at the end of the month: **backend 2.172.1 · frontend 3.201.1 · sidecar 2.6.4**
 
 ### New Features
 
@@ -75,6 +75,7 @@ Versions at the end of the month: **backend 2.172.0 · frontend 3.201.0 · sidec
 
 ### Bug Fixes
 
+- Fixed uploads to the music library (**Music Bots → Library**) failing above 150 MB with a bare "413 Request Entity Too Large" from the frontend container, although the library takes files up to 500 MB: such files now go through, a slow upload is no longer cut off after five minutes, and a file over 500 MB is turned down right away with a message naming the limit. *backend 2.172.1, frontend 3.201.1* [#569](https://github.com/DomeNinchen/ts6forkmanager/pull/569)
 - Fixed the **BBC Radio 1** radio preset, which only led to the BBC homepage: it is removed from the presets, and **Jazz Radio** now streams over https. *backend 2.171.2* [#564](https://github.com/DomeNinchen/ts6forkmanager/pull/564)
 - Fixed creating a music bot over the limit set in Settings showing only "Internal server error"; it now says that the limit is reached. *backend 2.171.0* [#561](https://github.com/DomeNinchen/ts6forkmanager/pull/561)
 - Fixed music bots dropping their connection and claiming a wrong server password whenever the server refused one of their commands for a missing permission (error 2568), for example a private reply to `!np` or joining a default channel with a higher join power. The bot now stays connected, and its card names what was refused and which permission is missing; when the other side's needed value blocks it (such as `i_client_needed_private_textmessage_power`), the card names the bot's own power to raise (`i_client_private_textmessage_power`). A wrong server password and a full server are now recognized at once and stop the bot with the right reason, instead of timing out and retrying ten times. *backend 2.168.1, frontend 3.196.2–3.196.3* [#548](https://github.com/DomeNinchen/ts6forkmanager/pull/548), [#549](https://github.com/DomeNinchen/ts6forkmanager/pull/549), reported in [#543](https://github.com/DomeNinchen/ts6forkmanager/issues/543)
@@ -92,6 +93,7 @@ Versions at the end of the month: **backend 2.172.0 · frontend 3.201.0 · sidec
 
 **Bot flows & music bots**
 
+- Music library uploads up to 500 MB also pass through any reverse proxy of your own in front of the manager: its request size limit (nginx: `client_max_body_size`) has to allow that size, as for backups and file uploads. [#569](https://github.com/DomeNinchen/ts6forkmanager/pull/569)
 - The new **Station library** starts with the own radio stations already added on your servers, each stream URL once; the stations on the servers stay as they are. The database update runs on its own when the backend starts (backed up before, as with every migration). [#565](https://github.com/DomeNinchen/ts6forkmanager/pull/565)
 - **Even out loudness** is off for every music bot after the update; switch it on per bot in the bot's settings. The database update that adds its measurements runs on its own when the backend starts. [#533](https://github.com/DomeNinchen/ts6forkmanager/pull/533)
 

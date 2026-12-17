@@ -5,12 +5,14 @@ import { downloadYouTube, searchYouTube, getYouTubeUrlInfo } from '../voice/audi
 import { scanMusicLibrary, getAudioDuration } from '../voice/audio/music-library-scan.js';
 import { MUSIC_DIR, AUDIO_DIR, VIDEO_DIR, AUDIO_EXTENSIONS, VIDEO_EXTENSIONS } from '../voice/audio/media-dirs.js';
 import multer from 'multer';
+import { MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
+import { allowSlowBody } from '../middleware/request-timeout.js';
 import path from 'path';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 
 const ALL_EXTENSIONS = Array.from(new Set([...AUDIO_EXTENSIONS, ...VIDEO_EXTENSIONS]));
-const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB (raised from 100MB to fit video uploads)
+const MAX_FILE_SIZE = MUSIC_UPLOAD_MAX_MB * 1024 * 1024;
 
 const storage = multer.diskStorage({
   // Landed in MUSIC_DIR itself; moved into music/ or video/ once the upload
@@ -75,7 +77,8 @@ musicLibraryRoutes.post('/scan', async (req: Request, res: Response, next) => {
 // regular form field alongside `file`) picks the destination folder and
 // resolves the .webm ambiguity between the two extension lists; defaults to
 // audio for older frontends that don't send it yet.
-musicLibraryRoutes.post('/upload', upload.single('file'), async (req: Request, res: Response, next) => {
+// A 500 MB video from a slow line needs longer than the default five minutes; the caller is authenticated by now.
+musicLibraryRoutes.post('/upload', (req, _res, next) => { allowSlowBody(req); next(); }, upload.single('file'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const configId = parseInt(req.params.configId as string);
