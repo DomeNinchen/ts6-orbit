@@ -1,9 +1,12 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { buildWidgetTree } from '../widget/build-widget-tree.js';
+import { buildWidgetTree, parseChannelList, visibleChannelIds } from '../widget/build-widget-tree.js';
 import { renderWidgetSvg } from '../widget/widget-svg.js';
-import type { WidgetData } from '@ts6/common';
+import { isBuiltinIconId, normalizeIconId, WIDGET_PUBLIC_PATH_PATTERN, type WidgetChannelNode, type WidgetData, type WidgetServerGroup } from '@ts6/common';
+import { sshExecuteFor } from '../utils/ssh-query.js';
+import { allocateClientFtfid, ftDownloadBytes, resolveFileTransferHost } from '../ts-client/file-transfer.js';
+import { detectImageType } from './icons.routes.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { config } from '../config.js';
 import { countOnline, filterNeedsDetails, getOnlineCountFilter } from '../utils/online-count.js';
@@ -54,24 +57,50 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
   }
 
   const sid = widget.virtualServerId;
+  const isPage = widget.displayMode === 'page';
   const filter = await getOnlineCountFilter(prisma, widget.serverConfigId, sid, 'widgets');
+  const clientListOptions: Record<string, string> = {};
+  if (filterNeedsDetails(filter) || isPage) clientListOptions['-groups'] = '';
+  if (filterNeedsDetails(filter)) clientListOptions['-uid'] = '';
 
-  const [serverInfoRaw, channelListRaw, clientListRaw] = await Promise.all([
+  const [serverInfoRaw, channelListRaw, clientListRaw, groupListRaw] = await Promise.all([
     client.execute(sid, 'serverinfo'),
-    client.execute(sid, 'channellist'),
-    client.execute(sid, 'clientlist', filterNeedsDetails(filter) ? { '-groups': '', '-uid': '' } : undefined),
+    client.execute(sid, 'channellist', { '-flags': '' }), // -flags: without it TS6 leaves out channel_flag_password
+    client.execute(sid, 'clientlist', Object.keys(clientListOptions).length ? clientListOptions : undefined),
+    isPage ? client.execute(sid, 'servergrouplist') : Promise.resolve([]),
   ]);
 
   const info = Array.isArray(serverInfoRaw) ? serverInfoRaw[0] : serverInfoRaw;
-  const channels = Array.isArray(channelListRaw) ? channelListRaw : [];
-  const clients = Array.isArray(clientListRaw) ? clientListRaw : [];
+  const allChannels = Array.isArray(channelListRaw) ? channelListRaw : [];
+  const allClients = Array.isArray(clientListRaw) ? clientListRaw : [];
   const voiceBots: VoiceBotManager = req.app.locals.voiceBotManager;
+
+  // Hidden channels and everyone in them are dropped here, before anything is built or cached (#555).
+  const shown = visibleChannelIds(allChannels, widget.channelVisibility, parseChannelList(widget.visibleChannels));
+  const channels = allChannels.filter((ch: any) => shown.has(Number(ch.cid)));
+  const clients = allClients.filter((c: any) => shown.has(Number(c.cid)));
+
+  // The public page shows the icons of a client's server groups (name as tooltip); groups without one are left out.
+  const iconGroups = new Map<number, WidgetServerGroup>();
+  for (const g of Array.isArray(groupListRaw) ? groupListRaw : []) {
+    const iconId = normalizeIconId(g.iconid);
+    if (iconId > 0 && !isBuiltinIconId(iconId)) iconGroups.set(Number(g.sgid), { sgid: Number(g.sgid), name: String(g.name ?? ''), iconId });
+  }
+
+  const channelTree = widget.showChannelTree
+    ? buildWidgetTree(
+      channels, clients,
+      isPage ? Number.MAX_SAFE_INTEGER : widget.maxChannelDepth, // the page always shows the whole tree
+      widget.showClients, widget.hideEmptyChannels ?? false,
+      isPage ? new Set(iconGroups.keys()) : undefined,
+    )
+    : [];
 
   const data: WidgetData = {
     serverName: info.virtualserver_name || 'TeamSpeak Server',
-    serverHost: widget.serverConfig.host,
+    serverHost: widget.publicAddress || widget.serverConfig.host,
     serverPort: Number(info.virtualserver_port) || 9987,
-    // The admin's filter for embeds (Embed widgets dialog); the channel tree still lists everyone.
+    // The admin's filter for embeds (Embed widgets dialog), counted over the visible channels only.
     onlineUsers: countOnline(clients, filter, voiceBots.ownIdentityUids()),
     maxClients: Number(info.virtualserver_maxclients) || 0,
     uptime: Number(info.virtualserver_uptime) || 0,
@@ -81,11 +110,16 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
     theme: widget.theme as any,
     showChannelTree: widget.showChannelTree,
     showClients: widget.showClients,
-    channelTree: widget.showChannelTree
-      ? buildWidgetTree(channels, clients, widget.maxChannelDepth, widget.showClients, widget.hideEmptyChannels ?? false)
-      : [],
+    channelTree,
     fetchedAt: new Date().toISOString(),
+    displayMode: isPage ? 'page' : 'simple',
   };
+  if (isPage) {
+    const worn = new Set<number>();
+    const collect = (nodes: WidgetChannelNode[]) => nodes.forEach((n) => { n.clients.forEach((c) => c.groups?.forEach((g) => worn.add(g))); collect(n.children); });
+    collect(channelTree);
+    data.serverGroups = [...worn].map((sgid) => iconGroups.get(sgid)!);
+  }
 
   // M7: Evict oldest entry if cache is full
   if (widgetDataCache.size >= MAX_CACHE_SIZE) {
@@ -96,19 +130,99 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
   return data;
 }
 
+// --- Server group icons of the public page (#555) ---
+// Icon IDs are content hashes, so an icon once fetched never changes. Kept per widget token and
+// icon, bounded; an icon is only served while a client on that page wears a group with it.
+interface IconEntry { data: Buffer; type: string; }
+const iconCache = new Map<string, IconEntry>();
+const iconInFlight = new Map<string, Promise<IconEntry | null>>();
+const MAX_ICON_CACHE = 500;
+
+async function fetchIcon(token: string, iconId: number, req: Request): Promise<IconEntry | null> {
+  const widget = await req.app.locals.prisma.widget.findUnique({
+    where: { token },
+    select: { serverConfigId: true, virtualServerId: true, serverConfig: { select: { host: true } } },
+  });
+  if (!widget) return null;
+  // The icon pool is file storage, reachable over the SSH query only - like the icons page.
+  const rows = await sshExecuteFor(req.app, widget.serverConfigId, widget.virtualServerId, 'ftinitdownload', {
+    clientftfid: allocateClientFtfid(), name: `/icon_${iconId}`, cid: 0, cpw: '', seekpos: 0,
+  });
+  const ticket = rows[0];
+  if (!ticket?.ftkey || !ticket.port) return null;
+  const host = resolveFileTransferHost(ticket.ip, widget.serverConfig.host);
+  const data = await ftDownloadBytes(host, Number(ticket.port), ticket.ftkey, Number(ticket.size) || 0);
+  const type = detectImageType(data);
+  if (!type) return null;
+  if (iconCache.size >= MAX_ICON_CACHE) iconCache.delete(iconCache.keys().next().value!);
+  const entry = { data, type };
+  iconCache.set(`${token}:${iconId}`, entry);
+  return entry;
+}
+
 export const widgetPublicRoutes: Router = Router();
 
-// GET /:token/data — JSON widget data
-widgetPublicRoutes.get('/:token/data', async (req: Request, res: Response, next) => {
+/** The readable path of a public page names one widget; only a widget shown as a page answers to it. */
+async function tokenForPath(req: Request, path: string): Promise<string | null> {
+  if (!WIDGET_PUBLIC_PATH_PATTERN.test(path)) return null;
+  const widget = await req.app.locals.prisma.widget.findUnique({ where: { publicPath: path }, select: { token: true, displayMode: true } });
+  return widget?.displayMode === 'page' ? widget.token : null;
+}
+
+const byToken = (req: Request, res: Response, next: () => void) => { res.locals.widgetToken = String(req.params.token); next(); };
+const byPath = async (req: Request, res: Response, next: (err?: unknown) => void) => {
   try {
-    const token = req.params.token as string;
+    const token = await tokenForPath(req, String(req.params.path));
+    if (!token) return res.status(404).json({ error: 'Page not found' });
+    res.locals.widgetToken = token;
+    next();
+  } catch (err) { next(err); }
+};
+
+// GET /:token/icon/:iconId, /s/:path/icon/:iconId — a server group icon shown on the public page
+const iconHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
+  try {
+    const token = res.locals.widgetToken as string;
+    const iconId = Number(req.params.iconId);
+    const data = await getWidgetData(token, req);
+    if (!data || !Number.isSafeInteger(iconId) || !data.serverGroups?.some((g) => g.iconId === iconId)) {
+      return res.status(404).json({ error: 'Icon not found' });
+    }
+    const key = `${token}:${iconId}`;
+    let icon = iconCache.get(key) ?? null;
+    if (!icon) {
+      let pending = iconInFlight.get(key);
+      if (!pending) {
+        pending = fetchIcon(token, iconId, req).catch(() => null).finally(() => iconInFlight.delete(key));
+        iconInFlight.set(key, pending);
+      }
+      icon = await pending;
+    }
+    if (!icon) return res.status(404).json({ error: 'Icon not available' });
+    res.setHeader('Content-Type', icon.type);
+    // An uploaded SVG may carry script: opened on its own it runs nothing and loads nothing.
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(icon.data);
+  } catch (err) { next(err); }
+};
+// Registered before the /:token routes: "/s/<path>/icon/..." must not be read as token "s".
+widgetPublicRoutes.get('/s/:path/icon/:iconId', byPath, iconHandler);
+widgetPublicRoutes.get('/:token/icon/:iconId', byToken, iconHandler);
+
+// GET /:token/data, /s/:path/data — JSON widget data
+const dataHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
+  try {
+    const token = res.locals.widgetToken as string;
     const data = await getWidgetData(token, req);
     if (!data) return res.status(404).json({ error: 'Widget not found or server offline' });
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'public, max-age=45');
     res.json(data);
   } catch (err) { next(err); }
-});
+};
+widgetPublicRoutes.get('/s/:path/data', byPath, dataHandler);
+widgetPublicRoutes.get('/:token/data', byToken, dataHandler);
 
 // helmet() sends Cross-Origin-Resource-Policy: same-origin on every response, which makes browsers refuse these two
 // images when another site embeds them with <img> (forum signatures, BBCode [img], external websites) - the whole point

@@ -693,6 +693,15 @@ model Widget {
   showClients     Boolean        @default(true)
   hideEmptyChannels Boolean      @default(false)
   maxChannelDepth Int            @default(5)
+  // "simple" = the embed widget, "page" = the complete public server page (#555)
+  displayMode     String         @default("simple")
+  // Optional readable path /s/<publicPath> for the public page; lowercase a-z 0-9 -
+  publicPath      String?        @unique
+  // "all" or "selected": with "selected" only the cids in visibleChannels (JSON array) reach any public answer
+  channelVisibility String       @default("all")
+  visibleChannels String         @default("[]")
+  // Address put into join links; empty = the connection's host
+  publicAddress   String         @default("")
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }

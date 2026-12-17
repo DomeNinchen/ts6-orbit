@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react';
 import { useLocation } from 'react-router';
+import { isPublicPagePath } from '@/lib/public-page';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { usePublicConfig } from '@/hooks/use-public-config';
@@ -16,10 +17,10 @@ import { usePrivacyNoticeStore } from '@/stores/privacy-notice.store';
 export function PrivacyNotice() {
   const { pathname } = useLocation();
 
-  // The widget page is an iframe on someone else's site - what that site tells its own
+  // The widget and the public server page may be iframes on someone else's site - what that site tells its own
   // visitors is the embedding operator's business, and the widget page stores nothing.
-  // Checked out here so that page doesn't even fetch the setting.
-  if (pathname.startsWith('/widget/')) return null;
+  // Checked out here so those pages don't even fetch the setting.
+  if (isPublicPagePath(pathname)) return null;
   return <PrivacyNoticeBar />;
 }
 

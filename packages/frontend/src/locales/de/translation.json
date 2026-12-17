@@ -2624,7 +2624,8 @@
             "secrets_manage": "Secrets für Bot-Flows",
             "ranks_manage": "Rangsystem",
             "telegram_use": "Telegram-Bot nutzen",
-            "bots_approve": "Flow-Aktionen freigeben"
+            "bots_approve": "Flow-Aktionen freigeben",
+            "widgets_manage": "Einbettungs-Widgets und öffentliche Server-Seiten"
           }
         },
         "editUserTitle": "Benutzer bearbeiten"
@@ -5872,7 +5873,39 @@
       "svgLabel": "SVG (skalierbar, beste Qualität):",
       "pngLabel": "PNG (für Foren / Signaturen):",
       "htmlImgLabel": "HTML-img-Tag:",
-      "bbcodeLabel": "Forum-BBCode (nutzt PNG):"
+      "bbcodeLabel": "Forum-BBCode (nutzt PNG):",
+      "displayMode": "Darstellung",
+      "displayModes": {
+        "simple": "Einfaches Widget",
+        "page": "Öffentliche Server-Seite"
+      },
+      "displayModeHints": {
+        "simple": "Das kompakte Widget zum Einbetten auf anderen Seiten.",
+        "page": "Eine vollständige öffentliche Seite mit Navigation, dem ganzen Kanalbaum und Beitritts-Links pro Kanal."
+      },
+      "publicPath": "Lesbarer Pfad (optional)",
+      "publicPathPlaceholder": "mein-server",
+      "publicPathHint": "3-40 Zeichen: a-z, 0-9 und „-“. Der Token-Link funktioniert immer zusätzlich.",
+      "publicAddress": "Öffentliche Adresse für Beitritts-Links (optional)",
+      "publicAddressHint": "Der Hostname oder die IP-Adresse, mit der sich Besucher verbinden. Leer = die Adresse der Server-Verbindung.",
+      "channelVisibility": "Sichtbare Kanäle",
+      "visibility": {
+        "all": "Alle Kanäle",
+        "selected": "Ausgewählte Kanäle"
+      },
+      "visibilityHint": "Nur angehakte Kanäle und ihre Nutzer erscheinen öffentlich, auch in den Bildern. Später angelegte Kanäle bleiben verborgen, bis du sie anhakst.",
+      "channelsLoadFailed": "Die Kanalliste konnte nicht geladen werden.",
+      "selectAllChannels": "Alle auswählen",
+      "selectNoChannels": "Keine auswählen",
+      "channelsSelected": "{{count}} von {{total}} ausgewählt",
+      "errors": {
+        "pathTaken": "Ein anderes Widget nutzt diesen Pfad schon.",
+        "pathInvalid": "Der Pfad darf nur a-z, 0-9 und „-“ enthalten (3-40 Zeichen, nicht mit „-“ beginnend oder endend).",
+        "addressInvalid": "Gib nur einen Hostnamen oder eine IP-Adresse ein (ohne Port, ohne „ts3server://“).",
+        "saveFailed": "Das Widget konnte nicht gespeichert werden."
+      },
+      "pageLinks": "Links zur öffentlichen Seite",
+      "pageLinksHint": "Zum Veröffentlichen gehören Domain, HTTPS und dein Reverse-Proxy vor den Manager."
     },
     "videoPlayer": {
       "failedToConnect": "Verbindung fehlgeschlagen",
@@ -6321,6 +6354,28 @@
       "bannerMode0": "Nicht anpassen",
       "bannerMode1": "Anpassen, Seitenverhältnis ignorieren",
       "bannerMode2": "Anpassen, Seitenverhältnis beibehalten"
+    },
+    "publicPage": {
+      "nav": {
+        "label": "Bereiche der Seite",
+        "channels": "Kanäle"
+      },
+      "status": {
+        "online": "Online",
+        "away": "Abwesend",
+        "muted": "Stumm"
+      },
+      "passwordChannel": "Passwortgeschützt: Beitritt über TeamSpeak",
+      "joinChannel": "„{{name}}“ in TeamSpeak betreten",
+      "channelsTitle": "Kanäle",
+      "treeHint": "Klicke auf einen Kanal, um ihn in TeamSpeak zu betreten. Zeige auf einen Nutzer oder tippe ihn an, um seine Karte zu sehen.",
+      "noChannels": "Keine Kanäle zum Anzeigen.",
+      "address": "Adresse",
+      "online": "Online",
+      "onlineCount": "{{count}} / {{max}}",
+      "joinServer": "Server beitreten",
+      "alreadyConnected": "Schon mit diesem Server verbunden? Dann wechsle den Kanal direkt in TeamSpeak - TeamSpeak ignoriert Links zu einem Server, mit dem es schon verbunden ist.",
+      "footer": "Öffentliche Seite von TS6 Manager"
     }
   },
   "data": {

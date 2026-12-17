@@ -11,7 +11,7 @@ function formatUptime(seconds: number): string {
   return `${m}m`;
 }
 
-function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; theme: WidgetTheme }) {
+export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; theme: WidgetTheme }) {
   const t = WIDGET_THEMES[theme];
 
   if (node.spacerType === 'line' || node.spacerType === 'dashline' || node.spacerType === 'dotline') {

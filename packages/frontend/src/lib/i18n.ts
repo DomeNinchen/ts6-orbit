@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { pruneUntranslated } from './i18n-resources';
+import { isPublicPagePath } from './public-page';
 
 // Every locale folder under src/locales/<code>/translation.json becomes a
 // supported language automatically - adding one (e.g. a Crowdin sync PR
@@ -40,10 +41,10 @@ export function nativeLanguageName(code: string): string {
 // the detector when no account preference is set yet.
 export const LANGUAGE_STORAGE_KEY = 'ts6-language';
 
-// The public widget page is an iframe on other people's sites. Its visitors never
+// The public pages (widget, server page) are for visitors who never
 // picked a language here, so detecting one must not leave an entry behind in their
 // browser - the page still reads a stored language, it just never writes one.
-const isWidgetPage = typeof window !== 'undefined' && window.location.pathname.startsWith('/widget/');
+const isPublicPage = typeof window !== 'undefined' && isPublicPagePath(window.location.pathname);
 
 // Keep <html lang> on the language actually shown (screen readers, hyphenation,
 // browser translate prompts). Registered before init so the first detection counts.
@@ -64,7 +65,7 @@ i18n
     detection: {
       order: ['localStorage', 'navigator'],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
-      caches: isWidgetPage ? [] : ['localStorage'],
+      caches: isPublicPage ? [] : ['localStorage'],
     },
   });
 
