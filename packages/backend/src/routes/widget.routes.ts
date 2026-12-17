@@ -70,7 +70,7 @@ function settingsOf(body: any): Record<string, unknown> {
   if (body.publicAddress !== undefined) {
     // Goes into a ts3server:// link as the host: a host name, IPv4 or [IPv6] address, nothing that could add parameters.
     const address = typeof body.publicAddress === 'string' ? body.publicAddress.trim() : null;
-    if (address === null || address.length > 253 || !/^(|\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)$/.test(address)) {
+    if (address === null || address.length > 253 || (address !== '' && !/^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)$/.test(address))) {
       throw new AppError(400, 'Invalid public address', undefined, 'INVALID_PUBLIC_ADDRESS');
     }
     out.publicAddress = address;
