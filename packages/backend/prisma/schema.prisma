@@ -451,16 +451,17 @@ model ImportedTemplate {
   @@unique([templateId, version])
 }
 
-/// The instance-wide template library (#556): a flow (stage 2: a music bot) saved once and deployed on any server.
+/// The instance-wide template library (#556): a flow or a music bot saved once and deployed on any server.
 /// Independent of the original and its server; only its creator or an admin replaces or deletes an entry.
 model UserTemplate {
   id            Int      @id @default(autoincrement())
-  /// 'flow'
+  /// 'flow' | 'musicBot'
   kind          String
   name          String
   description   String?
   version       String
-  /// A flow: the template file as an export gives it (secrets emptied, server ids as inputs).
+  /// A flow: the template file as an export gives it (secrets emptied, server ids as inputs). A music bot: its settings,
+  /// avatar and autoplay station (JSON, never identity, passwords, default channel or playlists).
   file          String
   createdById   Int?
   createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)

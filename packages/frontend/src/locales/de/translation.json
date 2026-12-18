@@ -5112,6 +5112,17 @@
         "remove": "Entfernen",
         "sizeHint": "PNG/JPEG/GIF/WebP (das Größenlimit deines TS-Servers gilt - bei Ablehnung der Datei erscheint eine Warnung)"
       },
+      "templates": {
+        "button": "Vorlagen",
+        "title": "Musikbot-Vorlagen",
+        "hint": "Bots für die ganze Instanz, mit Einstellungen, Avatar und Autoplay-Sender. Ausrollen legt einen neuen Bot mit neuer Identität an.",
+        "saveHint": "Speichert die Einstellungen, den Avatar und den Autoplay-Sender. Identität, Passwörter, Standardkanal und Playlists werden nicht gespeichert.",
+        "deployHint": "Ein neuer, unabhängiger Bot aus „{{name}}“: neue Identität, betritt den Standardkanal des Servers, startet nicht automatisch. Passwörter trägst du danach ein, wenn der Server sie braucht.",
+        "deployed": "Musikbot „{{name}}“ aus der Vorlage angelegt",
+        "deployFailed": "Die Vorlage konnte nicht ausgerollt werden",
+        "empty": "Noch keine Vorlagen. Speichere einen Bot mit dem Lesezeichen-Knopf auf seiner Karte.",
+        "confirmDelete": "Die Vorlage „{{name}}“ aus der Bibliothek löschen? Daraus ausgerollte Bots bleiben."
+      },
       "botsTab": {
         "newBot": "Neuer Bot",
         "duplicate": {

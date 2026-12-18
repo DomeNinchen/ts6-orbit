@@ -16,6 +16,7 @@ import { CLIENT_PLATFORMS, type ClientPlatform } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
+import { nextMinor } from './user-templates.routes.js';
 
 // The real limit is the TS server's own i_client_max_avatar_filesize
 // permission (server-configurable, no fixed official value) - enforced
@@ -135,6 +136,136 @@ musicBotRoutes.get('/loudness-status', async (req: Request, res: Response) => {
   res.json(manager.loudnessBackfill.getStatus());
 });
 
+/** The settings a copy (#545) or a template (#556) takes from a bot: no identity, passwords, default channel, playlists or station id. */
+const SETTING_KEYS = ['nickname', 'volume', 'descriptionTemplate', 'autoplayMode', 'autoplaySongId', 'idlePauseMinutes', 'voteSkipEnabled', 'voteSkipPercent',
+  'voteSkipMinVotes', 'voteSkipHint', 'fairQueue', 'normalizeLoudness', 'loudnessTargetLufs', 'clientPlatform'] as const;
+type BotSettings = Record<(typeof SETTING_KEYS)[number], any>;
+const settingsOf = (bot: any): BotSettings => Object.fromEntries(SETTING_KEYS.map((k) => [k, bot[k] ?? null])) as BotSettings;
+const avatarOf = (bot: any) => (bot.avatarData ? { data: new Uint8Array(bot.avatarData), mimeType: bot.avatarMimeType || 'image/png' } : undefined);
+
+/** The target connection's station with this URL, added there when it has none (#553). */
+async function stationOnTarget(prisma: any, station: { name: string; url: string; genre: string | null; imageUrl: string | null } | null, serverConfigId: number): Promise<number | undefined> {
+  if (!station) return undefined;
+  const onTarget = await prisma.radioStation.findFirst({ where: { serverConfigId, url: station.url } })
+    ?? await prisma.radioStation.create({ data: { name: station.name, url: station.url, genre: station.genre, imageUrl: station.imageUrl, serverConfigId } });
+  return onTarget.id;
+}
+
+/** A new bot (new identity, autoStart off) from copied or template settings. */
+async function createFromSettings(req: Request, settings: BotSettings, avatar: ReturnType<typeof avatarOf>, target: {
+  name: string; serverConfigId: number; voicePort: number; autoplayRadioStationId?: number; serverPassword?: string; channelPassword?: string; defaultChannel?: string;
+}) {
+  const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+  // A song deleted since then: no autoplay song (the bot then starts idle, like after SetNull).
+  const song = settings.autoplaySongId ? await req.app.locals.prisma.song.findUnique({ where: { id: settings.autoplaySongId }, select: { id: true } }) : null;
+  const result = await manager.createBot({
+    ...target,
+    nickname: settings.nickname,
+    volume: settings.volume,
+    autoStart: false,
+    descriptionTemplate: settings.descriptionTemplate ?? undefined,
+    autoplayMode: settings.autoplayMode,
+    autoplaySongId: song?.id,
+    idlePauseMinutes: settings.idlePauseMinutes,
+    voteSkipEnabled: settings.voteSkipEnabled,
+    voteSkipPercent: settings.voteSkipPercent,
+    voteSkipMinVotes: settings.voteSkipMinVotes,
+    voteSkipHint: settings.voteSkipHint,
+    fairQueue: settings.fairQueue,
+    normalizeLoudness: settings.normalizeLoudness,
+    loudnessTargetLufs: settings.loudnessTargetLufs,
+    clientPlatform: settings.clientPlatform as ClientPlatform,
+    avatar,
+  });
+  if (settings.normalizeLoudness) manager.loudnessBackfill.start();
+  return result;
+}
+
+// --- Template library for music bots (#556) ---------------------------------------------------------------
+// One library for the whole instance (table UserTemplate, kind 'musicBot'). A template is a bot's settings, its avatar
+// and its autoplay station (by URL); never identity, passwords, default channel or playlists. Everything is music.manage
+// (router-wide); saving needs access to the bot, deploying access to the target virtual server; replace/delete is for the
+// creator or an admin. Before /:id so "templates" is never read as a bot id.
+
+type MusicTemplateFile = { settings: BotSettings; station: { name: string; url: string; genre: string | null; imageUrl: string | null } | null; avatar: { mimeType: string; base64: string } | null };
+const TEMPLATE_LIST = { id: true, name: true, description: true, version: true, createdById: true, createdByName: true, createdAt: true, updatedAt: true } as const;
+
+async function musicTemplate(req: Request, raw: unknown, own: boolean) {
+  const id = Number(raw);
+  const row = Number.isInteger(id) ? await req.app.locals.prisma.userTemplate.findUnique({ where: { id } }) : null;
+  if (!row || row.kind !== 'musicBot') throw new AppError(404, 'Template not found');
+  if (own && req.user!.role !== 'admin' && row.createdById !== req.user!.id) throw new AppError(403, 'Only its creator or an admin may change this template');
+  return row;
+}
+
+/** A target the caller may use: an existing connection and, for a non-admin, a virtual server of their grant. */
+async function usableTarget(req: Request, serverConfigId: unknown, voicePort: unknown) {
+  const target = { serverConfigId: Number(serverConfigId), voicePort: Number(voicePort) };
+  if (!Number.isInteger(target.serverConfigId) || !Number.isInteger(target.voicePort) || target.voicePort < 1 || target.voicePort > 65535) {
+    throw new AppError(400, 'serverConfigId and voicePort must be whole numbers');
+  }
+  const prisma = req.app.locals.prisma;
+  if (!(await prisma.tsServerConfig.findUnique({ where: { id: target.serverConfigId }, select: { id: true } }))) throw new AppError(404, 'Server not found');
+  if (req.user!.role !== 'admin' && !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, target))) {
+    throw new AppError(403, 'No access to this virtual server');
+  }
+  return target;
+}
+
+musicBotRoutes.get('/templates', async (req: Request, res: Response, next) => {
+  try {
+    res.json(await req.app.locals.prisma.userTemplate.findMany({ where: { kind: 'musicBot' }, orderBy: { name: 'asc' }, select: TEMPLATE_LIST }));
+  } catch (err) { next(err); }
+});
+
+// Save a bot: { botId, name, description?, replaceId? }. Replacing raises the minor version.
+musicBotRoutes.post('/templates', async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const { botId, name, description, replaceId } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'A name is required');
+    if (description !== undefined && description !== null && typeof description !== 'string') throw new AppError(400, 'description must be a text');
+    const bot = Number.isInteger(botId) ? await prisma.musicBot.findUnique({ where: { id: botId } }) : null;
+    if (!bot) throw new AppError(404, 'Music bot not found');
+    await usableTarget(req, bot.serverConfigId, bot.voicePort);
+    const replace = replaceId === undefined ? null : await musicTemplate(req, replaceId, true);
+    const station = bot.autoplayRadioStationId ? await prisma.radioStation.findUnique({ where: { id: bot.autoplayRadioStationId } }) : null;
+    const file: MusicTemplateFile = {
+      settings: settingsOf(bot),
+      station: station && { name: station.name, url: station.url, genre: station.genre, imageUrl: station.imageUrl },
+      avatar: bot.avatarData ? { mimeType: bot.avatarMimeType || 'image/png', base64: Buffer.from(bot.avatarData).toString('base64') } : null,
+    };
+    const version = replace ? nextMinor(replace.version) : '1.0.0';
+    const data = { name: name.trim().slice(0, 100), description: description?.trim().slice(0, 2000) || null, version, file: JSON.stringify(file) };
+    res.status(replace ? 200 : 201).json(replace
+      ? await prisma.userTemplate.update({ where: { id: replace.id }, data, select: TEMPLATE_LIST })
+      : await prisma.userTemplate.create({ data: { ...data, kind: 'musicBot', createdById: req.user!.id, createdByName: req.user!.username }, select: TEMPLATE_LIST }));
+  } catch (err) { next(err); }
+});
+
+// Deploy: { name, serverConfigId, voicePort } - a new, independent bot there, like a copy onto another server (#545).
+musicBotRoutes.post('/templates/:templateId/deploy', async (req: Request, res: Response, next) => {
+  try {
+    const row = await musicTemplate(req, req.params.templateId, false);
+    const { name, serverConfigId, voicePort } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
+    const target = await usableTarget(req, serverConfigId, voicePort);
+    const file: MusicTemplateFile = JSON.parse(row.file);
+    const result = await createFromSettings(req, file.settings, file.avatar ? { data: new Uint8Array(Buffer.from(file.avatar.base64, 'base64')), mimeType: file.avatar.mimeType } : undefined, {
+      name: name.trim(), ...target, autoplayRadioStationId: await stationOnTarget(req.app.locals.prisma, file.station, target.serverConfigId),
+    });
+    res.status(201).json({ id: result.id });
+  } catch (err) { next(err); }
+});
+
+musicBotRoutes.delete('/templates/:templateId', async (req: Request, res: Response, next) => {
+  try {
+    const row = await musicTemplate(req, req.params.templateId, true);
+    await req.app.locals.prisma.userTemplate.delete({ where: { id: row.id } });
+    res.status(204).end();
+  } catch (err) { next(err); }
+});
+
 // GET /:id — Get bot details + runtime status
 musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
   try {
@@ -221,62 +352,26 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
     const src = await prisma.musicBot.findUnique({ where: { id: parseInt(req.params.id as string) } });
     if (!src) throw new AppError(404, 'Music bot not found');
     const { name, serverConfigId = src.serverConfigId, voicePort = src.voicePort } = req.body ?? {};
     if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
-    const target = { serverConfigId: Number(serverConfigId), voicePort: Number(voicePort) };
-    if (!Number.isInteger(target.serverConfigId) || !Number.isInteger(target.voicePort) || target.voicePort < 1 || target.voicePort > 65535) {
-      throw new AppError(400, 'serverConfigId and voicePort must be whole numbers');
-    }
-    if (!(await prisma.tsServerConfig.findUnique({ where: { id: target.serverConfigId }, select: { id: true } }))) {
-      throw new AppError(404, 'Server not found');
-    }
-    if (req.user!.role !== 'admin' && !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, target))) {
-      throw new AppError(403, 'No access to this virtual server');
-    }
+    const target = await usableTarget(req, serverConfigId, voicePort);
     const sameConnection = target.serverConfigId === src.serverConfigId;
     const sameVirtualServer = sameConnection && target.voicePort === src.voicePort;
 
     // A radio station belongs to one connection: elsewhere take the target's station with the same URL, or add it there (#553)
-    let autoplayRadioStationId = src.autoplayRadioStationId ?? undefined;
-    const srcStation = !sameConnection && autoplayRadioStationId
-      ? await prisma.radioStation.findUnique({ where: { id: autoplayRadioStationId } })
-      : null;
-    if (srcStation) {
-      const onTarget = await prisma.radioStation.findFirst({ where: { serverConfigId: target.serverConfigId, url: srcStation.url } })
-        ?? await prisma.radioStation.create({ data: { name: srcStation.name, url: srcStation.url, genre: srcStation.genre, imageUrl: srcStation.imageUrl, serverConfigId: target.serverConfigId } });
-      autoplayRadioStationId = onTarget.id;
-    }
+    const autoplayRadioStationId = sameConnection
+      ? src.autoplayRadioStationId ?? undefined
+      : await stationOnTarget(prisma, src.autoplayRadioStationId ? await prisma.radioStation.findUnique({ where: { id: src.autoplayRadioStationId } }) : null, target.serverConfigId);
 
-    const result = await manager.createBot({
-      name: name.trim(),
-      serverConfigId: target.serverConfigId,
-      voicePort: target.voicePort,
-      nickname: src.nickname,
+    const result = await createFromSettings(req, settingsOf(src), avatarOf(src), {
+      name: name.trim(), ...target, autoplayRadioStationId,
       serverPassword: sameConnection ? src.serverPassword ?? undefined : undefined,
       channelPassword: sameConnection ? src.channelPassword ?? undefined : undefined,
       // Elsewhere empty: the bot joins the server's default channel
       defaultChannel: sameVirtualServer ? src.defaultChannel ?? undefined : undefined,
-      volume: src.volume,
-      autoStart: false,
-      descriptionTemplate: src.descriptionTemplate ?? undefined,
-      autoplayMode: src.autoplayMode,
-      autoplaySongId: src.autoplaySongId ?? undefined,
-      autoplayRadioStationId,
-      idlePauseMinutes: src.idlePauseMinutes,
-      voteSkipEnabled: src.voteSkipEnabled,
-      voteSkipPercent: src.voteSkipPercent,
-      voteSkipMinVotes: src.voteSkipMinVotes,
-      voteSkipHint: src.voteSkipHint,
-      fairQueue: src.fairQueue,
-      normalizeLoudness: src.normalizeLoudness,
-      loudnessTargetLufs: src.loudnessTargetLufs,
-      clientPlatform: src.clientPlatform as ClientPlatform,
-      avatar: src.avatarData ? { data: new Uint8Array(src.avatarData), mimeType: src.avatarMimeType || 'image/png' } : undefined,
     });
-    if (src.normalizeLoudness) manager.loudnessBackfill.start();
 
     res.status(201).json({
       id: result.id,

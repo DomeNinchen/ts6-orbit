@@ -29,8 +29,8 @@ async function ownEntry(req: Request, raw: unknown) {
 }
 
 /** Next minor version (1.2.3 -> 1.3.0), so a deploy of the replaced entry shows as an update of earlier deploys. */
-const nextMinor = (v: string) => {
-  const [major, minor] = v.split(/[.+-]/).map((n) => parseInt(n) || 0);
+export const nextMinor = (v: string) => {
+  const [major, minor] = v.split(/[.+-]/).map((n) => Number.parseInt(n) || 0);
   return `${major}.${minor + 1}.0`;
 };
 

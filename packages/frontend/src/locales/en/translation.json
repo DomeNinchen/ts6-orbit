@@ -5112,6 +5112,17 @@
         "remove": "Remove",
         "sizeHint": "PNG/JPEG/GIF/WebP (your TS server's own size limit applies - you'll see a warning if it rejects the file)"
       },
+      "templates": {
+        "button": "Templates",
+        "title": "Music bot templates",
+        "hint": "Bots saved for this whole instance, with their settings, avatar and autoplay station. Deploying creates a new bot with a new identity.",
+        "saveHint": "Saves the settings, the avatar and the autoplay station. The identity, passwords, default channel and playlists are not saved.",
+        "deployHint": "A new, independent bot from \"{{name}}\": new identity, joins the server's default channel, not started on boot. Passwords are set afterwards if the server needs them.",
+        "deployed": "Music bot \"{{name}}\" created from the template",
+        "deployFailed": "Could not deploy the template",
+        "empty": "No templates yet. Save a bot with the bookmark button on its card.",
+        "confirmDelete": "Delete the template \"{{name}}\" from the library? Bots deployed from it stay."
+      },
       "botsTab": {
         "newBot": "New Bot",
         "duplicate": {
