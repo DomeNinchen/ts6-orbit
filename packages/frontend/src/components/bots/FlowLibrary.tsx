@@ -62,13 +62,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
       <ul className="space-y-2">
         {entries?.map((e) => (
           <li key={e.id} className="rounded-lg border border-border bg-card/50 p-3 flex flex-wrap items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium break-words">{e.name} <span className="text-muted-foreground font-normal">v{e.version}</span></p>
-              {e.description && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{e.description}</p>}
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                {t('components.flowLibrary.byOn', { name: e.createdByName ?? t('components.flowLibrary.unknownUser'), date: new Date(e.updatedAt).toLocaleDateString(i18n.language) })}
-              </p>
-            </div>
+            <LibraryEntryInfo entry={e} />
             <div className="flex items-center gap-1">
               {isAdmin && (
                 <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => withFile(e, (file) => onDeploy(file, e.name))}>
@@ -92,6 +86,20 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
         title={t('components.flowLibrary.deleteTitle')} description={t('components.flowLibrary.confirmDelete', { name: toDelete?.name ?? '' })}
         confirmLabel={t('common.delete')} onConfirm={() => toDelete && remove.mutate(toDelete)} />
       {!isAdmin && entries && entries.length > 0 && <p className="text-[10px] text-muted-foreground/70">{t('components.flowLibrary.deployAdminOnly')}</p>}
+    </div>
+  );
+}
+
+/** Name, version, description, creator and date of a library entry (flows and music bots). */
+export function LibraryEntryInfo({ entry: e }: { entry: LibraryTemplate }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="text-xs font-medium break-words">{e.name} <span className="text-muted-foreground font-normal">v{e.version}</span></p>
+      {e.description && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{e.description}</p>}
+      <p className="text-[10px] text-muted-foreground mt-0.5">
+        {t('components.flowLibrary.byOn', { name: e.createdByName ?? t('components.flowLibrary.unknownUser'), date: new Date(e.updatedAt).toLocaleDateString(i18n.language) })}
+      </p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { CLIENT_PLATFORMS, type ClientPlatform } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
+import { nextMinor } from './user-templates.routes.js';
 
 // The real limit is the TS server's own i_client_max_avatar_filesize
 // permission (server-configurable, no fixed official value) - enforced
@@ -234,7 +235,7 @@ musicBotRoutes.post('/templates', async (req: Request, res: Response, next) => {
       station: station && { name: station.name, url: station.url, genre: station.genre, imageUrl: station.imageUrl },
       avatar: bot.avatarData ? { mimeType: bot.avatarMimeType || 'image/png', base64: Buffer.from(bot.avatarData).toString('base64') } : null,
     };
-    const version = replace ? `${parseInt(replace.version) || 1}.${(parseInt(replace.version.split('.')[1]) || 0) + 1}.0` : '1.0.0';
+    const version = replace ? nextMinor(replace.version) : '1.0.0';
     const data = { name: name.trim().slice(0, 100), description: description?.trim().slice(0, 2000) || null, version, file: JSON.stringify(file) };
     res.status(replace ? 200 : 201).json(replace
       ? await prisma.userTemplate.update({ where: { id: replace.id }, data, select: TEMPLATE_LIST })

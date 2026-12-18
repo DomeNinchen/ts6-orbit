@@ -777,6 +777,29 @@ function BotsTab() {
   const voteSkipMinValid = inRange(form.voteSkipMinVotes, 1, 100);
   // Whole LUFS from -30 to -6 (the API's range)
   const loudnessTargetValid = /^-\d+$/.test(form.loudnessTargetLufs.trim()) && Number(form.loudnessTargetLufs) >= -30 && Number(form.loudnessTargetLufs) <= -6;
+
+  // Fields create and update send alike
+  const formSettings = () => ({
+    serverPassword: form.serverPassword || undefined,
+    defaultChannel: form.defaultChannel || undefined,
+    channelPassword: form.channelPassword || undefined,
+    voicePort: form.voicePort,
+    volume: form.volume,
+    autoStart: form.autoStart,
+    descriptionTemplate: form.descriptionTemplate || undefined,
+    autoplayMode: form.autoplayMode,
+    autoplaySongId: form.autoplayMode === 'song' && form.autoplaySongId ? parseInt(form.autoplaySongId) : undefined,
+    autoplayRadioStationId: form.autoplayMode === 'radio' && form.autoplayRadioStationId ? parseInt(form.autoplayRadioStationId) : undefined,
+    idlePauseMinutes: form.idlePauseEnabled ? form.idlePauseMinutes : 0,
+    voteSkipEnabled: form.voteSkipEnabled,
+    voteSkipPercent: Number(form.voteSkipPercent),
+    voteSkipMinVotes: Number(form.voteSkipMinVotes),
+    voteSkipHint: form.voteSkipHint,
+    fairQueue: form.fairQueue,
+    normalizeLoudness: form.normalizeLoudness,
+    loudnessTargetLufs: loudnessTargetValid ? Number(form.loudnessTargetLufs) : undefined,
+    clientPlatform: form.clientPlatform,
+  });
   const serverList = Array.isArray(servers) ? servers : [];
   // The description is set through WebQuery; on a connection without an API key it is never shown (the voice
   // connection itself cannot set it), so the field says so instead of silently doing nothing.
@@ -797,25 +820,7 @@ function BotsTab() {
       name: form.name,
       serverConfigId: configId,
       nickname: form.nickname || 'MusicBot',
-      serverPassword: form.serverPassword || undefined,
-      defaultChannel: form.defaultChannel || undefined,
-      channelPassword: form.channelPassword || undefined,
-      voicePort: form.voicePort,
-      volume: form.volume,
-      autoStart: form.autoStart,
-      descriptionTemplate: form.descriptionTemplate || undefined,
-      autoplayMode: form.autoplayMode,
-      autoplaySongId: form.autoplayMode === 'song' && form.autoplaySongId ? parseInt(form.autoplaySongId) : undefined,
-      autoplayRadioStationId: form.autoplayMode === 'radio' && form.autoplayRadioStationId ? parseInt(form.autoplayRadioStationId) : undefined,
-      idlePauseMinutes: form.idlePauseEnabled ? form.idlePauseMinutes : 0,
-      voteSkipEnabled: form.voteSkipEnabled,
-      voteSkipPercent: Number(form.voteSkipPercent),
-      voteSkipMinVotes: Number(form.voteSkipMinVotes),
-      voteSkipHint: form.voteSkipHint,
-      fairQueue: form.fairQueue,
-      normalizeLoudness: form.normalizeLoudness,
-      loudnessTargetLufs: loudnessTargetValid ? Number(form.loudnessTargetLufs) : undefined,
-      clientPlatform: form.clientPlatform,
+      ...formSettings(),
       identity: form.identity.trim() || undefined,
     }, {
       onSuccess: (result: { id: number }) => {
@@ -838,25 +843,7 @@ function BotsTab() {
     updateBot.mutate({ id: editBot.id, data: {
       name: form.name,
       nickname: form.nickname,
-      serverPassword: form.serverPassword || undefined,
-      defaultChannel: form.defaultChannel || undefined,
-      channelPassword: form.channelPassword || undefined,
-      voicePort: form.voicePort,
-      volume: form.volume,
-      autoStart: form.autoStart,
-      descriptionTemplate: form.descriptionTemplate || undefined,
-      autoplayMode: form.autoplayMode,
-      autoplaySongId: form.autoplayMode === 'song' && form.autoplaySongId ? parseInt(form.autoplaySongId) : undefined,
-      autoplayRadioStationId: form.autoplayMode === 'radio' && form.autoplayRadioStationId ? parseInt(form.autoplayRadioStationId) : undefined,
-      idlePauseMinutes: form.idlePauseEnabled ? form.idlePauseMinutes : 0,
-      voteSkipEnabled: form.voteSkipEnabled,
-      voteSkipPercent: Number(form.voteSkipPercent),
-      voteSkipMinVotes: Number(form.voteSkipMinVotes),
-      voteSkipHint: form.voteSkipHint,
-      fairQueue: form.fairQueue,
-      normalizeLoudness: form.normalizeLoudness,
-      loudnessTargetLufs: loudnessTargetValid ? Number(form.loudnessTargetLufs) : undefined,
-      clientPlatform: form.clientPlatform,
+      ...formSettings(),
     }}, {
       onSuccess: () => {
         toast.success(t('pages.musicBots.botsTab.botUpdated'));

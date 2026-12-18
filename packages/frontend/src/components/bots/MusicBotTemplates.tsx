@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LibraryEntryInfo } from './FlowLibrary';
 
 // Music bot templates (#556): a bot's settings, avatar and autoplay station saved for the whole instance and
 // deployed like a copy onto another server (new identity, no passwords, default channel or playlists).
@@ -84,7 +85,7 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
 
 /** The library: deploy onto a connection and voice port the user may use, delete one's own (admin: any). */
 export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onClose: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
   const { data: entries, isLoading } = useTemplates();
@@ -135,7 +136,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
             </div>
             <div>
               <Label htmlFor="music-tpl-deploy-port" className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
-              <Input id="music-tpl-deploy-port" type="number" value={form.voicePort} onChange={(e) => setForm({ ...form, voicePort: parseInt(e.target.value) || 9987 })} placeholder="9987" />
+              <Input id="music-tpl-deploy-port" type="number" value={form.voicePort} onChange={(e) => setForm({ ...form, voicePort: Number.parseInt(e.target.value) || 9987 })} placeholder="9987" />
             </div>
             {deploy.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.musicBots.botsTab.duplicate.working')}</p>}
           </div>
@@ -146,13 +147,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
             <ul className="space-y-2">
               {entries?.map((e) => (
                 <li key={e.id} className="rounded-lg border border-border bg-card/50 p-3 flex flex-wrap items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium break-words">{e.name} <span className="text-muted-foreground font-normal">v{e.version}</span></p>
-                    {e.description && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{e.description}</p>}
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {t('components.flowLibrary.byOn', { name: e.createdByName ?? t('components.flowLibrary.unknownUser'), date: new Date(e.updatedAt).toLocaleDateString(i18n.language) })}
-                    </p>
-                  </div>
+                  <LibraryEntryInfo entry={e} />
                   <div className="flex items-center gap-1">
                     <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => startDeploy(e)}>
                       <Rocket className="h-3.5 w-3.5 mr-1" /> {t('components.flowLibrary.deploy')}
