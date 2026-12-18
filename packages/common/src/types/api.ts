@@ -199,7 +199,23 @@ export interface WidgetSettings {
   visibleChannels: number[];
   /** Address for join links; empty = the connection's host. */
   publicAddress: string;
+  /** Page sections (#555 stage 2) in the mini Markdown of utils/mini-markdown. Off or empty = not on the page. */
+  rulesEnabled: boolean;
+  rules: string;
+  faqEnabled: boolean;
+  faq: WidgetFaqEntry[];
 }
+
+/** One FAQ entry of a public page; the list order is the page order. */
+export interface WidgetFaqEntry {
+  question: string;
+  answer: string;
+}
+
+export const WIDGET_RULES_MAX_LENGTH = 20_000;
+export const WIDGET_FAQ_MAX_ENTRIES = 50;
+export const WIDGET_FAQ_QUESTION_MAX_LENGTH = 200;
+export const WIDGET_FAQ_ANSWER_MAX_LENGTH = 4_000;
 
 export interface WidgetConfig extends WidgetSettings {
   id: number;
@@ -257,6 +273,9 @@ export interface WidgetData {
   displayMode: WidgetDisplayMode;
   /** Only with displayMode "page": the groups the clients' `groups` refer to. */
   serverGroups?: WidgetServerGroup[];
+  /** Only with displayMode "page", and only when switched on and not empty. */
+  rules?: string;
+  faq?: WidgetFaqEntry[];
 }
 
 export interface WidgetChannelNode {

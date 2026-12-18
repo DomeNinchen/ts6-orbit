@@ -4,17 +4,22 @@ import { Lock, LogIn, MicOff, Moon, Users } from 'lucide-react';
 import type { WidgetChannelNode, WidgetClient, WidgetData, WidgetServerGroup, WidgetThemePalette } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
 import { SpacerChannel } from './WidgetRenderer';
+import { MiniMarkdown } from './MiniMarkdown';
 
 /**
  * The public server page (#555): a widget switched to the extended display. Fixed layout - a
  * navigation bar, the channel tree in the centre, the server box beside it. Strictly read-only,
  * no login, nothing loaded from other sites and nothing stored in the browser.
  *
- * The navigation lists the sections from SECTIONS; a later stage adds Rules and FAQ there, and a
- * section that is switched off simply is not in the list.
+ * The navigation lists the channel tree (always first, the start section) and Rules / FAQ only when
+ * the data carries them - the backend leaves out a section that is switched off or empty.
  */
-type SectionId = 'channels';
-const SECTIONS: { id: SectionId; labelKey: string }[] = [{ id: 'channels', labelKey: 'components.publicPage.nav.channels' }];
+type SectionId = 'channels' | 'rules' | 'faq';
+const SECTIONS: { id: SectionId; labelKey: string }[] = [
+  { id: 'channels', labelKey: 'components.publicPage.nav.channels' },
+  { id: 'rules', labelKey: 'components.publicPage.nav.rules' },
+  { id: 'faq', labelKey: 'components.publicPage.nav.faq' },
+];
 
 interface Ctx {
   data: WidgetData;
@@ -143,7 +148,10 @@ function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: numb
 export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase: string }) {
   const { t } = useTranslation();
   const p = WIDGET_THEMES[data.theme] || WIDGET_THEMES.dark;
-  const [section, setSection] = useState<SectionId>('channels');
+  const [chosen, setSection] = useState<SectionId>('channels');
+  const sections = SECTIONS.filter((s) => s.id === 'channels' || (s.id === 'rules' ? !!data.rules : !!data.faq?.length));
+  // A section switched off while the page is open falls back to the channel tree on the next refresh.
+  const section = sections.some((s) => s.id === chosen) ? chosen : 'channels';
   const [openClient, setOpenClient] = useState<number | null>(null);
   const ctx: Ctx = {
     data, palette: p, apiBase, openClient, setOpenClient,
@@ -154,12 +162,12 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
 
   return (
     <div style={{ background: p.background, color: p.textPrimary, minHeight: '100vh', fontSize: 14 }}>
-      <style>{`.public-page-channel:hover,.public-page-channel:focus-visible{background:${p.headerBg};outline:none}`}</style>
+      <style>{`.public-page-channel:hover,.public-page-channel:focus-visible{background:${p.headerBg};outline:none}.public-page-faq-q:focus-visible{outline:2px solid ${p.accent};outline-offset:-2px;border-radius:8px}`}</style>
       <header style={{ background: p.headerBg, borderBottom: `1px solid ${p.border}` }}>
         <nav aria-label={t('components.publicPage.nav.label')} className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <span style={{ fontWeight: 700, fontSize: 16, color: p.accent }} className="min-w-0 truncate">{data.serverName}</span>
           <ul className="flex flex-wrap gap-1" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
@@ -179,13 +187,34 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-5 md:grid-cols-[minmax(0,1fr)_300px]">
-        <section aria-labelledby="public-page-tree" style={{ ...card, padding: 14 }} className="order-2 min-w-0 md:order-1">
-          <h1 id="public-page-tree" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 4px' }}>{t('components.publicPage.channelsTitle')}</h1>
-          <p style={{ color: p.textSecondary, fontSize: 12, margin: '0 0 10px' }}>{t('components.publicPage.treeHint')}</p>
-          {data.channelTree.length === 0
-            ? <p style={{ color: p.textSecondary }}>{t('components.publicPage.noChannels')}</p>
-            : data.channelTree.map((node) => <ChannelRow key={node.cid} node={node} depth={0} ctx={ctx} />)}
-        </section>
+        {section === 'channels' && (
+          <section aria-labelledby="public-page-tree" style={{ ...card, padding: 14 }} className="order-2 min-w-0 md:order-1">
+            <h1 id="public-page-tree" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 4px' }}>{t('components.publicPage.channelsTitle')}</h1>
+            <p style={{ color: p.textSecondary, fontSize: 12, margin: '0 0 10px' }}>{t('components.publicPage.treeHint')}</p>
+            {data.channelTree.length === 0
+              ? <p style={{ color: p.textSecondary }}>{t('components.publicPage.noChannels')}</p>
+              : data.channelTree.map((node) => <ChannelRow key={node.cid} node={node} depth={0} ctx={ctx} />)}
+          </section>
+        )}
+        {section === 'rules' && data.rules && (
+          <section aria-labelledby="public-page-rules" style={{ ...card, padding: 16 }} className="order-2 min-w-0 md:order-1">
+            <h1 id="public-page-rules" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>{t('components.publicPage.nav.rules')}</h1>
+            <MiniMarkdown text={data.rules} linkColor={p.accent} style={{ fontSize: 14 }} />
+          </section>
+        )}
+        {section === 'faq' && data.faq && (
+          <section aria-labelledby="public-page-faq" style={{ ...card, padding: 16 }} className="order-2 min-w-0 md:order-1">
+            <h1 id="public-page-faq" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>{t('components.publicPage.faqTitle')}</h1>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {data.faq.map((entry, i) => (
+                <details key={i} style={{ border: `1px solid ${p.border}`, borderRadius: 8, background: p.background }}>
+                  <summary className="public-page-faq-q" style={{ cursor: 'pointer', padding: '10px 12px', fontWeight: 600, overflowWrap: 'anywhere' }}>{entry.question}</summary>
+                  <MiniMarkdown text={entry.answer} linkColor={p.accent} style={{ padding: '0 12px 10px', fontSize: 14 }} />
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
 
         <aside style={{ ...card, padding: 16 }} className="order-1 h-fit md:order-2">
           <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0, overflowWrap: 'anywhere' }}>{data.serverName}</h2>

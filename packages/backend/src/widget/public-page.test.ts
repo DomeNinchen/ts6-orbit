@@ -52,7 +52,8 @@ const prisma = {
       unique(data);
       const w = {
         id: nextId++, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, maxChannelDepth: 5,
-        displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '', ...data,
+        displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '',
+        rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
       };
       widgets.push(w);
       return withServer(w);
@@ -81,7 +82,7 @@ const ts = {
 };
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // as in app.ts
 app.locals.prisma = prisma;
 app.locals.connectionPool = { getClient: () => ts };
 app.locals.voiceBotManager = { ownIdentityUids: () => new Set<string>() };
@@ -194,4 +195,70 @@ test('settings are validated; a change empties the cache', async () => {
   assert.equal(ok.status, 200);
   assert.ok(!widgetDataCache.has(w.json.token));
   assert.equal((await call('GET', `/api/widget/${w.json.token}/data`)).json.serverHost, 'ts.example.org');
+});
+
+// --- Stage 2: rules and FAQ ---
+
+test('rules and FAQ: saved, read back in order, and sent only when on, not empty and in page mode', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'Sections', serverConfigId: 1, displayMode: 'page' });
+  const faq = [{ question: ' First? ', answer: 'One' }, { question: 'Second?', answer: 'Two' }];
+  const saved = await call('PATCH', `/api/widgets/${w.json.id}`, { rulesEnabled: true, rules: '# Rules\nBe nice', faqEnabled: true, faq });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.json.faq, [{ question: 'First?', answer: 'One' }, { question: 'Second?', answer: 'Two' }]);
+  let data = (await call('GET', `/api/widget/${w.json.token}/data`)).json;
+  assert.equal(data.rules, '# Rules\nBe nice');
+  assert.deepEqual(data.faq.map((e: any) => e.question), ['First?', 'Second?']);
+
+  // reordering = sending the list in the new order
+  await call('PATCH', `/api/widgets/${w.json.id}`, { faq: [faq[1], faq[0]] });
+  data = (await call('GET', `/api/widget/${w.json.token}/data`)).json;
+  assert.deepEqual(data.faq.map((e: any) => e.question), ['Second?', 'First?']);
+
+  // switched off: the text stays stored, but nothing of it is public
+  await call('PATCH', `/api/widgets/${w.json.id}`, { rulesEnabled: false, faqEnabled: false });
+  const off = await call('GET', `/api/widget/${w.json.token}/data`);
+  assert.ok(!('rules' in off.json) && !('faq' in off.json));
+  assert.ok(!off.text.includes('Be nice') && !off.text.includes('Second?'));
+  assert.equal((await call('GET', '/api/widgets')).json.find((x: any) => x.id === w.json.id).rules, '# Rules\nBe nice');
+
+  // on but empty (only blanks / no entries): no section either
+  await call('PATCH', `/api/widgets/${w.json.id}`, { rulesEnabled: true, rules: '  \n ', faqEnabled: true, faq: [] });
+  const empty = (await call('GET', `/api/widget/${w.json.token}/data`)).json;
+  assert.ok(!('rules' in empty) && !('faq' in empty));
+
+  // the simple widget never carries them
+  await call('PATCH', `/api/widgets/${w.json.id}`, { rules: 'Visible?', faq, displayMode: 'simple' });
+  const simple = await call('GET', `/api/widget/${w.json.token}/data`);
+  assert.ok(!simple.text.includes('Visible?') && !simple.text.includes('First?'));
+});
+
+test('rules and FAQ: limits and types are checked at the boundary', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'Limits', serverConfigId: 1, displayMode: 'page' });
+  const entry = { question: 'Q', answer: 'A' };
+  for (const body of [
+    { rulesEnabled: 'yes' }, { faqEnabled: 1 }, { rules: 5 }, { rules: 'x'.repeat(20_001) },
+    { faq: 'nope' }, { faq: [{ question: 'Q' }] }, { faq: [{ question: '  ', answer: 'A' }] }, { faq: [{ question: 'Q', answer: '' }] },
+    { faq: [{ question: 'q'.repeat(201), answer: 'A' }] }, { faq: [{ question: 'Q', answer: 'a'.repeat(4001) }] },
+    { faq: Array.from({ length: 51 }, () => entry) }, { faq: [null] },
+  ]) {
+    assert.equal((await call('PATCH', `/api/widgets/${w.json.id}`, body)).status, 400, JSON.stringify(body).slice(0, 80));
+  }
+  const max = await call('PATCH', `/api/widgets/${w.json.id}`, {
+    rules: 'x'.repeat(20_000), faq: Array.from({ length: 50 }, () => ({ question: 'q'.repeat(200), answer: 'a'.repeat(4000) })),
+  });
+  assert.equal(max.status, 200);
+  // extra fields of an entry are not stored
+  const extra = await call('PATCH', `/api/widgets/${w.json.id}`, { faq: [{ question: 'Q', answer: 'A', html: '<b>x</b>' }] });
+  assert.deepEqual(extra.json.faq, [entry]);
+});
+
+test('rules and FAQ: markup in the text is delivered as plain text for the page to render safely', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'Xss', serverConfigId: 1, displayMode: 'page' });
+  const evil = '<script>alert(1)</script> [x](javascript:alert(1)) <img src=x onerror=alert(1)>';
+  await call('PATCH', `/api/widgets/${w.json.id}`, { rulesEnabled: true, rules: evil, faqEnabled: true, faq: [{ question: evil, answer: evil }] });
+  const res = await fetch(`${base}/api/widget/${w.json.token}/data`);
+  assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+  const data: any = await res.json();
+  assert.equal(data.rules, evil);
+  assert.equal(data.faq[0].answer, evil);
 });

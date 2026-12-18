@@ -5902,10 +5902,51 @@
         "pathTaken": "Ein anderes Widget nutzt diesen Pfad schon.",
         "pathInvalid": "Der Pfad darf nur a-z, 0-9 und „-“ enthalten (3-40 Zeichen, nicht mit „-“ beginnend oder endend).",
         "addressInvalid": "Gib nur einen Hostnamen oder eine IP-Adresse ein (ohne Port, ohne „ts3server://“).",
-        "saveFailed": "Das Widget konnte nicht gespeichert werden."
+        "saveFailed": "Das Widget konnte nicht gespeichert werden.",
+        "sectionsInvalid": "Regeln oder FAQ konnten nicht gespeichert werden: Prüfe die Längen und ob jeder Eintrag eine Frage und eine Antwort hat.",
+        "faqIncomplete": "Jeder FAQ-Eintrag braucht eine Frage und eine Antwort."
       },
       "pageLinks": "Links zur öffentlichen Seite",
-      "pageLinksHint": "Zum Veröffentlichen gehören Domain, HTTPS und dein Reverse-Proxy vor den Manager."
+      "pageLinksHint": "Zum Veröffentlichen gehören Domain, HTTPS und dein Reverse-Proxy vor den Manager.",
+      "sections": {
+        "title": "Regeln und FAQ",
+        "hint": "Zusätzliche Bereiche der öffentlichen Seite. Ein ausgeschalteter oder leerer Bereich erscheint nicht in der Navigation der Seite.",
+        "rulesEnabled": "Regeln anzeigen",
+        "rules": "Regeln",
+        "faqEnabled": "FAQ anzeigen",
+        "answer": "Antwort",
+        "faqEntry": "Eintrag {{n}}",
+        "questionPlaceholder": "Frage",
+        "addEntry": "Frage hinzufügen",
+        "removeEntry": "{{name}} entfernen",
+        "moveEarlier": "{{name}} nach oben",
+        "moveLater": "{{name}} nach unten",
+        "dragHandle": "{{name}} verschieben",
+        "write": "Schreiben",
+        "preview": "Vorschau",
+        "previewEmpty": "Noch nichts zu sehen.",
+        "format": {
+          "label": "Formatierung für {{field}}",
+          "heading": "Überschrift",
+          "bold": "Fett",
+          "italic": "Kursiv",
+          "list": "Aufzählung",
+          "ordered": "Nummerierte Liste",
+          "link": "Link (nur http oder https)",
+          "sample": {
+            "bold": "fetter Text",
+            "italic": "kursiver Text",
+            "link": "Linktext"
+          }
+        },
+        "dnd": {
+          "instructions": "Leertaste oder Enter nimmt die Frage auf. Mit den Pfeiltasten verschieben, mit Leertaste oder Enter ablegen, mit Escape abbrechen.",
+          "start": "{{name}} aufgenommen.",
+          "over": "{{name}} ist jetzt bei {{target}}.",
+          "end": "{{name}} auf den Platz von {{target}} gelegt.",
+          "cancel": "Verschieben abgebrochen, {{name}} bleibt an ihrem Platz."
+        }
+      }
     },
     "videoPlayer": {
       "failedToConnect": "Verbindung fehlgeschlagen",
@@ -6358,7 +6399,9 @@
     "publicPage": {
       "nav": {
         "label": "Bereiche der Seite",
-        "channels": "Kanäle"
+        "channels": "Kanäle",
+        "rules": "Regeln",
+        "faq": "FAQ"
       },
       "status": {
         "online": "Online",
@@ -6368,6 +6411,7 @@
       "passwordChannel": "Passwortgeschützt: Beitritt über TeamSpeak",
       "joinChannel": "„{{name}}“ in TeamSpeak betreten",
       "channelsTitle": "Kanäle",
+      "faqTitle": "Häufige Fragen",
       "treeHint": "Klicke auf einen Kanal, um ihn in TeamSpeak zu betreten. Zeige auf einen Nutzer oder tippe ihn an, um seine Karte zu sehen.",
       "noChannels": "Keine Kanäle zum Anzeigen.",
       "address": "Adresse",

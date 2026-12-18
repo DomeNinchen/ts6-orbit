@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { buildWidgetTree, parseChannelList, visibleChannelIds } from '../widget/build-widget-tree.js';
+import { buildWidgetTree, parseChannelList, parseFaq, visibleChannelIds } from '../widget/build-widget-tree.js';
 import { renderWidgetSvg } from '../widget/widget-svg.js';
 import { isBuiltinIconId, normalizeIconId, WIDGET_PUBLIC_PATH_PATTERN, type WidgetChannelNode, type WidgetData, type WidgetServerGroup } from '@ts6/common';
 import { sshExecuteFor } from '../utils/ssh-query.js';
@@ -119,6 +119,10 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
     const collect = (nodes: WidgetChannelNode[]) => nodes.forEach((n) => { n.clients.forEach((c) => c.groups?.forEach((g) => worn.add(g))); collect(n.children); });
     collect(channelTree);
     data.serverGroups = [...worn].map((sgid) => iconGroups.get(sgid)!);
+    // A section that is off or empty is not sent at all, so the page has no tab for it.
+    if (widget.rulesEnabled && widget.rules.trim()) data.rules = widget.rules;
+    const faq = widget.faqEnabled ? parseFaq(widget.faq) : [];
+    if (faq.length) data.faq = faq;
   }
 
   // M7: Evict oldest entry if cache is full
