@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FlowLibraryTab } from '@/components/bots/FlowLibrary';
 
 interface TemplateGalleryProps {
   open: boolean;
@@ -17,13 +19,15 @@ interface TemplateGalleryProps {
   onSelect: (name: string, description: string, flowData: TemplateFlowData) => void;
   /** Opens straight into the config step of this template with these values, to rebuild an existing flow. */
   reconfigure?: TemplateRef;
+  /** Shows the "My templates" tab (#556); deploying hands the stored file over to the import dialog. */
+  onDeployLibrary?: (file: string, name: string) => void;
 }
 
 /** Which template a flow was built from and with what values, stored in its flowData. */
 export interface TemplateRef { id: string; config: Record<string, string> }
 export interface TemplateFlowData { nodes: any[]; edges: any[]; template?: TemplateRef }
 
-export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure }: TemplateGalleryProps) {
+export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onDeployLibrary }: TemplateGalleryProps) {
   const { t } = useTranslation();
   const botTemplates = useMemo(() => getBotTemplates(t), [t]);
   const templateCategories = useMemo(() => getTemplateCategories(t), [t]);
@@ -80,6 +84,55 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure }: T
     ? selected.configFields.filter(f => f.required && isFieldVisible(f)).every(f => config[f.key]?.trim())
     : false;
 
+  const builtIn = (
+    <div className="overflow-y-auto max-h-[60vh] px-6">
+      <div className="space-y-6 pb-4">
+        {templateCategories.map((cat) => {
+          const templates = botTemplates.filter(tpl => tpl.category === cat.id);
+          if (templates.length === 0) return null;
+          return (
+            <div key={cat.id}>
+              <div className="mb-2">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">{cat.label}</p>
+                <p className="text-[10px] text-muted-foreground">{cat.description}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {templates.map((tpl) => {
+                  const Icon = tpl.icon;
+                  return (
+                    <button
+                      key={tpl.id}
+                      className={cn(
+                        'flex items-start gap-3 rounded-lg border border-border bg-card/50 p-3 text-left transition-colors',
+                        'hover:border-primary/40 hover:bg-primary/5',
+                      )}
+                      onClick={() => handleSelectTemplate(tpl)}
+                    >
+                      <div className="mt-0.5 rounded-md bg-primary/10 p-1.5">
+                        <Icon className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium break-words">{tpl.name}</p>
+                        <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{tpl.description}</p>
+                        {tpl.configFields.length > 0 && (
+                          <div className="flex gap-1 mt-1.5 flex-wrap">
+                            {tpl.configFields.filter(f => f.required && !f.conditions?.length).map(f => (
+                              <Badge key={f.key} variant="secondary" className="text-[8px] px-1 py-0">{f.label}</Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl grid-rows-none! block! p-0 overflow-hidden">
@@ -97,52 +150,20 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure }: T
         </div>
 
         {!selected ? (
-          <div className="overflow-y-auto max-h-[60vh] px-6">
-            <div className="space-y-6 pb-4">
-              {templateCategories.map((cat) => {
-                const templates = botTemplates.filter(tpl => tpl.category === cat.id);
-                if (templates.length === 0) return null;
-                return (
-                  <div key={cat.id}>
-                    <div className="mb-2">
-                      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">{cat.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{cat.description}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {templates.map((tpl) => {
-                        const Icon = tpl.icon;
-                        return (
-                          <button
-                            key={tpl.id}
-                            className={cn(
-                              'flex items-start gap-3 rounded-lg border border-border bg-card/50 p-3 text-left transition-colors',
-                              'hover:border-primary/40 hover:bg-primary/5',
-                            )}
-                            onClick={() => handleSelectTemplate(tpl)}
-                          >
-                            <div className="mt-0.5 rounded-md bg-primary/10 p-1.5">
-                              <Icon className="h-4 w-4 text-primary" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-medium break-words">{tpl.name}</p>
-                              <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{tpl.description}</p>
-                              {tpl.configFields.length > 0 && (
-                                <div className="flex gap-1 mt-1.5 flex-wrap">
-                                  {tpl.configFields.filter(f => f.required && !f.conditions?.length).map(f => (
-                                    <Badge key={f.key} variant="secondary" className="text-[8px] px-1 py-0">{f.label}</Badge>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          onDeployLibrary ? (
+            <Tabs defaultValue="builtin">
+              <TabsList className="mx-6 mb-3">
+                <TabsTrigger value="builtin">{t('components.flowLibrary.builtInTab')}</TabsTrigger>
+                <TabsTrigger value="library">{t('components.flowLibrary.tab')}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="builtin">{builtIn}</TabsContent>
+              <TabsContent value="library">
+                <div className="overflow-y-auto max-h-[60vh] px-6">
+                  <FlowLibraryTab onDeploy={(file, name) => { handleClose(false); onDeployLibrary(file, name); }} />
+                </div>
+              </TabsContent>
+            </Tabs>
+          ) : builtIn
         ) : (
           <>
             <div className="overflow-y-auto max-h-[60vh] px-6">

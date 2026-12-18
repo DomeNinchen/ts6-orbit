@@ -42,6 +42,7 @@ model User {
   recoveryCodes  RecoveryCode[]
   trustedDevices TrustedDevice[]
   settings       UserSetting[]
+  userTemplates  UserTemplate[]
   telegramLink   TelegramLink?
 }
 
@@ -448,6 +449,27 @@ model ImportedTemplate {
   importedAt DateTime @default(now())
 
   @@unique([templateId, version])
+}
+
+/// The instance-wide template library (#556): a flow (stage 2: a music bot) saved once and deployed on any server.
+/// Independent of the original and its server; only its creator or an admin replaces or deletes an entry.
+model UserTemplate {
+  id            Int      @id @default(autoincrement())
+  /// 'flow'
+  kind          String
+  name          String
+  description   String?
+  version       String
+  /// A flow: the template file as an export gives it (secrets emptied, server ids as inputs).
+  file          String
+  createdById   Int?
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  /// Kept for display when the account is gone.
+  createdByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([kind])
 }
 
 model BotVariable {

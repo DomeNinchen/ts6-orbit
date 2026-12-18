@@ -8,7 +8,7 @@ import {
   type FlowCapability, type FlowDiff, type FlowTemplateFile, type FlowTemplateInput, type FlowTemplateInputType,
   type FlowTemplateLanguage, type FlowTemplateTarget, type FlowTemplateUpdate, type FlowTemplateWarning,
 } from '@ts6/common';
-import { botsApi } from '@/api/bots.api';
+import { botsApi, flowLibraryApi } from '@/api/bots.api';
 import { botSecretsApi } from '@/api/bot-secrets.api';
 import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { channelsApi } from '@/api/channels.api';
@@ -237,8 +237,15 @@ function InputField({ input, objects, value, onChange }: {
   );
 }
 
-export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number; serverConfigId: number; virtualServerId: number } | null; onOpenChange: (open: boolean) => void }) {
+/** Export as a file, or (library) save into the template library (#556), new or in place of an entry of one's own. */
+export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { bot: { id: number; serverConfigId: number; virtualServerId: number } | null; onOpenChange: (open: boolean) => void; library?: boolean }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
+  const me = useAuthStore((s) => s.user);
+  const { data: entries } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list, enabled: library && bot !== null });
+  const replaceable = (entries ?? []).filter((e) => me?.role === 'admin' || e.createdById === me?.id);
+  const [replaceId, setReplaceId] = useState('');
+  useEffect(() => { if (bot === null) setReplaceId(''); }, [bot]);
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['bot-export', bot?.id],
     queryFn: () => botsApi.exportTemplate(bot!.id),
@@ -252,14 +259,31 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
     if (data) setMeta({ id: data.template.id, name: data.template.name, version: data.template.version, author: data.template.author ?? '', description: data.template.description ?? '' });
   }, [data]);
 
+  // The names of the objects behind the inputs travel along, so the target can suggest its own objects of the same name.
+  const namedInputs = () => data!.template.inputs.map((input) => {
+    const list = isObjectType(input.type) ? objects[input.type] : undefined;
+    if (!list || !input.default) return input;
+    const names = input.default.split(',').map((id) => list.find((o) => o.id === id)?.name ?? '');
+    return names.some(Boolean) ? { ...input, names } : input;
+  });
+
+  const save = useMutation({
+    mutationFn: () => flowLibraryApi.save({
+      botId: bot!.id, name: meta.name.trim(), description: meta.description, author: meta.author,
+      names: Object.fromEntries(namedInputs().filter((i) => i.names).map((i) => [i.key, i.names!])),
+      ...(replaceId ? { replaceId: Number(replaceId) } : {}),
+    }),
+    onSuccess: (entry) => {
+      toast.success(t('components.flowLibrary.saved', { name: entry.name, version: entry.version }));
+      qc.invalidateQueries({ queryKey: ['flow-library'] });
+      onOpenChange(false);
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.flowLibrary.saveFailed')),
+  });
+
   const download = () => {
     if (!data) return;
-    const inputs = data.template.inputs.map((input) => {
-      const list = isObjectType(input.type) ? objects[input.type] : undefined;
-      if (!list || !input.default) return input;
-      const names = input.default.split(',').map((id) => list.find((o) => o.id === id)?.name ?? '');
-      return names.some(Boolean) ? { ...input, names } : input;
-    });
+    const inputs = namedInputs();
     const template: FlowTemplateFile = { ...data.template, inputs, id: meta.id.trim(), name: meta.name.trim(), version: meta.version.trim() };
     if (meta.author.trim()) template.author = meta.author.trim(); else delete template.author;
     if (meta.description.trim()) template.description = meta.description.trim(); else delete template.description;
@@ -286,8 +310,8 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
     <Dialog open={bot !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('components.flowTemplates.exportTitle')}</DialogTitle>
-          <DialogDescription>{t('components.flowTemplates.exportHint')}</DialogDescription>
+          <DialogTitle>{t(library ? 'components.flowLibrary.saveTitle' : 'components.flowTemplates.exportTitle')}</DialogTitle>
+          <DialogDescription>{t(library ? 'components.flowLibrary.saveHint' : 'components.flowTemplates.exportHint')}</DialogDescription>
         </DialogHeader>
         {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
         {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}</p>}
@@ -295,10 +319,22 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {field('name', t('common.name'))}
-              {field('id', t('components.flowTemplates.id'), 'my-flow')}
-              {field('version', t('components.flowTemplates.version'), '1.0.0')}
+              {!library && field('id', t('components.flowTemplates.id'), 'my-flow')}
+              {!library && field('version', t('components.flowTemplates.version'), '1.0.0')}
               {field('author', t('components.flowTemplates.author'))}
             </div>
+            {library && replaceable.length > 0 && (
+              <div>
+                <Label htmlFor="tpl-library-replace" className="text-xs">{t('components.flowLibrary.saveAs')}</Label>
+                <Select value={replaceId || '__new'} onValueChange={(v) => setReplaceId(v === '__new' ? '' : v)}>
+                  <SelectTrigger id="tpl-library-replace" className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__new">{t('components.flowLibrary.saveNew')}</SelectItem>
+                    {replaceable.map((e) => <SelectItem key={e.id} value={String(e.id)}>{t('components.flowLibrary.replace', { name: e.name, version: e.version })}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label htmlFor="tpl-export-description" className="text-xs">{t('common.description')}</Label>
               <Textarea id="tpl-export-description" rows={2} value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
@@ -313,7 +349,9 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
-          <Button onClick={download} disabled={!data}>{t('components.flowTemplates.download')}</Button>
+          {library
+            ? <Button onClick={() => save.mutate()} disabled={!data || !meta.name.trim() || save.isPending}>{t('components.flowLibrary.save')}</Button>
+            : <Button onClick={download} disabled={!data}>{t('components.flowTemplates.download')}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -325,8 +363,10 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
  * onto objects of this server, then a test run of the new (disabled) flow before
  * it can be switched on from here.
  */
-export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, onImported }: {
+export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, onImported, initial }: {
   open: boolean;
+  /** Deploying from the template library (#556): the stored file instead of one picked here. */
+  initial?: { text: string; name: string } | null;
   onOpenChange: (open: boolean) => void;
   serverConfigId: number | null;
   sid: number;
@@ -348,7 +388,8 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   const [appliedBasis, setAppliedBasis] = useState<number | null>(null);
   useEffect(() => {
     if (!open) { setStep(1); setText(null); setFileName(''); setValues({}); setSecretMap({}); setCreated(null); setTested(false); }
-  }, [open]);
+    else if (initial) { setText(initial.text); setFileName(initial.name); }
+  }, [open, initial]);
 
   const check = useMemo(() => (text === null ? null : parseFlowTemplate(text)), [text]);
   const template = check?.ok ? check.template : null;
@@ -460,17 +501,19 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={step === 3 ? 'max-w-2xl' : 'max-w-lg'}>
         <DialogHeader>
-          <DialogTitle>{t('components.flowTemplates.importTitle')}</DialogTitle>
+          <DialogTitle>{t(initial ? 'components.flowLibrary.deployTitle' : 'components.flowTemplates.importTitle')}</DialogTitle>
           <DialogDescription>{t('components.flowTemplates.stepOf', { step, name: stepName })}</DialogDescription>
         </DialogHeader>
 
         {step === 1 && (
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">{t('components.flowTemplates.importHint')}</p>
-            <div>
-              <Label htmlFor="tpl-import-file" className="text-xs">{t('components.flowTemplates.file')}</Label>
-              <Input id="tpl-import-file" type="file" accept=".json,application/json" onChange={(e) => pick(e.target.files?.[0])} />
-            </div>
+            {!initial && <>
+              <p className="text-xs text-muted-foreground">{t('components.flowTemplates.importHint')}</p>
+              <div>
+                <Label htmlFor="tpl-import-file" className="text-xs">{t('components.flowTemplates.file')}</Label>
+                <Input id="tpl-import-file" type="file" accept=".json,application/json" onChange={(e) => pick(e.target.files?.[0])} />
+              </div>
+            </>}
             {check && !check.ok && (
               <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3">
                 <p className="text-xs font-medium text-destructive">{t('components.flowTemplates.invalid', { file: fileName })}</p>

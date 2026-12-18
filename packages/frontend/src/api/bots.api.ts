@@ -1,6 +1,21 @@
 import type { CustomRoleKey, FlowApprovalItem, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserPermission, UserRole } from '@ts6/common';
 import api from './client';
 
+/** An entry of the template library (#556). */
+export interface LibraryTemplate { id: number; name: string; description: string | null; version: string; createdById: number | null; createdByName: string | null; createdAt: string; updatedAt: string }
+
+/** The template library (#556): flows saved for the whole instance. Deploying is botsApi.importTemplate with the stored file. */
+export const flowLibraryApi = {
+  list: (): Promise<LibraryTemplate[]> => api.get('/user-templates/flows').then((r) => r.data),
+  get: (id: number): Promise<LibraryTemplate & { file: string }> => api.get(`/user-templates/flows/${id}`).then((r) => r.data),
+  /** Saves a flow (built on the server from the flow); replaceId: in place of an entry of one's own. */
+  save: (data: { botId: number; name: string; description?: string; author?: string; names?: Record<string, string[]>; replaceId?: number }): Promise<LibraryTemplate> =>
+    api.post('/user-templates/flows', data).then((r) => r.data),
+  /** Admin: a template file into the library. */
+  saveFile: (file: string): Promise<LibraryTemplate> => api.post('/user-templates/flows/file', { file }).then((r) => r.data),
+  delete: (id: number) => api.delete(`/user-templates/flows/${id}`),
+};
+
 export const botsApi = {
   list: () => api.get('/bots').then((r) => r.data),
   /** Approvals flows ask for (#49): every pending one plus the newest decided ones. */
