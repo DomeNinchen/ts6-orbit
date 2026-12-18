@@ -133,7 +133,7 @@ export class TelegramActions {
     const c = await this.target(client, sid, clid, uid);
     await this.refuseProtected(user, client, configId, sid, clid);
     // The banned client sees the reason; who banned stays in the change log, not in front of them.
-    const banreason = 'Banned via TS6 Manager';
+    const banreason = 'Banned via TS6 Orbit';
     await this.run(user, { configId, sid, area: 'clients', route: '/servers/:configId/vs/:sid/clients/:clid/ban', targetId: String(clid), body: { client: c.client_nickname, time: seconds, banreason } },
       () => client.execute(sid, 'banclient', { clid: String(clid), time: seconds, banreason }));
     return String(c.client_nickname);

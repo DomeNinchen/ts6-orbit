@@ -226,7 +226,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
             </Link>
           ) : (
             <Link to="/dashboard" className="flex items-center justify-center">
-              <img src="/logo-256.png" alt="TS6 Manager" className="h-7 w-7 object-contain" />
+              <img src="/logo-256.png" alt="TS6 Orbit" className="h-7 w-7 object-contain" />
             </Link>
           )}
         </div>

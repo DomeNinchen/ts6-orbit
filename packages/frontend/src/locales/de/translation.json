@@ -2454,7 +2454,7 @@
           "okLiveSession": "In Ordnung (über die laufende Event-Sitzung, ohne neuen Login).",
           "port": "Port",
           "virtualServer": "virtueller Server {{sid}}",
-          "reportTitle": "TS6-Manager-Verbindungsdiagnose",
+          "reportTitle": "TS6-Orbit-Verbindungsdiagnose",
           "reportTime": "Zeit",
           "reportVersion": "Frontend-Version",
           "status": {
@@ -2813,8 +2813,8 @@
       },
       "restart": {
         "title": "Geplanter Neustart",
-        "descriptionPart1": "Startet die eigenen Container von ts6-manager regelmäßig neu, um Arbeitsspeicher freizugeben und einen sauberen Laufzeitzustand sicherzustellen. Dies startet",
-        "descriptionPart2": "deinen TeamSpeak-Server neu — nur ts6-manager selbst. Wähle unten mindestens einen Container aus, um dies zu aktivieren.",
+        "descriptionPart1": "Startet die eigenen Container von TS6 Orbit regelmäßig neu, um Arbeitsspeicher freizugeben und einen sauberen Laufzeitzustand sicherzustellen. Dies startet",
+        "descriptionPart2": "deinen TeamSpeak-Server neu — nur TS6 Orbit selbst. Wähle unten mindestens einen Container aus, um dies zu aktivieren.",
         "restartBackendLabel": "Backend neustarten",
         "restartBackendHint": "Bot-Verbindungen, EventBridge, WebSocket-Zustand.",
         "restartSidecarLabel": "Sidecar neustarten",
@@ -5170,7 +5170,7 @@
           "replaceLabel": "Identität ersetzen",
           "replaceButton": "Identität ersetzen",
           "replaceTitle": "Identität dieses Bots ersetzen?",
-          "replaceWarning": "Der Bot bekommt die eindeutige ID der neuen Identität. Servergruppen und Rechte der alten eindeutigen ID gelten für die neue nicht, und TS6 Manager überträgt keine davon – weise sie der neuen eindeutigen ID selbst zu. Der Bot verwendet die neue Identität ab seiner nächsten Verbindung.",
+          "replaceWarning": "Der Bot bekommt die eindeutige ID der neuen Identität. Servergruppen und Rechte der alten eindeutigen ID gelten für die neue nicht, und TS6 Orbit überträgt keine davon – weise sie der neuen eindeutigen ID selbst zu. Der Bot verwendet die neue Identität ab seiner nächsten Verbindung.",
           "replaceConfirm": "Ersetzen",
           "replaced": "Identität ersetzt. Neue eindeutige ID: {{uid}}",
           "replaceFailed": "Die Identität konnte nicht ersetzt werden.",
@@ -6455,7 +6455,7 @@
       "onlineCount": "{{count}} / {{max}}",
       "joinServer": "Server beitreten",
       "alreadyConnected": "Schon mit diesem Server verbunden? Dann wechsle den Kanal direkt in TeamSpeak - TeamSpeak ignoriert Links zu einem Server, mit dem es schon verbunden ist.",
-      "footer": "Öffentliche Seite von TS6 Manager"
+      "footer": "Öffentliche Seite von TS6 Orbit"
     }
   },
   "data": {

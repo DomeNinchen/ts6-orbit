@@ -11,7 +11,7 @@ const LOG_LEVEL_INFO = '4';
 export const LOG_MESSAGE_MAX_LENGTH = 400;
 
 export function buildLogMessage(username: string, maskedCommand: string): string {
-  const message = `[TS6 Manager] ${username}: ${maskedCommand}`;
+  const message = `[TS6 Orbit] ${username}: ${maskedCommand}`;
   return message.length > LOG_MESSAGE_MAX_LENGTH ? `${message.slice(0, LOG_MESSAGE_MAX_LENGTH - 1)}…` : message;
 }
 

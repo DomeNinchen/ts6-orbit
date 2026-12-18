@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.176.0 · frontend 3.205.0 · sidecar 2.6.5**
+Versions at the end of the month: **backend 2.177.0 · frontend 3.206.0 · sidecar 2.6.5**
 
 ### New Features
 
@@ -58,6 +58,7 @@ Versions at the end of the month: **backend 2.176.0 · frontend 3.205.0 · sidec
 
 ### Improvements
 
+- **New name: TS6 Orbit** — The project is now called TS6 Orbit ("Beyond Server Management."): page title, login, sidebar, lounge header, public server page, connection diagnosis report, query console export, Telegram bot texts, the two-factor issuer for newly set up authenticator entries, the ban reason of the Telegram bot and the prefix of commands written to the TeamSpeak server log ("[TS6 Orbit]"). The GitHub repository keeps its address for now. *backend 2.177.0, frontend 3.206.0* [discussion #559](https://github.com/DomeNinchen/ts6forkmanager/discussions/559)
 - **Public server page footer** — The footer is now centred under the main column (channel tree, rules or FAQ) instead of across the whole page. *frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
 - **Clear reason when a music bot's identity is refused** — A bot whose identity security level is below the server's requirement, or whose unique ID is already connected (for example by a TeamSpeak client using the same identity), now shows that reason at once and stops trying, instead of waiting for a timeout and retrying; Start tries again. *backend 2.170.0, frontend 3.199.0* [#560](https://github.com/DomeNinchen/ts6forkmanager/pull/560)
 - **Flow buttons on touch screens** — On the **Bot Flows** page the buttons of a flow (edit, export, duplicate, delete) only appeared when the mouse pointed at it; on phones and tablets, and when moving through the page with the keyboard, they are now always shown. *frontend 3.198.0* [#558](https://github.com/DomeNinchen/ts6forkmanager/pull/558)
@@ -100,6 +101,10 @@ Versions at the end of the month: **backend 2.176.0 · frontend 3.205.0 · sidec
 - Fixed downloading and importing a bot flow that uses the **Recording Started/Stopped** trigger, which failed with `unknown node type "trigger_recording"`; the allowed server groups and channels of the trigger now become import fields like other server ids. *backend 2.137.1, frontend 3.162.1* [#480](https://github.com/DomeNinchen/ts6forkmanager/pull/480), reported in [#475](https://github.com/DomeNinchen/ts6forkmanager/discussions/475)
 
 ### Upgrade Notes
+
+**Rename to TS6 Orbit**
+
+- Nothing to do for the update. Commands from the query console now appear in the TeamSpeak server log with the prefix `[TS6 Orbit]` instead of `[TS6 Manager]`, and bans from the Telegram bot carry the reason "Banned via TS6 Orbit": adjust log filters that look for the old texts. Authenticator entries already set up keep the name "TS6 Manager"; newly set up ones show "TS6 Orbit".
 
 **Docker & reverse proxy**
 

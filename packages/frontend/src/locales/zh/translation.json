@@ -2401,7 +2401,7 @@
           "okLiveSession": "OK（通过运行中的事件会话，无需重新登录）。",
           "port": "端口",
           "virtualServer": "虚拟服务器 {{sid}}",
-          "reportTitle": "TS6 Manager 连接诊断",
+          "reportTitle": "TS6 Orbit 连接诊断",
           "reportTime": "时间",
           "reportVersion": "前端版本",
           "status": {
@@ -2755,8 +2755,8 @@
       },
       "restart": {
         "title": "计划重启",
-        "descriptionPart1": "定期重启 ts6-manager 自身的容器以释放内存并确保干净的运行状态。这会",
-        "descriptionPart2": "重启你的 TeamSpeak 服务器 — 仅限 ts6-manager 自身。请在下方至少选择一个容器以启用。",
+        "descriptionPart1": "定期重启 TS6 Orbit 自身的容器以释放内存并确保干净的运行状态。这会",
+        "descriptionPart2": "重启你的 TeamSpeak 服务器 — 仅限 TS6 Orbit 自身。请在下方至少选择一个容器以启用。",
         "restartBackendLabel": "重启后端",
         "restartBackendHint": "机器人连接、EventBridge、WebSocket 状态。",
         "restartSidecarLabel": "重启边车",

@@ -142,7 +142,7 @@ export function exportFileName(context: EventExportContext, extension: 'txt' | '
 /** One line per event: the time TeamSpeak's event reached the backend, then the event the way ServerQuery prints it. */
 export function buildTextExport(events: ConsoleEvent[], context: EventExportContext): string {
   const header = [
-    '# TS6 Manager - events from the query console',
+    '# TS6 Orbit - events from the query console',
     `# Server: ${context.serverName}`,
     `# Virtual server: ${context.virtualServerName} (${context.sid})`,
     `# Listening to: ${context.categories.join(', ')}`,
