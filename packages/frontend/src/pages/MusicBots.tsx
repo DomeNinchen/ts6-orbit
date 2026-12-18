@@ -42,8 +42,9 @@ import {
   Volume2, VolumeX, Upload, Search, Download, ListMusic, Shuffle,
   Repeat, Repeat1, Power, PowerOff, RefreshCw, Pencil, X, Loader2,
   Film, FileAudio, Link, GripVertical, Music2, Radio, Clock,
-  Video, ArrowUp, ArrowDown, ArrowUpDown, ImageIcon, UserRound, ShieldCheck, Copy, Eye, EyeOff, Check,
+  Video, ArrowUp, ArrowDown, ArrowUpDown, ImageIcon, UserRound, ShieldCheck, Copy, Eye, EyeOff, Check, BookmarkPlus, LayoutTemplate,
 } from 'lucide-react';
+import { MusicTemplatesDialog, SaveMusicTemplateDialog } from '@/components/bots/MusicBotTemplates';
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
@@ -90,10 +91,11 @@ const statusColors: Record<string, string> = {
 
 // ─── Bot Player Card ─────────────────────────────────────────────────────────
 
-function BotPlayerCard({ bot, onEdit, onDuplicate, onDelete, onPlay }: {
+function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onPlay }: {
   bot: MusicBotSummary;
   onEdit: () => void;
   onDuplicate: () => void;
+  onSaveTemplate: () => void;
   onDelete: () => void;
   onPlay: () => void;
 }) {
@@ -163,6 +165,9 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onDelete, onPlay }: {
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7" title={t('pages.musicBots.botsTab.duplicate.button')} aria-label={t('pages.musicBots.botsTab.duplicate.button')} onClick={onDuplicate}>
               <Copy className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowLibrary.saveTitle')} aria-label={t('components.flowLibrary.saveTitle')} onClick={onSaveTemplate}>
+              <BookmarkPlus className="h-3.5 w-3.5" />
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={onDelete}>
               <Trash2 className="h-3.5 w-3.5" />
@@ -751,6 +756,8 @@ function BotsTab() {
   const [editBot, setEditBot] = useState<MusicBotSummary | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [duplicateBot, setDuplicateBot] = useState<MusicBotSummary | null>(null);
+  const [templateBot, setTemplateBot] = useState<MusicBotSummary | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [showPlayDialog, setShowPlayDialog] = useState<number | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarRemoved, setAvatarRemoved] = useState(false);
@@ -880,9 +887,14 @@ function BotsTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{t('pages.musicBots.botsTab.botsCount', { count: bots.length })}</p>
-        <Button size="sm" onClick={() => { resetForm(); setShowCreate(true); }}>
-          <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.botsTab.newBot')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}>
+            <LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.musicBots.templates.button')}
+          </Button>
+          <Button size="sm" onClick={() => { resetForm(); setShowCreate(true); }}>
+            <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.botsTab.newBot')}
+          </Button>
+        </div>
       </div>
 
       {bots.length === 0 ? (
@@ -926,6 +938,7 @@ function BotsTab() {
                 setEditBot(bot);
               }}
               onDuplicate={() => setDuplicateBot(bot)}
+              onSaveTemplate={() => setTemplateBot(bot)}
               onDelete={() => setDeleteId(bot.id)}
               onPlay={() => setShowPlayDialog(bot.id)}
             />
@@ -934,6 +947,8 @@ function BotsTab() {
       )}
 
       {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} onClose={() => setDuplicateBot(null)} />}
+      {templateBot && <SaveMusicTemplateDialog bot={templateBot} onClose={() => setTemplateBot(null)} />}
+      {showTemplates && <MusicTemplatesDialog servers={serverList} onClose={() => setShowTemplates(false)} />}
 
       {/* Create / Edit Dialog */}
       <Dialog open={showCreate || editBot !== null} onOpenChange={(open) => { if (!open) { setShowCreate(false); setEditBot(null); } }}>

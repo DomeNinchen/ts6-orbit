@@ -1,4 +1,5 @@
 import api from './client';
+import type { LibraryTemplate } from './bots.api';
 import type { IdentityRaiseStatus } from '@ts6/common';
 
 // === Music Bot API ===
@@ -22,9 +23,17 @@ export interface VideoQueueItem {
 export const musicBotsApi = {
   list: () => api.get('/music-bots').then((r) => r.data),
   get: (id: number) => api.get(`/music-bots/${id}`).then((r) => r.data),
-  create: (data: any) => api.post('/music-bots', data).then((r) => r.data),
+  // A new bot generates its identity first, which can take longer than the client's default 15 s.
+  create: (data: any) => api.post('/music-bots', data, { timeout: 120000 }).then((r) => r.data),
   duplicate: (id: number, data: { name: string; serverConfigId: number; voicePort: number }) =>
-    api.post<{ id: number; defaultChannelCleared: boolean; passwordsCleared: boolean }>(`/music-bots/${id}/duplicate`, data).then((r) => r.data),
+    api.post<{ id: number; defaultChannelCleared: boolean; passwordsCleared: boolean }>(`/music-bots/${id}/duplicate`, data, { timeout: 120000 }).then((r) => r.data),
+  /** Template library (#556): settings + avatar + autoplay station of a bot, for the whole instance. */
+  templates: (): Promise<LibraryTemplate[]> => api.get('/music-bots/templates').then((r) => r.data),
+  saveTemplate: (data: { botId: number; name: string; description?: string; replaceId?: number }): Promise<LibraryTemplate> =>
+    api.post('/music-bots/templates', data).then((r) => r.data),
+  deployTemplate: (id: number, data: { name: string; serverConfigId: number; voicePort: number }): Promise<{ id: number }> =>
+    api.post(`/music-bots/templates/${id}/deploy`, data, { timeout: 120000 }).then((r) => r.data),
+  deleteTemplate: (id: number) => api.delete(`/music-bots/templates/${id}`),
   update: (id: number, data: any) => api.put(`/music-bots/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/music-bots/${id}`),
   start: (id: number) => api.post(`/music-bots/${id}/start`).then((r) => r.data),
