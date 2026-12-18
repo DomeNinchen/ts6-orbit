@@ -49,7 +49,7 @@ const confirmDeletesError = () =>
  * from the existing row for everything else). A flow runs on one virtual
  * server, so the grant has to cover that one too (utils/vs-access.ts).
  */
-async function assertServerAccess(req: Request, prisma: any, serverConfigId: number, virtualServerId: number): Promise<void> {
+export async function assertServerAccess(req: Request, prisma: any, serverConfigId: number, virtualServerId: number): Promise<void> {
   if (req.user!.role === 'admin') return;
   const grant = await grantOf(prisma, req.user!.id, serverConfigId);
   if (!grant) throw new AppError(403, 'No access to this server');
@@ -441,15 +441,23 @@ botRoutes.get('/:botId/export', requirePermission('bots.manage'), async (req: Re
     const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
     if (!bot) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
-    const flowData = JSON.parse(bot.flowData);
-    const imported: ImportedTemplateRef | undefined = flowData?.imported;
-    // Every subflow the flow reaches goes along in the file (each once), named sf1, sf2 ... there.
-    const graph = await loadCallGraph(prisma, bot.serverConfigId, bot.virtualServerId);
-    const subflows = reachableSubflows(graph, calledSubflowIds(flowData));
-    const meta = { id: imported?.id, version: imported?.version, name: bot.name, description: bot.description ?? undefined, ...(bot.kind === 'subflow' ? { kind: 'subflow' as const } : {}) };
-    res.json(flowToTemplate(flowData, meta, subflows));
+    const { template, warnings } = await flowAsTemplate(prisma, bot);
+    res.json({ template, warnings });
   } catch (err) { next(err); }
 });
+
+/**
+ * A flow as its template file (export, duplicate, the template library): secrets emptied, server ids as inputs, and
+ * every subflow the flow reaches along in the file (each once), named sf1, sf2 ... there.
+ */
+export async function flowAsTemplate(prisma: any, bot: { flowData: string; name: string; description: string | null; kind: string; serverConfigId: number; virtualServerId: number }) {
+  const flowData = JSON.parse(bot.flowData);
+  const imported: ImportedTemplateRef | undefined = flowData?.imported;
+  const graph = await loadCallGraph(prisma, bot.serverConfigId, bot.virtualServerId);
+  const subflows = reachableSubflows(graph, calledSubflowIds(flowData));
+  const meta = { id: imported?.id, version: imported?.version, name: bot.name, description: bot.description ?? undefined, ...(bot.kind === 'subflow' ? { kind: 'subflow' as const } : {}) };
+  return { flowData, subflows, ...flowToTemplate(flowData, meta, subflows) };
+}
 
 type TemplateFlow = { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
 
@@ -523,13 +531,7 @@ botRoutes.post('/:botId/duplicate', requirePermission('bots.manage'), async (req
     await assertServerAccess(req, prisma, configId, sid);
 
     // The same file an export would give (secrets emptied, server ids as inputs), with every subflow it reaches.
-    const sourceData = JSON.parse(source.flowData);
-    const graph = await loadCallGraph(prisma, source.serverConfigId, source.virtualServerId);
-    const sourceSubflows = reachableSubflows(graph, calledSubflowIds(sourceData));
-    const { template } = flowToTemplate(sourceData, {
-      id: sourceData?.imported?.id, version: sourceData?.imported?.version, name: source.name,
-      description: source.description ?? undefined, ...(source.kind === 'subflow' ? { kind: 'subflow' as const } : {}),
-    }, sourceSubflows);
+    const { flowData: sourceData, subflows: sourceSubflows, template } = await flowAsTemplate(prisma, source);
     const { flowData: copyFlow, subflows: copySubs, missing, invalid } = templateToFlowData(template, values);
     if (missing.length) return res.status(400).json({ error: 'Required inputs are empty', details: missing });
     if (invalid.length) return res.status(400).json({ error: 'These inputs need the id of a server object', details: invalid });
