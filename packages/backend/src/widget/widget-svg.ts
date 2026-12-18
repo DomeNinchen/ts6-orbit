@@ -54,6 +54,7 @@ export function renderWidgetSvg(data: WidgetData): string {
   // --- Defs (rounded clip) ---
   lines.push(`<defs>`);
   lines.push(`<clipPath id="rc"><rect x="0" y="0" width="${WIDTH}" height="${totalHeight}" rx="10"/></clipPath>`);
+  lines.push(`<clipPath id="sp"><rect x="${PADDING}" y="0" width="${WIDTH - 2 * PADDING}" height="${totalHeight}"/></clipPath>`);
   lines.push(`</defs>`);
   lines.push(`<g clip-path="url(#rc)">`);
 
@@ -115,10 +116,11 @@ function renderTreeNodes(
         const dashArray = node.spacerType === 'dotline' ? '2,4' : node.spacerType === 'dashline' ? '6,4' : 'none';
         lines.push(`<line x1="${PADDING}" y1="${lineY}" x2="${WIDTH - PADDING}" y2="${lineY}" stroke="${theme.border}" stroke-width="1"${dashArray !== 'none' ? ` stroke-dasharray="${dashArray}"` : ''}/>`);
       } else {
-        const text = escapeXml(node.spacerText || '');
+        const raw = node.spacerText || '';
+        const text = escapeXml(node.spacerType === 'repeat' && raw ? raw.repeat(Math.ceil(WIDTH / raw.length)) : raw);
         const anchor = node.spacerType === 'center' ? 'middle' : node.spacerType === 'right' ? 'end' : 'start';
         const tx = node.spacerType === 'center' ? WIDTH / 2 : node.spacerType === 'right' ? WIDTH - PADDING : PADDING;
-        lines.push(`<text x="${tx}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="11" font-weight="600" text-anchor="${anchor}" letter-spacing="0.5">${text}</text>`);
+        lines.push(`<text x="${tx}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="11" font-weight="600" text-anchor="${anchor}" letter-spacing="0.5" xml:space="preserve" clip-path="url(#sp)">${text}</text>`);
       }
       y += CHANNEL_ROW;
       continue;

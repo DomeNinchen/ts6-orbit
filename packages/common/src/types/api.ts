@@ -283,7 +283,7 @@ export interface WidgetChannelNode {
   name: string;
   hasPassword: boolean;
   isspacer: boolean;
-  spacerType: 'line' | 'dotline' | 'dashline' | 'center' | 'left' | 'right' | 'none';
+  spacerType: 'line' | 'dotline' | 'dashline' | 'center' | 'left' | 'right' | 'repeat' | 'none';
   spacerText: string;
   clients: WidgetClient[];
   children: WidgetChannelNode[];

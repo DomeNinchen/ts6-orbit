@@ -238,11 +238,12 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
           </a>
           <p style={{ color: p.textSecondary, fontSize: 12, margin: '10px 0 0' }}>{t('components.publicPage.alreadyConnected')}</p>
         </aside>
-      </main>
 
-      <footer style={{ color: p.textSecondary, fontSize: 11, textAlign: 'center', padding: '8px 0 20px', opacity: 0.7 }}>
-        {t('components.publicPage.footer')}
-      </footer>
+        {/* Under the main column on wide screens, last on narrow ones */}
+        <footer className="order-3 md:col-start-1" style={{ color: p.textSecondary, fontSize: 11, textAlign: 'center', opacity: 0.7 }}>
+          {t('components.publicPage.footer')}
+        </footer>
+      </main>
     </div>
   );
 }

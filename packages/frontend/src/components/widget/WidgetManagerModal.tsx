@@ -9,7 +9,6 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useWidgets, useCreateWidget, useUpdateWidget, useDeleteWidget, useRegenerateWidgetToken } from '@/hooks/use-widgets';
 import { useQuery } from '@tanstack/react-query';
@@ -207,7 +206,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
           </DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 -mx-6 px-6">
+        {/* A native scroller: Radix ScrollArea needs a fixed height, and in a max-height dialog its viewport grew with the content and clipped it (#573) */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain -mx-6 px-6">
           {/* LIST VIEW */}
           {view === 'list' && (
             <div className="space-y-3">
@@ -533,7 +533,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
               </Tabs>
             </div>
           )}
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );
