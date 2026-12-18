@@ -33,6 +33,7 @@ export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; th
   const textAlign = node.spacerType === 'center' ? 'center' as const
     : node.spacerType === 'right' ? 'right' as const
     : 'left' as const;
+  const text = node.spacerText || '';
 
   return (
     <div style={{
@@ -42,8 +43,12 @@ export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; th
       textAlign,
       fontWeight: 600,
       letterSpacing: '0.5px',
+      // Spaces count in spacer names, as in the TeamSpeak client; the row clips what does not fit
+      whiteSpace: 'pre',
+      overflow: 'hidden',
+      minHeight: '18px',
     }}>
-      {node.spacerText || ''}
+      {node.spacerType === 'repeat' && text ? text.repeat(Math.ceil(400 / text.length)) : text}
     </div>
   );
 }
