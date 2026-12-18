@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.174.0 · frontend 3.203.0 · sidecar 2.6.5**
+Versions at the end of the month: **backend 2.174.1 · frontend 3.203.1 · sidecar 2.6.5**
 
 ### New Features
 
@@ -56,6 +56,7 @@ Versions at the end of the month: **backend 2.174.0 · frontend 3.203.0 · sidec
 
 ### Improvements
 
+- **Public server page footer** — The footer is now centred under the main column (channel tree, rules or FAQ) instead of across the whole page. *frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
 - **Clear reason when a music bot's identity is refused** — A bot whose identity security level is below the server's requirement, or whose unique ID is already connected (for example by a TeamSpeak client using the same identity), now shows that reason at once and stops trying, instead of waiting for a timeout and retrying; Start tries again. *backend 2.170.0, frontend 3.199.0* [#560](https://github.com/DomeNinchen/ts6forkmanager/pull/560)
 - **Flow buttons on touch screens** — On the **Bot Flows** page the buttons of a flow (edit, export, duplicate, delete) only appeared when the mouse pointed at it; on phones and tablets, and when moving through the page with the keyboard, they are now always shown. *frontend 3.198.0* [#558](https://github.com/DomeNinchen/ts6forkmanager/pull/558)
 - **Third-party notices** — `THIRD_PARTY_NOTICES.md` lists the third-party software and data in the project with their licenses (JavaScript packages, the sidecar's Go modules, data sources, the components the Dockerfiles install) and is regenerated with `pnpm notices`. The web interface ships it as well, linked under Settings -> Update status ("Third-party licenses"). The parts of the TeamSpeak client protocol code ported from TSLib are marked as OSL-3.0. *backend 2.168.2, frontend 3.197.0* [#557](https://github.com/DomeNinchen/ts6forkmanager/pull/557)
@@ -78,6 +79,8 @@ Versions at the end of the month: **backend 2.174.0 · frontend 3.203.0 · sidec
 
 ### Bug Fixes
 
+- Fixed spacer channels in embed widgets, on the public server page and in the SVG/PNG images: spacers whose name has letters after `spacer` (such as `[*spacerdxC001]₪`) showed as an ordinary channel with the raw name. Spacers now follow the TeamSpeak 6 client: any text after `spacer`, `c`/`r`/`l` for the alignment, a name starting with `[*` repeats its text across the row, `___`, `---`, `...`, `-.-` and `-..` draw a line, and only permanent top-level channels count as spacers. *backend 2.174.1, frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
+- Fixed the widget dialog growing taller than the screen with **Show rules** and **Show FAQ** on: neither the dialog nor the page scrolled, so the lower settings and **Save** could not be reached. The dialog now stays within the screen and scrolls its own content, also on phones. *frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
 - Fixed embed widgets (page and image) never showing the lock on password-protected channels. *backend 2.173.0* [#571](https://github.com/DomeNinchen/ts6forkmanager/pull/571)
 - Fixed uploads to the music library (**Music Bots → Library**) failing above 150 MB with a bare "413 Request Entity Too Large" from the frontend container, although the library takes files up to 500 MB: such files now go through, a slow upload is no longer cut off after five minutes, and a file over 500 MB is turned down right away with a message naming the limit. *backend 2.172.1, frontend 3.201.1* [#569](https://github.com/DomeNinchen/ts6forkmanager/pull/569)
 - Fixed the **BBC Radio 1** radio preset, which only led to the BBC homepage: it is removed from the presets, and **Jazz Radio** now streams over https. *backend 2.171.2* [#564](https://github.com/DomeNinchen/ts6forkmanager/pull/564)
