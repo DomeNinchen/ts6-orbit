@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.0 · frontend 4.1.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.0.1 · frontend 4.1.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -87,6 +87,7 @@ Versions at the end of the month: **backend 4.0.0 · frontend 4.1.0 · sidecar 4
 
 ### Bug Fixes
 
+- Fixed the public server page never showing a client as away, idle or microphone-muted (an idle client stayed green); it now shows Away (moon), Idle after 5 minutes without input (clock, dimmed) and Muted like the dashboard's channel tree, with only "idle or not" made public, never the idle time. The simple widget and its image now show [away] / [muted] as intended. *backend 4.0.1, frontend 4.1.1* [#595](https://github.com/DomeNinchen/ts6-orbit/pull/595), reported in [#592](https://github.com/DomeNinchen/ts6-orbit/issues/592)
 - Fixed the condition example `temp.vpn.security.vpn == 1` in the flow editor's placeholder reference, which never matched because a true answer is not 1; it now reads `== true`. *frontend 4.1.0* [#591](https://github.com/DomeNinchen/ts6-orbit/pull/591)
 - Fixed the flow cards on the Bot Flows page showing the connection as "Server #3" instead of its name; they now show the connection name and virtual server, e.g. "My server 1 · VS 1" (still "Server #3" when the name is not known). *frontend 4.0.1* [#590](https://github.com/DomeNinchen/ts6-orbit/pull/590), reported in [#589](https://github.com/DomeNinchen/ts6-orbit/issues/589) and [#556](https://github.com/DomeNinchen/ts6-orbit/issues/556)
 - Fixed creating or duplicating a music bot reporting an error after 15 s while the new identity was still being generated; the bot was created anyway. The dialog now waits up to two minutes. *frontend 3.205.0* [#581](https://github.com/DomeNinchen/ts6forkmanager/pull/581)

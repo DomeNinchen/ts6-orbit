@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, LogIn, MicOff, Moon, Users } from 'lucide-react';
+import { Clock, Lock, LogIn, MicOff, Moon, Users } from 'lucide-react';
 import type { WidgetChannelNode, WidgetClient, WidgetData, WidgetServerGroup, WidgetThemePalette } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
 import { SpacerChannel } from './WidgetRenderer';
@@ -57,7 +57,11 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
   const p = ctx.palette;
   const open = ctx.openClient === client.clid;
   const groups = (client.groups ?? []).map((sgid) => ctx.groups.get(sgid)).filter((g): g is WidgetServerGroup => !!g);
-  const status = client.isAway ? t('components.publicPage.status.away') : client.isMuted ? t('components.publicPage.status.muted') : t('components.publicPage.status.online');
+  const status = client.isAway ? t('components.publicPage.status.away')
+    : client.isIdle ? t('components.publicPage.status.idle')
+    : client.isMuted ? t('components.publicPage.status.muted') : t('components.publicPage.status.online');
+  // Away and idle are shown grey like in the dashboard's channel tree; idle also dimmed.
+  const inactive = client.isAway || client.isIdle;
 
   return (
     <div style={{ paddingLeft: depth * 18 + 22 }}>
@@ -71,13 +75,14 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
         style={{
           display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left',
           background: open ? p.backgroundSecondary : 'transparent', border: 'none', borderRadius: 6,
-          padding: '3px 6px', color: client.isAway ? p.textSecondary : p.clientColor, cursor: 'pointer', font: 'inherit', fontSize: 13,
+          padding: '3px 6px', color: inactive ? p.textSecondary : p.clientColor, opacity: client.isIdle ? 0.7 : 1, cursor: 'pointer', font: 'inherit', fontSize: 13,
         }}
       >
-        <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: client.isAway ? p.textSecondary : p.clientColor, flexShrink: 0 }} />
+        <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: inactive ? p.textSecondary : p.clientColor, flexShrink: 0 }} />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{client.nickname}</span>
         {client.isMuted && <MicOff aria-label={t('components.publicPage.status.muted')} size={13} style={{ color: p.textSecondary, flexShrink: 0 }} />}
         {client.isAway && <Moon aria-label={t('components.publicPage.status.away')} size={13} style={{ color: p.textSecondary, flexShrink: 0 }} />}
+        {client.isIdle && <Clock aria-label={t('components.publicPage.status.idle')} size={13} style={{ color: p.textSecondary, flexShrink: 0 }} />}
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 3, flexShrink: 0 }}>
           {groups.map((g) => <GroupIcon key={g.sgid} group={g} apiBase={ctx.apiBase} />)}
         </span>

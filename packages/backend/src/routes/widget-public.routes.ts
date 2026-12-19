@@ -59,14 +59,16 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
   const sid = widget.virtualServerId;
   const isPage = widget.displayMode === 'page';
   const filter = await getOnlineCountFilter(prisma, widget.serverConfigId, sid, 'widgets');
-  const clientListOptions: Record<string, string> = {};
+  // Without -away / -voice TS6 leaves out client_away and client_input_muted; -times (idle) only the page uses (#592).
+  const clientListOptions: Record<string, string> = { '-away': '', '-voice': '' };
+  if (isPage) clientListOptions['-times'] = '';
   if (filterNeedsDetails(filter) || isPage) clientListOptions['-groups'] = '';
   if (filterNeedsDetails(filter)) clientListOptions['-uid'] = '';
 
   const [serverInfoRaw, channelListRaw, clientListRaw, groupListRaw] = await Promise.all([
     client.execute(sid, 'serverinfo'),
     client.execute(sid, 'channellist', { '-flags': '' }), // -flags: without it TS6 leaves out channel_flag_password
-    client.execute(sid, 'clientlist', Object.keys(clientListOptions).length ? clientListOptions : undefined),
+    client.execute(sid, 'clientlist', clientListOptions),
     isPage ? client.execute(sid, 'servergrouplist') : Promise.resolve([]),
   ]);
 

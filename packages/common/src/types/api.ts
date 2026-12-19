@@ -294,6 +294,8 @@ export interface WidgetClient {
   nickname: string;
   isAway: boolean;
   isMuted: boolean;
+  /** Only with displayMode "page": no input for CHANNEL_TREE_IDLE_MINUTES_DEFAULT minutes (never set while away). */
+  isIdle?: boolean;
   /** Only with displayMode "page": IDs of the client's server groups that have an icon (see WidgetData.serverGroups). */
   groups?: number[];
 }

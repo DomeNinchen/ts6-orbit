@@ -24,12 +24,13 @@ const CHANNELS = [
   { cid: '6', pid: '5', channel_name: 'HiddenKid', channel_flag_password: '0' },
   { cid: '7', pid: '0', channel_name: 'NewChannel', channel_flag_password: '0' },
 ];
-const client = (clid: number, cid: number, nick: string, groups = '8') => ({
-  clid: String(clid), cid: String(cid), client_type: '0', client_nickname: nick, client_away: '0', client_input_muted: '0',
-  client_servergroups: groups, client_unique_identifier: `uid-${clid}=`, connection_client_ip: '203.0.113.9', client_version: '6.0.0',
+const client = (clid: number, cid: number, nick: string, groups = '8', status: Record<string, string> = {}) => ({
+  clid: String(clid), cid: String(cid), client_type: '0', client_nickname: nick, client_away: '0', client_input_muted: '0', client_idle_time: '1000',
+  client_servergroups: groups, client_unique_identifier: `uid-${clid}=`, connection_client_ip: '203.0.113.9', client_version: '6.0.0', ...status,
 });
 const CLIENTS = [
-  client(1, 1, 'InLobby', '8,9'), client(2, 3, 'InSub'), client(3, 4, 'InSecretChild'),
+  // InLobby is away + mic muted (and long idle, which away hides), InSub idle for 6 minutes (#592)
+  client(1, 1, 'InLobby', '8,9', { client_away: '1', client_input_muted: '1', client_idle_time: '900000' }), client(2, 3, 'InSub', '8', { client_idle_time: '360000' }), client(3, 4, 'InSecretChild'),
   client(4, 5, 'InHidden'), client(5, 6, 'InHiddenKid'), client(6, 7, 'InNew'),
   { clid: '9', cid: '1', client_type: '1', client_nickname: 'serveradmin' },
 ];
@@ -75,7 +76,11 @@ const ts = {
     if (cmd === 'serverinfo') return [{ virtualserver_name: 'Srv', virtualserver_port: '9987', virtualserver_maxclients: '32', virtualserver_uptime: '1' }];
     // like TS6: the password flag only comes with -flags
     if (cmd === 'channellist') return opts && '-flags' in opts ? CHANNELS : CHANNELS.map(({ channel_flag_password: _, ...rest }) => rest);
-    if (cmd === 'clientlist') return CLIENTS;
+    // like TS6: away / mute / idle only come with -away / -voice / -times (#592)
+    if (cmd === 'clientlist') {
+      const without = (rows: any[], flag: string, keys: string[]) => (opts && flag in opts ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k)))));
+      return without(without(without(CLIENTS, '-away', ['client_away']), '-voice', ['client_input_muted']), '-times', ['client_idle_time']);
+    }
     if (cmd === 'servergrouplist') return GROUPS;
     return [];
   },
@@ -261,4 +266,29 @@ test('rules and FAQ: markup in the text is delivered as plain text for the page 
   const data: any = await res.json();
   assert.equal(data.rules, evil);
   assert.equal(data.faq[0].answer, evil);
+});
+
+// --- #592: client status ---
+
+test('client status: away, muted and idle reach the page; idle only as yes/no, never the time', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'Status', serverConfigId: 1, displayMode: 'page' });
+  const data = await call('GET', `/api/widget/${w.json.token}/data`);
+  const lobby = data.json.channelTree.find((n: any) => n.cid === 1).clients[0];
+  assert.equal(lobby.nickname, 'InLobby');
+  assert.equal(lobby.isAway, true);
+  assert.equal(lobby.isMuted, true);
+  assert.equal(lobby.isIdle, false, 'away wins over idle, as in the dashboard');
+  const sub = data.json.channelTree.find((n: any) => n.cid === 2).children.find((n: any) => n.cid === 3).clients[0];
+  assert.deepEqual([sub.isAway, sub.isMuted, sub.isIdle], [false, false, true]);
+  for (const secret of ['client_idle_time', '360000', '900000', 'client_away_message']) {
+    assert.ok(!data.text.includes(secret), `${secret} leaked`);
+  }
+
+  // the simple widget gets away/muted too (now also in the image), but no idle
+  const simple = await call('POST', '/api/widgets', { name: 'StatusSimple', serverConfigId: 1 });
+  const simpleData = await call('GET', `/api/widget/${simple.json.token}/data`);
+  assert.equal(simpleData.json.channelTree.find((n: any) => n.cid === 1).clients[0].isAway, true);
+  assert.ok(!simpleData.text.includes('isIdle'));
+  const svg = await call('GET', `/api/widget/${simple.json.token}/image.svg`);
+  assert.ok(svg.text.includes('InLobby [away] [muted]'));
 });
