@@ -251,7 +251,7 @@ export class SshQueryClient extends EventEmitter {
 
     // Set nickname so the bot is identifiable, and mark as query client type
     try {
-      await this.executeCommand(`clientupdate client_nickname=TS6-WebUI-Bot-${sid}-${this.nickSuffix}`);
+      await this.executeCommand(`clientupdate client_nickname=TS6-Orbit-Bot-${sid}-${this.nickSuffix}`);
     } catch { }
 
     for (const eventType of TS_EVENT_TYPES) {
@@ -279,12 +279,12 @@ export class SshQueryClient extends EventEmitter {
 
 
     try {
-      await this.executeCommand(`clientupdate client_nickname=TS6-WebUI-Cmd-${channelId}-${this.nickSuffix}`);
+      await this.executeCommand(`clientupdate client_nickname=TS6-Orbit-Cmd-${channelId}-${this.nickSuffix}`);
     } catch (err: any) {
       if (String(err.message || '').toLowerCase().includes('nickname')) {
         const extra = crypto.randomBytes(2).toString('hex');
         try {
-          await this.executeCommand(`clientupdate client_nickname=TS6-WebUI-Cmd-${channelId}-${this.nickSuffix}-${extra}`);
+          await this.executeCommand(`clientupdate client_nickname=TS6-Orbit-Cmd-${channelId}-${this.nickSuffix}-${extra}`);
         } catch { }
       }
     }
