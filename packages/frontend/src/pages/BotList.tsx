@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBots, useCreateBot, useToggleBot, useFlowApprovals } from '@/hooks/use-bots';
 import { useServerStore } from '@/stores/server.store';
+import { useServers } from '@/hooks/use-servers';
 import { botsApi } from '@/api/bots.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -38,6 +39,12 @@ export default function BotList() {
   const mayManage = useAuthStore((s) => s.can('bots.manage'));
   const pendingApprovals = useFlowApprovals(mayApprove).data?.pending.length ?? 0;
   const { data, isLoading } = useBots();
+  const { data: servers } = useServers();
+  // Connection name + virtual server (#589); the id only when the name is not in the list.
+  const serverLabel = (bot: any) => t('pages.botList.serverBadge', {
+    name: (Array.isArray(servers) && servers.find((s: any) => s.id === bot.serverConfigId)?.name) || t('pages.botList.serverHash', { id: bot.serverConfigId }),
+    vs: bot.virtualServerId,
+  });
   const createBot = useCreateBot();
   const toggleBot = useToggleBot();
   const deleteBot = useMutation({ mutationFn: (id: number) => botsApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['bots'] }) });
@@ -163,7 +170,9 @@ export default function BotList() {
                     </Badge>
                   )}
                   {bot.serverConfigId && (
-                    <Badge variant="outline" className="text-[10px]">{t('pages.botList.serverHash', { id: bot.serverConfigId })}</Badge>
+                    <Badge variant="outline" className="text-[10px] max-w-full" title={serverLabel(bot)}>
+                      <span className="truncate">{serverLabel(bot)}</span>
+                    </Badge>
                   )}
                   {bot.imported && !bot.approvedAt && (
                     <Badge variant="warning" className="text-[10px] gap-1" title={t(bot.kind === 'subflow' ? 'pages.botList.subflowApprovalHint' : 'pages.botList.approvalPendingHint')}>
