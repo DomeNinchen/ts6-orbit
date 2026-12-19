@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report a bug! A few things worth checking first:
-        - The [Tips and Pitfalls wiki page](https://github.com/DomeNinchen/ts6forkmanager/wiki/Tips-and-Pitfalls) covers behavior that looks like a bug but isn't.
-        - Not sure it's actually a bug, or just have a question? [Discussions Q&A](https://github.com/DomeNinchen/ts6forkmanager/discussions/categories/q-a) is a better fit than an issue.
+        - The [Tips and Pitfalls wiki page](https://github.com/DomeNinchen/ts6-orbit/wiki/Tips-and-Pitfalls) covers behavior that looks like a bug but isn't.
+        - Not sure it's actually a bug, or just have a question? [Discussions Q&A](https://github.com/DomeNinchen/ts6-orbit/discussions/categories/q-a) is a better fit than an issue.
 
   - type: textarea
     id: description

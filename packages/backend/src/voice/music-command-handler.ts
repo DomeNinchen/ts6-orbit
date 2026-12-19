@@ -39,7 +39,7 @@ const MUSIC_COMMANDS = new Set([
 // Aliases that dispatch to the same handler in the switch below share one
 // permission entry, keyed by the first (canonical) name in each `case`
 // group - otherwise restricting "!skip" would do nothing against "!next"
-// typed instead (DomeNinchen/ts6forkmanager#184). Must stay in sync with the
+// typed instead (DomeNinchen/ts6-orbit#184). Must stay in sync with the
 // RESTRICTABLE_COMMANDS list in @ts6/common, which lists canonical names only.
 const COMMAND_ALIASES: Record<string, string> = {
   next: 'skip',
@@ -269,7 +269,7 @@ export class MusicCommandHandler {
     }
   }
 
-  /** Tells the user a command was blocked, naming the required group(s) by name where possible (DomeNinchen/ts6forkmanager#184). */
+  /** Tells the user a command was blocked, naming the required group(s) by name where possible (DomeNinchen/ts6-orbit#184). */
   private async denyCommand(bot: VoiceBot, userClid: number, serverConfigId: number, command: string): Promise<void> {
     const perm = await this.prisma.botCommandPermission.findUnique({
       where: { serverConfigId_command: { serverConfigId, command } },

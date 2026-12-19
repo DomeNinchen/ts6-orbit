@@ -471,7 +471,7 @@ export class VoiceBot extends EventEmitter {
    * Server groups (comma-separated sgids, TeamSpeak's own `client_servergroups`
    * format) for the given voice-connection client ID, via WebQuery
    * `clientlist -groups`. Used for chat-command permission checks
-   * (DomeNinchen/ts6forkmanager#184) - returns null if this bot has no
+   * (DomeNinchen/ts6-orbit#184) - returns null if this bot has no
    * WebQuery connection configured, since there's then no way to look this
    * up at all (the voice connection's own protocol has no equivalent query).
    */
@@ -489,7 +489,7 @@ export class VoiceBot extends EventEmitter {
   /**
    * Server group id -> name map for this bot's virtual server, via WebQuery
    * `servergrouplist`. Used only to show a readable role name in a
-   * chat-command permission denial (DomeNinchen/ts6forkmanager#184) - returns
+   * chat-command permission denial (DomeNinchen/ts6-orbit#184) - returns
    * null under the same condition as getClientServerGroups().
    */
   async getServerGroupNames(): Promise<Record<string, string> | null> {

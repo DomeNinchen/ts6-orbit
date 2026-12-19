@@ -4,7 +4,7 @@ import { commaListsIntersect } from './group-match.js';
 
 /**
  * Whether a client may run `command` on `serverConfigId`
- * (DomeNinchen/ts6forkmanager#184).
+ * (DomeNinchen/ts6-orbit#184).
  *
  * A command with no BotCommandPermission row, or one with an empty
  * `allowedGroupIds`, falls back to its built-in default: OPEN_BY_DEFAULT_COMMANDS

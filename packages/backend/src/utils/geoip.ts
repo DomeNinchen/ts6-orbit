@@ -333,7 +333,7 @@ export class GeoIpService {
         const url = `${this.baseUrl}${dbipFileName(edition, month)}`;
         let res: Response;
         try {
-          res = await this.fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS), headers: { 'user-agent': 'ts6-manager (GeoIP database download)' } });
+          res = await this.fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS), headers: { 'user-agent': 'ts6-orbit (GeoIP database download)' } });
         } catch (err: any) {
           throw new GeoIpError('download-failed', err.message ?? String(err));
         }

@@ -27,7 +27,7 @@ export TZ=Europe/Berlin
 export LC_ALL=C
 
 ref="${RELEASE_REF:-origin/main}"
-repo="${GITHUB_REPOSITORY:-DomeNinchen/ts6forkmanager}"
+repo="${GITHUB_REPOSITORY:-DomeNinchen/ts6-orbit}"
 changelog="CHANGELOG.md"
 current_month=$(date +%Y-%m)
 

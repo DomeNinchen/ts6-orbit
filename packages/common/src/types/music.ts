@@ -303,7 +303,7 @@ export interface SetVideoSourceRequest {
   source: string;
 }
 
-// === Chat Command Permissions (DomeNinchen/ts6forkmanager#184) ===
+// === Chat Command Permissions (DomeNinchen/ts6-orbit#184) ===
 
 /**
  * Every "!command" the MusicBot chat handler recognizes and can individually

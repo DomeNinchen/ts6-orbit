@@ -1,6 +1,6 @@
 # Contributing to TS6 Orbit
 
-Thanks for taking the time to contribute! This covers code changes — for bug reports and feature requests, use the [issue templates](.github/ISSUE_TEMPLATE); for questions or discussing an idea first, use [Discussions](https://github.com/DomeNinchen/ts6forkmanager/discussions). Found a security vulnerability? See [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Thanks for taking the time to contribute! This covers code changes — for bug reports and feature requests, use the [issue templates](.github/ISSUE_TEMPLATE); for questions or discussing an idea first, use [Discussions](https://github.com/DomeNinchen/ts6-orbit/discussions). Found a security vulnerability? See [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 Want to help translate the WebGui instead of writing code? That happens on [Crowdin](https://crowdin.com/project/ts6forkmanager), not here — no repo setup needed.
 
@@ -50,4 +50,4 @@ For the sidecar, work in `packages/sidecar` directly with the normal Go toolchai
 
 ## Questions about a specific area
 
-The [Development wiki page](https://github.com/DomeNinchen/ts6forkmanager/wiki/Development) goes deeper into the architecture (how the app talks to TeamSpeak, the bot flow engine, the music/voice bot internals) than this file does.
+The [Development wiki page](https://github.com/DomeNinchen/ts6-orbit/wiki/Development) goes deeper into the architecture (how the app talks to TeamSpeak, the bot flow engine, the music/voice bot internals) than this file does.
