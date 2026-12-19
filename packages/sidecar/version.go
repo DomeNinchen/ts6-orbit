@@ -5,4 +5,4 @@ package main
 // (both live, via GET /version below, and from GitHub's main branch) to
 // tell an admin specifically when the sidecar is the component that's
 // behind, not just "something somewhere is outdated".
-const Version = "2.6.5"
+const Version = "4.0.0"

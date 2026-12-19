@@ -117,7 +117,7 @@ export default function Login() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center h-14 w-14 rounded-xl bg-primary/10 border border-primary/20 mb-4">
-            <img src="/logo-64.png" alt="TS6 Orbit" className="h-10 w-10 object-contain" />
+            <img src="/logo-64.webp" alt="TS6 Orbit" className="h-10 w-10 object-contain" />
           </div>
           <h1 className="text-xl font-semibold text-foreground">TS6 Orbit</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('pages.login.subtitle')}</p>

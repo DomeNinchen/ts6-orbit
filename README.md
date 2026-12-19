@@ -1,4 +1,4 @@
-<img src="docs/logo.png" alt="TS6 Orbit" width="160">
+<img src="docs/logo.webp" alt="TS6 Orbit" width="160">
 
 # TS6 Orbit
 **Beyond Server Management.**
