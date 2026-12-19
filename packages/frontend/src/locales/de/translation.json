@@ -6443,6 +6443,7 @@
       "status": {
         "online": "Online",
         "away": "Abwesend",
+        "idle": "Inaktiv",
         "muted": "Stumm"
       },
       "passwordChannel": "Passwortgeschützt: Beitritt über TeamSpeak",

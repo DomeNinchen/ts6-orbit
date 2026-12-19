@@ -1,4 +1,4 @@
-import type { WidgetChannelNode, WidgetClient, WidgetFaqEntry } from '@ts6/common';
+import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, type WidgetChannelNode, type WidgetClient, type WidgetFaqEntry } from '@ts6/common';
 
 const LINE_SPACERS: Record<string, WidgetChannelNode['spacerType']> = {
   '___': 'line', '---': 'dashline', '...': 'dotline',
@@ -103,6 +103,8 @@ export function buildWidgetTree(
         isMuted: Number(c.client_input_muted) === 1,
       };
       if (iconGroups) {
+        // Only "idle or not" leaves the server, never the idle time itself (#592); same rule as the dashboard tree.
+        client.isIdle = !client.isAway && Number(c.client_idle_time) >= CHANNEL_TREE_IDLE_MINUTES_DEFAULT * 60_000;
         client.groups = String(c.client_servergroups ?? '').split(',').map(Number).filter((sgid) => iconGroups.has(sgid));
       }
       clientsByChannel.get(cid)!.push(client);
