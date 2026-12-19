@@ -14,7 +14,7 @@ Formerly *TS6 Manager Fork*, based on [clusterzx/ts6-manager](https://github.com
 
 It talks to TeamSpeak over the **WebQuery HTTP API**, the ServerQuery replacement in TeamSpeak 6. Telnet is not used.
 
-> An AI-assisted fork of [clusterzx/ts6-manager](https://github.com/clusterzx/ts6-manager). See [Why This Fork Exists](#why-this-fork-exists).
+> An AI-assisted fork of [clusterzx/ts6-manager](https://github.com/clusterzx/ts6-manager). [CHANGELOG.md](CHANGELOG.md) lists every change, newest first, and each finished month is also published under [Releases](https://github.com/DomeNinchen/ts6-orbit/releases).
 
 ## Screenshots
 
@@ -55,10 +55,6 @@ All five permission layers, with a side-by-side comparison that highlights the d
 ![Permissions](docs/permissions-compare.png)
 
 </details>
-
-## Why This Fork Exists
-
-Upstream had a video/audio streaming stutter that was never resolved and security findings nobody had triaged. This fork fixed the stutter at its root, hardened the security and has since added many features and fixes of its own. [CHANGELOG.md](CHANGELOG.md) lists every change, newest first, and each finished month is also published under [Releases](https://github.com/DomeNinchen/ts6-orbit/releases).
 
 ## Requirements
 
