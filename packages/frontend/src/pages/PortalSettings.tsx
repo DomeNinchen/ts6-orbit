@@ -33,7 +33,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 
-const WIKI_DEPLOYMENT = 'https://github.com/DomeNinchen/ts6forkmanager/wiki/Deployment#a-public-self-service-portal';
+const WIKI_DEPLOYMENT = 'https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#a-public-self-service-portal';
 
 type ServerGroupRow = { sgid: number; name: string };
 

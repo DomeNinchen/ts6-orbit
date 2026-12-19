@@ -6,7 +6,7 @@ Backend, frontend, and sidecar are each versioned and released independently (se
 
 ## Reporting a Vulnerability
 
-Please report security vulnerabilities privately using [GitHub's private vulnerability reporting](https://github.com/DomeNinchen/ts6forkmanager/security/advisories/new) (repo **Security** tab → **Report a vulnerability**), rather than opening a public issue or discussion — that keeps details out of view until a fix is available.
+Please report security vulnerabilities privately using [GitHub's private vulnerability reporting](https://github.com/DomeNinchen/ts6-orbit/security/advisories/new) (repo **Security** tab → **Report a vulnerability**), rather than opening a public issue or discussion — that keeps details out of view until a fix is available.
 
 Include:
 - The affected component (backend, frontend, or sidecar) and version

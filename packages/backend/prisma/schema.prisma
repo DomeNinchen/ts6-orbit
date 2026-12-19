@@ -757,7 +757,7 @@ model StreamSession {
   peakViewers    Int       @default(0)
 }
 
-// === Chat Command Permissions (DomeNinchen/ts6forkmanager#184) ===
+// === Chat Command Permissions (DomeNinchen/ts6-orbit#184) ===
 // Restricts which TeamSpeak server groups may run a given "!command" in
 // bot chat (MusicBot today; the check itself is command-name-keyed and not
 // tied to MusicBot specifically, so other bot-triggered commands can reuse

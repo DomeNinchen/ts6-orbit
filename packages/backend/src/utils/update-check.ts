@@ -16,7 +16,7 @@ import { AppError } from '../middleware/error-handler.js';
  * token is configured in Settings, unauthenticated (60/hour) otherwise.
  */
 
-const REPO = 'DomeNinchen/ts6forkmanager';
+const REPO = 'DomeNinchen/ts6-orbit';
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h - three small GitHub reads per tick
 const GITHUB_FETCH_TIMEOUT_MS = 15000;
 const SIDECAR_FETCH_TIMEOUT_MS = 5000;
@@ -45,7 +45,7 @@ async function fetchWithTimeout(url: string, timeoutMs: number, extraHeaders: Re
   try {
     return await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'ts6forkmanager-update-check', ...extraHeaders },
+      headers: { 'User-Agent': 'ts6-orbit-update-check', ...extraHeaders },
     });
   } finally {
     clearTimeout(timer);
