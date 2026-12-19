@@ -6889,10 +6889,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "Prüft sich verbindende Clients gegen eine VPN-Erkennungs-API und kickt/bannt VPN-Nutzer.",
+          "description": "Prüft sich verbindende Clients gegen eine VPN-Erkennungs-API und kickt/bannt VPN-Nutzer. Sendet die IP-Adresse jedes Clients an den gewählten Anbieter – prüfe, ob das zu deinen Datenschutzpflichten passt (Wiki: Privacy and Hosting).",
           "fields": {
+            "provider": {
+              "label": "Anbieter",
+              "custom": "Eigener Anbieter"
+            },
+            "apiSecret": {
+              "label": "Secret mit dem API-Key (optional; auf der Secrets-Karte anlegen, Host des Anbieters erlauben)"
+            },
             "apiUrl": {
-              "label": "API-URL (verwende den Platzhalter {{ip}})"
+              "label": "API-URL (verwende den Platzhalter {{ip}}, einen Key als {{secret.name}})"
+            },
+            "condition": {
+              "label": "Bedingung für VPN (Antwort unter temp.vpn)"
             },
             "action": {
               "label": "Aktion bei VPN",

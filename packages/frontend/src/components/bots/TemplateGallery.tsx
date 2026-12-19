@@ -54,7 +54,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
     for (const field of template.configFields) {
       if (field.defaultValue) defaults[field.key] = field.defaultValue;
     }
-    setConfig({ ...defaults, ...stored });
+    setConfig({ ...defaults, ...(stored && template.migrateConfig ? template.migrateConfig(stored) : stored) });
   };
 
   useEffect(() => {

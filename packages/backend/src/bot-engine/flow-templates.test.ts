@@ -32,6 +32,8 @@ function rig(answers: Answers = {}, vars: Record<string, string> = {}) {
     botExecution: { create: write, update: write, updateMany: write },
     botExecutionLog: { create: write },
     botVariable: { findFirst: async ({ where }: any) => variables.find((v) => v.name === where.name) ?? null, findMany: async () => variables, create: write, update: write },
+    // Every secret exists for the Anti-VPN providers' hosts (a test run never reads its value).
+    botSecret: { findMany: async ({ where }: any) => where.name.in.map((name: string) => ({ name, value: 'not-encrypted', allowedHosts: 'vpnapi.io, api.vpndetection.io, proxycheck.io' })) },
   };
   const runner = new FlowRunner(prisma as any, { getBotClient: () => client } as any, { clients: new Set() } as any, () => undefined);
   return { runner, sent };
@@ -465,4 +467,61 @@ test('Webhook -> Server Message reaches the server chat, also as a flow saved wi
     raw.nodes[1].config.targetMode = written;
     assert.equal(mode(raw), n, String(written));
   }
+});
+
+test('Anti-VPN: each provider kicks on its VPN/Tor answer, lets a clean one in, and logs an unexpected answer instead of kicking', async () => {
+  const join = { clid: '3', client_type: '0', client_nickname: 'Joe' };
+  const answers = { clientinfo: [{ connection_client_ip: '45.83.91.1' }] };
+  // The provider's answer as the HTTP node's test response; the run's writes and logs come back.
+  const check = async (cfg: Record<string, string>, body: string | null) => {
+    const raw = template('anti-vpn').flowDataFactory(cfg);
+    const http = raw.nodes.find((n: any) => n.type === 'action_httpRequest');
+    http.testResponse = body === null ? { kind: 'httpError', status: 429 } : { kind: 'success', status: 200, body };
+    const trigger = raw.nodes.find((n: any) => n.label === 'Client Enter');
+    const report = await rig(answers).runner.test({ id: 1, name: 'anti-vpn', serverConfigId: 1, virtualServerId: 1, flowData: normalizeFlowData(raw) } as any, trigger.id, 'event', join) as FlowTestReport;
+    const effects = report.steps.flatMap((s) => s.effects);
+    return {
+      kicked: effects.some((e: any) => e.kind === 'write' && e.command === 'clientkick'),
+      warned: report.steps.some((s) => s.logs.some((l) => l.level === 'warn' && l.message.includes('unexpected answer'))),
+      url: (effects.find((e: any) => e.kind === 'http') as any)?.url as string,
+      raw,
+    };
+  };
+  // Real answer shapes, measured 2026-12-19 (45.83.91.1 = VPN, 185.220.101.1 = Tor exit, 8.8.8.8 = clean).
+  const cases: [string, string, string, string][] = [
+    ['vpnapi', '{"ip":"45.83.91.1","security":{"vpn":true,"proxy":false,"tor":false,"relay":false}}', '{"security":{"vpn":false,"proxy":false,"tor":true,"relay":false}}', '{"security":{"vpn":false,"proxy":false,"tor":false,"relay":false}}'],
+    ['vpndetection', '{"ip":"45.83.91.1","is_vpn":true,"is_tor":false,"relay":{},"tor":{}}', '{"is_vpn":false,"is_tor":true}', '{"is_vpn":false,"is_tor":false}'],
+    ['proxycheck', '{"status":"ok","address":"45.83.91.1","detections":{"proxy":false,"vpn":true,"tor":false}}', '{"status":"ok","detections":{"proxy":true,"vpn":false,"tor":true}}', '{"status":"ok","detections":{"proxy":false,"vpn":false,"tor":false}}'],
+  ];
+  for (const [provider, vpn, tor, clean] of cases) {
+    const v = await check({ provider }, vpn);
+    assert.equal(v.kicked, true, `${provider}: VPN kicked`);
+    assert.ok(v.url.includes('45.83.91.1'), `${provider}: the client's IP is in the address`);
+    assert.equal((await check({ provider }, tor)).kicked, true, `${provider}: Tor kicked`);
+    const c = await check({ provider }, clean);
+    assert.deepEqual([c.kicked, c.warned], [false, false], `${provider}: clean let in quietly`);
+    // A 200 without the provider's field (another format, an error text) and an HTTP error both let the client in.
+    const odd = await check({ provider }, '{"error":"quota used"}');
+    assert.deepEqual([odd.kicked, odd.warned], [false, true], `${provider}: unexpected answer let in with a warning`);
+    assert.equal((await check({ provider }, 'not json')).kicked, false);
+    assert.equal((await check({ provider }, null)).kicked, false, `${provider}: HTTP error lets in`);
+  }
+  // The key: from a vault secret, where each provider's docs put it; none without a secret.
+  assert.equal((await check({ provider: 'vpnapi', apiSecret: ' my-key ' }, null)).url, 'https://vpnapi.io/api/45.83.91.1?key=***');
+  assert.equal((await check({ provider: 'proxycheck', apiSecret: 'k' }, null)).url, 'https://proxycheck.io/v3/45.83.91.1?short=1&tag=0&key=***');
+  const det = (await check({ provider: 'vpndetection', apiSecret: 'k' }, null)).raw.nodes.find((n: any) => n.type === 'action_httpRequest').config;
+  assert.deepEqual([det.url, det.headers], ['https://api.vpndetection.io/{{temp.clientInfo.0.connection_client_ip}}', { 'X-Api-Key': '{{secret.k}}' }]);
+  assert.equal((await check({ provider: 'vpndetection' }, null)).raw.nodes.find((n: any) => n.type === 'action_httpRequest').config.headers, undefined);
+  // Custom provider: own address and condition, no answer check; a flow saved before the choice rebuilds as one with the old condition.
+  const custom = { provider: 'custom', apiUrl: 'https://example.com/{{ip}}', condition: 'temp.vpn.bad == true' };
+  assert.equal((await check(custom, '{"bad":true}')).kicked, true);
+  assert.deepEqual(Object.values(await check(custom, '{"bad":false}')).slice(0, 2), [false, false]);
+  const legacy = template('anti-vpn').migrateConfig({ apiUrl: 'https://vpnapi.io/api/{{ip}}?key=abc', action: 'ban' });
+  assert.equal(legacy.provider, 'custom');
+  const old = await check(legacy, '{"security":{"vpn":false,"proxy":true}}');
+  assert.ok(old.url.startsWith('https://vpnapi.io/api/45.83.91.1?key=abc'));
+  assert.equal(old.raw.nodes.some((n: any) => n.type === 'action_ban'), true);
+  assert.equal(template('anti-vpn').migrateConfig({ provider: 'proxycheck' }).provider, 'proxycheck');
+  // The expression parser compares strictly: a JSON true is not 1 (the old Placeholder Reference example).
+  assert.equal((await check({ ...custom, condition: 'temp.vpn.bad == 1' }, '{"bad":true}')).kicked, false);
 });

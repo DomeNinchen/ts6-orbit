@@ -6889,10 +6889,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "Checks connecting clients against a VPN detection API and kicks/bans VPN users.",
+          "description": "Checks connecting clients against a VPN detection API and kicks/bans VPN users. Sends every client's IP address to the chosen provider – check that this fits your privacy obligations (wiki: Privacy and Hosting).",
           "fields": {
+            "provider": {
+              "label": "Provider",
+              "custom": "Custom provider"
+            },
+            "apiSecret": {
+              "label": "Secret holding the API key (optional; create it on the Secrets card, allow the provider's host)"
+            },
             "apiUrl": {
-              "label": "API URL (use {{ip}} placeholder)"
+              "label": "API URL (use the {{ip}} placeholder, a key as {{secret.name}})"
+            },
+            "condition": {
+              "label": "Condition for VPN (answer under temp.vpn)"
             },
             "action": {
               "label": "Action for VPN",
