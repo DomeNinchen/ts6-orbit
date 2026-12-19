@@ -5856,7 +5856,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} users",
       "uptime": "{{uptime}} uptime",
-      "footer": "TS6 WebUI Widget"
+      "footer": "TS6 Orbit Widget"
     },
     "widgetManager": {
       "title": {

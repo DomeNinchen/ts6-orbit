@@ -221,7 +221,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
               <img src="/logo-256.png" alt="" className="h-7 w-7 object-contain" />
               <div className="font-display">
                 <span className="text-sm font-bold tracking-wide text-sidebar-accent-foreground">TS6</span>
-                <span className="text-sm font-semibold tracking-wide text-sidebar-foreground ml-1">Manager</span>
+                <span className="text-sm font-semibold tracking-wide text-sidebar-foreground ml-1">Orbit</span>
               </div>
             </Link>
           ) : (

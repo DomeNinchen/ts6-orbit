@@ -5759,7 +5759,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} usuários",
       "uptime": "{{uptime}} de atividade",
-      "footer": "Widget WebUI do TS6"
+      "footer": "Widget do TS6 Orbit"
     },
     "widgetManager": {
       "title": {

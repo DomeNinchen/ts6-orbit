@@ -266,14 +266,14 @@ async function main() {
   await telegramBot.start();
 
   server.listen(config.port, () => {
-    console.log(`[TS6 WebUI] Backend running on http://localhost:${config.port}`);
-    console.log(`[TS6 WebUI] WebSocket available at ws://localhost:${config.port}/ws`);
-    console.log(`[TS6 WebUI] Environment: ${config.nodeEnv}`);
+    console.log(`[TS6 Orbit] Backend running on http://localhost:${config.port}`);
+    console.log(`[TS6 Orbit] WebSocket available at ws://localhost:${config.port}/ws`);
+    console.log(`[TS6 Orbit] Environment: ${config.nodeEnv}`);
   });
 
   // Graceful shutdown
   const shutdown = async () => {
-    console.log('\n[TS6 WebUI] Shutting down...');
+    console.log('\n[TS6 Orbit] Shutting down...');
     // First: flow executions finishing during its grace period still need the music bots and connections they act with.
     await botEngine.destroy();
     // Ends the streams and says `quit` to TeamSpeak for each listener, instead of dropping the connections.
