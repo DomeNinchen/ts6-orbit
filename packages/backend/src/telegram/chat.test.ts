@@ -226,8 +226,8 @@ test('ban: choose the time, confirm, then banclient with that time and a neutral
   await chat.button(ctx(tg, ADMIN, 1), 'bt:5:3');
   await chat.button(ctx(tg, ADMIN, 1), tg.buttons().find((b) => b.text === 'Confirm')!.callback_data);
   assert.deepEqual(ts.commands.map((c) => [c.cmd, c.params]), [
-    ['banclient', { clid: '5', time: 86_400, banreason: 'Banned via TS6 Manager' }],
-    ['banclient', { clid: '5', time: 0, banreason: 'Banned via TS6 Manager' }],
+    ['banclient', { clid: '5', time: 86_400, banreason: 'Banned via TS6 Orbit' }],
+    ['banclient', { clid: '5', time: 0, banreason: 'Banned via TS6 Orbit' }],
   ]);
   await chat.button(ctx(tg, ADMIN, 1), 'bt:5:9');
   assert.match(tg.last().text, /expired/);

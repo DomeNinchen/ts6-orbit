@@ -61,7 +61,7 @@ export function LoungeHeader() {
       <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
           <img src="/logo-256.png" alt="" className="h-7 w-7 object-contain" />
-          <span className="hidden font-display text-[17px] font-semibold text-sidebar-accent-foreground sm:inline">TS6 Manager</span>
+          <span className="hidden font-display text-[17px] font-semibold text-sidebar-accent-foreground sm:inline">TS6 Orbit</span>
         </Link>
         <ServerSelector />
 

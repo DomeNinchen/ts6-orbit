@@ -2454,7 +2454,7 @@
           "okLiveSession": "OK (over the running event session, without a new login).",
           "port": "Port",
           "virtualServer": "virtual server {{sid}}",
-          "reportTitle": "TS6 Manager connection diagnosis",
+          "reportTitle": "TS6 Orbit connection diagnosis",
           "reportTime": "Time",
           "reportVersion": "Frontend version",
           "status": {
@@ -2813,8 +2813,8 @@
       },
       "restart": {
         "title": "Scheduled Restart",
-        "descriptionPart1": "Periodically restart ts6-manager's own containers to clear memory and ensure a clean runtime state. This does",
-        "descriptionPart2": "restart your TeamSpeak server — only ts6-manager itself. Pick at least one container below to enable it.",
+        "descriptionPart1": "Periodically restart TS6 Orbit's own containers to clear memory and ensure a clean runtime state. This does",
+        "descriptionPart2": "restart your TeamSpeak server — only TS6 Orbit itself. Pick at least one container below to enable it.",
         "restartBackendLabel": "Restart Backend",
         "restartBackendHint": "Bot connections, EventBridge, WebSocket state.",
         "restartSidecarLabel": "Restart Sidecar",
@@ -5170,7 +5170,7 @@
           "replaceLabel": "Replace identity",
           "replaceButton": "Replace identity",
           "replaceTitle": "Replace this bot's identity?",
-          "replaceWarning": "The bot gets the unique ID of the new identity. Server groups and permissions given to the old unique ID do not apply to the new one, and TS6 Manager moves none of them over - assign them to the new unique ID yourself. The bot uses the new identity from its next connect on.",
+          "replaceWarning": "The bot gets the unique ID of the new identity. Server groups and permissions given to the old unique ID do not apply to the new one, and TS6 Orbit moves none of them over - assign them to the new unique ID yourself. The bot uses the new identity from its next connect on.",
           "replaceConfirm": "Replace",
           "replaced": "Identity replaced. New unique ID: {{uid}}",
           "replaceFailed": "Could not replace the identity.",
@@ -5856,7 +5856,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} users",
       "uptime": "{{uptime}} uptime",
-      "footer": "TS6 WebUI Widget"
+      "footer": "TS6 Orbit Widget"
     },
     "widgetManager": {
       "title": {
@@ -6455,7 +6455,7 @@
       "onlineCount": "{{count}} / {{max}}",
       "joinServer": "Join server",
       "alreadyConnected": "Already connected to this server? Then switch the channel in TeamSpeak itself - TeamSpeak ignores links to a server it is connected to.",
-      "footer": "TS6 Manager public page"
+      "footer": "TS6 Orbit public page"
     }
   },
   "data": {

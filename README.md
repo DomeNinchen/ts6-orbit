@@ -1,8 +1,11 @@
-<img src="docs/logo.png" alt="TS6 Manager" width="160">
+<img src="docs/logo.png" alt="TS6 Orbit" width="160">
 
-# TS6 Manager
+# TS6 Orbit
+**Beyond Server Management.**
 
-A web interface for running TeamSpeak 6 servers: channels, clients, permissions, music bots, video streaming, automated workflows and embeddable status widgets, all in the browser.
+A self-hosted, open-source management and automation platform for TeamSpeak 6. Server administration, music bots, video streaming, visual workflows and community management in one powerful web interface.
+
+Formerly *TS6 Manager Fork*, based on [clusterzx/ts6-manager](https://github.com/clusterzx/ts6-manager). Not affiliated with or endorsed by TeamSpeak Systems GmbH.
 
 ![Backend version](https://img.shields.io/github/package-json/v/DomeNinchen/ts6forkmanager?filename=packages%2Fbackend%2Fpackage.json&label=backend)
 ![Frontend version](https://img.shields.io/github/package-json/v/DomeNinchen/ts6forkmanager?filename=packages%2Ffrontend%2Fpackage.json&label=frontend)

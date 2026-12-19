@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 
-const ISSUER = 'TS6 Manager';
+const ISSUER = 'TS6 Orbit';
 const RECOVERY_CODE_COUNT = 10;
 
 export function generateTotpSecret(): string {

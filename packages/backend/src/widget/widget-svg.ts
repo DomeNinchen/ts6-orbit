@@ -92,7 +92,7 @@ export function renderWidgetSvg(data: WidgetData): string {
   // --- Footer ---
   const footerY = totalHeight - 10;
   lines.push(`<line x1="${PADDING}" y1="${footerY - 14}" x2="${WIDTH - PADDING}" y2="${footerY - 14}" stroke="${theme.border}" stroke-width="1"/>`);
-  lines.push(`<text x="${WIDTH / 2}" y="${footerY}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="9" text-anchor="middle" opacity="0.6">TS6 WebUI Widget</text>`);
+  lines.push(`<text x="${WIDTH / 2}" y="${footerY}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="9" text-anchor="middle" opacity="0.6">TS6 Orbit Widget</text>`);
 
   lines.push(`</g></svg>`);
   return lines.join('\n');

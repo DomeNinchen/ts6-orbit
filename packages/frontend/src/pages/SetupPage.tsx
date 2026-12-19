@@ -149,7 +149,7 @@ export default function SetupPage() {
         </Card>
 
         <p className="text-center text-[10px] text-muted-foreground/50 mt-6 font-mono-data">
-          TS6 WEBUI v{__APP_VERSION__}
+          TS6 ORBIT v{__APP_VERSION__}
         </p>
       </div>
     </div>

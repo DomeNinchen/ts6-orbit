@@ -221,12 +221,12 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
               <img src="/logo-256.png" alt="" className="h-7 w-7 object-contain" />
               <div className="font-display">
                 <span className="text-sm font-bold tracking-wide text-sidebar-accent-foreground">TS6</span>
-                <span className="text-sm font-semibold tracking-wide text-sidebar-foreground ml-1">Manager</span>
+                <span className="text-sm font-semibold tracking-wide text-sidebar-foreground ml-1">Orbit</span>
               </div>
             </Link>
           ) : (
             <Link to="/dashboard" className="flex items-center justify-center">
-              <img src="/logo-256.png" alt="TS6 Manager" className="h-7 w-7 object-contain" />
+              <img src="/logo-256.png" alt="TS6 Orbit" className="h-7 w-7 object-contain" />
             </Link>
           )}
         </div>

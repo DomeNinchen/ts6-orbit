@@ -2454,7 +2454,7 @@
           "okLiveSession": "OK (via la session d'événements en cours, sans nouvelle connexion).",
           "port": "Port",
           "virtualServer": "serveur virtuel {{sid}}",
-          "reportTitle": "Diagnostic de connexion TS6 Manager",
+          "reportTitle": "Diagnostic de connexion TS6 Orbit",
           "reportTime": "Heure",
           "reportVersion": "Version du frontend",
           "status": {
@@ -2812,8 +2812,8 @@
       },
       "restart": {
         "title": "Redémarrage planifié",
-        "descriptionPart1": "Redémarre périodiquement les propres conteneurs de ts6-manager pour libérer la mémoire et garantir un état d'exécution propre. Cela ne",
-        "descriptionPart2": "redémarre pas votre serveur TeamSpeak — seulement ts6-manager lui-même. Choisissez au moins un conteneur ci-dessous pour l'activer.",
+        "descriptionPart1": "Redémarre périodiquement les propres conteneurs de TS6 Orbit pour libérer la mémoire et garantir un état d'exécution propre. Cela ne",
+        "descriptionPart2": "redémarre pas votre serveur TeamSpeak — seulement TS6 Orbit lui-même. Choisissez au moins un conteneur ci-dessous pour l'activer.",
         "restartBackendLabel": "Redémarrer le backend",
         "restartBackendHint": "Connexions de bots, EventBridge, état WebSocket.",
         "restartSidecarLabel": "Redémarrer le sidecar",
@@ -5759,7 +5759,7 @@
       "online": "EN LIGNE",
       "userCount": "{{count}} / {{max}} utilisateurs",
       "uptime": "{{uptime}} de disponibilité",
-      "footer": "Widget WebUI TS6"
+      "footer": "Widget TS6 Orbit"
     },
     "widgetManager": {
       "title": {

@@ -115,7 +115,7 @@ test('a right code links the account, is written to the change log, and works on
   assert.equal(links.length, 1);
   assert.equal(links[0].userId, 1);
   assert.equal(links[0].telegramUserId, '200');
-  assert.match(tg.sent()[0], /Linked to the TS6 Manager account "boss"/);
+  assert.match(tg.sent()[0], /Linked to the TS6 Orbit account "boss"/);
   await flushChangeLog(prisma);
   assert.equal(changes.length, 1);
   assert.equal(changes[0].area, 'telegram');

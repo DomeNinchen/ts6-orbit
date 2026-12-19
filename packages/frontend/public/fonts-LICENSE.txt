@@ -1,4 +1,4 @@
-Fonts bundled with TS6 Manager
+Fonts bundled with TS6 Orbit
 ==============================
 
 The web interface serves the following fonts from its own origin (no third-party
