@@ -448,6 +448,7 @@
       "disabled": "Bot disabled",
       "noDescription": "No description",
       "serverHash": "Server #{{id}}",
+      "serverBadge": "{{name}} · VS {{vs}}",
       "updated": "Updated {{time}}",
       "droppedHint": "In the last 24 hours this flow was already running its maximum number of concurrent executions; further triggers were not run.",
       "approvalPending": "Approval pending",
