@@ -218,7 +218,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
         <div className={cn('flex items-center h-14 px-4 border-b border-sidebar-border', sidebarCollapsed && 'justify-center px-0')}>
           {!sidebarCollapsed ? (
             <Link to="/dashboard" className="flex items-center gap-2.5">
-              <img src="/logo-256.png" alt="" className="h-7 w-7 object-contain" />
+              <img src="/logo-64.png" alt="" className="h-7 w-7 object-contain" />
               <div className="font-display">
                 <span className="text-sm font-bold tracking-wide text-sidebar-accent-foreground">TS6</span>
                 <span className="text-sm font-semibold tracking-wide text-sidebar-foreground ml-1">Orbit</span>
@@ -226,7 +226,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
             </Link>
           ) : (
             <Link to="/dashboard" className="flex items-center justify-center">
-              <img src="/logo-256.png" alt="TS6 Orbit" className="h-7 w-7 object-contain" />
+              <img src="/logo-64.png" alt="TS6 Orbit" className="h-7 w-7 object-contain" />
             </Link>
           )}
         </div>
