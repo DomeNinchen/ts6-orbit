@@ -23,6 +23,8 @@ export interface BotTemplate {
   icon: React.ElementType;
   configFields: TemplateConfigField[];
   flowDataFactory: (config: Record<string, string>) => { nodes: any[]; edges: any[] };
+  /** Adapts a config stored by an older version of the template before it is shown again (Reconfigure). */
+  migrateConfig?: (stored: Record<string, string>) => Record<string, string>;
   /** Placeholders this template's message field(s) resolve automatically - shown to the user while customizing. */
   variablesHint?: string[];
 }
@@ -53,6 +55,36 @@ function makeNode(id: string, type: string, label: string, config: Record<string
 function makeEdge(id: string, source: string, target: string, sourcePort = 'out', targetPort = 'in') {
   return { id, source, sourcePort, target, targetPort };
 }
+
+/** Anti-VPN: the only condition before the provider choice (vpnapi.io's answer). */
+const ANTI_VPN_LEGACY_CONDITION = 'temp.vpn.security.vpn == true or temp.vpn.security.proxy == true';
+
+/**
+ * Anti-VPN providers, checked against each one's docs and live answers (2026-12-19). `answered` is true
+ * for any real answer (the field exists); a missing field throws in the expression and counts as false.
+ * The key goes where the provider's docs put it: a query parameter or a header.
+ */
+const ANTI_VPN_PROVIDERS: Record<string, { url: string; keyParam?: string; keyHeader?: string; answered: string; condition: string }> = {
+  vpnapi: {
+    url: 'https://vpnapi.io/api/{{ip}}',
+    keyParam: 'key',
+    answered: 'temp.vpn.security.vpn == true or temp.vpn.security.vpn == false',
+    condition: 'temp.vpn.security.vpn == true or temp.vpn.security.proxy == true or temp.vpn.security.tor == true',
+  },
+  vpndetection: {
+    url: 'https://api.vpndetection.io/{{ip}}',
+    keyHeader: 'X-Api-Key',
+    answered: 'temp.vpn.is_vpn == true or temp.vpn.is_vpn == false',
+    condition: 'temp.vpn.is_vpn == true or temp.vpn.is_tor == true',
+  },
+  proxycheck: {
+    // short=1: the answer is flat instead of nested under the IP; tag=0: proxycheck.io does not store the lookup.
+    url: 'https://proxycheck.io/v3/{{ip}}?short=1&tag=0',
+    keyParam: 'key',
+    answered: 'temp.vpn.detections.vpn == true or temp.vpn.detections.vpn == false',
+    condition: 'temp.vpn.detections.vpn == true or temp.vpn.detections.proxy == true or temp.vpn.detections.tor == true',
+  },
+};
 
 /** Music Schedule: switch times beyond this are dropped (one cron trigger + one play node each). */
 const MUSIC_SCHEDULE_MAX = 12;
@@ -1697,35 +1729,63 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
     category: 'integration',
     icon: Globe,
     configFields: [
-      { key: 'apiUrl', label: t('data.botTemplates.items.antiVpn.fields.apiUrl.label'), type: 'text', placeholder: 'https://vpnapi.io/api/{{ip}}?key=YOUR_KEY', required: true },
+      { key: 'provider', label: t('data.botTemplates.items.antiVpn.fields.provider.label'), type: 'select', defaultValue: 'vpnapi', options: [
+        { label: 'vpnapi.io', value: 'vpnapi' },
+        { label: 'VPNDetection', value: 'vpndetection' },
+        { label: 'proxycheck.io', value: 'proxycheck' },
+        { label: t('data.botTemplates.items.antiVpn.fields.provider.custom'), value: 'custom' },
+      ] },
+      { key: 'apiSecret', label: t('data.botTemplates.items.antiVpn.fields.apiSecret.label'), type: 'text', placeholder: 'vpn-api-key', indent: 1, conditions: [{ field: 'provider', value: 'vpnapi' }] },
+      { key: 'apiSecret', label: t('data.botTemplates.items.antiVpn.fields.apiSecret.label'), type: 'text', placeholder: 'vpn-api-key', indent: 1, conditions: [{ field: 'provider', value: 'vpndetection' }] },
+      { key: 'apiSecret', label: t('data.botTemplates.items.antiVpn.fields.apiSecret.label'), type: 'text', placeholder: 'vpn-api-key', indent: 1, conditions: [{ field: 'provider', value: 'proxycheck' }] },
+      { key: 'apiUrl', label: t('data.botTemplates.items.antiVpn.fields.apiUrl.label'), type: 'text', placeholder: 'https://example.com/api/{{ip}}?key={{secret.vpn-api-key}}', required: true, indent: 1, conditions: [{ field: 'provider', value: 'custom' }] },
+      { key: 'condition', label: t('data.botTemplates.items.antiVpn.fields.condition.label'), type: 'text', placeholder: 'temp.vpn.is_vpn == true', required: true, indent: 1, conditions: [{ field: 'provider', value: 'custom' }] },
       { key: 'action', label: t('data.botTemplates.items.antiVpn.fields.action.label'), type: 'select', defaultValue: 'kick', options: [{ label: t('data.botTemplates.items.antiVpn.fields.action.options.0'), value: 'kick' }, { label: t('data.botTemplates.items.antiVpn.fields.action.options.1'), value: 'ban' }] },
     ],
+    // Flows built before the provider choice stored only apiUrl: reopen them as a custom provider with the old condition.
+    migrateConfig: (stored) => (stored.provider || !stored.apiUrl ? stored : { ...stored, provider: 'custom', condition: ANTI_VPN_LEGACY_CONDITION }),
     flowDataFactory: (cfg) => {
       resetIds();
       const n1 = nid(), n2 = nid(), n3 = nid(), n4 = nid(), n5 = nid(), n6 = nid();
+      const provider = ANTI_VPN_PROVIDERS[cfg.provider] ?? (cfg.provider === 'custom' ? null : ANTI_VPN_PROVIDERS.vpnapi);
+      const secret = (cfg.apiSecret || '').trim();
+      const request = provider
+        ? { url: provider.url + (secret && provider.keyParam ? `${provider.url.includes('?') ? '&' : '?'}${provider.keyParam}={{secret.${secret}}}` : ''),
+            ...(secret && provider.keyHeader && { headers: { [provider.keyHeader]: `{{secret.${secret}}}` } }) }
+        : { url: cfg.apiUrl || '' };
       // The join event carries no IP address; clientinfo has it (connection_client_ip).
-      const url = (cfg.apiUrl || '').replace('{{ip}}', '{{temp.clientInfo.0.connection_client_ip}}');
-      const actionNode = cfg.action === 'ban'
-        ? makeNode(n5, 'action_ban', 'Ban VPN', { time: 3600, reason: 'VPN detected' }, 1260, 80)
-        : makeNode(n5, 'action_kick', 'Kick VPN', { reasonid: '5', reason: 'VPN detected' }, 1260, 80);
-
-      return {
-        nodes: [
-          makeNode(n1, 'trigger_event', 'Client Enter', { eventName: 'notifycliententerview' }, 60, 80),
-          makeNode(n2, 'condition', 'Is Human?', { expression: 'event.client_type == 0' }, 300, 80),
-          makeNode(n6, 'action_webquery', 'Get Client IP', { command: 'clientinfo', params: { clid: '{{event.clid}}' }, storeAs: 'clientInfo' }, 540, 80),
-          makeNode(n3, 'action_httpRequest', 'Check VPN API', { url, method: 'GET', storeAs: 'vpn' }, 780, 80),
-          makeNode(n4, 'condition', 'Is VPN?', { expression: "temp.vpn.security.vpn == true or temp.vpn.security.proxy == true" }, 1020, 80),
-          actionNode,
-        ],
-        edges: [
-          makeEdge(eid(), n1, n2),
-          makeEdge(eid(), n2, n6, 'true', 'in'),
-          makeEdge(eid(), n6, n3),
-          makeEdge(eid(), n3, n4),
-          makeEdge(eid(), n4, n5, 'true', 'in'),
-        ],
-      };
+      request.url = request.url.replace('{{ip}}', '{{temp.clientInfo.0.connection_client_ip}}');
+      // Main line in the middle row; a true branch goes to the row above, Answer OK?'s false branch to the one below.
+      // A built-in provider checks the answer first (Answer OK?), which moves Is VPN? and the action one column right.
+      const x = provider ? 1260 : 1020;
+      const nodes = [
+        makeNode(n1, 'trigger_event', 'Client Enter', { eventName: 'notifycliententerview' }, 60, 170),
+        makeNode(n2, 'condition', 'Is Human?', { expression: 'event.client_type == 0' }, 300, 170),
+        makeNode(n6, 'action_webquery', 'Get Client IP', { command: 'clientinfo', params: { clid: '{{event.clid}}' }, storeAs: 'clientInfo' }, 540, 170),
+        makeNode(n3, 'action_httpRequest', 'Check VPN API', { ...request, method: 'GET', storeAs: 'vpn' }, 780, 170),
+        makeNode(n4, 'condition', 'Is VPN?', { expression: provider ? provider.condition : cfg.condition || ANTI_VPN_LEGACY_CONDITION }, x, provider ? 80 : 170),
+        cfg.action === 'ban'
+          ? makeNode(n5, 'action_ban', 'Ban VPN', { time: 3600, reason: 'VPN detected' }, x + 240, 80)
+          : makeNode(n5, 'action_kick', 'Kick VPN', { reasonid: '5', reason: 'VPN detected' }, x + 240, 80),
+      ];
+      const edges = [
+        makeEdge(eid(), n1, n2),
+        makeEdge(eid(), n2, n6, 'true', 'in'),
+        makeEdge(eid(), n6, n3),
+        makeEdge(eid(), n4, n5, 'true', 'in'),
+      ];
+      if (!provider) {
+        edges.push(makeEdge(eid(), n3, n4));
+        return { nodes, edges };
+      }
+      // An answer without the provider's field (an error text, a changed format) lets the client in, but says so in the log.
+      const n7 = nid(), n8 = nid();
+      nodes.push(
+        makeNode(n7, 'condition', 'Answer OK?', { expression: provider.answered }, 1020, 170),
+        makeNode(n8, 'log', 'Unexpected Answer', { level: 'warn', message: 'Anti-VPN: unexpected answer from the provider, {{event.client_nickname}} was let in' }, 1260, 260),
+      );
+      edges.push(makeEdge(eid(), n3, n7), makeEdge(eid(), n7, n4, 'true', 'in'), makeEdge(eid(), n7, n8, 'false', 'in'));
+      return { nodes, edges };
     },
   },
 ]; }

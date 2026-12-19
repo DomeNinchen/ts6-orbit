@@ -268,7 +268,7 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
             <p><code className="text-emerald-400">{"hasGroup(event.client_servergroups, '7')"}</code> &mdash; {pr('functions.condition2')}</p>
             <p><code className="text-emerald-400">time.hours {'>='} 22 or time.hours {'<'} 6</code> &mdash; {pr('functions.condition3')}</p>
             <p><code className="text-emerald-400">event.ctid == 42</code> &mdash; {pr('functions.condition4')}</p>
-            <p><code className="text-emerald-400">temp.vpn.security.vpn == 1</code> &mdash; {pr('functions.condition5')}</p>
+            <p><code className="text-emerald-400">temp.vpn.security.vpn == true</code> &mdash; {pr('functions.condition5')}</p>
           </div>
         </TabsContent>
         )}
