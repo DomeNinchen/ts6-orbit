@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.0 · frontend 4.0.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.0.0 · frontend 4.0.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -86,6 +86,7 @@ Versions at the end of the month: **backend 4.0.0 · frontend 4.0.0 · sidecar 4
 
 ### Bug Fixes
 
+- Fixed the flow cards on the Bot Flows page showing the connection as "Server #3" instead of its name; they now show the connection name and virtual server, e.g. "My server 1 · VS 1" (still "Server #3" when the name is not known). *frontend 4.0.1* [#PR], reported in [#589](https://github.com/DomeNinchen/ts6-orbit/issues/589) and [#556](https://github.com/DomeNinchen/ts6-orbit/issues/556)
 - Fixed creating or duplicating a music bot reporting an error after 15 s while the new identity was still being generated; the bot was created anyway. The dialog now waits up to two minutes. *frontend 3.205.0* [#581](https://github.com/DomeNinchen/ts6forkmanager/pull/581)
 - Fixed spacer channels in embed widgets, on the public server page and in the SVG/PNG images: spacers whose name has letters after `spacer` (such as `[*spacerdxC001]₪`) showed as an ordinary channel with the raw name. Spacers now follow the TeamSpeak 6 client: any text after `spacer`, `c`/`r`/`l` for the alignment, a name starting with `[*` repeats its text across the row, `___`, `---`, `...`, `-.-` and `-..` draw a line, and only permanent top-level channels count as spacers. *backend 2.174.1, frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
 - Fixed the widget dialog growing taller than the screen with **Show rules** and **Show FAQ** on: neither the dialog nor the page scrolled, so the lower settings and **Save** could not be reached. The dialog now stays within the screen and scrolls its own content, also on phones. *frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)

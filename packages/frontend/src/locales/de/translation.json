@@ -448,6 +448,7 @@
       "disabled": "Bot deaktiviert",
       "noDescription": "Keine Beschreibung",
       "serverHash": "Server #{{id}}",
+      "serverBadge": "{{name}} · VS {{vs}}",
       "updated": "Aktualisiert {{time}}",
       "droppedHint": "In den letzten 24 Stunden lief dieser Flow bereits mit der Höchstzahl gleichzeitiger Ausführungen; weitere Auslösungen wurden nicht ausgeführt.",
       "approvalPending": "Freigabe ausstehend",
