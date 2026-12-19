@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 2.177.1 · frontend 3.206.1 · sidecar 2.6.5**
+Versions at the end of the month: **backend 2.177.1 · frontend 3.206.2 · sidecar 2.6.5**
 
 ### New Features
 
@@ -60,6 +60,7 @@ Versions at the end of the month: **backend 2.177.1 · frontend 3.206.1 · sidec
 
 - **New name: TS6 Orbit** — The project is now called TS6 Orbit ("Beyond Server Management."): page title, login, sidebar, lounge header, public server page, connection diagnosis report, query console export, Telegram bot texts, the two-factor issuer for newly set up authenticator entries, the ban reason of the Telegram bot and the prefix of commands written to the TeamSpeak server log ("[TS6 Orbit]"), plus the footer of embed widgets and of the login and setup page (formerly "TS6 WebUI") the backend start messages and the nicknames of the bot flows' query connections (`TS6-Orbit-Bot-…`, `TS6-Orbit-Cmd-…`, formerly `TS6-WebUI-…`). The GitHub repository keeps its address for now. *backend 2.177.0, frontend 3.206.0* [#584](https://github.com/DomeNinchen/ts6forkmanager/pull/584), [discussion #559](https://github.com/DomeNinchen/ts6forkmanager/discussions/559)
 - **GitHub repository renamed to ts6-orbit** — The repository is now [DomeNinchen/ts6-orbit](https://github.com/DomeNinchen/ts6-orbit); README, wiki links, issue templates and the update check use the new address. GitHub forwards the old address for the web, `git` and the API, so installations that still point at ts6forkmanager keep working and keep seeing update notices. *backend 2.177.1, frontend 3.206.1* [#585](https://github.com/DomeNinchen/ts6-orbit/pull/585)
+- **New logo** — TS6 Orbit has its own logo: the browser tab icon and the logo on the login page, in the sidebar and in the lounge header show the new orbit symbol, the README the full logo with its name and tagline. *frontend 3.206.2* [#586](https://github.com/DomeNinchen/ts6-orbit/pull/586)
 - **Public server page footer** — The footer is now centred under the main column (channel tree, rules or FAQ) instead of across the whole page. *frontend 3.203.1* [#575](https://github.com/DomeNinchen/ts6forkmanager/pull/575), reported in [#573](https://github.com/DomeNinchen/ts6forkmanager/issues/573)
 - **Clear reason when a music bot's identity is refused** — A bot whose identity security level is below the server's requirement, or whose unique ID is already connected (for example by a TeamSpeak client using the same identity), now shows that reason at once and stops trying, instead of waiting for a timeout and retrying; Start tries again. *backend 2.170.0, frontend 3.199.0* [#560](https://github.com/DomeNinchen/ts6forkmanager/pull/560)
 - **Flow buttons on touch screens** — On the **Bot Flows** page the buttons of a flow (edit, export, duplicate, delete) only appeared when the mouse pointed at it; on phones and tablets, and when moving through the page with the keyboard, they are now always shown. *frontend 3.198.0* [#558](https://github.com/DomeNinchen/ts6forkmanager/pull/558)
