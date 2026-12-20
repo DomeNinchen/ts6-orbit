@@ -31,7 +31,7 @@ function countTreeRows(nodes: WidgetChannelNode[], showClients: boolean): number
   let count = 0;
   for (const node of nodes) {
     count += 1; // channel or spacer row
-    if (!node.isspacer && showClients) count += node.clients.length;
+    if (showClients) count += node.clients.length;
     count += countTreeRows(node.children, showClients);
   }
   return count;
@@ -122,30 +122,29 @@ function renderTreeNodes(
         const tx = node.spacerType === 'center' ? WIDTH / 2 : node.spacerType === 'right' ? WIDTH - PADDING : PADDING;
         lines.push(`<text x="${tx}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="11" font-weight="600" text-anchor="${anchor}" letter-spacing="0.5" xml:space="preserve" clip-path="url(#sp)">${text}</text>`);
       }
-      y += CHANNEL_ROW;
-      continue;
+    } else {
+      // Channel row
+      const channelName = escapeXml(truncate(node.name, 36 - depth * 2));
+      const hashX = indent;
+      const textX = indent + 14;
+
+      // Channel icon (#)
+      lines.push(`<text x="${hashX}" y="${y + 14}" fill="${theme.accent}" font-family="${FONT}" font-size="12" font-weight="700">#</text>`);
+      lines.push(`<text x="${textX}" y="${y + 14}" fill="${theme.textPrimary}" font-family="${FONT}" font-size="12">${channelName}</text>`);
+
+      // Password lock
+      if (node.hasPassword) {
+        lines.push(`<text x="${WIDTH - PADDING - 12}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="10">🔒</text>`);
+      }
+
+      // Client count badge
+      if (node.clients.length > 0) {
+        const badgeX2 = node.hasPassword ? WIDTH - PADDING - 36 : WIDTH - PADDING - 18;
+        lines.push(`<text x="${badgeX2}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="10" text-anchor="end">${node.clients.length}</text>`);
+      }
     }
 
-    // Channel row
-    const channelName = escapeXml(truncate(node.name, 36 - depth * 2));
-    const hashX = indent;
-    const textX = indent + 14;
-
-    // Channel icon (#)
-    lines.push(`<text x="${hashX}" y="${y + 14}" fill="${theme.accent}" font-family="${FONT}" font-size="12" font-weight="700">#</text>`);
-    lines.push(`<text x="${textX}" y="${y + 14}" fill="${theme.textPrimary}" font-family="${FONT}" font-size="12">${channelName}</text>`);
-
-    // Password lock
-    if (node.hasPassword) {
-      lines.push(`<text x="${WIDTH - PADDING - 12}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="10">🔒</text>`);
-    }
-
-    // Client count badge
-    if (node.clients.length > 0) {
-      const badgeX2 = node.hasPassword ? WIDTH - PADDING - 36 : WIDTH - PADDING - 18;
-      lines.push(`<text x="${badgeX2}" y="${y + 14}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="10" text-anchor="end">${node.clients.length}</text>`);
-    }
-
+    // A spacer is a channel too: its clients and sub-channels follow it like any channel's (#600).
     y += CHANNEL_ROW;
 
     // Client entries
