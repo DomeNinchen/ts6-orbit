@@ -63,14 +63,10 @@ function ChannelNode({ node, depth, showClients, theme }: {
   const t = WIDGET_THEMES[theme];
   const indent = depth * 16;
 
-  if (node.isspacer) {
-    return <SpacerChannel node={node} theme={theme} />;
-  }
-
   return (
     <div>
-      {/* Channel row */}
-      <div style={{
+      {/* Channel row; a spacer's clients and sub-channels follow it like any channel's (#600) */}
+      {node.isspacer ? <SpacerChannel node={node} theme={theme} /> : <div style={{
         paddingLeft: `${indent + 4}px`,
         paddingTop: '3px',
         paddingBottom: '3px',
@@ -89,7 +85,7 @@ function ChannelNode({ node, depth, showClients, theme }: {
         {node.clients.length > 0 && (
           <span style={{ color: t.textSecondary, fontSize: '10px', flexShrink: 0 }}>{node.clients.length}</span>
         )}
-      </div>
+      </div>}
 
       {/* Clients */}
       {showClients && node.clients.map((client) => (

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSpacerInfo } from './build-widget-tree.js';
+import { parseSpacerInfo } from '@ts6/common';
 
 // Expected values follow the TeamSpeak 6 client's own spacer rules (client_ui main.js).
 describe('parseSpacerInfo', () => {

@@ -6,7 +6,7 @@ import { useChannels, useCreateChannel, useDeleteChannel, useEditChannel, useMov
 import { useClients } from '@/hooks/use-clients';
 import { useServerGroups } from '@/hooks/use-groups';
 import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
-import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT } from '@ts6/common';
+import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, parseSpacerInfo, type WidgetChannelNode } from '@ts6/common';
 import { ClientTreeEntry, toTreeClient, toTreeGroups, type TreeClient, type TreeGroup } from '@/components/channels/ClientTreeEntry';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ClientTreeContext, type ClientTreeContextValue, type TreeActionKind } from '@/components/channels/ClientTreeCard';
@@ -80,6 +80,21 @@ function buildTree(channels: any[]): ChannelNode[] {
   return roots;
 }
 
+/** A spacer drawn the way the TeamSpeak client shows it; the row around it keeps every channel action (#600). */
+function SpacerLabel({ type, text }: { type: WidgetChannelNode['spacerType']; text: string }) {
+  if (type === 'line' || type === 'dashline' || type === 'dotline') {
+    return <span aria-hidden className={cn('flex-1 border-t border-muted-foreground/50', type === 'dashline' && 'border-dashed', type === 'dotline' && 'border-dotted')} />;
+  }
+  return (
+    <span className={cn(
+      'flex-1 min-w-0 overflow-hidden whitespace-pre text-xs font-semibold tracking-wide text-muted-foreground',
+      type === 'center' && 'text-center', type === 'right' && 'text-right',
+    )}>
+      {type === 'repeat' && text ? text.repeat(Math.ceil(200 / text.length)) : text}
+    </span>
+  );
+}
+
 interface TreeNodeProps {
   node: ChannelNode;
   depth?: number;
@@ -107,15 +122,8 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
   const hasChildren = node.children.length > 0;
   const clients = clientsByChannel.get(node.cid) || [];
   const hasContent = hasChildren || clients.length > 0;
-  const isSpacer = node.channel_name.startsWith('[spacer') || node.channel_name.startsWith('[*spacer');
-
-  if (isSpacer) {
-    return (
-      <div className="py-0.5" style={{ paddingLeft: `${depth * 16 + 8}px` }}>
-        <div className="border-t border-border/40 my-1" />
-      </div>
-    );
-  }
+  // Same rule as the widgets: only a permanent top-level channel can be a spacer.
+  const spacer = parseSpacerInfo(node.channel_name, node.pid === 0 && node.channel_flag_permanent === 1);
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('text/plain', String(node.cid));
@@ -181,9 +189,17 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
           <span className="w-4" />
         )}
 
-        <Hash className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-
-        <span className="truncate flex-1">{node.channel_name}</span>
+        {spacer.isSpacer ? (
+          // The raw name stays reachable as a tooltip, since the spacer look hides its [spacer] part.
+          <span className="flex-1 min-w-0 flex items-center" title={node.channel_name}>
+            <SpacerLabel type={spacer.spacerType} text={spacer.spacerText} />
+          </span>
+        ) : (
+          <>
+            <Hash className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+            <span className="truncate flex-1">{node.channel_name}</span>
+          </>
+        )}
 
         <span className="text-[10px] font-mono-data text-muted-foreground/50 shrink-0">#{node.cid}</span>
 

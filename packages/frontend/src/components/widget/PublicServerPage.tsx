@@ -114,8 +114,6 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
 function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: number; ctx: Ctx }) {
   const { t } = useTranslation();
   const p = ctx.palette;
-  if (node.isspacer) return <SpacerChannel node={node} theme={ctx.data.theme} />;
-
   const rowStyle: CSSProperties = {
     display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px', paddingLeft: depth * 18 + 6,
     borderRadius: 6, color: p.textPrimary, textDecoration: 'none', fontSize: 13,
@@ -131,7 +129,8 @@ function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: numb
 
   return (
     <div>
-      {node.hasPassword ? (
+      {/* A spacer is a channel too: its clients and sub-channels follow below it (#600). */}
+      {node.isspacer ? <SpacerChannel node={node} theme={ctx.data.theme} /> : node.hasPassword ? (
         // A password channel gets no join link: the visitor needs the password anyway, and it is never public.
         <div style={rowStyle} title={t('components.publicPage.passwordChannel')}>{content}</div>
       ) : (
