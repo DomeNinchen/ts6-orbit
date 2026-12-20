@@ -6457,7 +6457,7 @@
       "onlineCount": "{{count}} / {{max}}",
       "joinServer": "Server beitreten",
       "alreadyConnected": "Schon mit diesem Server verbunden? Dann wechsle den Kanal direkt in TeamSpeak - TeamSpeak ignoriert Links zu einem Server, mit dem es schon verbunden ist.",
-      "footer": "Öffentliche Seite von TS6 Orbit"
+      "projectLink": "TS6 Orbit — Beyond Server Management (GitHub, öffnet in neuem Tab)"
     }
   },
   "data": {
