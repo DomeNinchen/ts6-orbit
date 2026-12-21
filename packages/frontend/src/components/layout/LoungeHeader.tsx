@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useLogout } from '@/hooks/use-auth';
 import { roleLabel } from '@/lib/roles';
 import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
+import { TAGLINE } from '@/lib/brand';
 
 /** Both nav rows scroll sideways on a narrow screen, without showing a scrollbar. */
 const NO_SCROLLBAR = 'overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
@@ -61,7 +62,10 @@ export function LoungeHeader() {
       <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
           <img src="/logo-64.webp" alt="" className="h-7 w-7 object-contain" />
-          <span className="hidden font-display text-[17px] font-semibold text-sidebar-accent-foreground sm:inline">TS6 Orbit</span>
+          <span className="hidden flex-col leading-tight sm:flex">
+            <span className="font-display text-[17px] font-semibold text-sidebar-accent-foreground">TS6 Orbit</span>
+            <span className="text-[11px] text-sidebar-foreground">{TAGLINE}</span>
+          </span>
         </Link>
         <ServerSelector />
 

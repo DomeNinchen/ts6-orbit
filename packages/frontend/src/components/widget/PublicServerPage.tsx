@@ -5,6 +5,7 @@ import type { WidgetChannelNode, WidgetClient, WidgetData, WidgetServerGroup, Wi
 import { WIDGET_THEMES } from '@ts6/common';
 import { SpacerChannel } from './WidgetRenderer';
 import { MiniMarkdown } from './MiniMarkdown';
+import { TAGLINE } from '@/lib/brand';
 
 /**
  * The public server page (#555): a widget switched to the extended display. Fixed layout - a
@@ -15,10 +16,8 @@ import { MiniMarkdown } from './MiniMarkdown';
  * the data carries them - the backend leaves out a section that is switched off or empty.
  */
 type SectionId = 'channels' | 'rules' | 'faq';
-// The project's own branding (logo from the app itself, same origin); the tagline is a brand line and stays English.
+// The project's own branding (logo from the app itself, same origin).
 const PROJECT_URL = 'https://github.com/DomeNinchen/ts6-orbit';
-const TAGLINE = 'Beyond Server Management';
-// The project's own branding (logo from the app, same origin); the tagline is a brand line and stays English.
 
 const SECTIONS: { id: SectionId; labelKey: string }[] = [
   { id: 'channels', labelKey: 'components.publicPage.nav.channels' },

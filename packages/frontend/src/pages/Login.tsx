@@ -12,6 +12,7 @@ import { useLogin, useVerifyTotp } from '@/hooks/use-auth';
 import { useAuthStore } from '@/stores/auth.store';
 import { authApi } from '@/api/auth.api';
 import { Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { TAGLINE } from '@/lib/brand';
 
 export default function Login() {
   const { t } = useTranslation();
@@ -120,6 +121,7 @@ export default function Login() {
             <img src="/logo-64.webp" alt="TS6 Orbit" className="h-10 w-10 object-contain" />
           </div>
           <h1 className="text-xl font-semibold text-foreground">TS6 Orbit</h1>
+          <p className="text-xs text-muted-foreground">{TAGLINE}</p>
           <p className="text-sm text-muted-foreground mt-1">{t('pages.login.subtitle')}</p>
         </div>
 
