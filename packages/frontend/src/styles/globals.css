@@ -599,6 +599,20 @@
   :root:not(.dark)[data-base-theme='chalk'] {
     --sidebar-accent-foreground: 0 0% 100%;
   }
+
+  /* Same reason for the accent itself inside the sidebar (section headings, active icon and border,
+     #579): Chalk takes the dark themes' lighter accent tones there. --color-primary, not --primary,
+     because @theme resolves that one on :root. */
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 66%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='teal'] [data-sidebar] { --color-primary: hsl(186 72% 42%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 50%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='blue'] [data-sidebar] { --color-primary: hsl(217 75% 52%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='yellow'] [data-sidebar] { --color-primary: hsl(42 88% 50%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='green'] [data-sidebar] { --color-primary: hsl(142 65% 40%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='orange'] [data-sidebar] { --color-primary: hsl(25 92% 53%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='pink'] [data-sidebar] { --color-primary: hsl(330 80% 47%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='cyan'] [data-sidebar] { --color-primary: hsl(190 90% 48%); }
+  :root:not(.dark)[data-base-theme='chalk'][data-accent='lime'] [data-sidebar] { --color-primary: hsl(85 68% 45%); }
 }
 
 @layer base {

@@ -208,7 +208,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
 
   return (
     <TooltipProvider delayDuration={0}>
-      <aside
+      <aside data-sidebar
         className={cn(
           'flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300 ease-in-out relative',
           sidebarCollapsed ? 'w-16' : 'w-56',
@@ -254,7 +254,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                     {!sidebarCollapsed && (
                       <button
                         onClick={() => toggleSection(section.label)}
-                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40 hover:text-sidebar-foreground/70 transition-colors"
+                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary/80 hover:text-primary transition-colors"
                       >
                         <span className="font-display">{section.label}</span>
                         <ChevronDown className={cn('h-3 w-3 transition-transform', isCollapsed && '-rotate-90')} />
