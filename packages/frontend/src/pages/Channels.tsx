@@ -310,7 +310,7 @@ export default function Channels() {
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const deleteBackup = useBackupStep('channels', 1, !!deleteTarget || showBulkDelete);
   const restoreLink = useRestoreLink();
-  const [editTarget, setEditTarget] = useState<ChannelNode | null>(null);
+  const [editTarget, setEditTarget] = useState<Pick<ChannelNode, 'cid' | 'channel_name'> | null>(null);
   const [newNames, setNewNames] = useState('');
   // The create dialog's extra channel permissions (#526), applied to every new channel
   const canPerms = useAuthStore((s) => s.can('permissions.edit'));
@@ -512,6 +512,14 @@ export default function Channels() {
 
   const handleEditOpen = (node: ChannelNode) => setEditTarget(node);
 
+  // A single ticked channel gets the full dialog with its current values, the bulk one starts empty (#598)
+  const handleEditSelected = () => {
+    if (selected.size !== 1) { setShowBulkEdit(true); return; }
+    const [cid] = selected;
+    const channel = (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid);
+    setEditTarget({ cid, channel_name: channel?.channel_name ?? `#${cid}` });
+  };
+
   const handleDrop = (draggedCid: number, targetCid: number) => {
     moveChannel.mutate({ cid: draggedCid, data: { cpid: targetCid } }, {
       onSuccess: () => toast.success(t('pages.channels.channelMoved')),
@@ -545,7 +553,7 @@ export default function Channels() {
         <div className="card-hero flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">
           <span className="text-sm font-medium">{t('pages.channels.selectedCount', { count: selected.size })}</span>
           <div className="flex-1" />
-          <Button size="sm" variant="outline" onClick={() => setShowBulkEdit(true)}>
+          <Button size="sm" variant="outline" onClick={handleEditSelected}>
             <ListChecks className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.editSelected')}
           </Button>
           {canDelete && (
