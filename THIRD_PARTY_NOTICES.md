@@ -17,7 +17,7 @@ TS6 Orbit is licensed under the GNU General Public License v3.0 ([LICENSE](LICEN
 
 ## JavaScript packages
 
-Production dependencies of the backend and of the web interface, including indirect ones (479 package versions). Development-only packages are not shipped and not listed. The fonts are among them (packages `@fontsource*`, SIL Open Font License 1.1).
+Production dependencies of the backend and of the web interface, including indirect ones (477 package versions). Development-only packages are not shipped and not listed. The fonts are among them (packages `@fontsource*`, SIL Open Font License 1.1).
 
 - **@babel/runtime** 7.29.7 - MIT - https://babel.dev/docs/en/next/babel-runtime (frontend)
   - Copyright (c) 2014-present Sebastian McKenzie and other contributors
@@ -330,7 +330,7 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) 2020 David Mark Clements
 - **aws-ssl-profiles** 1.1.2 - MIT - https://github.com/mysqljs/aws-ssl-profiles#readme (backend)
   - Copyright (c) 2024 Andrey Sidorov, Douglas Wilson, Weslley Araújo and contributors.
-- **axios** 1.20.0 - MIT - https://axios-http.com (backend, frontend)
+- **axios** 1.22.0 - MIT - https://axios-http.com (backend, frontend)
   - No copyright line in the license file.
 - **base64-js** 1.5.1 - MIT - https://github.com/beatgammit/base64-js (backend)
   - Copyright (c) 2014 Jameson Little
@@ -515,7 +515,7 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) 2024 Jordan Harband
 - **es-set-tostringtag** 2.1.0 - MIT - https://github.com/es-shims/es-set-tostringtag#readme (backend, frontend)
   - Copyright (c) 2022 ECMAScript Shims
-- **es-toolkit** 1.52.0 - MIT - https://es-toolkit.dev (frontend)
+- **es-toolkit** 1.54.0 - MIT - https://es-toolkit.dev (frontend)
   - Copyright (c) 2024 Viva Republica, Inc.
 - **esbuild** 0.28.2 - MIT - https://github.com/evanw/esbuild#readme (backend)
   - Copyright (c) 2020 Evan Wallace
@@ -739,10 +739,8 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) 2020 Vercel, Inc.
 - **multer** 2.5.0 - MIT - https://github.com/expressjs/multer#readme (backend)
   - Copyright (c) 2014 Hage Yaapa <[http://www.hacksparrow.com](http://www.hacksparrow.com)>
-- **mysql2** 3.24.4 - MIT - https://sidorares.github.io/node-mysql2/docs (backend)
+- **mysql2** 3.27.0 - MIT - https://sidorares.github.io/node-mysql2/docs (backend)
   - Copyright (c) 2016 Andrey Sidorov (sidorares@yandex.ru) and contributors
-- **named-placeholders** 1.1.6 - MIT - https://github.com/mysqljs/named-placeholders#readme (backend)
-  - Copyright (c) 2014 Andrey Sidorov
 - **nan** 2.28.0 - MIT - https://github.com/nodejs/nan#readme (backend)
   - Copyright (c) 2018 [NAN contributors](<https://github.com/nodejs/nan#wg-members--collaborators>)
 - **nanoid** 6.0.1 - MIT - https://github.com/ai/nanoid#readme (backend)
@@ -824,8 +822,6 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
 - **proxy-addr** 2.0.8 - MIT - https://github.com/jshttp/proxy-addr#readme (backend)
   - Copyright (c) 2014-2016 Douglas Christopher Wilson
-- **proxy-from-env** 2.1.0 - MIT - https://github.com/Rob--W/proxy-from-env#readme (backend, frontend)
-  - Copyright (C) 2016-2018 Rob Wu <rob@robwu.nl>
 - **pump** 3.0.4 - MIT - https://github.com/mafintosh/pump#readme (backend)
   - Copyright (c) 2014 Mathias Buus
 - **pure-rand** 6.1.0 - MIT - https://github.com/dubzzz/pure-rand#readme (backend)
@@ -955,7 +951,7 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) 2023 Emil Kowalski
 - **split2** 4.2.0 - ISC - https://github.com/mcollina/split2#readme (backend)
   - Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>
-- **sql-escaper** 1.5.2 - MIT - https://github.com/mysqljs/sql-escaper#readme (backend)
+- **sql-escaper** 1.10.5 - MIT - https://github.com/mysqljs/sql-escaper#readme (backend)
   - Copyright (c) 2026 Weslley Araújo, Andrey Sidorov, Douglas Wilson, and contributors.
 - **ssh2** 1.17.0 - MIT - https://github.com/mscdex/ssh2#readme (backend)
   - Copyright Brian White. All rights reserved.
@@ -1136,7 +1132,7 @@ You may not remove or obscure logos, UI marks, or references to Prisma unless yo
 See: https://www.prisma.io/terms
 ```
 
-### es-toolkit 1.52.0
+### es-toolkit 1.54.0
 
 ```
 es-toolkit

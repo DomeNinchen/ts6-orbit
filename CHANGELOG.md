@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.1.0 · frontend 4.4.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.1.1 · frontend 4.4.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -80,6 +80,7 @@ Versions at the end of the month: **backend 4.1.0 · frontend 4.4.0 · sidecar 4
 
 ### Security
 
+- **Dependency updates for two security alerts** — `es-toolkit` 1.54.0 and `axios` 1.22.0 close two Dependabot alerts; neither was reachable in this app. *backend 4.1.1, frontend 4.4.1*
 - **`mysql2` updated to 3.27.0 in the backend** — Raised to a patched release through the existing `pnpm.overrides` entry; the package only comes with the Prisma command-line tool. *backend 4.0.3* [#612](https://github.com/DomeNinchen/ts6-orbit/pull/612)
 - **`golang.org/x/net` updated to 0.65.0 in the sidecar** — Closes two Trivy findings in the video sidecar (fixed in 0.64.0); `golang.org/x/crypto` and `golang.org/x/sys` move along with it. *sidecar 2.6.5* [#570](https://github.com/DomeNinchen/ts6forkmanager/pull/570)
 - **Hardening after a SonarCloud scan** — The **Generate** button for temporary server passwords on the **Tokens** page now draws from the browser's cryptographic random generator, with every character equally likely. The backend image takes Deno from Deno's official image instead of running a downloaded install script, installs yt-dlp's Python packages only as prebuilt wheels, and both images install exactly the versions in the lockfile. Log lines that carry usernames, file names, paths or stream sources no longer pass line breaks or other control characters through. *backend 2.171.2, sidecar 2.6.3–2.6.4, frontend 3.200.2* [#564](https://github.com/DomeNinchen/ts6forkmanager/pull/564), [#566](https://github.com/DomeNinchen/ts6forkmanager/pull/566)
