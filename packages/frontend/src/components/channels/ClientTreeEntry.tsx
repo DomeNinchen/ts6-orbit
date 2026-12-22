@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LucideIcon } from 'lucide-react';
-import { Circle, CircleDot, Clock, MicOff, Moon, Terminal, VolumeX } from 'lucide-react';
+import { CircleDot, Terminal } from 'lucide-react';
 import { isBuiltinIconId, normalizeIconId } from '@ts6/common';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IconImage } from '@/components/icons/IconImage';
+import { MuteIcon, PresenceIcon, StatusIcon, isIdle } from '@/components/shared/ClientStatusIcons';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -83,19 +83,6 @@ export function clientGroups(client: TreeClient, groups: Map<number, TreeGroup>)
     .sort((a, b) => a.sortid - b.sortid || a.sgid - b.sgid);
 }
 
-function StatusIcon({ icon: Icon, label, className, small }: { icon: LucideIcon; label: string; className?: string; small?: boolean }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span role="img" aria-label={label} className="inline-flex shrink-0">
-          <Icon className={cn(small ? 'h-3 w-3' : 'h-3.5 w-3.5', className)} />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 interface ClientTreeEntryProps {
   client: TreeClient;
   depth: number;
@@ -135,17 +122,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
     setCardOpen(kind === 'info');
     if (kind !== 'info') run(kind, client);
   };
-  const idle = !client.away && client.idleMs >= idleAfterMs;
-  const idleMinutes = Math.floor(client.idleMs / 60000);
-
-  // Presence is the main symbol; audio and recording follow as small extras.
-  const main = client.isQuery
-    ? { icon: Terminal, label: t('pages.channels.status.query'), className: 'text-muted-foreground' }
-    : client.away
-      ? { icon: Moon, label: client.awayMessage ? t('pages.channels.status.awayWith', { message: client.awayMessage }) : t('pages.channels.status.away'), className: 'text-amber-500' }
-      : idle
-        ? { icon: Clock, label: t('pages.channels.status.idle', { count: idleMinutes }), className: 'text-muted-foreground/70' }
-        : { icon: Circle, label: t('pages.channels.status.active'), className: 'text-emerald-500 fill-emerald-500/30' };
+  const idle = isIdle(client, idleAfterMs);
 
   const withIcon = clientGroups(client, groups).filter((g) => g.iconId > 0 && !isBuiltinIconId(g.iconId));
   const shown = withIcon.slice(0, MAX_GROUP_ICONS);
@@ -158,7 +135,10 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
       className={cn('flex items-center gap-1.5 py-0.5 px-2 text-xs text-muted-foreground rounded-xs hover:bg-muted/20 data-[state=open]:bg-muted/30', idle && 'opacity-70')}
       style={{ paddingLeft: `${depth * 16 + 28}px` }}
     >
-      <StatusIcon {...main} />
+      {/* Presence is the main symbol; audio and recording follow as small extras. */}
+      {client.isQuery
+        ? <StatusIcon icon={Terminal} label={t('pages.channels.status.query')} className="text-muted-foreground" />
+        : <PresenceIcon client={client} idleAfterMs={idleAfterMs} />}
       <Popover open={cardOpen} onOpenChange={(o) => { clearTimeout(timer.current); byHover.current = false; setCardOpen(o); }}>
         <PopoverTrigger asChild>
           <button
@@ -183,10 +163,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
         </PopoverContent>
       </Popover>
       {client.isQuery && <Badge variant="outline" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.query')}</Badge>}
-      {/* Muted speakers silence the microphone too, so that one icon says both. */}
-      {client.outputMuted
-        ? <StatusIcon small icon={VolumeX} label={t('pages.channels.status.outputMuted')} className="text-red-400" />
-        : client.inputMuted && <StatusIcon small icon={MicOff} label={t('pages.channels.status.inputMuted')} className="text-red-400" />}
+      <MuteIcon client={client} />
       {client.recording && <StatusIcon small icon={CircleDot} label={t('pages.channels.status.recording')} className="text-red-500" />}
       {shown.length > 0 && (
         <span className="ml-auto flex items-center gap-0.5 shrink-0">

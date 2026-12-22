@@ -25,6 +25,12 @@ export interface OnlineGroupMember {
   cid: number;
   /** The channel's name when the list was read. */
   channel: string;
+  away: boolean;
+  awayMessage: string;
+  inputMuted: boolean;
+  outputMuted: boolean;
+  /** client_idle_time in milliseconds; each user's own threshold decides what counts as idle. */
+  idleMs: number;
 }
 
 /** The online members of one server group: the first `limit` by nickname, and how many there are in all. */

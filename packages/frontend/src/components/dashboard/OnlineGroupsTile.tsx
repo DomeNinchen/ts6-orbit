@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Settings2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  ONLINE_GROUPS_LIMIT_DEFAULT, ONLINE_GROUPS_LIMIT_MAX, ONLINE_GROUPS_MAX_GROUPS, type OnlineGroupChoice,
+  CHANNEL_TREE_IDLE_MINUTES_DEFAULT, ONLINE_GROUPS_LIMIT_DEFAULT, ONLINE_GROUPS_LIMIT_MAX, ONLINE_GROUPS_MAX_GROUPS, type OnlineGroupChoice,
 } from '@ts6/common';
 import { dashboardApi } from '@/api/dashboard.api';
 import { useServerGroups } from '@/hooks/use-groups';
@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { MuteIcon, PresenceIcon, isIdle } from '@/components/shared/ClientStatusIcons';
 import { cn } from '@/lib/utils';
 import type { TileProps } from './tile-types';
 
@@ -82,7 +84,7 @@ function ChoiceEditor({ groups, choices, onSave, saving }: {
 
 /**
  * The connected members of the server groups this user picked (per virtual server): up to the
- * group's limit by nickname with their channel, and "+N more" for the rest. Who counts follows the
+ * group's limit by nickname with their channel and status, and "+N more" for the rest. Who counts follows the
  * dashboard's online filter; the backend works that out, as only admins may read the filter.
  */
 export function OnlineGroupsTile({ className }: TileProps) {
@@ -90,6 +92,8 @@ export function OnlineGroupsTile({ className }: TileProps) {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const serverKey = `${c}:${s}`;
   const { data: settings } = useUserSettings();
+  // The channel tree's own threshold, so a client is idle in both places or in neither.
+  const idleAfterMs = (settings?.channelTreeIdleMinutes ?? CHANNEL_TREE_IDLE_MINUTES_DEFAULT) * 60_000;
   const save = useSaveUserSetting('onlineGroups');
   const { data: groupData } = useServerGroups();
   const groups = useMemo(() => regularGroups(groupData), [groupData]);
@@ -155,14 +159,23 @@ export function OnlineGroupsTile({ className }: TileProps) {
               </h3>
               {list && list.total === 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.nobody')}</p>}
               {list && list.members.length > 0 && (
-                <ul className="space-y-0.5 text-sm">
-                  {list.members.map((m) => (
-                    <li key={m.clid} className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 truncate">{m.nickname}</span>
-                      <span className="min-w-0 shrink truncate text-xs text-muted-foreground" title={m.channel}>{m.channel}</span>
-                    </li>
-                  ))}
-                </ul>
+                <TooltipProvider delayDuration={300}>
+                  <ul className="space-y-0.5 text-sm">
+                    {list.members.map((m) => {
+                      const idle = isIdle(m, idleAfterMs);
+                      return (
+                        <li key={m.clid} className={cn('flex items-center justify-between gap-2', idle && 'opacity-70')}>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <PresenceIcon client={m} idleAfterMs={idleAfterMs} />
+                            <span className={cn('truncate', (idle || m.away) && 'text-muted-foreground')}>{m.nickname}</span>
+                            <MuteIcon client={m} />
+                          </span>
+                          <span className="min-w-0 shrink truncate text-xs text-muted-foreground" title={m.channel}>{m.channel}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </TooltipProvider>
               )}
               {more > 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.more', { count: more })}</p>}
             </section>
