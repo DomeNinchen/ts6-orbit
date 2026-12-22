@@ -36,6 +36,7 @@ function rig(answers: Answers = {}, vars: Record<string, string> = {}) {
     botSecret: { findMany: async ({ where }: any) => where.name.in.map((name: string) => ({ name, value: 'not-encrypted', allowedHosts: 'vpnapi.io, api.vpndetection.io, proxycheck.io' })) },
   };
   const runner = new FlowRunner(prisma as any, { getBotClient: () => client } as any, { clients: new Set() } as any, () => undefined);
+  runner.setVoiceBotManager({ ownIdentityUids: () => new Set(['bot=']) } as any);
   return { runner, sent };
 }
 
@@ -151,6 +152,7 @@ test('the new templates survive export to a template file and import again (ever
     'mute-mover': { afkChannelId: '10', mutedOnly: 'input', idleThresholdSeconds: '600', exemptGroupIds: '6', exemptChannelIds: '12' },
     'exclusive-groups': { groupIds: '20,21,22', schedule: '*/5 * * * *', checkOnJoin: 'yes' },
     'staff-online': { groupIds: '6,9', channelId: '42', skipAway: 'yes', excludeChannelIds: '12', countInName: 'yes', nameTemplate: 'Staff: {{temp.staffOnline}}', title: 'T', emptyText: 'E' },
+    'welcome-message': { message: 'm', ignoreGroupIds: '8', teamGroupIds: '6,7', countExcludeGroupIds: '10,11', countExcludeMusicBots: 'yes' },
     'dynamic-server-name': { nameTemplate: 'S {{temp.onlineCount}}', schedule: '*/5 * * * *', timezone: 'UTC' },
     'inactive-channels': { parentChannelIds: '40,41', inactiveDays: '30', protectedChannelIds: '55', includePermanent: 'yes', mode: 'delete' },
     'inactive-clients': { inactiveDays: '180', exemptGroupIds: '6,7', mode: 'dryRun' },
@@ -245,6 +247,30 @@ test('Staff Online: names of the online team in the description, away and exclud
   assert.deepEqual(desc((await run('staff-online', cfg, 'Every Minute', {}, { clientlist: clients.slice(4) })).writes), ['[b]Team[/b]\nNobody here.']);
   const named = await run('staff-online', { ...cfg, countInName: 'yes', nameTemplate: '[cspacer]Team: {{temp.staffOnline}}' }, 'Every Minute', {}, { clientlist: clients });
   assert.ok(named.writes.some((x) => x.command === 'channeledit' && x.params.channel_name === '[cspacer]Team: 2' && x.params.cid === '42'));
+});
+
+test('Welcome Message: excluded groups and the own music bots are left out of onlineCount, not of teamOnline; without the new fields everyone counts as before', async () => {
+  const clients = [
+    { clid: '3', client_type: '0', client_servergroups: '56', client_unique_identifier: 'joiner=' },
+    { clid: '4', client_type: '0', client_servergroups: '56,10', client_unique_identifier: 'hidden=' },
+    { clid: '5', client_type: '0', client_servergroups: '56', client_unique_identifier: 'bot=' },
+    { clid: '6', client_type: '1', client_servergroups: '2', client_unique_identifier: 'serveradmin' },
+  ];
+  const event = { clid: '3', client_type: '0', client_servergroups: '56', client_unique_identifier: 'joiner=', client_database_id: '9' };
+  const cfg = { teamGroupIds: '10', message: '{{temp.onlineCount}}/{{temp.teamOnline}}' };
+  const welcome = (extra: Record<string, string>) => run('welcome-message', { ...cfg, ...extra }, 'Client Enter', event, { clientlist: clients });
+  const text = async (extra: Record<string, string>) => (await welcome(extra)).writes.map((w) => w.params.msg);
+
+  assert.deepEqual(await text({}), ['3/1']);
+  assert.deepEqual(await text({ countExcludeGroupIds: '10, 11' }), ['2/1']);
+  assert.deepEqual(await text({ countExcludeGroupIds: '1' }), ['3/1'], 'group 1 is not group 10');
+  assert.deepEqual(await text({ countExcludeMusicBots: 'yes' }), ['2/1']);
+  assert.deepEqual(await text({ countExcludeGroupIds: '10', countExcludeMusicBots: 'yes' }), ['1/1']);
+  assert.ok((await welcome({ countExcludeMusicBots: 'yes' })).sent.some((c) => c.command === 'clientlist' && '-uid' in c.params));
+
+  // A flow saved before the options keeps exactly its normalized shape (approval key unchanged).
+  const node = normalizeFlowData(template('welcome-message').flowDataFactory(cfg)).nodes.find((n: any) => n.data.label === 'Get Online Count')!;
+  assert.ok(!('excludeGroupIds' in node.data) && !('excludeOwnMusicBots' in node.data));
 });
 
 test('Dynamic Server Name: only the name, only when it differs, cut to 64 characters', async () => {

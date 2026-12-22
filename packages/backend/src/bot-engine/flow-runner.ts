@@ -24,6 +24,7 @@ import { ALLOWED_WEBQUERY_COMMANDS } from './command-whitelist.js';
 import { isDebugEnabled } from '../utils/debug-flags.js';
 import { botFlowAudience, sendToAudience } from '../utils/ws-audience.js';
 import { commaListsIntersect } from '../utils/group-match.js';
+import { isCountedOnline } from '../utils/online-count.js';
 import crypto from 'crypto';
 import {
   asVariableType, normalizeVariableValue, SUBFLOW_MAX_DEPTH, isReadOnlyCommand, MASKED_VALUE, secretHostAllowed, SECRET_REF_PATTERN, RETRY_MAX_ATTEMPTS, DEBOUNCE_MAX_SECONDS,FLOW_TEST_MAX_READS, FLOW_TEST_RANK_CHECK_MAX, FLOW_TEST_SIMULATED_ID, readFlowTestResponse, type FlowTestReport,
@@ -1884,19 +1885,28 @@ export class FlowRunner {
       ? (await ctx.resolveTemplate(data.excludeChannelIds)).split(',').map((s) => s.trim()).filter(Boolean)
       : [];
 
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-groups': '', ...(data.skipAway && { '-away': '' }) });
+    // The dashboard/widget count's rules, with the node's own list (#601).
+    const filter = {
+      excludedGroups: (data.excludeGroupIds ? await ctx.resolveTemplate(data.excludeGroupIds) : '').split(',').map(Number).filter((id) => id > 0),
+      excludeMusicBots: !!data.excludeOwnMusicBots,
+    };
+    const ownBotUids = filter.excludeMusicBots ? this.getVoiceBotManager().ownIdentityUids() : new Set<string>();
+
+    const clients = await client.executePost(ctx.sid, 'clientlist', {
+      '-groups': '', ...(data.skipAway && { '-away': '' }), ...(filter.excludeMusicBots && { '-uid': '' }),
+    });
     const list = Array.isArray(clients) ? clients : [];
 
     // An empty groupIds means "every real user, regardless of group" - e.g.
     // the Welcome Message template's online-user count, which needs the
-    // client_type!=1 filter below but no group restriction. TeamSpeak's own
+    // query-client filter below but no group restriction. TeamSpeak's own
     // virtualserver_clientsonline (from `serverinfo`) counts ServerQuery
     // connections too (the bot's own identity, the admin WebUI's connection,
     // SSH) - inflating the number - so it's not used for this.
     let count = 0;
     const names: string[] = [];
     for (const cl of list) {
-      if (String(cl.client_type) === '1') continue; // skip ServerQuery clients
+      if (!isCountedOnline(cl, filter, ownBotUids)) continue; // ServerQuery clients, excluded groups, own music bots
       if (excludeChannelIds.length && excludeChannelIds.includes(String(cl.cid))) continue;
       if (data.skipAway && String(cl.client_away) === '1') continue;
       if (!groupIds || commaListsIntersect(String(cl.client_servergroups || ''), groupIds)) {
@@ -1907,7 +1917,7 @@ export class FlowRunner {
 
     ctx.setTemp(storeAs, count);
     if (data.storeNamesAs) ctx.setTemp(data.storeNamesAs, names.sort((a, b) => a.localeCompare(b)).join('\n'));
-    await this.log(ctx, null, 'info', `Counted ${count} online client(s)${groupIds ? ` in group(s) '${groupIds}'` : ' (all real users)'}${excludeChannelIds.length ? `, excluding channel(s) '${excludeChannelIds.join(',')}'` : ''}, stored as temp.${storeAs}`);
+    await this.log(ctx, null, 'info', `Counted ${count} online client(s)${groupIds ? ` in group(s) '${groupIds}'` : ' (all real users)'}${excludeChannelIds.length ? `, excluding channel(s) '${excludeChannelIds.join(',')}'` : ''}${filter.excludedGroups.length ? `, excluding group(s) '${filter.excludedGroups.join(',')}'` : ''}${filter.excludeMusicBots ? ', without own music bots' : ''}, stored as temp.${storeAs}`);
   }
 
   private async executeExclusiveGroups(data: ExclusiveGroupsActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
