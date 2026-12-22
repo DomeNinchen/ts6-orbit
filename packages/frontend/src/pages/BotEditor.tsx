@@ -2961,6 +2961,10 @@ export default function BotEditor() {
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="6,7" value={selectedNodeData.config.groupIds || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, groupIds: e.target.value } } : n))} />
                       </div>
                       <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.excludeGroupIdsLabel')}</Label>
+                        <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="10,11" value={selectedNodeData.config.excludeGroupIds || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeGroupIds: e.target.value } } : n))} />
+                      </div>
+                      <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.excludeChannelIdsLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="12" value={selectedNodeData.config.excludeChannelIds || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeChannelIds: e.target.value } } : n))} />
                       </div>
@@ -2983,6 +2987,10 @@ export default function BotEditor() {
                       <div className="flex items-center justify-between gap-2">
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.skipAwayLabel')}</Label>
                         <Switch checked={selectedNodeData.config.skipAway === true} onCheckedChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, skipAway: v } } : n))} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.excludeOwnMusicBotsLabel')}</Label>
+                        <Switch checked={selectedNodeData.config.excludeOwnMusicBots === true} onCheckedChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeOwnMusicBots: v } } : n))} />
                       </div>
                     </div>
                   )}

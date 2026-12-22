@@ -5,7 +5,7 @@ import {
   type OnlineCountScope,
 } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { commaListHasExact } from './group-match.js';
+import { commaListsIntersect } from './group-match.js';
 
 /** One AppSetting row per virtual server and scope; a server with no row counts everybody. */
 const keyFor = (configId: number, sid: number, scope: OnlineCountScope) => `online_count_filter:${configId}:${sid}:${scope}`;
@@ -55,16 +55,17 @@ export function isCountedPerson(c: any, filter: OnlineCountFilter, ownBotUids: S
   return !(filter.excludeMusicBots && ownBotUids.has(String(c.client_unique_identifier ?? '')));
 }
 
+/** A counted person who is in none of the filter's excluded groups. */
+export function isCountedOnline(c: any, filter: OnlineCountFilter, ownBotUids: Set<string>): boolean {
+  return isCountedPerson(c, filter, ownBotUids)
+    && !commaListsIntersect(String(c.client_servergroups ?? ''), filter.excludedGroups.join(','));
+}
+
 /**
  * Real users in a `clientlist` answer (voice clients only, no query logins), minus those the
  * filter leaves out. Needs the list with `-groups` for group exclusion and `-uid` for the
  * music-bot one; `ownBotUids` is what the music bot manager reports for this app's bots.
  */
 export function countOnline(clients: any[], filter: OnlineCountFilter, ownBotUids: Set<string>): number {
-  const excluded = filter.excludedGroups.map(String);
-  return clients.filter((c) => {
-    if (!isCountedPerson(c, filter, ownBotUids)) return false;
-    const groups = String(c.client_servergroups ?? '');
-    return !excluded.some((sgid) => commaListHasExact(groups, sgid));
-  }).length;
+  return clients.filter((c) => isCountedOnline(c, filter, ownBotUids)).length;
 }

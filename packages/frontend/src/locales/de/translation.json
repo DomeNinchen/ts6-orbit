@@ -4471,7 +4471,9 @@
           "excludeChannelIdsLabel": "AFK-/ausgeschlossene Channel-IDs (kommagetrennt, optional)",
           "storeNamesAsLabel": "Namen speichern als (optional)",
           "storeNamesAsHint": "Nicknames der gezählten Clients, sortiert, einer pro Zeile - leer, wenn niemand:",
-          "skipAwayLabel": "Als abwesend markierte Clients nicht zählen"
+          "skipAwayLabel": "Als abwesend markierte Clients nicht zählen",
+          "excludeGroupIdsLabel": "Nicht mitgezählte Servergruppen (IDs, kommagetrennt, optional)",
+          "excludeOwnMusicBotsLabel": "Musik-Bots dieses Managers nicht mitzählen"
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "Servergruppen-IDs, höchste Priorität zuerst",
@@ -6567,7 +6569,7 @@
           "description": "Sendet eine Willkommensnachricht oder einen Poke, wenn ein Client den Server betritt, mit Opt-out-Befehl und Servergruppen-Ausschlüssen.",
           "variablesHint": [
             "{{event.client_nickname}} - Name des beitretenden Clients",
-            "{{temp.onlineCount}} - echte Nutzer, die gerade online sind (Query-/Bot-Verbindungen nicht mitgezählt)",
+            "{{temp.onlineCount}} - Sprach-Clients, die gerade online sind (Query-Verbindungen zählen nie; Gruppen und Musik-Bots lassen sich unten ausnehmen)",
             "{{temp.dbInfo.0.client_totalconnections}} - Anzahl der bisherigen Verbindungen dieses Clients",
             "{{temp.teamOnline}} - Team-Mitglieder, die gerade online sind (löst nur auf, wenn unten Team-Gruppen gesetzt ist)"
           ],
@@ -6585,6 +6587,17 @@
             "ignoreGroupIds": {
               "label": "Ignorierte Gruppen (kommagetrennt, optional)",
               "placeholder": "z. B. IDs der Musikbot- oder Team-Servergruppen - diese Clients bekommen nie eine Willkommensnachricht"
+            },
+            "countExcludeGroupIds": {
+              "label": "Nicht in {{temp.onlineCount}} gezählte Gruppen (kommagetrennt, optional)",
+              "placeholder": "z. B. 10,11 - bekommen die Nachricht trotzdem"
+            },
+            "countExcludeMusicBots": {
+              "label": "Musik-Bots dieses Managers in {{temp.onlineCount}}",
+              "options": {
+                "0": "Mitzählen",
+                "1": "Nicht mitzählen"
+              }
             },
             "teamGroupIds": {
               "label": "Team-Gruppen für {{temp.teamOnline}} (kommagetrennt, optional)"

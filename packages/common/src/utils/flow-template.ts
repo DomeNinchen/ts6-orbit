@@ -50,7 +50,7 @@ const ID_FIELDS: Record<string, IdField[]> = {
   action_rankCheck: [GROUP('excludeGroupIds', true)],
   action_tempChannelCleanup: [CHANNEL('parentChannelId'), CHANNEL('protectedChannelIds', true)],
   action_animatedChannel: [CHANNEL('channelId')],
-  action_countOnlineInGroups: [GROUP('groupIds', true), CHANNEL('excludeChannelIds', true)],
+  action_countOnlineInGroups: [GROUP('groupIds', true), GROUP('excludeGroupIds', true), CHANNEL('excludeChannelIds', true)],
   action_exclusiveGroups: [GROUP('groupIds', true)],
   action_inactiveChannels: [CHANNEL('parentChannelIds', true), CHANNEL('protectedChannelIds', true)],
   action_inactiveClients: [GROUP('exemptGroupIds', true)],

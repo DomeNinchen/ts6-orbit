@@ -4471,7 +4471,9 @@
           "excludeChannelIdsLabel": "AFK / excluded channel IDs (comma-separated, optional)",
           "storeNamesAsLabel": "Store names as (optional)",
           "storeNamesAsHint": "Nicknames of the counted clients, sorted, one per line - empty when nobody:",
-          "skipAwayLabel": "Do not count clients marked away"
+          "skipAwayLabel": "Do not count clients marked away",
+          "excludeGroupIdsLabel": "Server groups not to count (IDs, comma-separated, optional)",
+          "excludeOwnMusicBotsLabel": "Don't count this manager's music bots"
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "Server group IDs, highest priority first",
@@ -6567,7 +6569,7 @@
           "description": "Sends a welcome message or poke when a client joins the server, with an opt-out command and server-group exclusions.",
           "variablesHint": [
             "{{event.client_nickname}} - joining client's name",
-            "{{temp.onlineCount}} - real users online right now (query/bot connections not counted)",
+            "{{temp.onlineCount}} - voice clients online right now (query connections never count; groups and music bots can be left out below)",
             "{{temp.dbInfo.0.client_totalconnections}} - this client's lifetime connection count",
             "{{temp.teamOnline}} - team members online right now (only resolves if Team Groups is set below)"
           ],
@@ -6585,6 +6587,17 @@
             "ignoreGroupIds": {
               "label": "Ignore Groups (comma-separated, optional)",
               "placeholder": "e.g. Music Bot / Team server group IDs - these clients never get a welcome message"
+            },
+            "countExcludeGroupIds": {
+              "label": "Groups not counted in {{temp.onlineCount}} (comma-separated, optional)",
+              "placeholder": "e.g. 10,11 - these still get the message"
+            },
+            "countExcludeMusicBots": {
+              "label": "This manager's music bots in {{temp.onlineCount}}",
+              "options": {
+                "0": "Count them",
+                "1": "Don't count them"
+              }
             },
             "teamGroupIds": {
               "label": "Team Groups for {{temp.teamOnline}} (comma-separated, optional)"
