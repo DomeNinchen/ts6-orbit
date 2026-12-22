@@ -153,7 +153,7 @@
       "botFlows": "机器人流程",
       "musicBots": "音乐机器人",
       "rankSystem": "等级系统",
-      "flowApprovals": ""
+      "flowApprovals": "审批"
     }
   },
   "layout": {},
@@ -447,6 +447,7 @@
       "disabled": "机器人已禁用",
       "noDescription": "无描述",
       "serverHash": "服务器 #{{id}}",
+      "serverBadge": "{{name}} · 虚拟服务器 {{vs}}",
       "updated": "更新于 {{time}}",
       "droppedHint": "最近 24 小时内此流程已达到最大并发执行数；更多触发未被运行。",
       "approvalPending": "等待批准",
@@ -498,8 +499,8 @@
         "unsaved": "未保存的更改",
         "recordingPollLabel": "录音检查（秒）",
         "recordingPollHint": "录音触发器多久读取一次客户端列表：每个有此流程的虚拟服务器一次请求。{{min}}-{{max}} 秒。",
-        "versionsKeptLabel": "",
-        "versionsKeptHint": ""
+        "versionsKeptLabel": "每个流程保留的版本数",
+        "versionsKeptHint": "流程的旧版本会在其下次保存时被删除；调低此值会一次性删除所有流程的多余版本。{{min}}-{{max}}。"
       },
       "kindLabel": "类型",
       "kindFlow": "流程（按其触发器运行）",
@@ -507,10 +508,10 @@
       "subflowHint": "子流程没有触发器，也不会被开启：同一虚拟服务器上的流程通过「调用子流程」节点调用它。",
       "subflowBadge": "子流程 v{{version}}",
       "subflowInUse": "未删除：该子流程仍被 {{names}} 调用。",
-      "approveSubflow": "",
-      "subflowApproved": "",
-      "subflowApprovalHint": "",
-      "subflowNotApproved": "",
+      "approveSubflow": "批准",
+      "subflowApproved": "子流程已批准",
+      "subflowApprovalHint": "已导入的子流程：只有管理员批准后，其他流程才能调用它。",
+      "subflowNotApproved": "未启用：管理员需先批准这些已导入的子流程：{{names}}",
       "querySecret_other": "{{count}} 次带 ?secret= 的调用",
       "dropped_other": "24 小时内丢弃 {{count}} 次触发"
     },
@@ -1854,10 +1855,10 @@
       "descriptionApplied": "描述（应用到所有所选客户端）",
       "descriptionUpdateFailed": "更新描述失败",
       "pokeFailed": "戳一戳失败",
-      "messageName": "",
-      "messageSent": "",
-      "messageFailed": "",
-      "send": "",
+      "messageName": "消息 {{name}}",
+      "messageSent": "已向 {{name}} 发送消息",
+      "messageFailed": "消息发送失败",
+      "send": "发送",
       "onlineCount_other": "{{count}} 人在线",
       "selectedCount_other": "已选择 {{count}} 项",
       "moveCount_other": "移动 {{count}} 个客户端",
@@ -1893,8 +1894,8 @@
         "status": "状态",
         "created": "首次出现",
         "loginName": "登录名",
-        "clientVersion": "",
-        "clientPlatform": ""
+        "clientVersion": "TeamSpeak 版本",
+        "clientPlatform": "操作系统"
       },
       "actions": {
         "details": "详情",
@@ -2011,9 +2012,9 @@
         "identity": "资料",
         "firstSeen": "首次出现",
         "avatar": "有头像",
-        "clientSeenAt": "",
-        "clientNotRecorded": "",
-        "clientNotRecordedHint": "",
+        "clientSeenAt": "最近一次于 {{date}} 见到的版本和操作系统。",
+        "clientNotRecorded": "未记录",
+        "clientNotRecordedHint": "仅在客户端连接期间可知，或者连接日志在其某次访问期间关注过此服务器时才有记录。",
         "onlineIn": "当前以客户端 {{clid}} 连接在 {{channel}} 中。",
         "traffic": "流量",
         "monthUp": "本月已上传",
@@ -2571,7 +2572,8 @@
             "secrets_manage": "机器人流程的密钥",
             "ranks_manage": "等级系统",
             "telegram_use": "使用 Telegram 机器人",
-            "bots_approve": ""
+            "bots_approve": "批准流程操作",
+            "widgets_manage": "嵌入组件和公开服务器页面"
           }
         },
         "editUserTitle": "编辑用户"
@@ -2740,7 +2742,7 @@
         "dangerZone": "危险区域",
         "idResetHint": "SQLite 的 ID 计数器即使清空数据也不会自动回落 - 这些操作会彻底清空一张表（跨所有服务器，不只是上面所选的那个），使其下一条记录从 #1 开始。",
         "resetRadioIdsLabel": "重置电台 ID",
-        "resetRadioIdsHint": "删除每个服务器上的所有电台。",
+        "resetRadioIdsHint": "删除每个服务器上的所有电台。共享的电台库会保留。",
         "reset": "重置",
         "resetBotIdsLabel": "重置音乐机器人 ID",
         "resetBotIdsHint": "停止并删除每个服务器上的所有音乐机器人。",
@@ -2755,7 +2757,7 @@
       },
       "restart": {
         "title": "计划重启",
-        "descriptionPart1": "定期重启 TS6 Orbit 自身的容器以释放内存并确保干净的运行状态。这会",
+        "descriptionPart1": "定期重启 TS6 Orbit 自身的容器以释放内存并确保干净的运行状态。它",
         "descriptionPart2": "重启你的 TeamSpeak 服务器 — 仅限 TS6 Orbit 自身。请在下方至少选择一个容器以启用。",
         "restartBackendLabel": "重启后端",
         "restartBackendHint": "机器人连接、EventBridge、WebSocket 状态。",
@@ -2813,6 +2815,7 @@
         "upToDate": "已是最新",
         "lastChecked": "上次检查：{{date}}",
         "notCheckedYet": "尚未检查",
+        "thirdPartyNotices": "第三方许可",
         "githubTokenTitle": "GitHub API 令牌",
         "githubTokenDescriptionPrefix": "可选。此检查每次运行从 GitHub 读取三个小文件，在 GitHub 未认证的每小时 60 次限制内没有问题 — 但该额度还会被本服务器上其他调用 GitHub API 的程序共用，且无令牌时“立即重新检查”被限制为每小时 20 次以保持在额度内。添加一个令牌（一个普通的",
         "githubTokenLinkText": "细粒度个人访问令牌",
@@ -2948,7 +2951,7 @@
         "dot-segment": "“.”和“..”不是有效名称。",
         "name-too-long": "名称过长（最多 255 字节）。",
         "path-too-long": "路径过长。",
-        "windows-name": ""
+        "windows-name": "TeamSpeak 6 不允许此名称：不能包含 : * ? \" < > |，不能以点或空格结尾，也不能使用 CON、NUL、COM1 或 LPT1 之类的设备名（无论是否带扩展名）。"
       },
       "errors": {
         "network": "无法访问服务器，或传输过程中连接中断。",
@@ -2956,7 +2959,7 @@
         "notFound": "文件已不存在。",
         "nonAscii": "TeamSpeak 服务器拒绝了这个文件名。Linux 上某些 TS6 服务器无法存储带变音符号或其他非 ASCII 字符的名称 - 请重命名后重试。",
         "io": "TeamSpeak 服务器无法写入文件（文件 I/O 错误）。请检查服务器上的剩余空间和文件权限。",
-        "invalidPath": "",
+        "invalidPath": "TeamSpeak 服务器拒绝了该路径（例如文件夹不存在，或 TeamSpeak 6 不允许该名称）。",
         "invalidName": "TeamSpeak 服务器拒绝了该文件名。",
         "tooLarge": "文件超过本应用的最大上传大小。",
         "tooLargeFor": "文件超过最大上传大小（{{size}}）。",
@@ -3062,15 +3065,15 @@
       "platform": "平台",
       "botFlows": "机器人流程",
       "onlineGroups": {
-        "title": "",
-        "choose": "",
-        "empty": "",
-        "nobody": "",
-        "editHint": "",
-        "limitFor": "",
-        "saved": "",
-        "saveFailed": "",
-        "more_other": ""
+        "title": "各分组在线成员",
+        "choose": "选择分组",
+        "empty": "选择你希望在这里显示在线成员的服务器分组。",
+        "nobody": "无人在线",
+        "editHint": "勾选要显示的分组，以及每个分组列出的成员数（1-{{max}}）。此选择会按虚拟服务器保存到你的账户。",
+        "limitFor": "{{name}} 显示成员数",
+        "saved": "分组已保存",
+        "saveFailed": "无法保存分组",
+        "more_other": "+{{count}} 人"
       },
       "supportQueue": {
         "title": "支持",
@@ -3098,7 +3101,7 @@
         "width3": "完整",
         "botFlowsHint": "仅当此服务器有机器人流程时显示。",
         "supportQueueHint": "仅当此虚拟服务器开启了支持队列时才显示。",
-        "onlineGroupsHint": "",
+        "onlineGroupsHint": "你选择的服务器分组中已连接的成员，及其所在频道。仅对可查看服务器分组的角色可见。",
         "saved": "仪表盘布局已保存",
         "saveFailed": "无法保存布局",
         "dnd": {
@@ -3732,39 +3735,39 @@
       "useAsTemplate": "用作模板",
       "query": "查询",
       "status": {
-        "query": "",
-        "active": "",
-        "away": "",
-        "awayWith": "",
-        "inputMuted": "",
-        "outputMuted": "",
-        "recording": "",
-        "idle_other": "",
-        "moreGroups_other": ""
+        "query": "查询客户端",
+        "active": "活跃",
+        "away": "离开",
+        "awayWith": "离开：{{message}}",
+        "inputMuted": "麦克风已静音",
+        "outputMuted": "扬声器已静音",
+        "recording": "录音中",
+        "idle_other": "已闲置 {{count}} 分钟",
+        "moreGroups_other": "另有 {{count}} 个分组。全部分组：{{names}}"
       },
-      "idleAfter": "",
-      "idleAfterSaveFailed": "",
+      "idleAfter": "闲置超过",
+      "idleAfterSaveFailed": "无法保存闲置时间",
       "actions": {
-        "message": "",
-        "poke": "",
-        "move": "",
-        "info": "",
-        "groups": "",
-        "profile": "",
-        "kick": "",
-        "ban": ""
+        "message": "私聊",
+        "poke": "戳一下",
+        "move": "移动",
+        "info": "显示信息",
+        "groups": "服务器分组",
+        "profile": "完整资料",
+        "kick": "踢出",
+        "ban": "封禁"
       },
       "card": {
-        "channel": "",
-        "version": "",
-        "platform": "",
-        "ip": "",
-        "groups": "",
-        "traffic": ""
+        "channel": "频道",
+        "version": "版本",
+        "platform": "操作系统",
+        "ip": "IP",
+        "groups": "分组",
+        "traffic": "上行/下行流量"
       },
       "createChannel": "创建频道",
       "editSelected": "编辑所选",
-      "deleteSelected": "",
+      "deleteSelected": "删除所选",
       "channelTree": "频道树",
       "channelNamesLabel": "频道名称",
       "channelNamesPlaceholder": "新建频道\n每行一个名称，可一次创建多个",
@@ -3788,9 +3791,9 @@
       "channelDeleteFailed": "删除频道失败",
       "channelMoved": "频道已移动",
       "channelMoveFailed": "移动频道失败",
-      "minutes_other": "",
-      "bulkDeleteDescription_other": "",
-      "bulkDeleteSuccess_other": "",
+      "minutes_other": "{{count}} 分钟",
+      "bulkDeleteDescription_other": "确定删除这 {{count}} 个频道吗？它们的子频道也会一并删除。此操作无法撤销。",
+      "bulkDeleteSuccess_other": "已删除 {{count}} 个频道",
       "channelCount_other": "{{count}} 个频道",
       "clientsOnlineCount_other": "{{count}} 个客户端在线",
       "selectedCount_other": "已选择 {{count}} 项",
@@ -3839,14 +3842,14 @@
         "summary": "步骤：{{steps}} · 未执行的更改：{{writes}} · 空占位符：{{empty}} · 读取：{{reads}}",
         "steps": "步骤",
         "stepTitle": "跳转到节点 {{label}}",
-        "inSubflow": "",
+        "inSubflow": "子流程：{{name}}",
         "iteration": "循环 #{{n}}",
         "branch": {
           "true": "是",
           "false": "否",
           "error": "失败分支",
           "case": "分支 {{n}}",
-          "exit": "",
+          "exit": "出口 {{name}}",
           "else": "否则"
         },
         "conditionError": "表达式失败（视为假）：{{error}}",
@@ -3862,10 +3865,10 @@
           "delay": "将等待 {{seconds}} 秒（测试不会等待）",
           "rankTime": "会给数据库 ID {{cldbid}} 增加 {{hours}} 小时等级时长",
           "mock": {
-            "success": "",
-            "httpError": "",
-            "timeout": "",
-            "networkError": ""
+            "success": "测试响应：{{status}}",
+            "httpError": "测试响应：错误状态码 {{status}}",
+            "timeout": "测试响应：超时",
+            "networkError": "测试响应：无连接"
           }
         },
         "note": {
@@ -3874,7 +3877,7 @@
           "responseUnknown": "结果未知（未发送）；其占位符保持为空。",
           "debounceNotWaited": "实际运行会在这里等待安静时间，只有期间没有相同 key 的其他运行时才继续；测试会立即继续，且 temp.debounceCount = 1。",
           "retryNotRun": "这个错误在实际运行时会重试（重试设置）；测试不会等待或重试。",
-          "approvalSimulated": ""
+          "approvalSimulated": "真实运行会停在这里，等待有人在网页界面（机器人流程 → 审批）中批准或拒绝。测试会当作已批准继续。"
         },
         "commands": {
           "clientkick": "踢出",
@@ -3931,34 +3934,35 @@
           "dropped": "已断开",
           "interrupted": "已中断",
           "cancelled": "已取消",
-          "awaiting_approval": ""
+          "awaiting_approval": "等待批准"
         },
         "waitingUntil": "直到 {{time}}",
         "droppedRow_other": "丢弃 {{count}} 次 {{trigger}} 触发",
         "droppedDetail_other": "本分钟有 {{count}} 次触发未运行：该流程已达到最大并发执行数。"
       },
       "versions": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "current": "",
-        "pickOne": "",
-        "compareTitle": "",
-        "note": "",
-        "addNote": "",
-        "noteFailed": "",
-        "restore": "",
-        "restoreTitle": "",
-        "restoreDescription": "",
-        "restoreConfirm": "",
-        "restored": "",
-        "restoreFailed": "",
+        "button": "版本",
+        "title": "版本历史",
+        "hint": "每次改动流程的保存都会保留为一个版本。选一个版本可与当前版本对比，选两个则可互相对比。",
+        "current": "当前",
+        "pickOne": "选择一个版本，查看自那之后有哪些变更。",
+        "compareTitle": "从 {{from}} 到 {{to}} 的变更",
+        "note": "备注",
+        "addNote": "添加备注",
+        "noteFailed": "无法保存备注。",
+        "restore": "恢复版本 #{{id}}",
+        "restoreTitle": "恢复 {{when}} 的版本？",
+        "restoreDescription": "恢复的内容会保存为一个新版本；较新的版本会保留。编辑器中未保存的更改会被丢弃。已导入的流程可能像保存后一样，需要管理员重新批准。",
+        "restoreConfirm": "恢复",
+        "restored": "版本已恢复。",
+        "restoreFailed": "无法恢复该版本。",
         "source": {
-          "initial": "",
-          "create": "",
-          "import": "",
-          "save": "",
-          "restore": ""
+          "initial": "更新时的状态",
+          "create": "已创建",
+          "import": "已导入",
+          "duplicate": "已复制",
+          "save": "已保存",
+          "restore": "恢复自"
         }
       },
       "nodeLabels": {
@@ -4017,7 +4021,7 @@
         "subflow_start": "子流程开始",
         "subflow_exit": "子流程结束",
         "subflow_call": "调用子流程",
-        "approval": ""
+        "approval": "请求批准"
       },
       "categories": {
         "triggers": "触发器",
@@ -4251,13 +4255,13 @@
           "songIdPlaceholder": "要播放的歌曲 ID",
           "playlistIdLabel": "播放列表 ID（可选方式）",
           "playlistIdPlaceholder": "改为加载播放列表",
-          "radioStationIdLabel": "",
-          "radioStationIdPlaceholder": "",
-          "modeLabel": "",
-          "modeAppend": "",
-          "modeSwitch": "",
-          "modeAppendHint": "",
-          "modeSwitchHint": ""
+          "radioStationIdLabel": "电台 ID（备选）",
+          "radioStationIdPlaceholder": "改为播放电台",
+          "modeLabel": "模式",
+          "modeAppend": "加入队列",
+          "modeSwitch": "切换（音乐排程）",
+          "modeAppendHint": "歌曲和播放列表会加入队列；电台会立即开始播放。",
+          "modeSwitchHint": "用于音乐排程：上次切换加入的曲目会移出队列，点播保持不变。正在播放的歌曲会播完；电台则立即替换。若目标是电台，会在队列中的点播播放完后开始。"
         },
         "actionVoiceVolume": {
           "volumeLabel": "音量（0-100）"
@@ -4348,7 +4352,9 @@
           "excludeChannelIdsLabel": "挂机 / 排除频道 ID（逗号分隔，可选）",
           "storeNamesAsLabel": "名称存入（可选）",
           "storeNamesAsHint": "被计数客户端的昵称，已排序，每行一个 —— 无人时为空：",
-          "skipAwayLabel": "不统计标记为离开的客户端"
+          "skipAwayLabel": "不统计标记为离开的客户端",
+          "excludeGroupIdsLabel": "",
+          "excludeOwnMusicBotsLabel": ""
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "服务器分组 ID，优先级从高到低",
@@ -4446,35 +4452,35 @@
           "callHint": "在本次执行中运行子流程并等待它完成。每个出口对应一个输出；temp.{{storeAs}}.exit 保存出口名称，temp.{{storeAs}}.<name> 保存其返回值。当子流程失败、超过时间限制、不存在或嵌套超过 5 层时，会走错误输出（temp.lastError）；没有连错误输出则本次执行失败。"
         },
         "testResponse": {
-          "label": "",
+          "label": "测试响应（仅测试模式）",
           "kind": {
-            "none": "",
-            "success": "",
-            "httpError": "",
-            "timeout": "",
-            "networkError": ""
+            "none": "不模拟（结果仍为未知）",
+            "success": "成功",
+            "httpError": "错误状态码",
+            "timeout": "超时",
+            "networkError": "无连接"
           },
-          "status": "",
-          "body": "",
-          "hint": ""
+          "status": "状态码",
+          "body": "响应体（按真实响应的方式保存）",
+          "hint": "测试时假装该地址返回的响应，用来试跑后续节点和错误输出。随流程一起保存；真实运行始终会发送请求，导出模板时不会包含它。"
         },
         "approval": {
-          "out_approved": "",
-          "out_rejected": "",
-          "out_expired": "",
-          "textLabel": "",
-          "textPlaceholder": "",
-          "timeoutLabel": "",
-          "timeoutHint": "",
-          "rolesLabel": "",
-          "rolesHint": "",
-          "notifyGroupsLabel": "",
-          "notifyGroupsHint": "",
-          "notifyModeLabel": "",
-          "notifyMessage": "",
-          "notifyPoke": "",
-          "hint": "",
-          "misplaced": ""
+          "out_approved": "已批准",
+          "out_rejected": "已拒绝",
+          "out_expired": "已过期",
+          "textLabel": "给决定者的说明（可选）",
+          "textPlaceholder": "踢出 {{event.client_nickname}}？原因：{{temp.reason}}",
+          "timeoutLabel": "最多等待（分钟）",
+          "timeoutHint": "{{min}} 到 {{max}} 分钟。到时仍无人决定，流程将沿“已过期”分支继续。",
+          "rolesLabel": "谁可以决定（可选）",
+          "rolesHint": "不选：所有拥有“批准流程操作”权限的人都可以决定。管理员始终可以决定。即使选中了角色，该角色仍需拥有此权限。",
+          "notifyGroupsLabel": "通知这些服务器分组（可选）",
+          "notifyGroupsHint": "服务器分组 ID，用逗号分隔。提出审批请求时，这些分组中在线的成员会收到一条消息。",
+          "notifyModeLabel": "通知方式",
+          "notifyMessage": "私聊消息",
+          "notifyPoke": "戳一下（最多 100 个字符）",
+          "hint": "暂停运行，直到有人在“机器人流程 → 审批”中批准或拒绝，或者等待超时。等待中的运行在后端重启后仍会保留，也不计入时间限制或并发执行数。请把关键操作放在“已批准”分支。仅允许放在运行中没有其他等待的位置：不能在循环内、不能在子流程中，也不能位于同一输出有多条连线的节点之后。",
+          "misplaced": "已保存，但这些审批节点所在的位置无法让运行等待决定（在循环内、子流程中，或同一输出有多条连线的节点之后）：{{names}}。此类运行到达那里时会以错误结束。"
         }
       },
       "paletteButton": "节点",
@@ -4924,7 +4930,17 @@
             "flood": "服务器的防刷屏拒绝了连接。这不是封禁，会自动解除。",
             "banned": "机器人在此服务器上被封禁。",
             "password": "服务器密码错误。",
-            "serverFull": "服务器已满。"
+            "serverFull": "服务器已满。",
+            "permission": "机器人缺少连接所需的权限。",
+            "securityLevel": "机器人身份的安全等级低于服务器要求。请在机器人设置中提升，或导入安全等级更高的身份。",
+            "clones": "机器人的唯一 ID 已经在线（例如某个使用同一身份的 TeamSpeak 客户端），且服务器不允许以此身份建立更多连接。"
+          },
+          "denied": {
+            "privateMessage": "上一条私聊回复被拒绝：缺少权限 {{permission}}。机器人仍保持连接。",
+            "channelMessage": "上一条频道消息被拒绝：缺少权限 {{permission}}。机器人仍保持连接。",
+            "joinChannel": "无法加入默认频道：缺少权限 {{permission}}。机器人仍停留在服务器的默认频道。",
+            "other": "上一个操作被拒绝：缺少权限 {{permission}}。机器人仍保持连接。",
+            "raisePower": "机器人的权限值低于对方要求的 {{needed}}，请将其调高。"
           }
         },
         "queueCount": "队列（{{count}}）",
@@ -4960,8 +4976,31 @@
         "remove": "移除",
         "sizeHint": "PNG/JPEG/GIF/WebP（受你 TS 服务器自身大小限制 - 若文件被拒绝会显示警告）"
       },
+      "templates": {
+        "button": "模板",
+        "title": "音乐机器人模板",
+        "hint": "为此实例保存的机器人，包含它们的设置、头像和自动播放电台。部署会创建一个带新身份的新机器人。",
+        "saveHint": "保存设置、头像和自动播放电台。身份、密码、默认频道和播放列表不会被保存。",
+        "deployHint": "根据“{{name}}”创建一个新的独立机器人：新身份，加入服务器的默认频道，开机时不自动启动。若服务器需要密码，请在创建后再设置。",
+        "deployed": "已从模板创建音乐机器人“{{name}}”",
+        "deployFailed": "无法部署模板",
+        "empty": "还没有模板。在机器人卡片上用书签按钮保存一个机器人。",
+        "confirmDelete": "从库中删除模板“{{name}}”？已从它部署的机器人会保留。"
+      },
       "botsTab": {
         "newBot": "新建机器人",
+        "duplicate": {
+          "button": "复制",
+          "title": "复制音乐机器人",
+          "hint": "创建一份设置和头像都相同的独立副本。副本拥有自己的新身份，不会自动启动，也没有播放列表。",
+          "copyName": "{{name}}（副本）",
+          "otherVirtualServer": "在另一台虚拟服务器上不会复制默认频道：在你设置之前，副本会加入服务器的默认频道。",
+          "otherConnection": "在另一连接上不会复制服务器密码和频道密码：如果目标需要，请在副本上重新设置。",
+          "working": "创建新身份最多可能需要半分钟。",
+          "submit": "复制",
+          "done": "已复制音乐机器人：{{name}}",
+          "failed": "复制失败"
+        },
         "noBotsYetTitle": "还没有音乐机器人",
         "noBotsYetDescription": "创建你的第一个语音机器人，在你的 TeamSpeak 服务器上播放音乐。",
         "selectServerError": "请选择服务器",
@@ -4979,10 +5018,40 @@
         "voicePortLabel": "语音端口",
         "nicknameLabel": "昵称",
         "uidLabel": "唯一 ID（UID）",
-        "uidHint": "TeamSpeak 识别此机器人的 ID - 可用于服务器分组分配、权限或封禁例外。对此机器人永不改变。",
+        "uidHint": "TeamSpeak 用来识别此机器人的 ID——可用于服务器分组分配、权限或封禁例外。只有替换身份时它才会改变。",
         "uidMissing": "此机器人没有存储身份，每次都会以新的随机身份连接，因此没有固定 ID 可显示。",
         "uidCopied": "唯一 ID 已复制",
         "uidCopyFailed": "无法复制 - 浏览器仅在 https 或 localhost 下允许",
+        "identity": {
+          "importLabel": "身份（可选）",
+          "createHint": "留空则机器人会获得一个属于自己的新身份。",
+          "importHint": "要使用已有的 TeamSpeak 身份，请加载其导出文件（.ini）或粘贴其身份值。TeamSpeak 6 客户端目前还不能导出身份；TeamSpeak 3 客户端的导出文件可以正常使用。私钥会加密存储，之后不会再显示。",
+          "placeholder": "identity=\"123V...\" 或整个 .ini 文件",
+          "chooseFile": "加载 .ini 文件",
+          "fileTooLarge": "此文件对于 TeamSpeak 身份来说太大了。",
+          "invalid": "这不是可读取的 TeamSpeak 身份。请使用身份导出文件（.ini）或其身份值（“<数字>V<密钥>”）。未保存任何内容。",
+          "securityLevel": "安全等级",
+          "replaceLabel": "替换身份",
+          "replaceButton": "替换身份",
+          "replaceTitle": "替换此机器人的身份？",
+          "replaceWarning": "机器人会获得新身份的唯一 ID。授予旧唯一 ID 的服务器分组和权限不会适用于新 ID，TS6 Orbit 也不会迁移其中任何一项——请自行将它们分配给新的唯一 ID。机器人将从下次连接起使用新身份。",
+          "replaceConfirm": "替换",
+          "replaced": "身份已替换。新的唯一 ID：{{uid}}",
+          "replaceFailed": "无法替换身份。",
+          "clonesHint": "如果同时有 TeamSpeak 客户端使用同一身份连接，服务器可能会拒绝该机器人（权限 i_client_max_clones_uid）。",
+          "raiseTitle": "提升安全等级",
+          "raiseHint": "部分服务器要求更高的安全等级。提升等级会保留唯一 ID；每提升一级所需时间约为上一级的两倍，且只占用一个 CPU 核心：30 级大约需要 1 小时，32 到 34 级需要数小时，36 级大约需要两天（此处最高为 {{max}}）。每达到一级都会立即保存，并从机器人下次连接起生效。同一时间只能提升一个机器人。",
+          "start": "开始",
+          "stop": "取消",
+          "running": "正在提升：第 {{level}} 级，共 {{target}} 级，已运行 {{elapsed}}。",
+          "busyOther": "正在提升另一个机器人的安全等级。同一时间只能提升一个。",
+          "startFailed": "无法开始提升安全等级。",
+          "outcome": {
+            "reached": "已达到目标等级。",
+            "cancelled": "已取消。目前已达到的等级会保留。",
+            "failed": "提升安全等级时出错并停止；详细信息见后端日志。目前已达到的等级会保留。"
+          }
+        },
         "serverPasswordLabel": "服务器密码",
         "defaultChannelLabel": "默认频道",
         "defaultChannelPlaceholder": "频道名称或 ID（可选）",
@@ -5003,16 +5072,16 @@
         "voteSkipMinVotesError": "1 到 100 之间的整数。",
         "voteSkipHintLabel": "每首新曲目在频道中提示",
         "voteSkipHintHint": "新曲目开始时，机器人会在频道聊天中发一行简短提示，让听众知道可以投票跳过。",
-        "fairQueueLabel": "",
-        "fairQueueHint": "",
-        "clientPlatformLabel": "",
-        "clientPlatformHint": "",
-        "normalizeLoudnessLabel": "",
-        "normalizeLoudnessHint": "",
-        "loudnessTargetLabel": "",
-        "loudnessTargetHint": "",
-        "loudnessTargetError": "",
-        "loudnessProgress": "",
+        "fairQueueLabel": "公平队列",
+        "fairQueueHint": "多人点播时会轮流播放：每轮每人一首，所以不会有人排在别人长长的列表后面干等。机器人自己添加的曲目（流程、自动播放）也算作同一个人。“立即播放”仍然可以插队。",
+        "clientPlatformLabel": "上报的操作系统",
+        "clientPlatformHint": "显示在 TeamSpeak 服务器的客户端信息中，同时搭配一个真实的 TeamSpeak 6 客户端版本。机器人下次连接时生效。",
+        "normalizeLoudnessLabel": "响度均衡",
+        "normalizeLoudnessHint": "歌曲、YouTube 曲目和电台会以大致相同的响度播放。每首歌在首次播放前测量一次（每分钟音频约 0.3 秒），电台则在其播放的第一分钟内测量——在此之前按原样播放。限幅器只限制峰值，听感不会忽大忽小。直播流保持原样。音量滑块照旧工作。更改从下一首开始生效。",
+        "loudnessTargetLabel": "目标响度（LUFS）",
+        "loudnessTargetHint": "-16 是音乐流媒体的常用值；越接近 0 越响，-23 是广播标准。",
+        "loudnessTargetError": "请输入 -30 到 -6 之间的整数。",
+        "loudnessProgress": "正在后台测量素材库和电台：{{done}} / {{total}}",
         "autoplayOff": "关",
         "autoplaySong": "播放歌曲",
         "autoplayRadio": "播放电台",
@@ -5094,6 +5163,7 @@
         "addToStreamQueueFailed": "加入串流队列失败",
         "uploadedFile": "已上传：{{name}}",
         "uploadFileFailed": "上传失败：{{name}}",
+        "uploadFileTooLarge": "{{name}} 超过了 {{limit}} MB 的上传限制。",
         "youtubeSearchFailed": "YouTube 搜索失败",
         "downloadStarted": "已开始下载",
         "downloadFailed": "下载失败",
@@ -5124,11 +5194,11 @@
       "radioTab": {
         "selectServerTitle": "选择服务器",
         "selectServerDescription": "选择服务器以管理电台。",
-        "presets": "预设",
+        "presets": "电台库",
         "addStation": "添加电台",
         "startBotToPlayHint": "请先启动音乐机器人以播放电台。",
         "noStationsTitle": "无电台",
-        "noStationsDescription": "手动添加或从预设添加电台以开始串流。",
+        "noStationsDescription": "手动添加电台或从电台库添加，即可开始串流。",
         "selectRunningBotFirst": "请先选择运行中的机器人",
         "playingRadio": "正在播放电台",
         "playRadioFailed": "播放电台失败",
@@ -5143,12 +5213,23 @@
         "genreLabel": "类型（可选）",
         "genrePlaceholder": "流行、摇滚、电子…",
         "stationNamePlaceholder": "电台名称",
-        "presetsTitle": "电台预设",
-        "presetsDescription": "一键添加常用电台。",
+        "presetsTitle": "电台库",
+        "presetsDescription": "内置电台和自有电台，由所有服务器连接共享。“添加”会把电台加到此服务器。",
         "noPresetsAvailable": "无可用预设。",
         "deleteStationTitle": "删除电台？",
         "deleteStationDescription": "这将从你的列表中移除此电台。",
-        "stationRemoved": "电台已移除"
+        "stationRemoved": "电台已移除",
+        "ownStation": "自有",
+        "onThisServer": "已添加",
+        "hidePreset": "对所有人隐藏",
+        "showPreset": "显示",
+        "hiddenPresets": "已隐藏的内置电台（{{count}}）",
+        "newLibraryStation": "新建电台",
+        "libraryStationDescription": "共享电台库中的自有电台，适用于所有服务器连接。已添加到服务器的电台保持不变。",
+        "editLibraryStationTitle": "编辑库中的电台",
+        "libraryUrlTaken": "电台库中已有使用此 URL 的电台",
+        "deleteLibraryStationTitle": "从电台库中删除电台？",
+        "deleteLibraryStationDescription": "已添加该电台的服务器会保留各自的副本。"
       },
       "videoTab": {
         "noBotsTitle": "无可用机器人",
@@ -5161,8 +5242,8 @@
         "botLabel": "机器人：",
         "selectBotPlaceholder": "选择机器人",
         "tracksCount": "{{count}} 首曲目",
-        "fairBadge": "",
-        "requestedBy": "",
+        "fairBadge": "公平顺序",
+        "requestedBy": "{{name}} 点播",
         "clear": "清除",
         "selectBotHint": "选择机器人以管理其队列",
         "queueEmpty": "队列为空",
@@ -5342,42 +5423,42 @@
       "members_other": "{{count}} 个客户端有已计入的时长"
     },
     "flowApprovals": {
-      "title": "",
-      "intro": "",
-      "until": "",
-      "asked": "",
-      "decided": "",
-      "actions": "",
-      "approve": "",
-      "reject": "",
-      "otherRoles": "",
-      "noneTitle": "",
-      "noneDescription": "",
-      "recent": "",
-      "approvedToast": "",
-      "rejectedToast": "",
-      "gone": "",
-      "flowOff": "",
-      "decideFailed": "",
+      "title": "审批",
+      "intro": "机器人流程在执行关键操作前会在这里请求确认。批准或拒绝；如无人决定，时间一到流程将沿“已过期”分支继续。",
+      "until": "等待至 {{time}}",
+      "asked": "发起于 {{time}} · 触发：{{trigger}}",
+      "decided": "由 {{by}} 于 {{time}} 决定",
+      "actions": "批准后运行的操作",
+      "approve": "批准",
+      "reject": "拒绝",
+      "otherRoles": "此流程允许其他角色决定这项审批。",
+      "noneTitle": "暂无待处理",
+      "noneDescription": "当前没有流程在等待批准。",
+      "recent": "最近已处理",
+      "approvedToast": "已批准 — 流程继续。",
+      "rejectedToast": "已拒绝 — 流程将沿“已拒绝”分支继续。",
+      "gone": "已有其他人处理了此审批，或者它已过期。",
+      "flowOff": "流程在此期间已被关闭，其运行已取消。",
+      "decideFailed": "无法保存决定。",
       "status": {
-        "approved": "",
-        "rejected": "",
-        "expired": "",
-        "cancelled": ""
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "expired": "已过期",
+        "cancelled": "已取消"
       },
-      "eventData_other": ""
+      "eventData_other": "触发数据（{{count}} 个值）"
     }
   },
   "components": {
     "clientGroups": {
-      "title": "",
-      "hint": "",
-      "search": "",
-      "pending": "",
-      "alreadyMember": "",
-      "notMember": "",
-      "defaultGroup": "",
-      "saved_other": ""
+      "title": "{{name}} 的服务器分组",
+      "hint": "勾选该客户端应加入的分组。每项更改都会单独保存。",
+      "search": "搜索分组",
+      "pending": "待添加 {{add}} 个，待移除 {{remove}} 个",
+      "alreadyMember": "已在此分组中",
+      "notMember": "不在此分组中（已不是成员）",
+      "defaultGroup": "默认分组和查询分组无法分配",
+      "saved_other": "已保存 {{count}} 项更改"
     },
     "variableTypes": {
       "label": "类型",
@@ -5403,6 +5484,25 @@
       }
     },
     "flowTemplates": {
+      "duplicate": {
+        "button": "复制",
+        "title": "复制“{{name}}”",
+        "hint": "创建包含其子流程的独立副本。原流程保持不变。",
+        "copyName": "{{name}}（副本）",
+        "connection": "连接",
+        "virtualServer": "虚拟服务器",
+        "sameServerOnly": "副本将创建在同一台虚拟服务器上。只有管理员可以复制到其他虚拟服务器。",
+        "sameServer": "同一台虚拟服务器：保留原来的频道和分组。",
+        "otherServer": "另一台虚拟服务器：请在那里选择对应的频道和分组。",
+        "objects": "频道、分组和音乐机器人",
+        "disabledNote": "副本初始为禁用状态。子流程始终作为新的子流程复制。版本历史和运行记录不会被复制。",
+        "submit": "复制",
+        "done": "“{{name}}”已创建（已禁用）。",
+        "failed": "复制失败",
+        "missingGlobals": "目标虚拟服务器上尚不存在的全局变量：{{names}}。流程会在首次写入时创建它们，或者请在“全局变量”卡片中添加。",
+        "warningsTitle": "这些位置可能仍引用原服务器的频道或分组，且未被映射：",
+        "open": "打开流程"
+      },
       "import": "导入",
       "importTitle": "导入流程模板",
       "importHint": "加载模板文件（.ts6flow.json）并在所选服务器上据此创建新流程。",
@@ -5496,9 +5596,9 @@
       "secretMapHint": "为每一项分配此虚拟服务器上的一个密钥。留空未分配的会让流程保持关闭，直到存在同名密钥。",
       "secretNotAssigned": "未分配",
       "secretsUnassigned": "尚未分配：{{names}}。在「密钥」卡片上创建这些密钥后，流程才能开启。",
-      "isSubflow": "",
-      "subflowsIncluded_other": "",
-      "subflowsImported_other": ""
+      "isSubflow": "此文件是子流程。",
+      "subflowsIncluded_other": "一并附带 {{count}} 个子流程：{{names}}",
+      "subflowsImported_other": "另外导入了 {{count}} 个子流程（{{names}}）。管理员需先在“机器人流程”页面上逐一批准，之后流程才能启用。"
     },
     "onlineCountFilter": {
       "title": {
@@ -5608,7 +5708,7 @@
       "online": "在线",
       "userCount": "{{count}} / {{max}} 位用户",
       "uptime": "已运行 {{uptime}}",
-      "footer": "TS6 网页组件"
+      "footer": "TS6 Orbit 组件"
     },
     "widgetManager": {
       "title": {
@@ -5636,7 +5736,80 @@
       "svgLabel": "SVG（可缩放，最佳质量）：",
       "pngLabel": "PNG（用于论坛 / 签名）：",
       "htmlImgLabel": "HTML img 标签：",
-      "bbcodeLabel": "论坛 BBCode（使用 PNG）："
+      "bbcodeLabel": "论坛 BBCode（使用 PNG）：",
+      "displayMode": "显示方式",
+      "displayModes": {
+        "simple": "简易组件",
+        "page": "公开服务器页面"
+      },
+      "displayModeHints": {
+        "simple": "适合嵌入其他网站的紧凑型组件。",
+        "page": "完整的公开页面，包含导航、完整频道树以及每个频道的加入链接。"
+      },
+      "publicPath": "易读路径（可选）",
+      "publicPathPlaceholder": "my-server",
+      "publicPathHint": "3–40 个字符：a-z、0-9 和“-”。令牌链接也始终有效。",
+      "publicAddress": "加入链接使用的公开地址（可选）",
+      "publicAddressHint": "访客连接时使用的主机名或 IP 地址。留空 = 使用服务器连接的地址。",
+      "channelVisibility": "可见频道",
+      "visibility": {
+        "all": "全部频道",
+        "selected": "选定频道"
+      },
+      "visibilityHint": "只有勾选的频道及其用户会在任何公开位置显示，图片也包括在内。之后创建的频道在勾选前保持隐藏。",
+      "channelsLoadFailed": "无法加载频道列表。",
+      "selectAllChannels": "全选",
+      "selectNoChannels": "全不选",
+      "channelsSelected": "已选 {{count}} / {{total}}",
+      "errors": {
+        "pathTaken": "已有其他组件使用了此路径。",
+        "pathInvalid": "路径只能使用 a-z、0-9 和“-”（3–40 个字符，不能以“-”开头或结尾）。",
+        "addressInvalid": "只填写主机名或 IP 地址（不要端口，不要“ts3server://”）。",
+        "saveFailed": "组件保存失败。",
+        "sectionsInvalid": "规则或常见问题无法保存：请检查长度，并确保每条都有问题和答案。",
+        "faqIncomplete": "每条常见问题都需要有问题和答案。"
+      },
+      "pageLinks": "公开页面的链接",
+      "pageLinksHint": "要在管理器前配置域名、HTTPS 和反向代理才能发布。",
+      "sections": {
+        "title": "规则与常见问题",
+        "hint": "公开页面的附加区块。已关闭或为空的区块不会出现在页面的导航中。",
+        "rulesEnabled": "显示规则",
+        "rules": "规则",
+        "faqEnabled": "显示常见问题",
+        "answer": "答案",
+        "faqEntry": "条目 {{n}}",
+        "questionPlaceholder": "问题",
+        "addEntry": "添加问题",
+        "removeEntry": "移除 {{name}}",
+        "moveEarlier": "将 {{name}} 上移",
+        "moveLater": "将 {{name}} 下移",
+        "dragHandle": "移动 {{name}}",
+        "write": "编写",
+        "preview": "预览",
+        "previewEmpty": "暂无可显示的内容。",
+        "format": {
+          "label": "{{field}} 的格式",
+          "heading": "标题",
+          "bold": "加粗",
+          "italic": "斜体",
+          "list": "项目符号列表",
+          "ordered": "编号列表",
+          "link": "链接（仅限 http 或 https）",
+          "sample": {
+            "bold": "粗体文字",
+            "italic": "斜体文字",
+            "link": "链接文字"
+          }
+        },
+        "dnd": {
+          "instructions": "按空格或回车拾起问题。用方向键移动，按空格或回车放下，按 Esc 取消。",
+          "start": "已拾取 {{name}}。",
+          "over": "{{name}} 现在位于 {{target}}。",
+          "end": "{{name}} 已放到 {{target}} 的位置。",
+          "cancel": "已取消移动，{{name}} 保持在原位。"
+        }
+      }
     },
     "videoPlayer": {
       "failedToConnect": "连接失败",
@@ -5683,6 +5856,31 @@
       "noViewers": "无观看者连接",
       "clientHash": "客户端 #{{id}}",
       "kick": "踢出"
+    },
+    "flowLibrary": {
+      "tab": "我的模板",
+      "builtInTab": "内置",
+      "hint": "为此实例保存的模板。即使原流程或其服务器被移除，模板仍会保留。",
+      "empty": "还没有模板。在流程列表中用书签按钮保存一个流程。",
+      "byOn": "由 {{name}}，{{date}}",
+      "unknownUser": "已删除的用户",
+      "deploy": "部署",
+      "deployTitle": "部署模板",
+      "deployAdminOnly": "只有管理员才能部署模板，和导入一样。",
+      "takeFile": "添加文件",
+      "saveTitle": "保存为模板",
+      "saveHint": "将流程及其子流程保存到模板库。密钥会被清空，频道和分组在部署时重新选择。",
+      "saveAs": "另存为",
+      "saveNew": "新建模板",
+      "replace": "替换“{{name}}”（v{{version}}）",
+      "save": "保存",
+      "saved": "模板“{{name}}”已保存（v{{version}}）",
+      "saveFailed": "无法保存模板",
+      "deleteTitle": "删除模板",
+      "confirmDelete": "从库中删除模板“{{name}}”？已从它部署的流程会保留。",
+      "deleted": "模板已删除",
+      "deleteFailed": "无法删除模板",
+      "loadFailed": "无法加载模板"
     },
     "templateGallery": {
       "title": "流程模板",
@@ -6011,28 +6209,28 @@
       }
     },
     "channelPerms": {
-      "title": "",
-      "hint": "",
-      "notSet": "",
-      "wholeNumbers": "",
-      "loadFailed": "",
-      "saveFailed": "",
-      "createdButFailed": "",
-      "cidUnknown": "",
-      "bulkHint": "",
+      "title": "附加参数",
+      "hint": "直接设置在该频道上的频道权限。留空的字段不会被设置；清空已设置的字段会移除该权限。",
+      "notSet": "未设置",
+      "wholeNumbers": "仅允许 -2147483647 到 2147483647 之间的整数。",
+      "loadFailed": "无法加载该频道的权限。",
+      "saveFailed": "其他更改已保存，但这些权限无法设置：{{list}}",
+      "createdButFailed": "频道已创建，但这些权限无法设置：{{list}}",
+      "cidUnknown": "找不到新频道的 ID",
+      "bulkHint": "已填写的字段会写入每个所选频道；留空的字段在所有频道上保持不变。要移除某项权限，请使用单个频道的编辑对话框。",
       "perms": {
-        "i_channel_needed_join_power": "",
-        "i_channel_needed_subscribe_power": "",
-        "i_channel_description_view_power": "",
-        "i_channel_needed_modify_power": "",
-        "i_channel_needed_delete_power": "",
-        "i_ft_needed_file_browse_power": "",
-        "i_ft_needed_file_download_power": "",
-        "i_ft_needed_file_upload_power": "",
-        "i_ft_needed_file_rename_power": "",
-        "i_ft_needed_directory_create_power": ""
+        "i_channel_needed_join_power": "所需权限值：加入",
+        "i_channel_needed_subscribe_power": "所需权限值：订阅",
+        "i_channel_description_view_power": "权限值：查看描述",
+        "i_channel_needed_modify_power": "所需权限值：修改",
+        "i_channel_needed_delete_power": "所需权限值：删除",
+        "i_ft_needed_file_browse_power": "所需权限值：浏览文件",
+        "i_ft_needed_file_download_power": "所需权限值：下载文件",
+        "i_ft_needed_file_upload_power": "所需权限值：上传文件",
+        "i_ft_needed_file_rename_power": "所需权限值：重命名文件",
+        "i_ft_needed_directory_create_power": "所需权限值：创建文件夹"
       },
-      "filledCount_other": ""
+      "filledCount_other": "已设置 {{count}} 项"
     },
     "editChannelDialog": {
       "title": "编辑频道",
@@ -6084,6 +6282,32 @@
       "bannerMode0": "不调整",
       "bannerMode1": "缩放，忽略宽高比",
       "bannerMode2": "缩放，保持宽高比"
+    },
+    "publicPage": {
+      "nav": {
+        "label": "页面区块",
+        "channels": "频道",
+        "rules": "规则",
+        "faq": "常见问题"
+      },
+      "status": {
+        "online": "在线",
+        "away": "离开",
+        "idle": "",
+        "muted": "已静音"
+      },
+      "passwordChannel": "受密码保护：请在 TeamSpeak 中加入",
+      "joinChannel": "在 TeamSpeak 中加入“{{name}}”",
+      "channelsTitle": "频道",
+      "faqTitle": "常见问题",
+      "treeHint": "点击频道即可在 TeamSpeak 中加入。指向或轻触用户可查看其资料卡。",
+      "noChannels": "没有可显示的频道。",
+      "address": "地址",
+      "online": "在线",
+      "onlineCount": "{{count}} / {{max}}",
+      "joinServer": "加入服务器",
+      "alreadyConnected": "已经连接到这台服务器？请在 TeamSpeak 中直接切换频道——TeamSpeak 会忽略指向已连接服务器的链接。",
+      "projectLink": ""
     }
   },
   "data": {
@@ -6193,7 +6417,7 @@
           "description": "在客户端加入服务器时发送欢迎消息或戳一戳，支持退出命令和服务器分组排除。",
           "variablesHint": [
             "{{event.client_nickname}} - 加入的客户端名称",
-            "{{temp.onlineCount}} - 当前在线的真实用户数（不计查询/机器人连接）",
+            "",
             "{{temp.dbInfo.0.client_totalconnections}} - 该客户端的累计连接次数",
             "{{temp.teamOnline}} - 当前在线的团队成员（仅在下方设置了团队分组时才有效）"
           ],
@@ -6211,6 +6435,17 @@
             "ignoreGroupIds": {
               "label": "忽略分组（逗号分隔，可选）",
               "placeholder": "例如音乐机器人 / 团队服务器分组 ID —— 这些客户端永远不会收到欢迎消息"
+            },
+            "countExcludeGroupIds": {
+              "label": "",
+              "placeholder": ""
+            },
+            "countExcludeMusicBots": {
+              "label": "",
+              "options": {
+                "0": "",
+                "1": ""
+              }
             },
             "teamGroupIds": {
               "label": "{{temp.teamOnline}} 的团队分组（逗号分隔，可选）"
@@ -6517,10 +6752,20 @@
         },
         "antiVpn": {
           "name": "防 VPN",
-          "description": "通过 VPN 检测 API 检查连接中的客户端，并踢出/封禁 VPN 用户。",
+          "description": "通过 VPN 检测 API 检查正在连接的客户端，并踢出/封禁 VPN 用户。会把每个客户端的 IP 地址发送给所选服务商——请确认这符合你的隐私义务（Wiki：隐私与托管）。",
           "fields": {
+            "provider": {
+              "label": "服务商",
+              "custom": "自定义服务商"
+            },
+            "apiSecret": {
+              "label": "保存 API 密钥的密钥（可选；在“密钥”卡片中创建，并允许服务商的主机）"
+            },
             "apiUrl": {
-              "label": "API 地址（使用 {{ip}} 占位符）"
+              "label": "API 地址（使用 {{ip}} 占位符，密钥写作 {{secret.name}}）"
+            },
+            "condition": {
+              "label": "用于判定 VPN 的条件（结果保存在 temp.vpn 下）"
             },
             "action": {
               "label": "VPN 处理方式",
@@ -6607,14 +6852,14 @@
           }
         },
         "musicSchedule": {
-          "name": "",
-          "description": "",
+          "name": "音乐排程",
+          "description": "按一天中设定的时间在播放列表和电台之间切换音乐机器人。队列中待播放的曲目会保留；正在播放的歌曲会播完。",
           "fields": {
             "botId": {
-              "label": ""
+              "label": "音乐机器人 ID"
             },
             "entries": {
-              "label": ""
+              "label": "切换时间，每行一条：HH:MM playlist <ID> 或 HH:MM radio <ID>（最多 12 条）"
             }
           }
         },

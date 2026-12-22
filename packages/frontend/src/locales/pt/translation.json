@@ -153,7 +153,7 @@
       "botFlows": "Fluxos de bot",
       "musicBots": "Bots de música",
       "rankSystem": "Sistema de ranking",
-      "flowApprovals": ""
+      "flowApprovals": "Aprovações"
     }
   },
   "layout": {},
@@ -384,57 +384,57 @@
     },
     "botList": {
       "globalVariables": {
-        "title": "",
-        "description": "",
-        "add": "",
-        "empty": "",
-        "name": "",
-        "value": "",
-        "usedBy": "",
-        "changed": "",
-        "note": "",
-        "unused": "",
-        "edit": "",
-        "delete": "",
-        "nameRule": "",
-        "noSecrets": "",
-        "saved": "",
-        "deleted": "",
-        "saveFailed": "",
-        "deleteConfirm": "",
-        "deleteUsed": "",
-        "dynamicHint": "",
-        "typeHint": "",
-        "invalidValue": ""
+        "title": "Variáveis globais (servidor virtual {{sid}})",
+        "description": "Compartilhadas por todos os fluxos deste servidor virtual: leia com {{example}}, grave com um nó Variável definido como \"Global\". Um fluxo cria uma na primeira gravação. Nada de senhas ou tokens aqui: todo operador de bot pode vê-los.",
+        "add": "Nova variável",
+        "empty": "Nenhuma variável global ainda.",
+        "name": "Nome",
+        "value": "Valor",
+        "usedBy": "Usado por",
+        "changed": "Alterado",
+        "note": "Nota (opcional)",
+        "unused": "nenhum fluxo",
+        "edit": "Editar {{name}}",
+        "delete": "Excluir {{name}}",
+        "nameRule": "Letras, dígitos, _ e - (máx. 100). Não pode ser alterado depois.",
+        "noSecrets": "Texto simples, visível para todos que podem editar fluxos de bot. Nada de senhas ou tokens: eles ficam no cartão Segredos.",
+        "saved": "Variável global salva",
+        "deleted": "Variável global excluída",
+        "saveFailed": "Não foi possível salvar a variável global",
+        "deleteConfirm": "O valor será perdido. Um fluxo que a gravar de novo a cria outra vez.",
+        "deleteUsed": "Ainda usada por: {{flows}}. Eles leem um valor vazio até que um deles a grave de novo.",
+        "dynamicHint": "Estes fluxos montam o nome de uma variável global em tempo de execução, então \"Usado por\" não consegue listá-los: {{flows}}",
+        "typeHint": "Cada gravação é verificada contra ele: Número, Sim/Não (true/false, yes/no, 1/0), Lista (lista JSON como [\"a\",\"b\"]) ou JSON. Ao mudar, o valor atual é verificado.",
+        "invalidValue": "Este valor não corresponde ao tipo {{type}}."
       },
       "secrets": {
-        "title": "",
-        "description": "",
-        "add": "",
-        "empty": "",
-        "name": "",
-        "value": "",
-        "newValue": "",
-        "keepValue": "",
-        "neverShown": "",
-        "hosts": "",
-        "hostsHint": "",
-        "badHost": "",
-        "note": "",
-        "usedBy": "",
-        "unused": "",
-        "changed": "",
-        "edit": "",
-        "delete": "",
-        "nameRule": "",
-        "deleteConfirm": "",
-        "deleteUsed": "",
-        "saved": "",
-        "deleted": "",
-        "saveFailed": "",
-        "unreadable": "",
-        "fieldNotAllowed": "",
-        "missing": ""
+        "title": "Segredos (servidor virtual {{sid}})",
+        "description": "Chaves de API, tokens e endereços de webhook que os nós Requisição HTTP e Webhook enviam, escritos como {{example}} no endereço, nos cabeçalhos ou no corpo. O valor é guardado criptografado, nunca mostrado de novo, nunca gravado em logs ou exportações, e enviado apenas aos hosts definidos para ele.",
+        "add": "Novo segredo",
+        "empty": "Nenhum segredo ainda.",
+        "name": "Nome",
+        "value": "Valor",
+        "newValue": "Novo valor (opcional)",
+        "keepValue": "Deixe vazio para manter o valor salvo. Ele não pode ser mostrado.",
+        "neverShown": "Mostrado somente enquanto você digita. Depois de salvar, ninguém consegue lê-lo aqui de novo; só é possível substituí-lo.",
+        "hosts": "Hosts permitidos",
+        "hostsHint": "Separados por vírgula, por exemplo discord.com, api.example.com. Um host também cobre os subdomínios dele; uma requisição a qualquer outro host não recebe o segredo.",
+        "badHost": "\"{{host}}\" não é um nome de host.",
+        "note": "Nota (opcional)",
+        "usedBy": "Usado por",
+        "unused": "nenhum fluxo",
+        "changed": "Alterado",
+        "edit": "Editar {{name}}",
+        "delete": "Excluir {{name}}",
+        "nameRule": "Letras, dígitos, _ e - (máx. 100). Não pode ser alterado depois, os fluxos o referenciam.",
+        "deleteConfirm": "O valor será perdido para sempre.",
+        "deleteUsed": "Ainda usado por: {{flows}}. Os nós HTTP deles falham a partir de agora, e eles não podem ser ligados de novo até que exista um segredo com este nome.",
+        "saved": "Segredo salvo",
+        "deleted": "Segredo excluído",
+        "saveFailed": "Não foi possível salvar o segredo",
+        "unreadable": "Não pode ser descriptografado com a chave atual: defina o valor novamente.",
+        "fieldNotAllowed": "Um segredo ({{example}}) só pode aparecer no endereço, nos cabeçalhos ou no corpo de um nó Requisição HTTP ou Webhook. Encontrado em: {{places}}",
+        "missing": "O fluxo usa segredos que este servidor virtual não tem: {{names}}. Crie-os antes no cartão Segredos, na página Fluxos de bot."
       },
       "selectServerFirst": "Selecione um servidor primeiro",
       "querySecretHint": "Chamadas de webhook com o segredo no endereço em vez do cabeçalho X-Webhook-Secret, a última em {{date}}. Detalhes no editor, no gatilho do webhook.",
@@ -448,6 +448,7 @@
       "disabled": "Bot desativado",
       "noDescription": "Sem descrição",
       "serverHash": "Servidor nº {{id}}",
+      "serverBadge": "",
       "updated": "Atualizado {{time}}",
       "droppedHint": "Nas últimas 24 horas, este fluxo já estava executando o número máximo de execuções simultâneas; os gatilhos seguintes não foram executados.",
       "approvalPending": "Aprovação pendente",
@@ -499,19 +500,19 @@
         "unsaved": "Alterações não salvas",
         "recordingPollLabel": "Verificação de gravação (segundos)",
         "recordingPollHint": "Com que frequência os gatilhos de gravação leem a lista de clientes: uma requisição por servidor virtual com esse fluxo. {{min}}-{{max}} s.",
-        "versionsKeptLabel": "",
-        "versionsKeptHint": ""
+        "versionsKeptLabel": "Versões mantidas por fluxo",
+        "versionsKeptHint": "Versões antigas de um fluxo são excluídas no próximo salvamento; reduzir este valor exclui de uma vez para todos os fluxos. {{min}}-{{max}}."
       },
-      "kindLabel": "",
-      "kindFlow": "",
-      "kindSubflow": "",
-      "subflowHint": "",
-      "subflowBadge": "",
-      "subflowInUse": "",
-      "approveSubflow": "",
-      "subflowApproved": "",
-      "subflowApprovalHint": "",
-      "subflowNotApproved": "",
+      "kindLabel": "Tipo",
+      "kindFlow": "Fluxo (roda pelos seus gatilhos)",
+      "kindSubflow": "Subfluxo (chamado por outros fluxos)",
+      "subflowHint": "Um subfluxo não tem gatilho e nunca é ligado: os fluxos do mesmo servidor virtual o chamam com o nó Chamar subfluxo.",
+      "subflowBadge": "Subfluxo v{{version}}",
+      "subflowInUse": "Não excluído: o subfluxo ainda é chamado por {{names}}.",
+      "approveSubflow": "Aprovar",
+      "subflowApproved": "Subfluxo aprovado",
+      "subflowApprovalHint": "Subfluxo importado: os fluxos só podem chamá-lo depois que um administrador o aprovar.",
+      "subflowNotApproved": "Não ligado: um administrador precisa aprovar antes estes subfluxos importados: {{names}}",
       "querySecret_other": "{{count}} chamadas com ?secret=",
       "querySecret_one": "{{count}} chamada com ?secret=",
       "dropped_one": "{{count}} gatilho descartado (24 h)",
@@ -532,7 +533,7 @@
         "floodBanTime": "Tempo de banimento por flood (s)"
       },
       "version": "Versão",
-      "build": "Build",
+      "build": "Compilação",
       "platform": "Plataforma",
       "host": "Host",
       "uptime": "Tempo de atividade",
@@ -547,7 +548,7 @@
       "ipBindings": "Vinculações de IP",
       "subsystem": {
         "voice": "Voz",
-        "query": "Query",
+        "query": "Consulta",
         "filetransfer": "Transferência de arquivos"
       }
     },
@@ -690,7 +691,7 @@
             "current": "Último",
             "peak": "Pico",
             "average": "Média",
-            "timeouts": "Timeouts",
+            "timeouts": "Tempos limite",
             "timeoutsCount_one": "{{count}} ping sem resposta",
             "timeoutsCount_other": "{{count}} pings sem resposta"
           },
@@ -944,7 +945,7 @@
         "savesCurrent": "O estado atual é salvo antes, como um backup \"Antes da restauração\", para que a etapa possa ser desfeita.",
         "signsOut": "Todos são desconectados, inclusive você. Os dispositivos lembrados para o login de dois fatores são esquecidos.",
         "restarts": "O backend reinicia para isso e fica inacessível por cerca de um minuto.",
-        "acceptKey": "",
+        "acceptKey": "A chave em execução não consegue ler os valores deste backup. Sei que as chaves de API e senhas SSH afetadas precisarão ser digitadas de novo, os segredos dos fluxos de bot precisarão ser definidos de novo, os bots de música afetados não serão carregados, e usuários com login em duas etapas precisarão de um código de recuperação.",
         "understood": "Entendo que o banco atual será substituído.",
         "noHistory": "Backups anteriores às migrações versionadas não podem ser restaurados aqui. A wiki (Solução de problemas) descreve o procedimento manual.",
         "confirm": "Restaurar e reiniciar",
@@ -1884,10 +1885,10 @@
       "descriptionApplied": "Descrição (aplicada a todos os clientes selecionados)",
       "descriptionUpdateFailed": "Falha ao atualizar descrições",
       "pokeFailed": "Falha ao cutucar",
-      "messageName": "",
-      "messageSent": "",
-      "messageFailed": "",
-      "send": "",
+      "messageName": "Mensagem para {{name}}",
+      "messageSent": "Mensagem enviada para {{name}}",
+      "messageFailed": "Não foi possível enviar a mensagem",
+      "send": "Enviar",
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",
       "selectedCount_one": "{{count}} selecionado",
@@ -1933,8 +1934,8 @@
         "status": "Status",
         "created": "Visto pela primeira vez",
         "loginName": "Nome de login",
-        "clientVersion": "",
-        "clientPlatform": ""
+        "clientVersion": "Versão do TeamSpeak",
+        "clientPlatform": "Sistema operacional"
       },
       "actions": {
         "details": "Detalhes",
@@ -2052,9 +2053,9 @@
         "identity": "Perfil",
         "firstSeen": "Visto pela primeira vez",
         "avatar": "Tem avatar",
-        "clientSeenAt": "",
-        "clientNotRecorded": "",
-        "clientNotRecordedHint": "",
+        "clientSeenAt": "Versão e sistema operacional vistos pela última vez em {{date}}.",
+        "clientNotRecorded": "Não registrado",
+        "clientNotRecordedHint": "Só é conhecido enquanto o cliente está conectado, ou quando o diário de conexões acompanhou este servidor durante uma de suas visitas.",
         "onlineIn": "Conectado agora como cliente {{clid}} em {{channel}}.",
         "traffic": "Tráfego",
         "monthUp": "Enviado neste mês",
@@ -2324,7 +2325,7 @@
         "restart": "Reiniciar",
         "sso": "SSO",
         "updateStatus": "Status da atualização",
-        "telegram": ""
+        "telegram": "Telegram"
       },
       "account": {
         "passwordMinLength": "A nova senha deve ter pelo menos 6 caracteres",
@@ -2367,50 +2368,50 @@
         "disableAction": "Desativar"
       },
       "telegramLink": {
-        "title": "",
-        "linked": "",
-        "notLinked": "",
-        "linkedTo": "",
-        "description": "",
-        "createCode": "",
-        "codeHint": "",
-        "openTelegram": "",
-        "codeFailed": "",
-        "unlink": "",
-        "unlinked": "",
-        "unlinkFailed": "",
-        "privacy": ""
+        "title": "Telegram",
+        "linked": "Vinculado",
+        "notLinked": "Não vinculado",
+        "linkedTo": "Vinculado a {{name}}. O bot age com a sua função e o seu acesso ao servidor.",
+        "description": "Vincule sua conta do Telegram para controlar o servidor pelo {{bot}} em um chat privado. Crie um código e envie-o ao bot.",
+        "createCode": "Criar código",
+        "codeHint": "Envie {{command}} ao bot. Válido uma vez, até {{time}}.",
+        "openTelegram": "Abrir no Telegram",
+        "codeFailed": "Não foi possível criar o código",
+        "unlink": "Desvincular",
+        "unlinked": "Conta do Telegram desvinculada",
+        "unlinkFailed": "Falha ao desvincular",
+        "privacy": "O que você faz pelo bot (apelidos, canais, mensagens) também vai para o Telegram."
       },
       "telegram": {
-        "title": "",
-        "description": "",
-        "runningAs": "",
+        "title": "Bot do Telegram",
+        "description": "Um pequeno controle remoto em um chat privado do Telegram. Cada usuário vincula a própria conta do Telegram em Configurações -> Conta, e o bot então age exatamente com a função e o acesso ao servidor dele. Desligado por padrão.",
+        "runningAs": "Em execução como {{name}}.",
         "state": {
-          "off": "",
-          "starting": "",
-          "running": "",
-          "error": ""
+          "off": "Desligado",
+          "starting": "Iniciando",
+          "running": "Em execução",
+          "error": "Erro"
         },
-        "enabled": "",
-        "token": "",
-        "tokenSet": "",
-        "tokenMissing": "",
-        "tokenPlaceholder": "",
-        "tokenReplacePlaceholder": "",
-        "tokenHint": "",
-        "apiBaseUrl": "",
-        "apiBaseUrlHint": "",
-        "privacy": "",
-        "removeToken": "",
-        "tokenRemoved": "",
-        "saved": "",
-        "saveFailed": "",
-        "loadFailed": "",
-        "linksTitle": "",
-        "noLinks": "",
-        "removeLink": "",
-        "removeLinkConfirm": "",
-        "linkRemoved": ""
+        "enabled": "Bot ligado",
+        "token": "Token do bot",
+        "tokenSet": "salvo",
+        "tokenMissing": "não definido",
+        "tokenPlaceholder": "Token do BotFather (123456789:ABC...)",
+        "tokenReplacePlaceholder": "Deixe vazio para manter o token salvo",
+        "tokenHint": "Crie um bot com @BotFather no Telegram e cole o token aqui. Ele é guardado criptografado e nunca mais é mostrado.",
+        "apiBaseUrl": "Endereço da API do bot",
+        "apiBaseUrlHint": "Deixe vazio para usar o servidor do próprio Telegram. Mude só se você tiver seu próprio servidor da Bot API.",
+        "privacy": "Quando o bot é usado, apelidos, nomes de canais e textos das mensagens vão para o Telegram e ficam no histórico do chat por lá.",
+        "removeToken": "Remover token",
+        "tokenRemoved": "Token removido, bot desligado",
+        "saved": "Configurações do Telegram salvas",
+        "saveFailed": "Falha ao salvar",
+        "loadFailed": "Não foi possível carregar as configurações do Telegram.",
+        "linksTitle": "Contas do Telegram vinculadas",
+        "noLinks": "Nenhum usuário vinculou uma conta do Telegram ainda.",
+        "removeLink": "Remover vínculo",
+        "removeLinkConfirm": "{{user}} não poderá mais usar o bot até vincular a conta do Telegram de novo.",
+        "linkRemoved": "Vínculo removido"
       },
       "connections": {
         "manageDescription": "Gerenciar conexões com servidores TeamSpeak",
@@ -2454,7 +2455,7 @@
           "okLiveSession": "OK (pela sessão de eventos em execução, sem novo login).",
           "port": "Porta",
           "virtualServer": "servidor virtual {{sid}}",
-          "reportTitle": "Diagnóstico de conexão do TS6 Orbit",
+          "reportTitle": "",
           "reportTime": "Hora",
           "reportVersion": "Versão do frontend",
           "status": {
@@ -2464,7 +2465,7 @@
           },
           "steps": {
             "webquery": "WebQuery",
-            "ssh": "Query SSH",
+            "ssh": "Consulta SSH",
             "filetransfer": "Transferência de arquivos",
             "voice": "Voz",
             "sidecar": "Sidecar de vídeo"
@@ -2621,10 +2622,11 @@
             "vserver_edit": "Configurações do servidor virtual, mensagem do servidor",
             "music_manage": "Bots de música",
             "bots_manage": "Fluxos de bot",
-            "secrets_manage": "",
+            "secrets_manage": "Segredos para fluxos de bot",
             "ranks_manage": "Sistema de ranking",
-            "telegram_use": "",
-            "bots_approve": ""
+            "telegram_use": "Usar o bot do Telegram",
+            "bots_approve": "Aprovar ações de fluxos",
+            "widgets_manage": ""
           }
         },
         "editUserTitle": "Editar usuário"
@@ -2795,7 +2797,7 @@
         "dangerZone": "Zona de perigo",
         "idResetHint": "Os contadores de ID do SQLite nunca voltam sozinhos, mesmo depois de apagar tudo - estas ações limpam uma tabela inteira (em todos os servidores, não só no selecionado acima), para que o próximo registro comece de novo em #1.",
         "resetRadioIdsLabel": "Redefinir IDs das estações de rádio",
-        "resetRadioIdsHint": "Exclui todas as estações de rádio de todos os servidores.",
+        "resetRadioIdsHint": "",
         "reset": "Redefinir",
         "resetBotIdsLabel": "Redefinir IDs dos bots de música",
         "resetBotIdsHint": "Para e exclui todos os bots de música de todos os servidores.",
@@ -2812,8 +2814,8 @@
       },
       "restart": {
         "title": "Reinício agendado",
-        "descriptionPart1": "Reinicia periodicamente os contêineres do próprio TS6 Orbit para liberar memória e garantir um estado limpo de execução. Isto não",
-        "descriptionPart2": "reinicia o seu servidor TeamSpeak - somente o próprio TS6 Orbit. Escolha pelo menos um contêiner abaixo para ativar.",
+        "descriptionPart1": "",
+        "descriptionPart2": "",
         "restartBackendLabel": "Reiniciar backend",
         "restartBackendHint": "Conexões de bots, EventBridge, estado do WebSocket.",
         "restartSidecarLabel": "Reiniciar sidecar",
@@ -2870,6 +2872,7 @@
         "upToDate": "atualizado",
         "lastChecked": "Última verificação: {{date}}",
         "notCheckedYet": "Ainda não verificado",
+        "thirdPartyNotices": "Licenças de terceiros",
         "githubTokenTitle": "Token da API do GitHub",
         "githubTokenDescriptionPrefix": "Opcional. Esta verificação lê três arquivos pequenos do GitHub a cada execução, o que cabe no limite sem autenticação do GitHub de 60 requisições/hora - mas esse orçamento é compartilhado com qualquer outra coisa neste servidor que chame a API do GitHub, e \"Verificar agora\" é limitado a 20/hora sem token para ficar dentro dele. Adicione um token (um simples",
         "githubTokenLinkText": "token de acesso pessoal de granularidade fina",
@@ -3023,7 +3026,7 @@
         "dot-segment": "\".\" e \"..\" não são nomes válidos.",
         "name-too-long": "O nome é longo demais (no máximo 255 bytes).",
         "path-too-long": "O caminho é longo demais.",
-        "windows-name": ""
+        "windows-name": "TeamSpeak 6 does not allow this name: no : * ? \" < > |, no dot or space at the end, and no device name such as CON, NUL, COM1 or LPT1 (with or without an extension)."
       },
       "errors": {
         "network": "Não foi possível alcançar o servidor, ou a conexão caiu durante a transferência.",
@@ -3031,7 +3034,7 @@
         "notFound": "O arquivo não existe mais.",
         "nonAscii": "O servidor TeamSpeak recusou este nome de arquivo. Alguns servidores TS6 em Linux não conseguem guardar nomes com umlauts ou outros caracteres não ASCII - renomeie o arquivo e tente de novo.",
         "io": "O servidor TeamSpeak não conseguiu gravar o arquivo (erro de entrada/saída). Verifique o espaço livre e as permissões do arquivo no servidor.",
-        "invalidPath": "",
+        "invalidPath": "O servidor TeamSpeak recusou o caminho (por exemplo, porque a pasta não existe ou porque o TeamSpeak 6 não permite o nome).",
         "invalidName": "O servidor TeamSpeak rejeitou o nome do arquivo.",
         "tooLarge": "O arquivo é maior do que o tamanho máximo de envio deste app.",
         "tooLargeFor": "O arquivo é maior do que o tamanho máximo de envio ({{size}}).",
@@ -3151,16 +3154,16 @@
       "platform": "Plataforma",
       "botFlows": "Fluxos de bot",
       "onlineGroups": {
-        "title": "",
-        "choose": "",
-        "empty": "",
-        "nobody": "",
-        "editHint": "",
-        "limitFor": "",
-        "saved": "",
-        "saveFailed": "",
-        "more_one": "",
-        "more_other": ""
+        "title": "Online por grupo",
+        "choose": "Escolher grupos",
+        "empty": "Escolha os grupos de servidor cujos membros online você quer ver aqui.",
+        "nobody": "Ninguém online",
+        "editHint": "Marque os grupos a mostrar e quantos membros cada um lista (1-{{max}}). A escolha fica salva na sua conta para este servidor virtual.",
+        "limitFor": "Quantos membros de {{name}}",
+        "saved": "Grupos salvos",
+        "saveFailed": "Não foi possível salvar os grupos",
+        "more_one": "+{{count}} a mais",
+        "more_other": "+{{count}} a mais"
       },
       "supportQueue": {
         "title": "Suporte",
@@ -3188,7 +3191,7 @@
         "width3": "Total",
         "botFlowsHint": "Aparece somente quando este servidor tem fluxos de bot.",
         "supportQueueHint": "Aparece somente quando este servidor virtual tem uma fila de suporte ativada.",
-        "onlineGroupsHint": "",
+        "onlineGroupsHint": "Os membros conectados dos grupos de servidor escolhidos, com o canal deles. Só para funções que podem ver grupos de servidor.",
         "saved": "Layout do painel salvo",
         "saveFailed": "Não foi possível salvar o layout",
         "dnd": {
@@ -3832,43 +3835,43 @@
     "channels": {
       "selectChannel": "Selecionar canal",
       "useAsTemplate": "Usar como modelo",
-      "query": "Query",
+      "query": "Consulta",
       "status": {
-        "query": "",
-        "active": "",
-        "away": "",
-        "awayWith": "",
-        "inputMuted": "",
-        "outputMuted": "",
-        "recording": "",
-        "idle_one": "",
-        "idle_other": "",
-        "moreGroups_one": "",
-        "moreGroups_other": ""
+        "query": "Cliente de query",
+        "active": "Ativo",
+        "away": "Ausente",
+        "awayWith": "Ausente: {{message}}",
+        "inputMuted": "Microfone mutado",
+        "outputMuted": "Alto-falantes mutados",
+        "recording": "Gravação",
+        "idle_one": "Ocioso há {{count}} minuto",
+        "idle_other": "Ocioso há {{count}} minutos",
+        "moreGroups_one": "Mais {{count}} grupo. Todos os grupos: {{names}}",
+        "moreGroups_other": "Mais {{count}} grupos. Todos os grupos: {{names}}"
       },
-      "idleAfter": "",
-      "idleAfterSaveFailed": "",
+      "idleAfter": "Ocioso após",
+      "idleAfterSaveFailed": "Não foi possível salvar o tempo ocioso",
       "actions": {
-        "message": "",
-        "poke": "",
-        "move": "",
-        "info": "",
-        "groups": "",
-        "profile": "",
-        "kick": "",
-        "ban": ""
+        "message": "Mensagem privada",
+        "poke": "Cutucar",
+        "move": "Mover",
+        "info": "Mostrar informações",
+        "groups": "Grupos de servidor",
+        "profile": "Perfil completo",
+        "kick": "Expulsar",
+        "ban": "Banir"
       },
       "card": {
-        "channel": "",
-        "version": "",
-        "platform": "",
-        "ip": "",
-        "groups": "",
-        "traffic": ""
+        "channel": "Canal",
+        "version": "Versão",
+        "platform": "SO",
+        "ip": "IP",
+        "groups": "Grupos",
+        "traffic": "Tráfego enviado/recebido"
       },
       "createChannel": "Criar canal",
       "editSelected": "Editar selecionados",
-      "deleteSelected": "",
+      "deleteSelected": "Excluir selecionados",
       "channelTree": "Árvore de canais",
       "channelNamesLabel": "Nome(s) do canal",
       "channelNamesPlaceholder": "Novo canal\nUm nome por linha para criar vários de uma vez",
@@ -3892,12 +3895,12 @@
       "channelDeleteFailed": "Falha ao excluir canal",
       "channelMoved": "Canal movido",
       "channelMoveFailed": "Falha ao mover canal",
-      "minutes_one": "",
-      "minutes_other": "",
-      "bulkDeleteDescription_one": "",
-      "bulkDeleteDescription_other": "",
-      "bulkDeleteSuccess_one": "",
-      "bulkDeleteSuccess_other": "",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "bulkDeleteDescription_one": "Excluir este canal? Os subcanais dele são excluídos junto. Não é possível desfazer.",
+      "bulkDeleteDescription_other": "Excluir estes {{count}} canais? Os subcanais deles são excluídos junto. Não é possível desfazer.",
+      "bulkDeleteSuccess_one": "{{count}} canal excluído",
+      "bulkDeleteSuccess_other": "{{count}} canais excluídos",
       "channelCount_one": "{{count}} canal",
       "channelCount_other": "{{count}} canais",
       "clientsOnlineCount_one": "{{count}} cliente online",
@@ -3952,14 +3955,14 @@
         "summary": "Passos: {{steps}} · alterações não feitas: {{writes}} · marcadores vazios: {{empty}} · leituras: {{reads}}",
         "steps": "Passos",
         "stepTitle": "Ir para o nó {{label}}",
-        "inSubflow": "",
+        "inSubflow": "Subfluxo: {{name}}",
         "iteration": "loop nº {{n}}",
         "branch": {
           "true": "verdadeiro",
           "false": "falso",
           "error": "ramo de erro",
           "case": "caso {{n}}",
-          "exit": "",
+          "exit": "saída {{name}}",
           "else": "senão"
         },
         "conditionError": "Expressão falhou (conta como falso): {{error}}",
@@ -3975,10 +3978,10 @@
           "delay": "Esperaria {{seconds}} s (o teste não espera)",
           "rankTime": "Daria {{hours}} h de tempo de ranking ao ID de banco de dados {{cldbid}}",
           "mock": {
-            "success": "",
-            "httpError": "",
-            "timeout": "",
-            "networkError": ""
+            "success": "Resposta de teste: {{status}}",
+            "httpError": "Resposta de teste: status de erro {{status}}",
+            "timeout": "Resposta de teste: tempo esgotado",
+            "networkError": "Resposta de teste: sem conexão"
           }
         },
         "note": {
@@ -3987,7 +3990,7 @@
           "responseUnknown": "A resposta é desconhecida (não enviada); o marcador fica vazio.",
           "debounceNotWaited": "Uma execução real aguardaria aqui o tempo sem novos eventos e só continuaria se nenhuma outra execução com a mesma chave chegasse nesse meio tempo; o teste continua imediatamente com temp.debounceCount = 1.",
           "retryNotRun": "Este é um erro em que uma execução real tentaria novamente (configuração de nova tentativa); o teste não espera nem tenta novamente.",
-          "approvalSimulated": ""
+          "approvalSimulated": "Uma execução real pararia aqui e esperaria alguém aprovar ou rejeitar na interface web (Fluxos de bot → Aprovações). O teste continua como se tivesse sido aprovado."
         },
         "commands": {
           "clientkick": "expulsar",
@@ -4047,7 +4050,7 @@
           "dropped": "Descartada",
           "interrupted": "Interrompida",
           "cancelled": "Cancelada",
-          "awaiting_approval": ""
+          "awaiting_approval": "Aguardando aprovação"
         },
         "waitingUntil": "até {{time}}",
         "droppedRow_one": "{{count}} gatilho {{trigger}} descartado",
@@ -4056,27 +4059,28 @@
         "droppedDetail_other": "{{count}} gatilhos neste minuto não foram executados: o fluxo já estava rodando o número máximo de execuções simultâneas."
       },
       "versions": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "current": "",
-        "pickOne": "",
-        "compareTitle": "",
-        "note": "",
-        "addNote": "",
-        "noteFailed": "",
-        "restore": "",
-        "restoreTitle": "",
-        "restoreDescription": "",
-        "restoreConfirm": "",
-        "restored": "",
-        "restoreFailed": "",
+        "button": "Versões",
+        "title": "Histórico de versões",
+        "hint": "Cada salvamento que altera o fluxo é guardado. Escolha uma versão para compará-la com a atual, ou duas para compará-las entre si.",
+        "current": "atual",
+        "pickOne": "Escolha uma versão para ver o que mudou desde então.",
+        "compareTitle": "Alterações de {{from}} para {{to}}",
+        "note": "Nota",
+        "addNote": "Adicionar uma nota",
+        "noteFailed": "Não foi possível salvar a nota.",
+        "restore": "Restaurar versão #{{id}}",
+        "restoreTitle": "Restaurar a versão de {{when}}?",
+        "restoreDescription": "É salvo como uma nova versão; as versões mais novas continuam. Alterações não salvas no editor são descartadas. Um fluxo importado pode precisar de aprovação de administrador de novo, como depois de um salvamento.",
+        "restoreConfirm": "Restaurar",
+        "restored": "Versão restaurada.",
+        "restoreFailed": "Não foi possível restaurar a versão.",
         "source": {
-          "initial": "",
-          "create": "",
-          "import": "",
-          "save": "",
-          "restore": ""
+          "initial": "Estado na atualização",
+          "create": "Criado",
+          "import": "Importado",
+          "duplicate": "",
+          "save": "Salvo",
+          "restore": "Restaurado de"
         }
       },
       "nodeLabels": {
@@ -4115,9 +4119,9 @@
         "action_supportEnqueue": "Colocar na fila de suporte",
         "action_animatedChannel": "Canal animado",
         "condition": "Condição",
-        "switch": "Switch",
+        "switch": "Trocar",
         "rateLimit": "Limite de taxa",
-        "debounce": "Debounce",
+        "debounce": "Antirrebote",
         "loop": "Loop",
         "delay": "Atraso",
         "variable": "Definir variável",
@@ -4132,10 +4136,10 @@
         "action_inactiveClients": "Clientes inativos",
         "action_channelPool": "Pool de canais",
         "action_rankBonus": "Dar tempo de ranking",
-        "subflow_start": "",
-        "subflow_exit": "",
-        "subflow_call": "",
-        "approval": ""
+        "subflow_start": "Início do subfluxo",
+        "subflow_exit": "Saída do subfluxo",
+        "subflow_call": "Chamar subfluxo",
+        "approval": "Pedir aprovação"
       },
       "categories": {
         "triggers": "Gatilhos",
@@ -4143,7 +4147,7 @@
         "voice": "Voz",
         "smartActions": "Ações inteligentes",
         "logic": "Lógica",
-        "subflows": ""
+        "subflows": "Subfluxos"
       },
       "editFullscreen": "Editar em tela cheia",
       "hidePlaceholders": "Ocultar marcadores",
@@ -4234,7 +4238,7 @@
           "useAsHintPrefix": "Usar como:",
           "botIdLabel": "ID do bot",
           "channelPasswordExamplePlaceholder": "secret ou {{temp.channelPassword}}",
-          "secretHint": ""
+          "secretHint": "Segredos: {{example}} no endereço, nos cabeçalhos ou no corpo; enviados somente aos hosts que o segredo permite, nunca mostrados nos logs."
         },
         "triggerEvent": {
           "eventNameLabel": "Nome do evento",
@@ -4370,13 +4374,13 @@
           "songIdPlaceholder": "ID da música a tocar",
           "playlistIdLabel": "ID da playlist (alternativa)",
           "playlistIdPlaceholder": "Carregar a playlist em vez disso",
-          "radioStationIdLabel": "",
-          "radioStationIdPlaceholder": "",
-          "modeLabel": "",
-          "modeAppend": "",
-          "modeSwitch": "",
-          "modeAppendHint": "",
-          "modeSwitchHint": ""
+          "radioStationIdLabel": "ID da estação de rádio (alternativa)",
+          "radioStationIdPlaceholder": "Tocar uma estação no lugar",
+          "modeLabel": "Modo",
+          "modeAppend": "Adicionar à fila",
+          "modeSwitch": "Trocar (agenda de músicas)",
+          "modeAppendHint": "Música e playlist entram na fila; uma estação de rádio começa imediatamente.",
+          "modeSwitchHint": "Para uma agenda de músicas: as faixas da troca anterior saem da fila, os pedidos ficam. Uma música em andamento toca até o fim; uma estação é substituída imediatamente. Uma estação como destino começa quando os pedidos da fila tiverem tocado."
         },
         "actionVoiceVolume": {
           "volumeLabel": "Volume (0-100)"
@@ -4449,12 +4453,12 @@
           "getOption": "Ler (para temp.*)",
           "variableNameLabel": "Nome da variável",
           "valueExpressionLabel": "Valor (expressão)",
-          "scopeLabel": "",
-          "scopeFlow": "",
-          "scopeGlobal": "",
-          "scopeGlobalHint": "",
-          "typeHint": "",
-          "typeHintGlobal": ""
+          "scopeLabel": "Escopo",
+          "scopeFlow": "Este fluxo",
+          "scopeGlobal": "Global (todos os fluxos deste servidor virtual)",
+          "scopeGlobalHint": "Compartilhada por todos os fluxos deste servidor virtual; leia com {{example}}. É criada na primeira gravação; veja e altere em Fluxos de bot → Variáveis globais.",
+          "typeHint": "Um valor que não corresponde ao tipo interrompe a execução, ou segue para a saída de erro quando ela está conectada. Texto aceita qualquer coisa, como antes.",
+          "typeHintGlobal": "Uma variável global mantém o tipo que já tem (definido no cartão Variáveis globais); este tipo só vale quando esta gravação a cria."
         },
         "actionGenerateCode": {
           "lengthLabel": "Tamanho",
@@ -4467,7 +4471,9 @@
           "excludeChannelIdsLabel": "IDs de canais AFK / excluídos (separados por vírgula, opcional)",
           "storeNamesAsLabel": "Salvar nomes como (opcional)",
           "storeNamesAsHint": "Apelidos dos clientes contados, em ordem, um por linha - vazio quando ninguém:",
-          "skipAwayLabel": "Não contar clientes marcados como ausentes"
+          "skipAwayLabel": "Não contar clientes marcados como ausentes",
+          "excludeGroupIdsLabel": "",
+          "excludeOwnMusicBotsLabel": ""
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "IDs dos grupos de servidor, da maior para a menor prioridade",
@@ -4512,7 +4518,7 @@
           "listNameLabel": "Nome da lista",
           "listNameHintPrefix": "Persiste após reinícios. Verifique a participação em outro lugar com: contains(var.",
           "listNameHintSuffix": ", ...)",
-          "listNameHintGlobal": "",
+          "listNameHintGlobal": "Compartilhada por todos os fluxos deste servidor virtual. Verifique a associação em outro lugar com: contains(global.{{name}}, ...)",
           "addOption": "Adicionar",
           "removeOption": "Remover"
         },
@@ -4543,68 +4549,68 @@
           "reasonPlaceholder": "Participação em evento"
         },
         "subflow": {
-          "paramsLabel": "",
-          "paramName": "",
-          "paramType": "",
-          "removeParam": "",
-          "addParam": "",
-          "startHint": "",
-          "exitName": "",
-          "defaultExit": "",
-          "valuesLabel": "",
-          "valueName": "",
-          "valueValue": "",
-          "removeValue": "",
-          "addValue": "",
-          "exitHint": "",
-          "subflowLabel": "",
-          "choose": "",
-          "noneYet": "",
-          "storeAs": "",
-          "timeout": "",
-          "callHint": ""
+          "paramsLabel": "Parâmetros",
+          "paramName": "Nome do parâmetro",
+          "paramType": "Tipo do parâmetro",
+          "removeParam": "Remover parâmetro",
+          "addParam": "Adicionar parâmetro",
+          "startHint": "The caller fills these in. Inside the subflow they are event.<name>, so Kick, Move and Message act on a parameter called clid. A value that does not fit its type ends the call on the caller's error output.",
+          "exitName": "Nome da saída",
+          "defaultExit": "Concluído",
+          "valuesLabel": "Valores de retorno",
+          "valueName": "Nome",
+          "valueValue": "Valor",
+          "removeValue": "Remover valor de retorno",
+          "addValue": "Adicionar valor de retorno",
+          "exitHint": "Ends the subflow. The caller goes on at the output with this name and finds the return values in temp.<store as>.<name>.",
+          "subflowLabel": "Subfluxo",
+          "choose": "Escolha um subfluxo",
+          "noneYet": "Este servidor virtual ainda não tem outro subfluxo. Crie um em Fluxos de bot, tipo Subfluxo.",
+          "storeAs": "Salvar resultados como (temp.*)",
+          "timeout": "Limite de tempo (segundos)",
+          "callHint": "Runs the subflow inside this execution and waits for it. One output per exit; temp.{{storeAs}}.exit holds the exit's name, temp.{{storeAs}}.<name> its return values. The error output (temp.lastError) is taken when the subflow fails, runs past the time limit, is missing or nests more than 5 deep; without it the execution fails."
         },
         "testResponse": {
-          "label": "",
+          "label": "Resposta de teste (somente no modo de teste)",
           "kind": {
-            "none": "",
-            "success": "",
-            "httpError": "",
-            "timeout": "",
-            "networkError": ""
+            "none": "Nenhuma (a resposta continua desconhecida)",
+            "success": "Sucesso",
+            "httpError": "Status de erro",
+            "timeout": "Tempo limite",
+            "networkError": "Sem conexão"
           },
-          "status": "",
-          "body": "",
-          "hint": ""
+          "status": "Código de status",
+          "body": "Corpo (guardado como uma resposta real)",
+          "hint": "O que o teste finge que o endereço respondeu, para testar os próximos nós e a saída de erro. Salvo junto com o fluxo; uma execução real sempre envia a requisição, e a exportação de modelo deixa isso de fora."
         },
         "approval": {
-          "out_approved": "",
-          "out_rejected": "",
-          "out_expired": "",
-          "textLabel": "",
-          "textPlaceholder": "",
-          "timeoutLabel": "",
-          "timeoutHint": "",
-          "rolesLabel": "",
-          "rolesHint": "",
-          "notifyGroupsLabel": "",
-          "notifyGroupsHint": "",
-          "notifyModeLabel": "",
-          "notifyMessage": "",
-          "notifyPoke": "",
-          "hint": "",
-          "misplaced": ""
+          "out_approved": "approved",
+          "out_rejected": "rejected",
+          "out_expired": "expired",
+          "textLabel": "Texto para quem decide (opcional)",
+          "textPlaceholder": "Expulsar {{event.client_nickname}}? Motivo: {{temp.reason}}",
+          "timeoutLabel": "Aguardar no máximo (minutos)",
+          "timeoutHint": "De {{min}} a {{max}} minutos. Sem decisão até lá, o fluxo continua em \"expirado\".",
+          "rolesLabel": "Quem pode decidir (opcional)",
+          "rolesHint": "Nada selecionado: qualquer pessoa com a permissão \"Aprovar ações de fluxos\". O administrador sempre pode decidir. Uma função selecionada ainda precisa dessa permissão.",
+          "notifyGroupsLabel": "Avisar estes grupos de servidor (opcional)",
+          "notifyGroupsHint": "IDs dos grupos de servidor, separados por vírgula. Os membros online deles recebem uma mensagem quando a aprovação for solicitada.",
+          "notifyModeLabel": "Avisar por",
+          "notifyMessage": "Mensagem privada",
+          "notifyPoke": "Cutucão (máx. 100 caracteres)",
+          "hint": "Interrompe a execução até que alguém aprove ou rejeite em Fluxos de bot → Aprovações, ou até o tempo acabar. A execução em espera sobrevive a uma reinicialização do backend e não conta no limite de tempo nem nas execuções simultâneas. Coloque a ação crítica em \"aprovado\". Só é permitido onde nada mais da execução ainda espera: não dentro de um Loop, não em um subfluxo, não atrás de um nó com várias conexões na mesma saída.",
+          "misplaced": "Salvo, mas estes nós de Aprovação estão em lugares onde uma execução não pode esperar por uma decisão (dentro de um Loop, em um subfluxo ou atrás de um nó com várias conexões na mesma saída): {{names}}. Nesses casos, a execução termina com erro ali."
         }
       },
       "paletteButton": "Nós",
       "subflow": {
-        "callersApprovalRevoked": "",
-        "cycle": "",
-        "notFound": "",
-        "strip": "",
-        "calledBy": "",
-        "calledByNone": "",
-        "oneStart": ""
+        "callersApprovalRevoked": "Salvo. Estes fluxos importados usam este subfluxo e ficam desligados até que um administrador os aprove de novo: {{names}}",
+        "cycle": "Não salvo: os subfluxos chamariam uns aos outros em círculo.",
+        "notFound": "Não salvo: um nó Chamar subfluxo cita um subfluxo que não existe neste servidor virtual.",
+        "strip": "Subfluxo, versão {{version}}",
+        "calledBy": "Chamado por: {{names}}",
+        "calledByNone": "Nenhum fluxo o chama ainda.",
+        "oneStart": "Um subfluxo tem exatamente um nó Início."
       },
       "nodesCount_one": "{{count}} nó",
       "nodesCount_other": "{{count}} nós",
@@ -5063,7 +5069,17 @@
             "flood": "A proteção contra flood do servidor recusou a conexão. Não é um banimento; isso passa sozinho.",
             "banned": "O bot está banido neste servidor.",
             "password": "A senha do servidor está errada.",
-            "serverFull": "O servidor está lotado."
+            "serverFull": "O servidor está lotado.",
+            "permission": "O bot não tem uma permissão necessária para se conectar.",
+            "securityLevel": "",
+            "clones": ""
+          },
+          "denied": {
+            "privateMessage": "A última resposta privada foi recusada: falta a permissão {{permission}}. O bot continua conectado.",
+            "channelMessage": "A última mensagem no canal foi recusada: falta a permissão {{permission}}. O bot continua conectado.",
+            "joinChannel": "Não foi possível entrar no canal padrão: falta a permissão {{permission}}. O bot continua no canal padrão do servidor.",
+            "other": "A última ação foi recusada: falta a permissão {{permission}}. O bot continua conectado.",
+            "raisePower": "O valor do bot é menor que {{needed}} do outro lado; aumente-o."
           }
         },
         "queueCount": "Fila ({{count}})",
@@ -5099,8 +5115,31 @@
         "remove": "Remover",
         "sizeHint": "PNG/JPEG/GIF/WebP (vale o limite de tamanho do seu servidor TS - você verá um aviso se ele recusar o arquivo)"
       },
+      "templates": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "saveHint": "",
+        "deployHint": "",
+        "deployed": "",
+        "deployFailed": "",
+        "empty": "",
+        "confirmDelete": ""
+      },
       "botsTab": {
         "newBot": "Novo bot",
+        "duplicate": {
+          "button": "",
+          "title": "",
+          "hint": "",
+          "copyName": "",
+          "otherVirtualServer": "",
+          "otherConnection": "",
+          "working": "",
+          "submit": "",
+          "done": "",
+          "failed": ""
+        },
         "noBotsYetTitle": "Nenhum bot de música ainda",
         "noBotsYetDescription": "Crie seu primeiro bot de voz para tocar música no seu servidor TeamSpeak.",
         "selectServerError": "Selecione um servidor",
@@ -5118,10 +5157,40 @@
         "voicePortLabel": "Porta de voz",
         "nicknameLabel": "Apelido",
         "uidLabel": "ID único (UID)",
-        "uidHint": "O ID pelo qual o TeamSpeak conhece este bot - use-o para atribuir grupos de servidor, permissões ou exceções de banimento. Ele nunca muda para este bot.",
+        "uidHint": "",
         "uidMissing": "Este bot não tem identidade guardada, então se conecta com uma nova identidade aleatória a cada vez e não há um ID fixo para mostrar.",
         "uidCopied": "ID único copiado",
         "uidCopyFailed": "Não foi possível copiar - o navegador só permite isso em https ou em localhost",
+        "identity": {
+          "importLabel": "",
+          "createHint": "",
+          "importHint": "",
+          "placeholder": "",
+          "chooseFile": "",
+          "fileTooLarge": "",
+          "invalid": "",
+          "securityLevel": "",
+          "replaceLabel": "",
+          "replaceButton": "",
+          "replaceTitle": "",
+          "replaceWarning": "",
+          "replaceConfirm": "",
+          "replaced": "",
+          "replaceFailed": "",
+          "clonesHint": "",
+          "raiseTitle": "",
+          "raiseHint": "",
+          "start": "",
+          "stop": "",
+          "running": "",
+          "busyOther": "",
+          "startFailed": "",
+          "outcome": {
+            "reached": "",
+            "cancelled": "",
+            "failed": ""
+          }
+        },
         "serverPasswordLabel": "Senha do servidor",
         "defaultChannelLabel": "Canal padrão",
         "defaultChannelPlaceholder": "Nome ou ID do canal (opcional)",
@@ -5142,16 +5211,16 @@
         "voteSkipMinVotesError": "Um número inteiro de 1 a 100.",
         "voteSkipHintLabel": "Aviso no canal a cada nova faixa",
         "voteSkipHintHint": "O bot escreve uma linha curta no chat do canal quando começa uma nova faixa, para que os ouvintes saibam que podem eliminá-la por votação.",
-        "fairQueueLabel": "",
-        "fairQueueHint": "",
-        "clientPlatformLabel": "",
-        "clientPlatformHint": "",
-        "normalizeLoudnessLabel": "",
-        "normalizeLoudnessHint": "",
-        "loudnessTargetLabel": "",
-        "loudnessTargetHint": "",
-        "loudnessTargetError": "",
-        "loudnessProgress": "",
+        "fairQueueLabel": "Fila justa",
+        "fairQueueHint": "Os pedidos de várias pessoas se revezam: uma faixa por pessoa a cada rodada, para que ninguém espere atrás da lista longa de outra pessoa. Faixas adicionadas pelo próprio bot (fluxos, reprodução automática) contam como uma pessoa. \"Tocar agora\" ainda fura a fila.",
+        "clientPlatformLabel": "Sistema operacional informado",
+        "clientPlatformHint": "Aparece nas informações do cliente no servidor TeamSpeak, junto com uma versão genuína do cliente TeamSpeak 6. Vale a partir da próxima vez que o bot se conectar.",
+        "normalizeLoudnessLabel": "Equalizar o volume",
+        "normalizeLoudnessHint": "Músicas, faixas do YouTube e estações de rádio tocam com um volume parecido. Cada música é medida uma vez antes da primeira reprodução (cerca de 0,3 s por minuto de áudio); uma estação de rádio durante o primeiro minuto - até lá toca sem alteração. Um limitador só corrige os picos, então nada fica pulsando. Transmissões ao vivo continuam sem alteração. O controle de volume funciona como antes. As mudanças valem a partir da próxima faixa.",
+        "loudnessTargetLabel": "Volume alvo (LUFS)",
+        "loudnessTargetHint": "-16 é comum para streaming de música; mais perto de 0 é mais alto, -23 é o padrão de transmissão.",
+        "loudnessTargetError": "Digite um número inteiro de -30 a -6.",
+        "loudnessProgress": "Medindo biblioteca e estações em segundo plano: {{done}} de {{total}}",
         "autoplayOff": "Desligado",
         "autoplaySong": "Tocar uma música",
         "autoplayRadio": "Tocar uma rádio",
@@ -5234,6 +5303,7 @@
         "addToStreamQueueFailed": "Falha ao adicionar à fila de transmissão",
         "uploadedFile": "Enviado: {{name}}",
         "uploadFileFailed": "Falha ao enviar: {{name}}",
+        "uploadFileTooLarge": "",
         "youtubeSearchFailed": "Falha na pesquisa do YouTube",
         "downloadStarted": "Download iniciado",
         "downloadFailed": "Falha no download",
@@ -5267,11 +5337,11 @@
       "radioTab": {
         "selectServerTitle": "Selecione um servidor",
         "selectServerDescription": "Escolha um servidor para gerenciar as estações de rádio.",
-        "presets": "Predefinições",
+        "presets": "",
         "addStation": "Adicionar estação",
         "startBotToPlayHint": "Inicie primeiro um bot de música para tocar estações de rádio.",
         "noStationsTitle": "Nenhuma estação de rádio",
-        "noStationsDescription": "Adicione estações manualmente ou a partir de predefinições para começar a transmitir.",
+        "noStationsDescription": "",
         "selectRunningBotFirst": "Selecione primeiro um bot em execução",
         "playingRadio": "Tocando rádio",
         "playRadioFailed": "Falha ao tocar a rádio",
@@ -5286,12 +5356,23 @@
         "genreLabel": "Gênero (opcional)",
         "genrePlaceholder": "Pop, Rock, Eletrônica...",
         "stationNamePlaceholder": "Nome da estação",
-        "presetsTitle": "Predefinições de rádio",
-        "presetsDescription": "Adicione rádios populares com um clique.",
+        "presetsTitle": "",
+        "presetsDescription": "",
         "noPresetsAvailable": "Nenhuma predefinição disponível.",
         "deleteStationTitle": "Excluir estação de rádio?",
         "deleteStationDescription": "Isto removerá esta estação da sua lista.",
-        "stationRemoved": "Estação removida"
+        "stationRemoved": "Estação removida",
+        "ownStation": "",
+        "onThisServer": "",
+        "hidePreset": "",
+        "showPreset": "",
+        "hiddenPresets": "",
+        "newLibraryStation": "",
+        "libraryStationDescription": "",
+        "editLibraryStationTitle": "",
+        "libraryUrlTaken": "",
+        "deleteLibraryStationTitle": "",
+        "deleteLibraryStationDescription": ""
       },
       "videoTab": {
         "noBotsTitle": "Nenhum bot disponível",
@@ -5304,8 +5385,8 @@
         "botLabel": "Bot:",
         "selectBotPlaceholder": "Selecionar bot",
         "tracksCount": "{{count}} faixas",
-        "fairBadge": "",
-        "requestedBy": "",
+        "fairBadge": "Ordem justa",
+        "requestedBy": "pedido por {{name}}",
         "clear": "Limpar",
         "selectBotHint": "Selecione um bot para gerenciar a fila dele",
         "queueEmpty": "A fila está vazia",
@@ -5488,52 +5569,52 @@
       "members_other": "{{count}} clientes com tempo contado"
     },
     "flowApprovals": {
-      "title": "",
-      "intro": "",
-      "until": "",
-      "asked": "",
-      "decided": "",
-      "actions": "",
-      "approve": "",
-      "reject": "",
-      "otherRoles": "",
-      "noneTitle": "",
-      "noneDescription": "",
-      "recent": "",
-      "approvedToast": "",
-      "rejectedToast": "",
-      "gone": "",
-      "flowOff": "",
-      "decideFailed": "",
+      "title": "Aprovações",
+      "intro": "Os fluxos de bot pedem aprovação aqui antes de uma ação crítica. Aprove ou rejeite; sem decisão, o fluxo continua em \"expirado\" quando o tempo acabar.",
+      "until": "aguarda até {{time}}",
+      "asked": "Solicitada {{time}} · gatilho: {{trigger}}",
+      "decided": "decidida {{time}} por {{by}}",
+      "actions": "O que é executado quando aprovado",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "otherRoles": "Este fluxo permite que outras funções decidam esta aprovação.",
+      "noneTitle": "Nada aguardando",
+      "noneDescription": "Nenhum fluxo está aguardando aprovação agora.",
+      "recent": "Decididas recentemente",
+      "approvedToast": "Aprovado - o fluxo continua.",
+      "rejectedToast": "Rejeitado - o fluxo continua em \"rejeitado\".",
+      "gone": "Outra pessoa já decidiu esta aprovação, ou ela expirou.",
+      "flowOff": "O fluxo foi desligado nesse meio tempo; a execução foi cancelada.",
+      "decideFailed": "Não foi possível salvar a decisão.",
       "status": {
-        "approved": "",
-        "rejected": "",
-        "expired": "",
-        "cancelled": ""
+        "approved": "Aprovado",
+        "rejected": "Rejeitado",
+        "expired": "Expirado",
+        "cancelled": "Cancelado"
       },
-      "eventData_one": "",
-      "eventData_other": ""
+      "eventData_one": "Dados do gatilho ({{count}} valor)",
+      "eventData_other": "Dados do gatilho ({{count}} valores)"
     }
   },
   "components": {
     "clientGroups": {
-      "title": "",
-      "hint": "",
-      "search": "",
-      "pending": "",
-      "alreadyMember": "",
-      "notMember": "",
-      "defaultGroup": "",
-      "saved_one": "",
-      "saved_other": ""
+      "title": "Grupos de servidor de {{name}}",
+      "hint": "Marque os grupos em que o cliente deve estar. Cada alteração é salva separadamente.",
+      "search": "Pesquisar grupos",
+      "pending": "{{add}} para adicionar, {{remove}} para remover",
+      "alreadyMember": "Já está neste grupo",
+      "notMember": "Não está mais neste grupo",
+      "defaultGroup": "O grupo padrão e os grupos de query não podem ser atribuídos",
+      "saved_one": "{{count}} alteração salva",
+      "saved_other": "{{count}} alterações salvas"
     },
     "variableTypes": {
-      "label": "",
-      "text": "",
-      "number": "",
-      "boolean": "",
-      "list": "",
-      "json": ""
+      "label": "Tipo",
+      "text": "Texto",
+      "number": "Número",
+      "boolean": "Sim/Não",
+      "list": "Lista",
+      "json": "JSON"
     },
     "live": {
       "openSettings": "Configurações → Transmissão",
@@ -5551,6 +5632,25 @@
       }
     },
     "flowTemplates": {
+      "duplicate": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "copyName": "",
+        "connection": "",
+        "virtualServer": "",
+        "sameServerOnly": "",
+        "sameServer": "",
+        "otherServer": "",
+        "objects": "",
+        "disabledNote": "",
+        "submit": "",
+        "done": "",
+        "failed": "",
+        "missingGlobals": "",
+        "warningsTitle": "",
+        "open": ""
+      },
       "import": "Importar",
       "importTitle": "Importar modelo de fluxo",
       "importHint": "Carrega um arquivo de modelo (.ts6flow.json) e cria a partir dele um novo fluxo no servidor selecionado.",
@@ -5640,15 +5740,15 @@
         "rank-list": "lista de ranks",
         "support-queue": "fila de suporte"
       },
-      "secretMapTitle": "",
-      "secretMapHint": "",
-      "secretNotAssigned": "",
-      "secretsUnassigned": "",
-      "isSubflow": "",
-      "subflowsIncluded_one": "",
-      "subflowsIncluded_other": "",
-      "subflowsImported_one": "",
-      "subflowsImported_other": ""
+      "secretMapTitle": "Segredos usados por este modelo",
+      "secretMapHint": "Atribua cada um a um segredo deste servidor virtual. Um deixado sem atribuição mantém o fluxo desligado até que exista um segredo com esse nome.",
+      "secretNotAssigned": "Não atribuído",
+      "secretsUnassigned": "Ainda não atribuído: {{names}}. O fluxo pode ser ligado quando esses segredos existirem no cartão Segredos.",
+      "isSubflow": "Este arquivo é um subfluxo.",
+      "subflowsIncluded_one": "Inclui 1 subfluxo: {{names}}",
+      "subflowsIncluded_other": "Inclui {{count}} subfluxos: {{names}}",
+      "subflowsImported_one": "Também importou 1 subfluxo ({{names}}). Um administrador o aprova na página Fluxos de bot antes de o fluxo poder ser ligado.",
+      "subflowsImported_other": "Também importou {{count}} subfluxos ({{names}}). Um administrador aprova cada um na página Fluxos de bot antes de o fluxo poder ser ligado."
     },
     "onlineCountFilter": {
       "title": {
@@ -5759,7 +5859,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} usuários",
       "uptime": "{{uptime}} de atividade",
-      "footer": "Widget do TS6 Orbit"
+      "footer": ""
     },
     "widgetManager": {
       "title": {
@@ -5787,7 +5887,80 @@
       "svgLabel": "SVG (escalável, melhor qualidade):",
       "pngLabel": "PNG (para fóruns / assinaturas):",
       "htmlImgLabel": "Tag img HTML:",
-      "bbcodeLabel": "BBCode de fórum (usa PNG):"
+      "bbcodeLabel": "BBCode de fórum (usa PNG):",
+      "displayMode": "",
+      "displayModes": {
+        "simple": "",
+        "page": ""
+      },
+      "displayModeHints": {
+        "simple": "",
+        "page": ""
+      },
+      "publicPath": "",
+      "publicPathPlaceholder": "",
+      "publicPathHint": "",
+      "publicAddress": "",
+      "publicAddressHint": "",
+      "channelVisibility": "",
+      "visibility": {
+        "all": "",
+        "selected": ""
+      },
+      "visibilityHint": "",
+      "channelsLoadFailed": "",
+      "selectAllChannels": "",
+      "selectNoChannels": "",
+      "channelsSelected": "",
+      "errors": {
+        "pathTaken": "",
+        "pathInvalid": "",
+        "addressInvalid": "",
+        "saveFailed": "",
+        "sectionsInvalid": "",
+        "faqIncomplete": ""
+      },
+      "pageLinks": "",
+      "pageLinksHint": "",
+      "sections": {
+        "title": "",
+        "hint": "",
+        "rulesEnabled": "",
+        "rules": "",
+        "faqEnabled": "",
+        "answer": "",
+        "faqEntry": "",
+        "questionPlaceholder": "",
+        "addEntry": "",
+        "removeEntry": "",
+        "moveEarlier": "",
+        "moveLater": "",
+        "dragHandle": "",
+        "write": "",
+        "preview": "",
+        "previewEmpty": "",
+        "format": {
+          "label": "",
+          "heading": "",
+          "bold": "",
+          "italic": "",
+          "list": "",
+          "ordered": "",
+          "link": "",
+          "sample": {
+            "bold": "",
+            "italic": "",
+            "link": ""
+          }
+        },
+        "dnd": {
+          "instructions": "",
+          "start": "",
+          "over": "",
+          "end": "",
+          "cancel": ""
+        }
+      }
     },
     "videoPlayer": {
       "failedToConnect": "Falha ao conectar",
@@ -5835,6 +6008,31 @@
       "clientHash": "Cliente nº {{id}}",
       "kick": "Expulsar"
     },
+    "flowLibrary": {
+      "tab": "",
+      "builtInTab": "",
+      "hint": "",
+      "empty": "",
+      "byOn": "",
+      "unknownUser": "",
+      "deploy": "",
+      "deployTitle": "",
+      "deployAdminOnly": "",
+      "takeFile": "",
+      "saveTitle": "",
+      "saveHint": "",
+      "saveAs": "",
+      "saveNew": "",
+      "replace": "",
+      "save": "",
+      "saved": "",
+      "saveFailed": "",
+      "deleteTitle": "",
+      "confirmDelete": "",
+      "deleted": "",
+      "deleteFailed": "",
+      "loadFailed": ""
+    },
     "templateGallery": {
       "title": "Modelos de fluxo",
       "configureTitle": "Configurar: {{name}}",
@@ -5852,7 +6050,7 @@
         "time": "Hora",
         "var": "Variáveis",
         "temp": "Temp",
-        "exec": "Exec",
+        "exec": "Executar",
         "filter": "Filtro",
         "functions": "Funções",
         "templates": "Modelos"
@@ -6027,8 +6225,8 @@
           "example": "Contador: {{var.visit_count}}"
         },
         "global": {
-          "desc": "",
-          "example": ""
+          "desc": "Lê uma variável global: compartilhada por todos os fluxos deste servidor virtual (nó Variável com escopo \"Global\")",
+          "example": "Contador de entradas que vários fluxos compartilham: global.joins_today"
         },
         "h1": "Ações para variáveis",
         "actionSet": "<0>Definir</0> - define uma variável com um valor fixo ou modelo",
@@ -6162,29 +6360,29 @@
       }
     },
     "channelPerms": {
-      "title": "",
-      "hint": "",
-      "notSet": "",
-      "wholeNumbers": "",
-      "loadFailed": "",
-      "saveFailed": "",
-      "createdButFailed": "",
-      "cidUnknown": "",
-      "bulkHint": "",
+      "title": "Parâmetros adicionais",
+      "hint": "Permissões de canal definidas no próprio canal. Um campo vazio não é definido; esvaziar um campo que estava definido remove a permissão.",
+      "notSet": "não definido",
+      "wholeNumbers": "Só são permitidos números inteiros de -2147483647 a 2147483647.",
+      "loadFailed": "Não foi possível carregar as permissões do canal.",
+      "saveFailed": "As demais alterações foram salvas, mas estas permissões não puderam ser definidas: {{list}}",
+      "createdButFailed": "Canal criado, mas estas permissões não puderam ser definidas: {{list}}",
+      "cidUnknown": "não foi possível encontrar o ID do novo canal",
+      "bulkHint": "Um campo preenchido é gravado em todos os canais selecionados; um campo vazio fica como está em todos. Para remover uma permissão, use a caixa de edição de um canal específico.",
       "perms": {
-        "i_channel_needed_join_power": "",
-        "i_channel_needed_subscribe_power": "",
-        "i_channel_description_view_power": "",
-        "i_channel_needed_modify_power": "",
-        "i_channel_needed_delete_power": "",
-        "i_ft_needed_file_browse_power": "",
-        "i_ft_needed_file_download_power": "",
-        "i_ft_needed_file_upload_power": "",
-        "i_ft_needed_file_rename_power": "",
-        "i_ft_needed_directory_create_power": ""
+        "i_channel_needed_join_power": "Poder necessário: entrar",
+        "i_channel_needed_subscribe_power": "Poder necessário: assinar",
+        "i_channel_description_view_power": "Poder: ver descrição",
+        "i_channel_needed_modify_power": "Poder necessário: modificar",
+        "i_channel_needed_delete_power": "Poder necessário: excluir",
+        "i_ft_needed_file_browse_power": "Poder necessário: navegar em arquivos",
+        "i_ft_needed_file_download_power": "Poder necessário: baixar arquivos",
+        "i_ft_needed_file_upload_power": "Poder necessário: enviar arquivos",
+        "i_ft_needed_file_rename_power": "Poder necessário: renomear arquivos",
+        "i_ft_needed_directory_create_power": "Poder necessário: criar pastas"
       },
-      "filledCount_one": "",
-      "filledCount_other": ""
+      "filledCount_one": "{{count}} definido(s)",
+      "filledCount_other": "{{count}} definido(s)"
     },
     "editChannelDialog": {
       "title": "Editar canal",
@@ -6236,6 +6434,32 @@
       "bannerMode0": "Não ajustar",
       "bannerMode1": "Ajustar, ignorar a proporção",
       "bannerMode2": "Ajustar, manter a proporção"
+    },
+    "publicPage": {
+      "nav": {
+        "label": "",
+        "channels": "",
+        "rules": "",
+        "faq": ""
+      },
+      "status": {
+        "online": "",
+        "away": "",
+        "idle": "",
+        "muted": ""
+      },
+      "passwordChannel": "",
+      "joinChannel": "",
+      "channelsTitle": "",
+      "faqTitle": "",
+      "treeHint": "",
+      "noChannels": "",
+      "address": "",
+      "online": "",
+      "onlineCount": "",
+      "joinServer": "",
+      "alreadyConnected": "",
+      "projectLink": ""
     }
   },
   "data": {
@@ -6345,7 +6569,7 @@
           "description": "Envia uma mensagem de boas-vindas ou um cutucão quando um cliente entra no servidor, com um comando para desativar e exclusões por grupo de servidor.",
           "variablesHint": [
             "{{event.client_nickname}} - nome do cliente que entrou",
-            "{{temp.onlineCount}} - usuários reais online agora (conexões de query/bot não são contadas)",
+            "",
             "{{temp.dbInfo.0.client_totalconnections}} - total de conexões deste cliente",
             "{{temp.teamOnline}} - membros da equipe online agora (só resolve se Grupos da equipe estiver definido abaixo)"
           ],
@@ -6363,6 +6587,17 @@
             "ignoreGroupIds": {
               "label": "Grupos ignorados (separados por vírgula, opcional)",
               "placeholder": "ex.: IDs dos grupos do Music Bot / da equipe - estes clientes nunca recebem a mensagem de boas-vindas"
+            },
+            "countExcludeGroupIds": {
+              "label": "",
+              "placeholder": ""
+            },
+            "countExcludeMusicBots": {
+              "label": "",
+              "options": {
+                "0": "",
+                "1": ""
+              }
             },
             "teamGroupIds": {
               "label": "Grupos da equipe para {{temp.teamOnline}} (separados por vírgula, opcional)"
@@ -6407,7 +6642,7 @@
               "label": "Como enviar mensagem ao usuário",
               "options": [
                 "Cutucão",
-                "Chat"
+                "Bate-papo"
               ]
             },
             "userMessage": {
@@ -6669,10 +6904,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "Verifica os clientes que conectam com uma API de detecção de VPN e expulsa/bane usuários de VPN.",
+          "description": "",
           "fields": {
+            "provider": {
+              "label": "",
+              "custom": ""
+            },
+            "apiSecret": {
+              "label": ""
+            },
             "apiUrl": {
-              "label": "URL da API (use o marcador {{ip}})"
+              "label": ""
+            },
+            "condition": {
+              "label": ""
             },
             "action": {
               "label": "Ação para VPN",
@@ -6759,14 +7004,14 @@
           }
         },
         "musicSchedule": {
-          "name": "",
-          "description": "",
+          "name": "Agenda de músicas",
+          "description": "Alterna um bot de música entre playlists e estações de rádio em horários definidos do dia. Os pedidos na fila continuam; a música em andamento toca até o fim.",
           "fields": {
             "botId": {
-              "label": ""
+              "label": "ID do bot de música"
             },
             "entries": {
-              "label": ""
+              "label": "Switch times, one per line: HH:MM playlist <ID> or HH:MM radio <ID> (max. 12)"
             }
           }
         },

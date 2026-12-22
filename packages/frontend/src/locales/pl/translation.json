@@ -450,6 +450,7 @@
       "disabled": "Bot wyłączony",
       "noDescription": "Brak opisu",
       "serverHash": "Serwer #{{id}}",
+      "serverBadge": "",
       "updated": "Zaktualizowano {{time}}",
       "droppedHint": "W ciągu ostatnich 24 godzin ten przepływ osiągnął już maksymalną liczbę równoczesnych wykonań; kolejne wyzwalacze nie zostały uruchomione.",
       "approvalPending": "Oczekuje na zatwierdzenie",
@@ -1944,7 +1945,7 @@
       "descriptionApplied": "Opis (dotyczy wszystkich wybranych klientów)",
       "descriptionUpdateFailed": "Nie udało się zaktualizować opisów",
       "pokeFailed": "Nie udało się wysłać zaczepki",
-      "messageName": "Nazwa wiadomości",
+      "messageName": "Wiadomość do {{name}}",
       "messageSent": "Wysłano wiadomość do {{name}}",
       "messageFailed": "Nie udało się wysłać wiadomości",
       "send": "Wyślij",
@@ -2560,7 +2561,7 @@
           "okLiveSession": "OK (przez aktywną sesję zdarzeń, bez ponownego logowania).",
           "port": "Port",
           "virtualServer": "serwer wirtualny {{sid}}",
-          "reportTitle": "Diagnostyka połączenia TS6 Orbit",
+          "reportTitle": "",
           "reportTime": "Godzina",
           "reportVersion": "Wersja frontendu",
           "status": {
@@ -2730,7 +2731,8 @@
             "secrets_manage": "Tajne klucze dla przepływów botów",
             "ranks_manage": "System rang",
             "telegram_use": "Korzystaj z bota Telegram",
-            "bots_approve": "Zatwierdzanie akcji przepływów"
+            "bots_approve": "Zatwierdzanie akcji przepływów",
+            "widgets_manage": ""
           }
         },
         "editUserTitle": "Edytuj użytkownika"
@@ -2905,7 +2907,7 @@
         "dangerZone": "Niebezpieczna strefa",
         "idResetHint": "Liczniki identyfikatorów w SQLite nigdy nie cofają się samoczynnie, nawet po usunięciu wszystkich danych - operacje te całkowicie czyszczą tabelę (na wszystkich serwerach, a nie tylko na tym wybranym powyżej), więc następny wpis zaczyna się od #1.",
         "resetRadioIdsLabel": "Zresetuj identyfikatory stacji radiowych",
-        "resetRadioIdsHint": "Usuwa każdą stację radiową na każdym serwerze.",
+        "resetRadioIdsHint": "",
         "reset": "Resetuj",
         "resetBotIdsLabel": "Zresetuj identyfikatory botów muzycznych",
         "resetBotIdsHint": "Zatrzymuje i usuwa wszystkie boty muzyczne na każdym serwerze.",
@@ -2926,8 +2928,8 @@
       },
       "restart": {
         "title": "Zaplanowane ponowne uruchomienie",
-        "descriptionPart1": "Okresowo uruchamia ponownie własne kontenery TS6 Orbit, aby wyczyścić pamięć i zapewnić czysty stan środowiska uruchomieniowego. Operacja ta",
-        "descriptionPart2": "uruchamia ponownie Twojego serwera TeamSpeak — wyłącznie sam TS6 Orbit. Wybierz co najmniej jeden kontener poniżej, aby włączyć tę funkcję.",
+        "descriptionPart1": "",
+        "descriptionPart2": "",
         "restartBackendLabel": "Uruchom ponownie backend",
         "restartBackendHint": "Połączenia botów, EventBridge, stan WebSocket.",
         "restartSidecarLabel": "Uruchom ponownie Sidecar",
@@ -2984,6 +2986,7 @@
         "upToDate": "aktualne",
         "lastChecked": "Ostatnie sprawdzenie: {{date}}",
         "notCheckedYet": "Jeszcze nie sprawdzono",
+        "thirdPartyNotices": "",
         "githubTokenTitle": "Token API serwisu GitHub",
         "githubTokenDescriptionPrefix": "Opcjonalnie. To sprawdzanie odczytuje trzy małe pliki z serwisu GitHub przy każdym uruchomieniu, co mieści się w limicie 60 żądań na godzinę dla zapytań nieuwierzytelnionych — jednak limit ten jest dzielony z innymi procesami na tym serwerze korzystającymi z API GitHuba, a funkcja „Sprawdź teraz” jest ograniczona do 20 wywołań na godzinę bez tokenu, aby nie przekroczyć tego limitu. Dodaj token (zwykły",
         "githubTokenLinkText": "szczegółowy osobisty token dostępu",
@@ -4311,6 +4314,7 @@
           "initial": "Stan w momencie aktualizacji",
           "create": "Utworzono",
           "import": "Zaimportowano",
+          "duplicate": "",
           "save": "Zapisano",
           "restore": "Przywrócono z"
         }
@@ -4705,7 +4709,9 @@
           "excludeChannelIdsLabel": "AFK / identyfikatory wykluczonych kanałów (rozdzielone przecinkami, opcjonalnie)",
           "storeNamesAsLabel": "Zapisz nicki jako (opcjonalnie)",
           "storeNamesAsHint": "Nicki zliczonych klientów, posortowane, po jednym w linii — puste, gdy nikogo nie ma",
-          "skipAwayLabel": "Nie wliczaj klientów ze statusem nieobecności (AFK)"
+          "skipAwayLabel": "Nie wliczaj klientów ze statusem nieobecności (AFK)",
+          "excludeGroupIdsLabel": "",
+          "excludeOwnMusicBotsLabel": ""
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "ID grup serwera, od najwyższego priorytetu",
@@ -5341,7 +5347,17 @@
             "flood": "Ochrona przed floodem na serwerze odrzuciła połączenie. To nie jest ban, blokada wygasa samoczynnie.",
             "banned": "Bot jest zbanowany na tym serwerze.",
             "password": "Hasło do serwera jest nieprawidłowe.",
-            "serverFull": "Serwer jest pełny."
+            "serverFull": "Serwer jest pełny.",
+            "permission": "",
+            "securityLevel": "",
+            "clones": ""
+          },
+          "denied": {
+            "privateMessage": "",
+            "channelMessage": "",
+            "joinChannel": "",
+            "other": "",
+            "raisePower": ""
           }
         },
         "queueCount": "Kolejka ({{count}})",
@@ -5377,8 +5393,31 @@
         "remove": "Usuń",
         "sizeHint": "PNG/JPEG/GIF/WebP (obowiązuje limit rozmiaru Twojego serwera TS - zobaczysz ostrzeżenie, jeśli serwer odrzuci plik)"
       },
+      "templates": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "saveHint": "",
+        "deployHint": "",
+        "deployed": "",
+        "deployFailed": "",
+        "empty": "",
+        "confirmDelete": ""
+      },
       "botsTab": {
         "newBot": "Nowy bot",
+        "duplicate": {
+          "button": "",
+          "title": "",
+          "hint": "",
+          "copyName": "",
+          "otherVirtualServer": "",
+          "otherConnection": "",
+          "working": "",
+          "submit": "",
+          "done": "",
+          "failed": ""
+        },
         "noBotsYetTitle": "Brak botów muzycznych",
         "noBotsYetDescription": "Utwórz swojego pierwszego bota głosowego, aby odtwarzać muzykę na serwerze TeamSpeak.",
         "selectServerError": "Proszę wybierz serwer",
@@ -5396,10 +5435,40 @@
         "voicePortLabel": "Port głosowy",
         "nicknameLabel": "Pseudonim",
         "uidLabel": "Unikalny identyfikator (UID)",
-        "uidHint": "Identyfikator, po którym TeamSpeak rozpoznaje tego bota - użyj go do przypisywania grup serwera, uprawnień lub wyjątków od banów. Nigdy się nie zmienia dla tego bota.",
+        "uidHint": "",
         "uidMissing": "Ten bot nie ma zapisanej tożsamości, więc za każdym razem łączy się z nową losową tożsamością i nie ma stałego identyfikatora do wyświetlenia.",
         "uidCopied": "Skopiowano unikalny identyfikator",
         "uidCopyFailed": "Nie udało się skopiować - przeglądarka zezwala na to tylko przez https lub na localhost",
+        "identity": {
+          "importLabel": "",
+          "createHint": "",
+          "importHint": "",
+          "placeholder": "",
+          "chooseFile": "",
+          "fileTooLarge": "",
+          "invalid": "",
+          "securityLevel": "",
+          "replaceLabel": "",
+          "replaceButton": "",
+          "replaceTitle": "",
+          "replaceWarning": "",
+          "replaceConfirm": "",
+          "replaced": "",
+          "replaceFailed": "",
+          "clonesHint": "",
+          "raiseTitle": "",
+          "raiseHint": "",
+          "start": "",
+          "stop": "",
+          "running": "",
+          "busyOther": "",
+          "startFailed": "",
+          "outcome": {
+            "reached": "",
+            "cancelled": "",
+            "failed": ""
+          }
+        },
         "serverPasswordLabel": "Hasło serwera",
         "defaultChannelLabel": "Kanał domyślny",
         "defaultChannelPlaceholder": "Nazwa lub identyfikator kanału (opcjonalnie)",
@@ -5514,6 +5583,7 @@
         "addToStreamQueueFailed": "Nie udało się dodać do kolejki strumienia",
         "uploadedFile": "Przesłano: {{name}}",
         "uploadFileFailed": "Nie udało się przesłać: {{name}}",
+        "uploadFileTooLarge": "",
         "youtubeSearchFailed": "Wyszukiwanie w serwisie YouTube nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
         "downloadFailed": "Pobieranie nie powiodło się",
@@ -5553,11 +5623,11 @@
       "radioTab": {
         "selectServerTitle": "Wybierz serwer",
         "selectServerDescription": "Wybierz serwer do zarządzania stacjami radiowymi.",
-        "presets": "Gotowe stacje",
+        "presets": "",
         "addStation": "Dodaj stację",
         "startBotToPlayHint": "Najpierw uruchom bota muzycznego, aby odtwarzać stacje radiowe.",
         "noStationsTitle": "Brak stacji radiowych",
-        "noStationsDescription": "Dodaj stacje ręcznie lub z listy zaprogramowanych stacji, aby rozpocząć odtwarzanie.",
+        "noStationsDescription": "",
         "selectRunningBotFirst": "Najpierw wybierz uruchomionego bota",
         "playingRadio": "Odtwarzanie audycji radiowych",
         "playRadioFailed": "Nie udało się odtworzyć radia",
@@ -5572,12 +5642,23 @@
         "genreLabel": "Gatunek (opcjonalnie)",
         "genrePlaceholder": "Pop, Rock, Elektroniczna...",
         "stationNamePlaceholder": "Nazwa stacji",
-        "presetsTitle": "Gotowe stacje radiowe",
-        "presetsDescription": "Dodaj popularne stacje radiowe jednym kliknięciem.",
+        "presetsTitle": "",
+        "presetsDescription": "",
         "noPresetsAvailable": "Brak dostępnych gotowych stacji.",
         "deleteStationTitle": "Usunąć stację radiową?",
         "deleteStationDescription": "Spowoduje to usunięcie tej stacji z Twojej listy.",
-        "stationRemoved": "Stacja usunięta"
+        "stationRemoved": "Stacja usunięta",
+        "ownStation": "",
+        "onThisServer": "",
+        "hidePreset": "",
+        "showPreset": "",
+        "hiddenPresets": "",
+        "newLibraryStation": "",
+        "libraryStationDescription": "",
+        "editLibraryStationTitle": "",
+        "libraryUrlTaken": "",
+        "deleteLibraryStationTitle": "",
+        "deleteLibraryStationDescription": ""
       },
       "videoTab": {
         "noBotsTitle": "Brak dostępnych botów",
@@ -5847,6 +5928,25 @@
       }
     },
     "flowTemplates": {
+      "duplicate": {
+        "button": "",
+        "title": "",
+        "hint": "",
+        "copyName": "",
+        "connection": "",
+        "virtualServer": "",
+        "sameServerOnly": "",
+        "sameServer": "",
+        "otherServer": "",
+        "objects": "",
+        "disabledNote": "",
+        "submit": "",
+        "done": "",
+        "failed": "",
+        "missingGlobals": "",
+        "warningsTitle": "",
+        "open": ""
+      },
       "import": "Importuj",
       "importTitle": "Importuj szablon przepływu",
       "importHint": "Ładuje plik szablonu (.ts6flow.json) i tworzy na jego podstawie nowy przepływ na wybranym serwerze.",
@@ -6061,7 +6161,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} użytkowników",
       "uptime": "czas działania: {{uptime}}",
-      "footer": "Widżet TS6 Orbit"
+      "footer": ""
     },
     "widgetManager": {
       "title": {
@@ -6089,7 +6189,80 @@
       "svgLabel": "SVG (skalowalny, najlepsza jakość):",
       "pngLabel": "PNG (na fora / do sygnatur):",
       "htmlImgLabel": "Znacznik HTML img:",
-      "bbcodeLabel": "BBCode na forum (używa PNG):"
+      "bbcodeLabel": "BBCode na forum (używa PNG):",
+      "displayMode": "",
+      "displayModes": {
+        "simple": "",
+        "page": ""
+      },
+      "displayModeHints": {
+        "simple": "",
+        "page": ""
+      },
+      "publicPath": "",
+      "publicPathPlaceholder": "",
+      "publicPathHint": "",
+      "publicAddress": "",
+      "publicAddressHint": "",
+      "channelVisibility": "",
+      "visibility": {
+        "all": "",
+        "selected": ""
+      },
+      "visibilityHint": "",
+      "channelsLoadFailed": "",
+      "selectAllChannels": "",
+      "selectNoChannels": "",
+      "channelsSelected": "",
+      "errors": {
+        "pathTaken": "",
+        "pathInvalid": "",
+        "addressInvalid": "",
+        "saveFailed": "",
+        "sectionsInvalid": "",
+        "faqIncomplete": ""
+      },
+      "pageLinks": "",
+      "pageLinksHint": "",
+      "sections": {
+        "title": "",
+        "hint": "",
+        "rulesEnabled": "",
+        "rules": "",
+        "faqEnabled": "",
+        "answer": "",
+        "faqEntry": "",
+        "questionPlaceholder": "",
+        "addEntry": "",
+        "removeEntry": "",
+        "moveEarlier": "",
+        "moveLater": "",
+        "dragHandle": "",
+        "write": "",
+        "preview": "",
+        "previewEmpty": "",
+        "format": {
+          "label": "",
+          "heading": "",
+          "bold": "",
+          "italic": "",
+          "list": "",
+          "ordered": "",
+          "link": "",
+          "sample": {
+            "bold": "",
+            "italic": "",
+            "link": ""
+          }
+        },
+        "dnd": {
+          "instructions": "",
+          "start": "",
+          "over": "",
+          "end": "",
+          "cancel": ""
+        }
+      }
     },
     "videoPlayer": {
       "failedToConnect": "Nie udało się połączyć",
@@ -6136,6 +6309,31 @@
       "noViewers": "Brak połączonych widzów",
       "clientHash": "Klient #{{id}}",
       "kick": "Wyrzuć"
+    },
+    "flowLibrary": {
+      "tab": "",
+      "builtInTab": "",
+      "hint": "",
+      "empty": "",
+      "byOn": "",
+      "unknownUser": "",
+      "deploy": "",
+      "deployTitle": "",
+      "deployAdminOnly": "",
+      "takeFile": "",
+      "saveTitle": "",
+      "saveHint": "",
+      "saveAs": "",
+      "saveNew": "",
+      "replace": "",
+      "save": "",
+      "saved": "",
+      "saveFailed": "",
+      "deleteTitle": "",
+      "confirmDelete": "",
+      "deleted": "",
+      "deleteFailed": "",
+      "loadFailed": ""
     },
     "templateGallery": {
       "title": "Szablony przepływów",
@@ -6540,6 +6738,32 @@
       "bannerMode0": "Nie dopasowuj",
       "bannerMode1": "Dopasuj, ignoruj proporcje",
       "bannerMode2": "Dopasuj, zachowaj proporcje"
+    },
+    "publicPage": {
+      "nav": {
+        "label": "",
+        "channels": "",
+        "rules": "",
+        "faq": ""
+      },
+      "status": {
+        "online": "",
+        "away": "",
+        "idle": "",
+        "muted": ""
+      },
+      "passwordChannel": "",
+      "joinChannel": "",
+      "channelsTitle": "",
+      "faqTitle": "",
+      "treeHint": "",
+      "noChannels": "",
+      "address": "",
+      "online": "",
+      "onlineCount": "",
+      "joinServer": "",
+      "alreadyConnected": "",
+      "projectLink": ""
     }
   },
   "data": {
@@ -6649,7 +6873,7 @@
           "description": "Wysyła wiadomość powitalną lub zaczepkę po dołączeniu klienta do serwera, z poleceniem rezygnacji oraz wykluczeniami grup serwera.",
           "variablesHint": [
             "{{event.client_nickname}} - pseudonim dołączającego klienta",
-            "{{temp.onlineCount}} - prawdziwi użytkownicy online w tej chwili (połączenia Query/botów nie są wliczane)",
+            "",
             "{{temp.dbInfo.0.client_totalconnections}} - łączna liczba połączeń tego klienta",
             "{{temp.teamOnline}} - członkowie zespołu online w tej chwili (działa tylko wtedy, gdy poniżej ustawiono Grupy zespołu)"
           ],
@@ -6667,6 +6891,17 @@
             "ignoreGroupIds": {
               "label": "Ignorowane grupy (oddzielone przecinkami, opcjonalnie)",
               "placeholder": "np. ID grup serwera Bota Muzycznego / Zespołu — ci klienci nigdy nie otrzymują wiadomości powitalnej"
+            },
+            "countExcludeGroupIds": {
+              "label": "",
+              "placeholder": ""
+            },
+            "countExcludeMusicBots": {
+              "label": "",
+              "options": {
+                "0": "",
+                "1": ""
+              }
             },
             "teamGroupIds": {
               "label": "Grupy zespołu dla {{temp.teamOnline}} (oddzielone przecinkami, opcjonalnie)"
@@ -6973,10 +7208,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "Sprawdza łączących się klientów za pomocą interfejsu API wykrywania VPN i wyrzuca/banuje użytkowników VPN.",
+          "description": "",
           "fields": {
+            "provider": {
+              "label": "",
+              "custom": ""
+            },
+            "apiSecret": {
+              "label": ""
+            },
             "apiUrl": {
-              "label": "Adres URL API (użyj symbolu zastępczego {{ip}})"
+              "label": ""
+            },
+            "condition": {
+              "label": ""
             },
             "action": {
               "label": "Działanie dla VPN",
