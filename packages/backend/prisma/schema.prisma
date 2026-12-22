@@ -711,6 +711,8 @@ model Widget {
   serverConfigId  Int
   serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
   virtualServerId Int            @default(1)
+  // Off = every public address of the widget answers like an unknown one; settings, token and path stay (#582)
+  enabled         Boolean        @default(true)
   theme           String         @default("dark")
   showChannelTree Boolean        @default(true)
   showClients     Boolean        @default(true)

@@ -52,7 +52,7 @@ const prisma = {
     create: async ({ data }: any) => {
       unique(data);
       const w = {
-        id: nextId++, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, maxChannelDepth: 5,
+        id: nextId++, enabled: true, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, maxChannelDepth: 5,
         displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '',
         rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
       };
@@ -190,7 +190,7 @@ test('settings are validated; a change empties the cache', async () => {
   const w = await call('POST', '/api/widgets', { name: 'V', serverConfigId: 1, displayMode: 'page' });
   for (const body of [
     { displayMode: 'huge' }, { channelVisibility: 'some' }, { visibleChannels: [1, 'x'] }, { visibleChannels: [-1] },
-    { publicAddress: 'host?port=1&cid=2' }, { publicAddress: 'ts3server://x' }, { theme: '__proto__' },
+    { publicAddress: 'host?port=1&cid=2' }, { publicAddress: 'ts3server://x' }, { theme: '__proto__' }, { enabled: 'no' },
   ]) {
     assert.equal((await call('PATCH', `/api/widgets/${w.json.id}`, body)).status, 400, JSON.stringify(body));
   }
@@ -266,6 +266,52 @@ test('rules and FAQ: markup in the text is delivered as plain text for the page 
   const data: any = await res.json();
   assert.equal(data.rules, evil);
   assert.equal(data.faq[0].answer, evil);
+});
+
+// --- #582: switched off ---
+
+test('switched off: every public address answers like an unknown widget, cached or in flight; on again brings all back', async () => {
+  const w = (await call('POST', '/api/widgets', { name: 'Switch', serverConfigId: 1, displayMode: 'page', publicPath: 'switch-page' })).json;
+  assert.equal(w.enabled, true);
+  const paths = (token: string, path: string) => [
+    `/${token}/data`, `/${token}/image.svg`, `/${token}/image.png`, `/${token}/icon/123456`, `/s/${path}/data`, `/s/${path}/icon/123456`,
+  ];
+  const answers = async (token: string, path: string) => Promise.all(paths(token, path).map(async (p) => {
+    const { status, text } = await call('GET', `/api/widget${p}`);
+    return { status, text };
+  }));
+  const isUp = async () => assert.deepEqual(
+    await Promise.all([`/${w.token}/data`, `/${w.token}/image.svg`, `/${w.token}/image.png`, '/s/switch-page/data'].map(async (p) => (await call('GET', `/api/widget${p}`)).status)),
+    [200, 200, 200, 200],
+  );
+  await isUp();
+
+  // a request that is still waiting for TeamSpeak while the widget is switched off fills the cache afterwards
+  widgetDataCache.delete(w.token);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  const execute = ts.execute;
+  let asked!: () => void;
+  const reached = new Promise<void>((r) => { asked = r; });
+  ts.execute = async (...args) => { asked(); await gate; return execute(...args); };
+  const waiting = call('GET', `/api/widget/${w.token}/data`);
+  await reached;
+  const off = await call('PATCH', `/api/widgets/${w.id}`, { enabled: false });
+  ts.execute = execute;
+  release();
+  await waiting;
+  assert.ok(widgetDataCache.has(w.token), 'the late answer was cached, so this test covers the case');
+
+  assert.equal(off.status, 200);
+  assert.deepEqual(await answers(w.token, 'switch-page'), await answers('unknown-token', 'unknown-page'));
+  assert.ok((await answers(w.token, 'switch-page')).every((a) => a.status === 404));
+  assert.deepEqual([off.json.enabled, off.json.token, off.json.publicPath, off.json.displayMode], [false, w.token, 'switch-page', 'page']);
+  // the path stays taken, and other settings can be changed without switching the widget on
+  assert.equal((await call('POST', '/api/widgets', { name: 'Thief', serverConfigId: 1, displayMode: 'page', publicPath: 'switch-page' })).status, 409);
+  assert.equal((await call('PATCH', `/api/widgets/${w.id}`, { name: 'Renamed' })).json.enabled, false);
+
+  await call('PATCH', `/api/widgets/${w.id}`, { enabled: true });
+  await isUp();
 });
 
 // --- #592: client status ---
