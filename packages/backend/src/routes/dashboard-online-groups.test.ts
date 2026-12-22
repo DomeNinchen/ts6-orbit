@@ -12,13 +12,16 @@ import { dashboardRoutes } from './dashboard.routes.js';
 const BOT_UID = 'BOT=';
 let filter: { excludedGroups: number[]; excludeMusicBots: boolean } | null = null;
 const calls: string[] = [];
+let clientlistFlags: string[] = [];
 const ts = {
-  execute: async (_sid: number, command: string) => {
+  execute: async (_sid: number, command: string, params: Record<string, string> = {}) => {
     calls.push(command);
     if (command === 'clientlist') {
+      clientlistFlags = Object.keys(params);
       return [
         { clid: '1', cid: '10', client_type: '0', client_nickname: 'zoe', client_servergroups: '6,9', client_unique_identifier: 'Z=' },
-        { clid: '2', cid: '11', client_type: '0', client_nickname: 'Anna', client_servergroups: '6', client_unique_identifier: 'A=' },
+        { clid: '2', cid: '11', client_type: '0', client_nickname: 'Anna', client_servergroups: '6', client_unique_identifier: 'A=',
+          client_away: '1', client_away_message: 'Lunch', client_input_muted: '1', client_output_muted: '1', client_idle_time: '420000' },
         { clid: '3', cid: '10', client_type: '0', client_nickname: 'bert', client_servergroups: '16', client_unique_identifier: 'B=' },
         { clid: '4', cid: '10', client_type: '0', client_nickname: 'Carl', client_servergroups: '6', client_unique_identifier: 'C=' },
         { clid: '5', cid: '1', client_type: '1', client_nickname: 'serveradmin', client_servergroups: '6', client_unique_identifier: 'serveradmin' },
@@ -53,8 +56,13 @@ test('lists the picked groups\' online members by nickname, with channel, limit 
     // Group 6: Anna, Carl, zoe and the music bot (counted: the filter does not leave bots out); never the query login.
     assert.deepEqual(body[0], {
       sgid: 6, total: 4,
-      members: [{ clid: 2, nickname: 'Anna', cid: 11, channel: 'Gaming' }, { clid: 4, nickname: 'Carl', cid: 10, channel: 'Lobby' }],
+      members: [
+        { clid: 2, nickname: 'Anna', cid: 11, channel: 'Gaming', away: true, awayMessage: 'Lunch', inputMuted: true, outputMuted: true, idleMs: 420000 },
+        { clid: 4, nickname: 'Carl', cid: 10, channel: 'Lobby', away: false, awayMessage: '', inputMuted: false, outputMuted: false, idleMs: 0 },
+      ],
     });
+    // TeamSpeak leaves the status fields out of a clientlist without these flags (#592).
+    for (const flag of ['-away', '-voice', '-times']) assert.ok(clientlistFlags.includes(flag), flag);
     // A client in two picked groups shows under each; a group nobody online is in is empty, not missing.
     assert.deepEqual(body[1].members.map((m: any) => m.nickname), ['bert']);
     assert.deepEqual(body[2], { sgid: 99, total: 0, members: [] });

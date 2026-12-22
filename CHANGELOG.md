@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.1.0 · frontend 4.4.0 · sidecar 4.0.0**
 
 ### New Features
 
@@ -59,6 +59,7 @@ Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4
 
 ### Improvements
 
+- **Activity status in the "Online by group" dashboard tile** — Every member in the tile now shows the same status icons as the channel tree: active (green circle), away (moon, with the away message as tooltip) or idle (clock, dimmed), plus a small icon for a muted microphone or muted speakers. Idle uses the time set for the channel tree, 5 minutes unless changed. *backend 4.1.0, frontend 4.4.0*, requested in [#609](https://github.com/DomeNinchen/ts6-orbit/issues/609)
 - **Section headings of the sidebar in the accent colour** — The small headings in the Cockpit sidebar (Overview, Management, Security, …) now show in the accent colour chosen under **My accent** (or the instance default), a little lighter than the active menu item and at full strength on hover; menu items stay as they were. On the Chalk theme, whose sidebar is dark, the sidebar uses the lighter accent tones of the dark themes, which also makes the active menu item easier to read there. *frontend 4.3.0* [#611](https://github.com/DomeNinchen/ts6-orbit/pull/611), requested in [#579](https://github.com/DomeNinchen/ts6-orbit/issues/579)
 - **Tagline in the Lounge header and on the login page** — "Beyond Server Management" now shows as a small second line below the name TS6 Orbit in the Lounge layout's header and on the login page. Like on the public server page it stays English; on narrow screens the Lounge header hides it together with the name. *frontend 4.2.1* [#610](https://github.com/DomeNinchen/ts6-orbit/pull/610), requested in [#597](https://github.com/DomeNinchen/ts6-orbit/issues/597)
 - **TS6 Orbit branding on the public server page** — The public page now carries the TS6 Orbit logo in its top bar and logo, name and tagline "Beyond Server Management" at the bottom instead of the small text line; both link to the project on GitHub (new tab). The logo comes from the manager itself, nothing is loaded from other sites. *frontend 4.2.0* [#603](https://github.com/DomeNinchen/ts6-orbit/pull/603)
@@ -91,6 +92,7 @@ Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4
 
 ### Bug Fixes
 
+- Fixed icon tooltips being cut off at the edge of a card, for example in the channel tree. *frontend 4.4.0*
 - Fixed channels below a spacer channel, and clients sitting in a spacer, missing from the public server page, the live widget and the widget image (which also had empty space at the bottom); they now show one level below the spacer, with the widget's channel selection still applied. The Channels page now recognises spacers like the TeamSpeak client (`[cspacer]`, `[rspacer]`, … on permanent top-level channels), draws them as spacers and keeps their edit, delete, select and drag actions along with their sub-channels and clients. *backend 4.0.2, frontend 4.1.2* [#602](https://github.com/DomeNinchen/ts6-orbit/pull/602), reported in [#600](https://github.com/DomeNinchen/ts6-orbit/issues/600)
 - Fixed the public server page never showing a client as away, idle or microphone-muted (an idle client stayed green); it now shows Away (moon), Idle after 5 minutes without input (clock, dimmed) and Muted like the dashboard's channel tree, with only "idle or not" made public, never the idle time. The simple widget and its image now show [away] / [muted] as intended. *backend 4.0.1, frontend 4.1.1* [#595](https://github.com/DomeNinchen/ts6-orbit/pull/595), reported in [#592](https://github.com/DomeNinchen/ts6-orbit/issues/592)
 - Fixed the condition example `temp.vpn.security.vpn == 1` in the flow editor's placeholder reference, which never matched because a true answer is not 1; it now reads `== true`. *frontend 4.1.0* [#591](https://github.com/DomeNinchen/ts6-orbit/pull/591)

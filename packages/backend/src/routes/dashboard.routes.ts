@@ -129,7 +129,7 @@ function parseGroupsQuery(value: unknown): Array<{ sgid: number; limit: number }
 }
 
 // GET /online-groups?groups=sgid:limit,... — the connected members of the server groups a user picked
-// for the "Online by group" tile, with their channel. Who counts follows the dashboard's online filter
+// for the "Online by group" tile, with their channel and status. Who counts follows the dashboard's online filter
 // (never query logins; this app's music bots only if the filter counts them); the first `limit` by
 // nickname are listed, the rest only counted. One clientlist and one channellist, however many groups.
 dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) => {
@@ -142,7 +142,7 @@ dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) 
     const client = getClient(req);
     const filter = await getOnlineCountFilter(req.app.locals.prisma, configId, sid, 'dashboard');
     const [clientList, channelList] = await Promise.all([
-      client.execute(sid, 'clientlist', { '-groups': '', '-uid': '' }),
+      client.execute(sid, 'clientlist', { '-groups': '', '-uid': '', '-away': '', '-voice': '', '-times': '' }),
       client.execute(sid, 'channellist'),
     ]);
     const ownBots = (req.app.locals.voiceBotManager as VoiceBotManager).ownIdentityUids();
@@ -161,6 +161,11 @@ dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) 
           nickname: String(c.client_nickname ?? ''),
           cid: Number(c.cid),
           channel: channelNames.get(Number(c.cid)) ?? '',
+          away: Number(c.client_away) === 1,
+          awayMessage: String(c.client_away_message ?? ''),
+          inputMuted: Number(c.client_input_muted) === 1,
+          outputMuted: Number(c.client_output_muted) === 1,
+          idleMs: Number(c.client_idle_time) || 0,
         })),
       };
     });
