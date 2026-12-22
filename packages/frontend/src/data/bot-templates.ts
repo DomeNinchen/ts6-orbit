@@ -334,6 +334,8 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
       { key: 'message', label: t('data.botTemplates.items.welcomeMessage.fields.message.label'), type: 'textarea', placeholder: DEFAULT_WELCOME_MESSAGE },
       { key: 'usePokeInstead', label: t('data.botTemplates.items.welcomeMessage.fields.usePokeInstead.label'), type: 'select', defaultValue: 'message', options: [{ label: t('data.botTemplates.items.welcomeMessage.fields.usePokeInstead.options.0'), value: 'message' }, { label: t('data.botTemplates.items.welcomeMessage.fields.usePokeInstead.options.1'), value: 'poke' }] },
       { key: 'ignoreGroupIds', label: t('data.botTemplates.items.welcomeMessage.fields.ignoreGroupIds.label'), type: 'text', placeholder: t('data.botTemplates.items.welcomeMessage.fields.ignoreGroupIds.placeholder') },
+      { key: 'countExcludeGroupIds', label: t('data.botTemplates.items.welcomeMessage.fields.countExcludeGroupIds.label'), type: 'text', placeholder: t('data.botTemplates.items.welcomeMessage.fields.countExcludeGroupIds.placeholder') },
+      { key: 'countExcludeMusicBots', label: t('data.botTemplates.items.welcomeMessage.fields.countExcludeMusicBots.label'), type: 'select', defaultValue: 'no', options: [{ label: t('data.botTemplates.items.welcomeMessage.fields.countExcludeMusicBots.options.0'), value: 'no' }, { label: t('data.botTemplates.items.welcomeMessage.fields.countExcludeMusicBots.options.1'), value: 'yes' }] },
       { key: 'teamGroupIds', label: t('data.botTemplates.items.welcomeMessage.fields.teamGroupIds.label'), type: 'text', placeholder: t('data.botTemplates.examplePlaceholder', { value: '6,7' }) },
     ],
     flowDataFactory: (cfg) => {
@@ -374,7 +376,7 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
       // ServerQuery connections too (this bot's own identity, the admin WebUI's
       // own connection, SSH), inflating the number a joining user is shown.
       const nOnlineCount = nid();
-      nodes.push(makeNode(nOnlineCount, 'action_countOnlineInGroups', 'Get Online Count', { groupIds: '', storeAs: 'onlineCount' }, 1000, 200));
+      nodes.push(makeNode(nOnlineCount, 'action_countOnlineInGroups', 'Get Online Count', { groupIds: '', excludeGroupIds: cfg.countExcludeGroupIds || '', excludeOwnMusicBots: cfg.countExcludeMusicBots === 'yes', storeAs: 'onlineCount' }, 1000, 200));
       edges.push(makeEdge(eid(), lastId, nOnlineCount, 'true', 'in'));
       lastId = nOnlineCount;
 

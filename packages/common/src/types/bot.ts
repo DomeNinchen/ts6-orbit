@@ -331,6 +331,10 @@ export interface CountOnlineInGroupsActionData {
   groupIds: string;
   /** Comma-separated channel IDs whose clients are not counted (e.g. an AFK channel). Optional. */
   excludeChannelIds?: string;
+  /** Comma-separated server group IDs whose members are not counted, even when they are in `groupIds`. */
+  excludeGroupIds?: string;
+  /** Leave out this manager's own music bots, recognised by their unique ID. */
+  excludeOwnMusicBots?: boolean;
   /** Temp variable name to store the resulting count under (as a number, referenced via {{temp.<storeAs>}}). */
   storeAs: string;
   /** Optional temp variable for the counted clients' nicknames, sorted, one per line ('' when nobody). */

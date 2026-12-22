@@ -33,7 +33,7 @@ import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_
  *   approval:        { text, timeoutMinutes, approverRoles, notifyGroupIds, notifyMode } → { nodeType:'approval', same, timeoutMinutes APPROVAL_MIN..MAX_MINUTES (default 60), notifyMode 'message' | 'poke' }; edges leave on 'approved' | 'rejected' | 'expired'
  *   loop:            { arrayVariable, itemVariable, maxIterations } → { nodeType:'loop', arrayVariable, itemVariable, maxIterations }
  *   action_afkMover: { ..., mutedOnly } → mutedOnly only when 'input' | 'output' | 'any'
- *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway } → both only when set
+ *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway, excludeGroupIds, excludeOwnMusicBots } → all four only when set
  *   action_exclusiveGroups: { groupIds, onlyTriggeringClient } → { actionType:'exclusiveGroups', groupIds, onlyTriggeringClient: boolean }
  *   action_serverName: { name } → { actionType:'serverName', name }
  *   action_rankBonus: { clientDbId, hours, reason } → { actionType:'rankBonus', clientDbId, hours, reason }
@@ -218,7 +218,9 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       type = 'action';
       data = { actionType: 'countOnlineInGroups', label, groupIds: config.groupIds || '', excludeChannelIds: config.excludeChannelIds || '', storeAs: config.storeAs || 'onlineCount',
         ...(config.storeNamesAs && { storeNamesAs: String(config.storeNamesAs) }),
-        ...(isOn(config.skipAway) && { skipAway: true }) };
+        ...(isOn(config.skipAway) && { skipAway: true }),
+        ...(config.excludeGroupIds && { excludeGroupIds: String(config.excludeGroupIds) }),
+        ...(isOn(config.excludeOwnMusicBots) && { excludeOwnMusicBots: true }) };
     } else if (nodeType === 'action_exclusiveGroups') {
       type = 'action';
       data = { actionType: 'exclusiveGroups', label, groupIds: config.groupIds || '', onlyTriggeringClient: isOn(config.onlyTriggeringClient) };
