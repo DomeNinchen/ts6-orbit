@@ -187,6 +187,8 @@ export type WidgetChannelVisibility = 'all' | 'selected';
 
 /** The fields of a widget its manager sets when creating or editing it. */
 export interface WidgetSettings {
+  /** Off: every public address of the widget answers like an unknown one; nothing else changes (#582). */
+  enabled: boolean;
   theme: WidgetTheme;
   showChannelTree: boolean;
   showClients: boolean;
