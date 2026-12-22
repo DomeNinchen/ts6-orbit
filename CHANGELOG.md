@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.0.3 · frontend 4.3.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -59,6 +59,7 @@ Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4
 
 ### Improvements
 
+- **Edit Selected with one channel opens the full edit dialog** — On the Channels page, **Edit Selected** with exactly one ticked channel now opens the same dialog as the pencil icon, with the channel name and all current settings, instead of the bulk dialog; this includes spacers. The channel stays ticked after saving. With two or more channels nothing changes. *frontend 4.3.1* [#614](https://github.com/DomeNinchen/ts6-orbit/pull/614), requested in [#598](https://github.com/DomeNinchen/ts6-orbit/issues/598)
 - **Section headings of the sidebar in the accent colour** — The small headings in the Cockpit sidebar (Overview, Management, Security, …) now show in the accent colour chosen under **My accent** (or the instance default), a little lighter than the active menu item and at full strength on hover; menu items stay as they were. On the Chalk theme, whose sidebar is dark, the sidebar uses the lighter accent tones of the dark themes, which also makes the active menu item easier to read there. *frontend 4.3.0* [#611](https://github.com/DomeNinchen/ts6-orbit/pull/611), requested in [#579](https://github.com/DomeNinchen/ts6-orbit/issues/579)
 - **Tagline in the Lounge header and on the login page** — "Beyond Server Management" now shows as a small second line below the name TS6 Orbit in the Lounge layout's header and on the login page. Like on the public server page it stays English; on narrow screens the Lounge header hides it together with the name. *frontend 4.2.1* [#610](https://github.com/DomeNinchen/ts6-orbit/pull/610), requested in [#597](https://github.com/DomeNinchen/ts6-orbit/issues/597)
 - **TS6 Orbit branding on the public server page** — The public page now carries the TS6 Orbit logo in its top bar and logo, name and tagline "Beyond Server Management" at the bottom instead of the small text line; both link to the project on GitHub (new tab). The logo comes from the manager itself, nothing is loaded from other sites. *frontend 4.2.0* [#603](https://github.com/DomeNinchen/ts6-orbit/pull/603)
