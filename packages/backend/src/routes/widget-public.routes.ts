@@ -29,6 +29,10 @@ setInterval(() => {
 const inFlight = new Map<string, Promise<WidgetData | null>>();
 
 async function getWidgetData(token: string, req: Request): Promise<WidgetData | null> {
+  // Asked on every request, before the cache: a fetch under way while the widget is switched off would fill it again (#582).
+  const widget = await req.app.locals.prisma.widget.findUnique({ where: { token }, select: { enabled: true } });
+  if (!widget?.enabled) return null;
+
   const cached = widgetDataCache.get(token);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
 
@@ -168,11 +172,11 @@ async function fetchIcon(token: string, iconId: number, req: Request): Promise<I
 
 export const widgetPublicRoutes: Router = Router();
 
-/** The readable path of a public page names one widget; only a widget shown as a page answers to it. */
+/** The readable path of a public page names one widget; only an enabled widget shown as a page answers to it. */
 async function tokenForPath(req: Request, path: string): Promise<string | null> {
   if (!WIDGET_PUBLIC_PATH_PATTERN.test(path)) return null;
-  const widget = await req.app.locals.prisma.widget.findUnique({ where: { publicPath: path }, select: { token: true, displayMode: true } });
-  return widget?.displayMode === 'page' ? widget.token : null;
+  const widget = await req.app.locals.prisma.widget.findUnique({ where: { publicPath: path }, select: { token: true, displayMode: true, enabled: true } });
+  return widget?.enabled && widget.displayMode === 'page' ? widget.token : null;
 }
 
 const byToken = (req: Request, res: Response, next: () => void) => { res.locals.widgetToken = String(req.params.token); next(); };
