@@ -8,10 +8,44 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatUptime } from '@/lib/utils';
 import { ServerStatus } from './ServerStatus';
 
+/** A server's name, which opens that server alone, with its status and, where it differs, the name of its connection. */
+export function ServerHeading({ server }: { server: OverviewPanel }) {
+  const { setServer, setAllServers } = useServerStore();
+  const { configId, connection, sid, name, state } = server;
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="min-w-0 break-words font-semibold lounge:font-display lounge:text-2xl lounge:leading-tight">
+          <button
+            type="button"
+            className="text-left underline-offset-4 hover:underline"
+            onClick={() => { setServer(configId, sid ?? undefined); setAllServers(false); }}
+          >
+            {name}
+          </button>
+        </h2>
+        {state !== 'loading' && state !== 'unknown' && <ServerStatus online={state === 'online'} />}
+      </div>
+      {/* Several connections often carry the same default server name. */}
+      {connection !== name && <p className="mt-0.5 break-words text-xs text-muted-foreground">{connection}</p>}
+    </div>
+  );
+}
+
+/** What stands in for the figures of a server that has none (yet). */
+export function NoFigures({ state }: { state: OverviewPanel['state'] }) {
+  const { t } = useTranslation();
+  if (state === 'loading') return <LoadingSpinner className="py-6" />;
+  return (
+    <p className="mt-3 text-sm text-muted-foreground">
+      {t(state === 'stopped' ? 'pages.dashboard.stoppedTitle' : 'pages.dashboard.connectionFailedTitle')}
+    </p>
+  );
+}
+
 function ServerPanel({ panel }: { panel: OverviewPanel }) {
   const { t } = useTranslation();
-  const { setServer, setAllServers } = useServerStore();
-  const { configId, connection, sid, name, state, stats } = panel;
+  const { state, stats } = panel;
   const facts = stats && [
     [t('pages.dashboard.channels'), stats.channelCount],
     [t('pages.dashboard.uptime'), formatUptime(stats.uptime)],
@@ -21,18 +55,7 @@ function ServerPanel({ panel }: { panel: OverviewPanel }) {
   return (
     <Card className="min-w-0">
       <CardContent className="p-5 lounge:px-0 lounge:pb-0 lounge:pt-4">
-        <div className="flex items-start justify-between gap-3">
-          <button
-            type="button"
-            className="min-w-0 break-words text-left font-semibold underline-offset-4 hover:underline lounge:font-display lounge:text-2xl lounge:leading-tight"
-            onClick={() => { setServer(configId, sid ?? undefined); setAllServers(false); }}
-          >
-            {name}
-          </button>
-          {state !== 'loading' && state !== 'unknown' && <ServerStatus online={state === 'online'} />}
-        </div>
-        {/* Several connections often carry the same default server name. */}
-        {connection !== name && <p className="mt-0.5 break-words text-xs text-muted-foreground">{connection}</p>}
+        <ServerHeading server={panel} />
         {stats && facts ? (
           <>
             <p className="mt-3 font-mono-data text-3xl font-bold leading-none text-primary">
@@ -48,13 +71,7 @@ function ServerPanel({ panel }: { panel: OverviewPanel }) {
               ))}
             </dl>
           </>
-        ) : state === 'loading' ? (
-          <LoadingSpinner className="py-6" />
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t(state === 'stopped' ? 'pages.dashboard.stoppedTitle' : 'pages.dashboard.connectionFailedTitle')}
-          </p>
-        )}
+        ) : <NoFigures state={state} />}
       </CardContent>
     </Card>
   );

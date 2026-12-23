@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Server } from 'lucide-react';
+import type { OverviewPanel } from '@/hooks/use-dashboard';
+import { ServerHeading } from '@/components/dashboard/ServersOverview';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { Card, CardContent } from '@/components/ui/card';
+
+/** The statistics page with all servers: a frame with the server's name around what it shows for each. */
+export function ServerFrames<T extends OverviewPanel>({ servers, children }: { servers: T[] | undefined; children: (server: T) => ReactNode }) {
+  const { t } = useTranslation();
+  if (!servers) return <PageLoader />;
+  if (servers.length === 0) return <EmptyState icon={Server} title={t('pages.serverStats.noConnectionSelected')} />;
+  return (
+    <div className="space-y-5 lounge:space-y-12">
+      {servers.map((server) => (
+        <Card key={`${server.configId}:${server.sid}`}>
+          <CardContent className="space-y-4 p-4 sm:p-5 lounge:px-0 lounge:pb-0 lounge:pt-4">
+            <ServerHeading server={server} />
+            {children(server)}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

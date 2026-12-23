@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Server } from 'lucide-react';
 import { HISTORY_METRICS, USER_HISTORY_RANGES, type HistoryMetric, type UserHistoryRange } from '@/api/statistics.api';
+import { useServersOverview } from '@/hooks/use-dashboard';
+import { useAllServers, type ServerRef } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { Button } from '@/components/ui/button';
+import { NoFigures } from '@/components/dashboard/ServersOverview';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MetricHistoryPanel } from '@/components/statistics/MetricHistoryPanel';
+import { ServerFrames } from '@/components/statistics/ServerFrames';
 import { UserHistoryPanel } from '@/components/statistics/UserHistoryPanel';
 import { UserHistorySettingsCard } from '@/components/statistics/UserHistorySettingsCard';
 import {
@@ -22,6 +26,7 @@ import { readStoredMetric, storeMetric } from '@/lib/user-history-prefs';
  */
 export function UserHistoryTab() {
   const { t } = useTranslation();
+  const all = useAllServers();
   const { selectedConfigId, selectedSid } = useServerStore();
   const [metric, setMetric] = useState<HistoryMetric>(readStoredMetric);
   const [range, setRange] = useState<UserHistoryRange>('24h');
@@ -37,8 +42,14 @@ export function UserHistoryTab() {
     storeTimeZone(next);
   };
 
-  if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.serverStats.noConnectionSelected')} />;
-  if (!selectedSid) {
+  const history = (server: ServerRef) => (metric === 'users' ? (
+    <UserHistoryPanel server={server} range={range} tz={tz} />
+  ) : (
+    <MetricHistoryPanel server={server} metric={metric} range={range} tz={tz} />
+  ));
+
+  if (!all && !selectedConfigId) return <EmptyState icon={Server} title={t('pages.serverStats.noConnectionSelected')} />;
+  if (!all && !selectedSid) {
     return <EmptyState icon={BarChart3} title={t('pages.noServerSelected')} description={t('pages.serverStats.selectServerFirst')} />;
   }
 
@@ -75,13 +86,18 @@ export function UserHistoryTab() {
         </div>
       </div>
 
-      {metric === 'users' ? (
-        <UserHistoryPanel range={range} tz={tz} />
-      ) : (
-        <MetricHistoryPanel metric={metric} range={range} tz={tz} />
-      )}
+      {all ? <AllHistories history={history} /> : history({ configId: selectedConfigId!, sid: selectedSid! })}
 
       <UserHistorySettingsCard />
     </div>
+  );
+}
+
+/** What was recorded is there whether or not the server runs right now; only a connection that never answered has no virtual servers to look up. */
+function AllHistories({ history }: { history: (server: ServerRef) => ReactNode }) {
+  return (
+    <ServerFrames servers={useServersOverview()}>
+      {({ configId, sid, state }) => (sid ? history({ configId, sid }) : <NoFigures state={state} />)}
+    </ServerFrames>
   );
 }

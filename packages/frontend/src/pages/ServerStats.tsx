@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
 import { useSearchParams } from 'react-router';
-import { useVirtualServerInfo, useConnectionInfo, useHostInfo, useVirtualServers } from '@/hooks/use-servers';
+import { useServersOverview } from '@/hooks/use-dashboard';
+import { useAllServers, useVirtualServerInfo, useConnectionInfo, useHostInfo, useVirtualServers, type ServerRef } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { instancesOf } from '@/lib/server-status';
+import { NoFigures } from '@/components/dashboard/ServersOverview';
+import { ServerFrames } from '@/components/statistics/ServerFrames';
 import { UserHistoryTab } from '@/components/statistics/UserHistoryTab';
 import { formatUptime, formatBytes } from '@/lib/utils';
 import { BarChart3, Info, Users, Activity, ArrowUpDown, Server, LayoutGrid } from 'lucide-react';
@@ -21,18 +25,14 @@ function StatRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function OverviewTab() {
+/** The figures of a whole TeamSpeak instance, which is one connection. `servers` is undefined while it loads. */
+function InstanceFigures({ configId, servers }: { configId: number; servers: { online: number; total: number } | undefined }) {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data: host, isLoading: loadingHost } = useHostInfo();
-  const { data: serverList, isLoading: loadingServers } = useVirtualServers();
+  const { data: host, isLoading } = useHostInfo(configId);
 
-  if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.serverStats.noConnectionSelected')} />;
-  if (loadingHost || loadingServers) return <PageLoader />;
+  if (isLoading || !servers) return <PageLoader />;
 
   const h = Array.isArray(host) ? host[0] : host;
-  const servers = Array.isArray(serverList) ? serverList : [];
-  const online = servers.filter((s: any) => s.virtualserver_status === 'online').length;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -41,7 +41,7 @@ function OverviewTab() {
           <CardTitle className="text-sm font-medium flex items-center gap-2"><LayoutGrid className="h-4 w-4 text-primary" /> {t('nav.items.virtualServers')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <StatRow label={t('pages.serverStats.serversOnline')} value={`${online} / ${servers.length}`} />
+          <StatRow label={t('pages.serverStats.serversOnline')} value={`${servers.online} / ${servers.total}`} />
           <StatRow label={t('pages.serverStats.users')} value={h ? `${h.virtualservers_total_clients_online} / ${h.virtualservers_total_maxclients}` : '-'} />
           <StatRow label={t('nav.items.channels')} value={h?.virtualservers_total_channels_online} />
           <StatRow label={t('pages.serverStats.instanceUptime')} value={h ? formatUptime(Number(h.instance_uptime || 0)) : '-'} />
@@ -85,15 +85,32 @@ function OverviewTab() {
   );
 }
 
-function SelectedServerTab() {
+function OverviewTab() {
   const { t } = useTranslation();
-  const { selectedSid } = useServerStore();
-  const { data: info, isLoading: loadingInfo } = useVirtualServerInfo();
-  const { data: conn, isLoading: loadingConn } = useConnectionInfo();
+  const { selectedConfigId } = useServerStore();
+  const { data, isLoading } = useVirtualServers();
 
-  if (!selectedSid) {
-    return <EmptyState icon={BarChart3} title={t('pages.noServerSelected')} description={t('pages.serverStats.selectServerFirst')} />;
-  }
+  if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.serverStats.noConnectionSelected')} />;
+  const list = Array.isArray(data) ? data : [];
+  const online = list.filter((s: any) => s.virtualserver_status === 'online').length;
+  return <InstanceFigures configId={selectedConfigId} servers={isLoading ? undefined : { online, total: list.length }} />;
+}
+
+/** One frame per connection: the figures are those of its whole instance, not of one virtual server. */
+function AllInstances() {
+  const servers = useServersOverview();
+  return (
+    <ServerFrames servers={servers && instancesOf(servers)}>
+      {({ configId, state, online, total }) => (state === 'online' ? <InstanceFigures configId={configId} servers={{ online, total }} /> : <NoFigures state={state} />)}
+    </ServerFrames>
+  );
+}
+
+function ServerFigures({ server }: { server: ServerRef }) {
+  const { t } = useTranslation();
+  const { data: info, isLoading: loadingInfo } = useVirtualServerInfo(server);
+  const { data: conn, isLoading: loadingConn } = useConnectionInfo(server);
+
   if (loadingInfo || loadingConn) return <PageLoader />;
 
   const s = Array.isArray(info) ? info[0] : info;
@@ -165,8 +182,27 @@ function SelectedServerTab() {
   );
 }
 
+function SelectedServerTab() {
+  const { t } = useTranslation();
+  const { selectedConfigId, selectedSid } = useServerStore();
+
+  if (!selectedConfigId || !selectedSid) {
+    return <EmptyState icon={BarChart3} title={t('pages.noServerSelected')} description={t('pages.serverStats.selectServerFirst')} />;
+  }
+  return <ServerFigures server={{ configId: selectedConfigId, sid: selectedSid }} />;
+}
+
+function AllServers() {
+  return (
+    <ServerFrames servers={useServersOverview()}>
+      {({ configId, sid, state }) => (sid && state === 'online' ? <ServerFigures server={{ configId, sid }} /> : <NoFigures state={state} />)}
+    </ServerFrames>
+  );
+}
+
 export default function ServerStats() {
   const { t } = useTranslation();
+  const all = useAllServers();
   // The dashboard's history card links to /server-stats?tab=history.
   const [searchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
@@ -178,14 +214,14 @@ export default function ServerStats() {
       <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="overview">{t('pages.serverStats.overview')}</TabsTrigger>
-          <TabsTrigger value="selected">{t('pages.serverStats.selectedServer')}</TabsTrigger>
+          <TabsTrigger value="selected">{t(all ? 'nav.items.virtualServers' : 'pages.serverStats.selectedServer')}</TabsTrigger>
           <TabsTrigger value="history">{t('pages.serverStats.history.tab')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4">
-          <OverviewTab />
+          {all ? <AllInstances /> : <OverviewTab />}
         </TabsContent>
         <TabsContent value="selected" className="mt-4">
-          <SelectedServerTab />
+          {all ? <AllServers /> : <SelectedServerTab />}
         </TabsContent>
         <TabsContent value="history" className="mt-4">
           <UserHistoryTab />
