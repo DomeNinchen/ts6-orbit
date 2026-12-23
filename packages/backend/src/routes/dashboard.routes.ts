@@ -20,7 +20,7 @@ export const dashboardOverviewRoutes: Router = Router({ mergeParams: true });
 
 dashboardOverviewRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
+    const configId = Number.parseInt(String(req.params.configId));
     const { prisma, connectionPool: pool, bandwidthSampler: sampler } = req.app.locals;
     const servers = await readServerOverview({
       prisma, pool, sampler,
