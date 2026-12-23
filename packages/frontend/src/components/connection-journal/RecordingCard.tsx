@@ -82,7 +82,7 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
                 />
               </div>
               {!c.enabled && <p className="text-muted-foreground">{t('pages.connectionJournal.settings.connectionDisabled')}</p>}
-              {statusOf(c.id).map((s) => (
+              {c.recordConnectionJournal && statusOf(c.id).map((s) => (
                 <div key={s.virtualServerId} className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {s.virtualServerId > 0 && (
