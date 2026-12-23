@@ -107,6 +107,7 @@ Versions at the end of the month: **backend 4.12.0 · frontend 4.17.0 · sidecar
 
 ### Bug Fixes
 
+- **Deleting the selected connection left the pages without a server** — After the connection chosen at the top was deleted, the browser kept remembering it: the server selector stayed empty and pages showed nothing until you picked another one. The selector now moves on to the first connection that is left. *frontend 4.17.0*
 - Fixed the **Server Logs** page scrolling sideways on phones, with a search field too narrow to use; the filters now wrap onto further lines and the search field keeps a usable width. *frontend 4.14.1* [#634](https://github.com/DomeNinchen/ts6-orbit/pull/634)
 - Fixed Russian headings appearing in a different, generic browser font than the rest of the interface; they now use the text font of the chosen layout (Manrope in Cockpit, Source Sans 3 in Lounge). Headings in Latin letters look the same as before. *frontend 4.6.3* [#621](https://github.com/DomeNinchen/ts6-orbit/pull/621)
 - Fixed icon tooltips being cut off at the edge of a card, for example in the channel tree. *frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615)

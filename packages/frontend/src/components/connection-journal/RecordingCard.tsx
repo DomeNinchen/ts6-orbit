@@ -41,7 +41,8 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
         settledOutcomes(targets, results, (err: any) => err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
       );
       void qc.invalidateQueries({ queryKey: ['servers'] });
-      void qc.invalidateQueries({ queryKey: ['connection-journal'] });
+      // Only the watch state: the settings form above would lose what is typed there and not saved yet.
+      void qc.invalidateQueries({ queryKey: ['connection-journal', 'ts-status'] });
     },
   });
 
@@ -69,6 +70,7 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
             </Button>
           </div>
         )}
+        {servers && connections.length === 0 && <p className="text-xs">{t('pages.settings.serverAccess.noConnections')}</p>}
         <ul className="space-y-1.5" data-testid="journal-watched">
           {connections.map((c) => (
             <li key={c.id} className="rounded-md border px-3 py-2 text-xs space-y-1" data-testid="journal-watched-row">

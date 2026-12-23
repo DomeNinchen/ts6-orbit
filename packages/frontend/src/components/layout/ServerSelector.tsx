@@ -17,9 +17,9 @@ export function ServerSelector() {
   const { data: servers } = useServers();
   const { data: virtualServers } = useVirtualServers();
 
-  // Auto-select first server if none selected
+  // Auto-select first server if none is selected, or the remembered one was deleted
   useEffect(() => {
-    if (!selectedConfigId && servers?.length > 0) {
+    if (Array.isArray(servers) && servers.length > 0 && !servers.some((s: any) => s.id === selectedConfigId)) {
       setServer(servers[0].id);
     }
   }, [servers, selectedConfigId, setServer]);
