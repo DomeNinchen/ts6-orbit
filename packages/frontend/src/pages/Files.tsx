@@ -27,7 +27,7 @@ import { fileErrorMessage, pathProblemMessage } from '@/lib/file-errors';
 import { dragCarriesFiles, readDroppedFiles } from '@/lib/dropped-files';
 import { MAX_UPLOAD_ITEMS, type PickedItem } from '@/lib/upload-tree';
 import {
-  FolderOpen, File, Folder, ArrowLeft, FolderPlus, Trash2, Hash, HardDrive, AlertTriangle, FolderInput, Upload, Download, Eye, Loader2, Wallpaper,
+  FolderOpen, File, Folder, ArrowLeft, FolderPlus, Trash2, Hash, HardDrive, AlertTriangle, FolderInput, Upload, Download, Eye, ImageOff, Loader2, Wallpaper,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -155,6 +155,15 @@ export default function Files() {
     if (banner?.url && !banner.path) setBannerTarget(file);
     else bannerMutation.mutate(file);
   };
+  const removeBannerMutation = useMutation({
+    mutationFn: (file: ServerFileEntry) => filesApi.removeBanner(c!, s!, selectedCid!, joinRepositoryPath(currentPath, file.name)),
+    onSuccess: ({ banner: outcome }) => {
+      if (outcome === 'cleared') toast.success(t('pages.files.banner.cleared'));
+      else toast.info(t('pages.files.banner.noLonger'));
+      void refreshBanner();
+    },
+    onError: (err, file) => toast.error(fileErrorMessage(err, t, file.name)),
+  });
 
   const deleteMutation = useMutation({
     mutationFn: (name: string) => filesApi.delete(c!, s!, selectedCid!, name),
@@ -478,21 +487,38 @@ export default function Files() {
                         <div className="col-span-3 text-xs text-muted-foreground font-mono-data">
                           {formatDate(file.modified)}
                         </div>
-                        <div className="col-span-2 flex justify-end gap-0.5">
+                        {/* Hover alone would hide them from keyboard and touch users; without a mouse they get a line of their own */}
+                        <div
+                          className={cn(
+                            'col-span-2 [@media(hover:none)]:col-span-12 flex justify-end gap-0.5 transition-opacity',
+                            'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                            downloading(file) && 'opacity-100',
+                          )}
+                        >
                           {canSetBanner && banner && !file.isDirectory && isPreviewableImageName(file.name) && !holdsBanner(file) && (
                             <button
                               onClick={(e) => { e.stopPropagation(); makeBanner(file); }}
                               disabled={bannerMutation.isPending}
-                              className="p-1 rounded-sm opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                               title={t('pages.files.banner.make')}
                             >
                               <Wallpaper className="h-3.5 w-3.5" />
                             </button>
                           )}
+                          {canSetBanner && !file.isDirectory && holdsBanner(file) && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); removeBannerMutation.mutate(file); }}
+                              disabled={removeBannerMutation.isPending}
+                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                              title={t('pages.files.banner.remove')}
+                            >
+                              <ImageOff className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {canPreview(file) && (
                             <button
                               onClick={(e) => { e.stopPropagation(); setPreviewName(file.name); }}
-                              className="p-1 rounded-sm opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                               title={t('pages.files.preview.title')}
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -501,10 +527,7 @@ export default function Files() {
                           <button
                             onClick={(e) => { e.stopPropagation(); downloadMutation.mutate(file); }}
                             disabled={downloadMutation.isPending}
-                            className={cn(
-                              'p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-all',
-                              downloading(file) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-                            )}
+                            className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                             title={file.isDirectory ? t('pages.files.downloadFolder') : t('pages.files.download')}
                           >
                             {downloading(file) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
@@ -512,7 +535,7 @@ export default function Files() {
                           {!file.isDirectory && (
                             <button
                               onClick={(e) => { e.stopPropagation(); setMoveTarget(file); setMoveTargetCid(''); }}
-                              className="p-1 rounded-sm opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                               title={t('pages.files.moveToAnotherChannel')}
                             >
                               <FolderInput className="h-3.5 w-3.5" />
@@ -520,7 +543,8 @@ export default function Files() {
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); setDeleteTarget(file); }}
-                            className="p-1 rounded-sm opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                            className="p-1 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

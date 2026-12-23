@@ -2351,6 +2351,21 @@
     "moderator": "403",
     "moderator (no grant)": "403"
   },
+  "DELETE /api/servers/:configId/vs/:sid/files/:cid/banner": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
   "DELETE /api/servers/:configId/vs/:sid/files/:cid/file": {
     "portal": "401",
     "admin": "ok",
