@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '../api/dashboard.api';
 import { useServerStore } from '../stores/server.store';
@@ -10,6 +11,16 @@ export function useDashboard() {
     enabled: !!selectedConfigId && !!selectedSid,
     refetchInterval: 10000,
   });
+}
+
+/**
+ * A query that has no data yet drops its error each time it tries again. This keeps the last one until
+ * data arrives or `key` changes, so an error view does not blink with every attempt.
+ */
+export function useStickyError(query: { data: unknown; error: unknown }, key: string): unknown {
+  const [last, setLast] = useState<{ key: string; error: unknown } | null>(null);
+  if (query.error && (last?.error !== query.error || last?.key !== key)) setLast({ key, error: query.error });
+  return query.error ?? (query.data === undefined && last?.key === key ? last.error : null);
 }
 
 // The last 24 hours of the recorded user count, for the dashboard's history

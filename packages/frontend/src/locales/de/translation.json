@@ -3118,6 +3118,8 @@
       "noServerDescription": "Wähle oben eine Serververbindung aus, um das Dashboard zu sehen.",
       "connectionFailedTitle": "Verbindung fehlgeschlagen",
       "connectionFailedDescription": "Verbindung zum TeamSpeak-Server fehlgeschlagen. Bitte die Verbindungseinstellungen prüfen.",
+      "stoppedTitle": "Virtueller Server ist gestoppt",
+      "stoppedDescription": "Er läuft gerade nicht. Sobald er gestartet wird, erscheint das Dashboard von selbst wieder.",
       "widgets": "Einbettungs-Widgets",
       "liveMonitoring": "Live-Überwachung",
       "onlineCount": "Online-Zählung",

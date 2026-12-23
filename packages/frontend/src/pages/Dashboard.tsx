@@ -1,15 +1,16 @@
-import { useDashboard } from '@/hooks/use-dashboard';
-import { useVirtualServers } from '@/hooks/use-servers';
+import { useDashboard, useStickyError } from '@/hooks/use-dashboard';
+import { useSelectedServer, useVirtualServers } from '@/hooks/use-servers';
 import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { WidgetManagerModal } from '@/components/widget/WidgetManagerModal';
 import { LOUNGE_LEAD_TILES, TILE_WIDTH_CLASS, defaultLayout, isDefaultLayout, resolveLayout, tileDef, tilesFor } from '@/components/dashboard/tile-registry';
 import { TileLayoutEditor } from '@/components/dashboard/TileLayoutEditor';
+import { ServerStatus } from '@/components/dashboard/ServerStatus';
+import { isServerOffline } from '@/lib/server-status';
 import { Wifi, Server, LayoutGrid, Lock, SlidersHorizontal, RotateCcw, UserMinus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilterEditor';
@@ -48,17 +49,31 @@ function Lead({ people, uptime, channelCount, ping }: { people: number; uptime: 
   );
 }
 
+/** The page title with the server's status next to it; `online` null leaves the status out when it is not known. */
+function ServerTitle({ name, online }: { name: string; online: boolean | null }) {
+  const lounge = useDesign() === 'lounge';
+  return (
+    <div className={cn('flex min-w-0 flex-wrap items-center', lounge ? 'gap-4' : 'gap-2')}>
+      <h1 data-hero className={cn('min-w-0 break-words', lounge ? 'font-display text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl' : 'text-xl font-semibold')}>{name}</h1>
+      {online !== null && <ServerStatus online={online} />}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { t } = useTranslation();
   const lounge = useDesign() === 'lounge';
   const { selectedConfigId, selectedSid } = useServerStore();
-  const { data, isLoading, error } = useDashboard();
-  // Only consulted for its error - ServerSelector already fetches this same
-  // query (same key, shared cache) to drive the header dropdown. If it 403s,
-  // selectedSid silently never gets set there, and without checking this
-  // here too the "no access" case would be indistinguishable from a viewer
-  // genuinely just not having picked a server yet.
-  const { error: virtualServersError } = useVirtualServers();
+  const dashboard = useDashboard();
+  const { data } = dashboard;
+  // ServerSelector fetches this same query (same key, shared cache) and picks the virtual server from it.
+  // While it fails there is no selectedSid, so its error is what tells "no access" and "server offline"
+  // from a viewer who has not picked a server yet.
+  const virtualServers = useVirtualServers({ untilLoaded: true });
+  const { server } = useSelectedServer();
+  const dashboardError = useStickyError(dashboard, `${selectedConfigId}:${selectedSid}`);
+  const virtualServersError = useStickyError(virtualServers, `${selectedConfigId}`);
+  const error = selectedSid ? dashboardError : virtualServersError;
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const mayWidgets = useAuthStore((s) => s.can('widgets.manage'));
   const [showWidgets, setShowWidgets] = useState(false);
@@ -84,15 +99,8 @@ export default function Dashboard() {
     });
   };
 
-  if (!selectedConfigId || !selectedSid) {
-    const isForbidden = (virtualServersError as any)?.response?.status === 403;
-    return isForbidden ? (
-      <EmptyState
-        icon={Lock}
-        title={t('pages.dashboard.noAccessTitle')}
-        description={t('pages.dashboard.noAccessDescription')}
-      />
-    ) : (
+  if (!selectedConfigId || (!selectedSid && !error && !virtualServers.isLoading)) {
+    return (
       <EmptyState
         icon={Server}
         title={t('pages.noServerSelected')}
@@ -101,23 +109,32 @@ export default function Dashboard() {
     );
   }
 
-  if (isLoading || settingsLoading) return <PageLoader />;
-  if (error || !data) {
-    const isForbidden = (error as any)?.response?.status === 403;
-    return isForbidden ? (
+  if ((error as { response?: { status?: number } } | null)?.response?.status === 403) {
+    return (
       <EmptyState
         icon={Lock}
         title={t('pages.dashboard.noAccessTitle')}
         description={t('pages.dashboard.noAccessDescription')}
       />
-    ) : (
-      <EmptyState
-        icon={Wifi}
-        title={t('pages.dashboard.connectionFailedTitle')}
-        description={t('pages.dashboard.connectionFailedDescription')}
-      />
     );
   }
+
+  if (error || data?.running === false) {
+    // The last known name: from the figures, from the server list, or at least the connection's own.
+    const listed = Array.isArray(virtualServers.data) ? virtualServers.data.find((v: any) => Number(v.virtualserver_id) === Number(selectedSid)) : undefined;
+    return (
+      <div className="space-y-5 lounge:space-y-8">
+        <ServerTitle name={data?.serverName ?? listed?.virtualserver_name ?? server?.name ?? ''} online={!error || isServerOffline(error) ? false : null} />
+        <EmptyState
+          icon={Wifi}
+          title={t(error ? 'pages.dashboard.connectionFailedTitle' : 'pages.dashboard.stoppedTitle')}
+          description={t(error ? 'pages.dashboard.connectionFailedDescription' : 'pages.dashboard.stoppedDescription')}
+        />
+      </div>
+    );
+  }
+
+  if (!data || !selectedSid || settingsLoading) return <PageLoader />;
 
   return (
     <div className="space-y-5 lounge:space-y-8">
@@ -125,17 +142,14 @@ export default function Dashboard() {
       <div className={cn('flex flex-wrap justify-between gap-3', lounge ? 'items-start gap-x-6 gap-y-4' : 'items-center')}>
         {lounge ? (
           <div className="min-w-0">
-            <h1 data-hero className="font-display text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl">{data.serverName}</h1>
+            <ServerTitle name={data.serverName} online />
             <Lead people={data.onlineUsers} uptime={data.uptime}channelCount={data.channelCount} ping={data.ping} />
             <p className="mt-5 text-sm text-muted-foreground">TeamSpeak {data.version}, {data.platform}</p>
           </div>
         ) : (
           <div>
-            <h1 className="text-xl font-semibold">{data.serverName}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <Badge variant="success" className="font-mono-data text-[10px]">{t('common.online').toUpperCase()}</Badge>
-              <span className="text-xs text-muted-foreground font-mono-data">{data.version} / {data.platform}</span>
-            </div>
+            <ServerTitle name={data.serverName} online />
+            <p className="mt-1 text-xs text-muted-foreground font-mono-data">{data.version} / {data.platform}</p>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">

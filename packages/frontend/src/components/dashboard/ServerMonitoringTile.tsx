@@ -4,13 +4,14 @@ import { useDashboard } from '@/hooks/use-dashboard';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatUptime, cn } from '@/lib/utils';
 import { PingChart } from './PingChart';
+import { ServerStatus } from './ServerStatus';
 import { OnlineGauge, PingCell, StatCell } from './StatTiles';
 import type { TileProps } from './tile-types';
 
 /** The server at a glance in one card: online users, version, platform, channels, uptime and ping with its history. */
 export function ServerMonitoringTile({ className }: TileProps) {
   const { t } = useTranslation();
-  const { data } = useDashboard();
+  const { data, error } = useDashboard();
   if (!data) return null;
   const facts = [
     [t('pages.dashboard.serverVersion'), data.version?.split(' ')[0]],
@@ -23,14 +24,20 @@ export function ServerMonitoringTile({ className }: TileProps) {
       <CardContent className="p-0">
         <div className="grid items-center gap-x-10 gap-y-4 p-6 @lg:grid-cols-[auto_minmax(0,1fr)] lounge:px-0">
           <OnlineGauge online={data.onlineUsers} max={data.maxClients} />
-          <dl className="text-sm">
-            {facts.map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between gap-4 border-b border-border py-2.5">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 break-words text-right font-mono-data">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2">
+              <p className="min-w-0 break-words font-semibold">{data.serverName}</p>
+              <ServerStatus online={!error} />
+            </div>
+            <dl className="text-sm">
+              {facts.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-4 border-b border-border py-2.5">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 break-words text-right font-mono-data">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
         <div className="grid grid-cols-2 border-t border-border @2xl:grid-cols-[auto_fit-content(16rem)_minmax(0,1fr)] lounge:[&>:first-child>*]:pl-0">
           <div className="flex border-r border-border">

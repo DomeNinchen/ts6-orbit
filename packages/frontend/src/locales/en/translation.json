@@ -3118,6 +3118,8 @@
       "noServerDescription": "Select a server connection from the header to view the dashboard.",
       "connectionFailedTitle": "Connection failed",
       "connectionFailedDescription": "Could not connect to the TeamSpeak server. Check your connection settings.",
+      "stoppedTitle": "Virtual server is stopped",
+      "stoppedDescription": "It is not running right now. As soon as it is started, the dashboard comes back by itself.",
       "widgets": "Embed widgets",
       "liveMonitoring": "Live Monitoring",
       "onlineCount": "Online count",

@@ -53,6 +53,8 @@ dashboardRoutes.get('/', async (req: Request, res: Response, next) => {
 
     res.json({
       serverName: info.virtualserver_name,
+      // A stopped virtual server still answers every command here, with the status "online virtual".
+      running: info.virtualserver_status === 'online',
       platform: info.virtualserver_platform,
       version: info.virtualserver_version,
       // The admin-set filter applies to the headline number only; slots stay occupied by whoever
