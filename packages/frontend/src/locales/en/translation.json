@@ -442,6 +442,9 @@
       "createFailed": "Failed to create bot",
       "fromTemplate": "From Template",
       "newBot": "New Bot",
+      "noneHereTitle": "No bot flows on this server",
+      "noneHereDescription": "There are flows on other servers: choose \"All servers\" in the server selector to see them.",
+      "perServerHint": "Cards that belong to a single server, such as global variables, appear once you choose one in the server selector.",
       "noneYetTitle": "No bot flows yet",
       "noneYetDescription": "Create your first automation flow to get started.",
       "enabled": "Bot enabled",
@@ -5790,6 +5793,7 @@
       "saveFailed": "Failed to save the online count"
     },
     "serverSelector": {
+      "allServers": "All servers",
       "selectServer": "Select server...",
       "selectVirtualServer": "Virtual server..."
     },

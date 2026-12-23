@@ -442,6 +442,9 @@
       "createFailed": "Bot konnte nicht erstellt werden",
       "fromTemplate": "Aus Vorlage",
       "newBot": "Neuer Bot",
+      "noneHereTitle": "Keine Bot-Flows auf diesem Server",
+      "noneHereDescription": "Auf anderen Servern gibt es Flows: Wähle im Server-Wähler „Alle Server“, um sie zu sehen.",
+      "perServerHint": "Karten, die zu einem einzelnen Server gehören, etwa globale Variablen, erscheinen, sobald du im Server-Wähler einen auswählst.",
       "noneYetTitle": "Noch keine Bot-Flows",
       "noneYetDescription": "Erstelle deinen ersten Automatisierungs-Flow, um loszulegen.",
       "enabled": "Bot aktiviert",
@@ -5790,6 +5793,7 @@
       "saveFailed": "Online-Zählung konnte nicht gespeichert werden"
     },
     "serverSelector": {
+      "allServers": "Alle Server",
       "selectServer": "Server auswählen...",
       "selectVirtualServer": "Virtueller Server..."
     },

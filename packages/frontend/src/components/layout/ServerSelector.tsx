@@ -1,13 +1,19 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useServers, useVirtualServers } from '@/hooks/use-servers';
+import { useAllServers, useServers, useVirtualServers } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
+import { canShowAllServers } from '@/lib/server-scope';
 import { Server } from 'lucide-react';
+
+const ALL = 'all';
 
 export function ServerSelector() {
   const { t } = useTranslation();
-  const { selectedConfigId, selectedSid, setServer, setSid } = useServerStore();
+  const { selectedConfigId, selectedSid, setServer, setSid, setAllServers } = useServerStore();
+  const offersAll = canShowAllServers(useLocation().pathname);
+  const all = useAllServers();
   const { data: servers } = useServers();
   const { data: virtualServers } = useVirtualServers();
 
@@ -30,17 +36,25 @@ export function ServerSelector() {
     }
   }, [virtualServers, selectedConfigId, selectedSid, setSid]);
 
+  const choose = (value: string) => {
+    // On a page without "All servers" the choice stays remembered for the pages that have it.
+    if (offersAll) setAllServers(value === ALL);
+    // Going back from all servers to the same connection keeps its virtual server.
+    if (value !== ALL && Number(value) !== selectedConfigId) setServer(Number(value));
+  };
+
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Server className="h-4 w-4 text-muted-foreground lounge:hidden lounge:text-sidebar-foreground/70 lounge:sm:block" />
       <Select
-        value={selectedConfigId?.toString() || ''}
-        onValueChange={(v) => setServer(parseInt(v))}
+        value={all ? ALL : selectedConfigId?.toString() || ''}
+        onValueChange={choose}
       >
         <SelectTrigger className="w-[180px] h-8 text-xs lounge:border-sidebar-border lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
           <SelectValue placeholder={t('components.serverSelector.selectServer')} />
         </SelectTrigger>
         <SelectContent>
+          {offersAll && <SelectItem value={ALL}>{t('components.serverSelector.allServers')}</SelectItem>}
           {servers?.map((s: any) => (
             <SelectItem key={s.id} value={s.id.toString()}>
               {s.name}
@@ -49,7 +63,7 @@ export function ServerSelector() {
         </SelectContent>
       </Select>
 
-      {virtualServers && virtualServers.length > 1 && (
+      {!all && virtualServers && virtualServers.length > 1 && (
         <>
           <span className="text-muted-foreground text-xs lounge:text-sidebar-foreground/50">/</span>
           <Select

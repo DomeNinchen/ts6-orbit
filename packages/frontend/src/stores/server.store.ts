@@ -4,6 +4,9 @@ import { persist } from 'zustand/middleware';
 interface ServerStore {
   selectedConfigId: number | null;
   selectedSid: number | null;
+  /** The pages that can show all servers do so; the selection above stays and is what every other page uses (see useAllServers). */
+  allServers: boolean;
+  setAllServers: (allServers: boolean) => void;
   setServer: (configId: number, sid?: number) => void;
   setSid: (sid: number | null) => void;
   clearServer: () => void;
@@ -14,6 +17,8 @@ export const useServerStore = create<ServerStore>()(
     (set) => ({
       selectedConfigId: null,
       selectedSid: null,
+      allServers: false,
+      setAllServers: (allServers) => set({ allServers }),
       setServer: (configId, sid) =>
         set({ selectedConfigId: configId, selectedSid: sid ?? null }),
       setSid: (sid) => set({ selectedSid: sid }),
