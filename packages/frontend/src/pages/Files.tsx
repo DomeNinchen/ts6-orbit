@@ -23,7 +23,7 @@ import { UploadDialog } from '@/components/files/UploadDialog';
 import { ImagePreviewDialog } from '@/components/files/ImagePreviewDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn, formatBytes } from '@/lib/utils';
-import { fileErrorMessage, pathProblemMessage } from '@/lib/file-errors';
+import { fileErrorMessage, pathProblemMessage, sshProblem } from '@/lib/file-errors';
 import { dragCarriesFiles, readDroppedFiles } from '@/lib/dropped-files';
 import { MAX_UPLOAD_ITEMS, type PickedItem } from '@/lib/upload-tree';
 import {
@@ -426,11 +426,9 @@ export default function Files() {
                 <AlertTriangle className="h-8 w-8 text-amber-400" />
                 <p className="text-sm font-medium text-foreground">{t('pages.files.unavailableTitle')}</p>
                 <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {(filesError as any)?.response?.data?.error?.includes('SSH credentials not configured')
-                    ? t('pages.files.unavailableSsh')
-                    : (filesError as any)?.response?.data?.error?.includes('SSH')
-                      ? t('pages.files.sshConnectFailed')
-                      : (filesError as any)?.response?.data?.details || (filesError as any)?.response?.data?.error || t('pages.files.loadFailed')}
+                  {sshProblem(filesError)
+                    ? fileErrorMessage(filesError, t)
+                    : (filesError as any)?.response?.data?.details || (filesError as any)?.response?.data?.error || t('pages.files.loadFailed')}
                 </p>
                 {(filesError as any)?.response?.data?.code != null && (
                   <p className="text-[10px] text-muted-foreground/60 mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>

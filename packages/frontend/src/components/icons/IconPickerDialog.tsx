@@ -12,6 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
+import { sshProblem } from '@/lib/file-errors';
 
 interface IconPickerDialogProps {
   open: boolean;
@@ -48,7 +49,12 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
     return all.filter((icon) => String(icon.iconId).includes(term));
   }, [pool, search]);
 
-  const errorMessage = (error as any)?.response?.data?.error as string | undefined;
+  const errorText = () => {
+    const ssh = sshProblem(error);
+    if (ssh === 'unreachable') return t('pages.files.sshConnectFailed');
+    if (ssh === 'missing') return t(idEntryAvailable ? 'components.iconPickerDialog.sshRequired' : 'components.iconPickerDialog.sshRequiredPickOnly');
+    return (error as any)?.response?.data?.error || t(idEntryAvailable ? 'components.iconPickerDialog.loadFailed' : 'components.iconPickerDialog.loadFailedPickOnly');
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -75,9 +81,7 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
             <AlertTriangle className="h-8 w-8 text-amber-400" />
             <p className="text-sm font-medium text-foreground">{t('components.iconPickerDialog.poolUnavailable')}</p>
             <p className="text-xs text-muted-foreground text-center max-w-md">
-              {errorMessage?.includes('SSH')
-                ? t(idEntryAvailable ? 'components.iconPickerDialog.sshRequired' : 'components.iconPickerDialog.sshRequiredPickOnly')
-                : errorMessage || t(idEntryAvailable ? 'components.iconPickerDialog.loadFailed' : 'components.iconPickerDialog.loadFailedPickOnly')}
+              {errorText()}
             </p>
           </div>
         ) : icons.length === 0 ? (

@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.12.1 · frontend 4.17.2 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.12.2 · frontend 4.17.3 · sidecar 4.0.0**
 
 ### New Features
 
@@ -109,8 +109,9 @@ Versions at the end of the month: **backend 4.12.1 · frontend 4.17.2 · sidecar
 
 ### Bug Fixes
 
+- Fixed misleading SSH messages on the **Files** and **Icons** pages and in the icon picker: when the TeamSpeak server cannot be reached over SSH, or refuses the login, they now say so instead of asking for credentials that are already there, and without stored credentials the file list asks for them instead of reporting a failed connection. *backend 4.12.2, frontend 4.17.3*
 - Fixed bot flows that react to events or chat commands staying without a connection until the backend was restarted, when the TeamSpeak server's SSH port could not be reached at the first attempt, for example because the backend started before TeamSpeak; the backend now keeps trying. The **Files** and **Icons** pages, which use the same connection, recover as well. *backend 4.12.1* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
-- Fixed the **Files** page reporting missing SSH credentials, or leaving out the channel banner's mark and buttons, on the first visit after a backend start although the credentials were right; requests that arrive while the connection is being set up now wait for it. *backend 4.12.1* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
+- Fixed the **Files** page reporting a failed SSH connection, or leaving out the channel banner's mark and buttons, on the first visit after a backend start although the credentials were right; requests that arrive while the connection is being set up now wait for it. *backend 4.12.1* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
 - Fixed the buttons of a file covering its date, and in very narrow windows its size, when the **Files** list has little room, for example next to the sidebar in a window of about 1000 px; there they now have a line of their own and are always visible. *frontend 4.17.2* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
 - Fixed channel numbers in the channel tree of the **Channels** page jumping left and right depending on the lock and user count next to them, and server group icons sitting at the far right edge; number, lock, user count and buttons now each have a column of their own, and the group icons end right before the channel numbers. On phones the icons stay at the edge of the row, so names remain readable. *frontend 4.17.1* [#641](https://github.com/DomeNinchen/ts6-orbit/pull/641), reported in [#624](https://github.com/DomeNinchen/ts6-orbit/issues/624)
 - Fixed the **Server Logs** page scrolling sideways on phones, with a search field too narrow to use; the filters now wrap onto further lines and the search field keeps a usable width. *frontend 4.14.1* [#634](https://github.com/DomeNinchen/ts6-orbit/pull/634)
