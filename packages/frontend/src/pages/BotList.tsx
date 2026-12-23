@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBots, useCreateBot, useToggleBot, useFlowApprovals } from '@/hooks/use-bots';
 import { useServerStore } from '@/stores/server.store';
-import { useServers } from '@/hooks/use-servers';
+import { useAllServers, useServers } from '@/hooks/use-servers';
+import { isOnServer } from '@/lib/server-scope';
 import { botsApi } from '@/api/bots.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -17,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, Copy, BookmarkPlus, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { ServerPicker } from '@/components/shared/ServerPicker';
 import { TemplateGallery } from '@/components/bots/TemplateGallery';
 import { DuplicateFlowDialog, ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
 import { BotLogSettingsCard } from '@/components/bots/BotLogSettingsCard';
@@ -33,6 +35,7 @@ export default function BotList() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { selectedConfigId, selectedSid } = useServerStore();
+  const all = useAllServers();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const maySecrets = useAuthStore((s) => s.can('secrets.manage'));
   const mayApprove = useAuthStore((s) => s.can('bots.approve'));
@@ -62,6 +65,12 @@ export default function BotList() {
   const [newDesc, setNewDesc] = useState('');
   const [newKind, setNewKind] = useState<'flow' | 'subflow'>('flow');
 
+  /** Where a new flow goes while all servers are shown; starts at the last single server each time a dialog opens. */
+  const [picked, setPicked] = useState<{ configId: number; sid: number } | null>(null);
+  const target = (all && picked) || (selectedConfigId ? { configId: selectedConfigId, sid: Number(selectedSid) || 1 } : null);
+  const targetPicker = all && target && <ServerPicker {...target} onChange={(configId, sid) => setPicked({ configId, sid })} />;
+  const openWithTarget = (show: (open: boolean) => void) => { setPicked(null); show(true); };
+
   const [confirmDeletesId, setConfirmDeletesId] = useState<number | null>(null);
   const approveSubflow = useMutation({
     mutationFn: (id: number) => botsApi.approve(id),
@@ -69,7 +78,8 @@ export default function BotList() {
     onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
   });
 
-  const bots = Array.isArray(data) ? data : [];
+  const allBots = Array.isArray(data) ? data : [];
+  const bots = all ? allBots : allBots.filter((bot: any) => isOnServer(bot, selectedConfigId, selectedSid));
 
   const toggle = (id: number, enabled: boolean, confirmDeletes?: boolean) => toggleBot.mutate({ id, enabled, confirmDeletes }, {
     onSuccess: () => { setConfirmDeletesId(null); toast.success(enabled ? t('pages.botList.enabled') : t('pages.botList.disabled')); },
@@ -85,7 +95,7 @@ export default function BotList() {
   if (isLoading) return <PageLoader />;
 
   const handleCreate = () => {
-    if (!selectedConfigId) {
+    if (!target) {
       toast.error(t('pages.botList.selectServerFirst'));
       return;
     }
@@ -99,7 +109,7 @@ export default function BotList() {
         edges: [{ id: 'e_start_done', source: 'start', sourcePort: 'out', target: 'exit_done', targetPort: 'in' }],
       }
       : { nodes: [], edges: [] };
-    createBot.mutate({ name: newName, description: newDesc, kind: newKind, serverConfigId: selectedConfigId, virtualServerId: selectedSid || 1, flowData }, {
+    createBot.mutate({ name: newName, description: newDesc, kind: newKind, serverConfigId: target.configId, virtualServerId: target.sid, flowData }, {
       onSuccess: (bot: any) => { toast.success(t('pages.botList.created')); setShowCreate(false); setNewName(''); setNewDesc(''); setNewKind('flow'); navigate(`/bots/${bot.id}`); },
       onError: () => toast.error(t('pages.botList.createFailed')),
     });
@@ -116,14 +126,18 @@ export default function BotList() {
               {pendingApprovals > 0 && <Badge variant="warning" className="ml-1.5 px-1.5">{pendingApprovals}</Badge>}
             </Button>
           )}
-          {isAdmin && <Button variant="outline" size="sm" onClick={() => setShowImport(true)}><FileUp className="h-4 w-4 mr-1" /> {t('components.flowTemplates.import')}</Button>}
-          <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}><LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.botList.fromTemplate')}</Button>
-          <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-1" /> {t('pages.botList.newBot')}</Button>
+          {isAdmin && <Button variant="outline" size="sm" onClick={() => openWithTarget(setShowImport)}><FileUp className="h-4 w-4 mr-1" /> {t('components.flowTemplates.import')}</Button>}
+          <Button variant="outline" size="sm" onClick={() => openWithTarget(setShowTemplates)}><LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.botList.fromTemplate')}</Button>
+          <Button size="sm" onClick={() => openWithTarget(setShowCreate)}><Plus className="h-4 w-4 mr-1" /> {t('pages.botList.newBot')}</Button>
         </div>
       </div>
 
       {bots.length === 0 ? (
-        <EmptyState icon={Bot} title={t('pages.botList.noneYetTitle')} description={t('pages.botList.noneYetDescription')} />
+        <EmptyState
+          icon={Bot}
+          title={t(allBots.length ? 'pages.botList.noneHereTitle' : 'pages.botList.noneYetTitle')}
+          description={t(allBots.length ? 'pages.botList.noneHereDescription' : 'pages.botList.noneYetDescription')}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {bots.map((bot: any) => (
@@ -223,8 +237,9 @@ export default function BotList() {
         </div>
       )}
 
-      {selectedConfigId && <GlobalVariablesCard configId={selectedConfigId} sid={selectedSid || 1} />}
-      {selectedConfigId && maySecrets && <BotSecretsCard configId={selectedConfigId} sid={selectedSid || 1} />}
+      {all && <p className="text-xs text-muted-foreground">{t('pages.botList.perServerHint')}</p>}
+      {!all && selectedConfigId && <GlobalVariablesCard configId={selectedConfigId} sid={selectedSid || 1} />}
+      {!all && selectedConfigId && maySecrets && <BotSecretsCard configId={selectedConfigId} sid={selectedSid || 1} />}
       {isAdmin && <BotLogSettingsCard />}
       {isAdmin && <WebhookSettingsCard />}
 
@@ -233,6 +248,7 @@ export default function BotList() {
         <DialogContent>
           <DialogHeader><DialogTitle>{t('pages.botList.newBotFlow')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
+            {targetPicker}
             <div><Label className="text-xs">{t('common.name')}</Label><Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('pages.botList.namePlaceholder')} /></div>
             <div><Label className="text-xs">{t('common.description')}</Label><Input value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder={t('pages.botList.descriptionPlaceholder')} /></div>
             <div>
@@ -249,7 +265,7 @@ export default function BotList() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
-            <Button onClick={handleCreate} disabled={!newName || !selectedConfigId || createBot.isPending}>{t('common.create')}</Button>
+            <Button onClick={handleCreate} disabled={!newName || !target || createBot.isPending}>{t('common.create')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -259,15 +275,16 @@ export default function BotList() {
         open={showTemplates}
         onOpenChange={setShowTemplates}
         onSelect={(name, description, flowData) => {
-          if (!selectedConfigId) {
+          if (!target) {
             toast.error(t('pages.botList.selectServerFirst'));
             return;
           }
-          createBot.mutate({ name, description, serverConfigId: selectedConfigId, virtualServerId: selectedSid || 1, flowData }, {
+          createBot.mutate({ name, description, serverConfigId: target.configId, virtualServerId: target.sid, flowData }, {
             onSuccess: (bot: any) => { toast.success(t('pages.botList.createdFromTemplate', { name })); navigate(`/bots/${bot.id}`); },
             onError: () => toast.error(t('pages.botList.createFromTemplateFailed')),
           });
         }}
+        target={targetPicker}
         onDeployLibrary={mayManage ? (file, name) => { setDeploying({ text: file, name }); setShowImport(true); } : undefined}
       />
       <ExportTemplateDialog library bot={libraryBot} onOpenChange={(open) => { if (!open) setLibraryBot(null); }} />
@@ -278,8 +295,9 @@ export default function BotList() {
         open={showImport}
         onOpenChange={(open) => { setShowImport(open); if (!open) setDeploying(null); }}
         initial={deploying}
-        serverConfigId={selectedConfigId ?? null}
-        sid={selectedSid || 1}
+        serverConfigId={target?.configId ?? null}
+        sid={target?.sid ?? 1}
+        target={targetPicker}
         onImported={(id) => { qc.invalidateQueries({ queryKey: ['bots'] }); navigate(`/bots/${id}`); }}
       />
 

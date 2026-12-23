@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -15,8 +15,7 @@ import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
 import { musicBotsApi } from '@/api/music.api';
 import { useBot } from '@/hooks/use-bots';
-import { serverCapabilities, useServers } from '@/hooks/use-servers';
-import { serversApi } from '@/api/servers.api';
+import { ServerPicker } from '@/components/shared/ServerPicker';
 import { useAuthStore } from '@/stores/auth.store';
 import { TestPanel } from '@/components/bots/TestPanel';
 import { Button } from '@/components/ui/button';
@@ -363,13 +362,15 @@ export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { b
  * onto objects of this server, then a test run of the new (disabled) flow before
  * it can be switched on from here.
  */
-export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, onImported, initial }: {
+export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, target, onImported, initial }: {
   open: boolean;
   /** Deploying from the template library (#556): the stored file instead of one picked here. */
   initial?: { text: string; name: string } | null;
   onOpenChange: (open: boolean) => void;
   serverConfigId: number | null;
   sid: number;
+  /** Picks the two above, where the page itself has no single server. */
+  target?: ReactNode;
   onImported: (botId: number) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -390,6 +391,8 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     if (!open) { setStep(1); setText(null); setFileName(''); setValues({}); setSecretMap({}); setCreated(null); setTested(false); }
     else if (initial) { setText(initial.text); setFileName(initial.name); }
   }, [open, initial]);
+  // Another target server has other channels, groups and secrets. Before the effects that fill these in.
+  useEffect(() => { setValues({}); setSecretMap({}); }, [serverConfigId, sid]);
 
   const check = useMemo(() => (text === null ? null : parseFlowTemplate(text)), [text]);
   const template = check?.ok ? check.template : null;
@@ -507,6 +510,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
 
         {step === 1 && (
           <div className="space-y-3">
+            {target}
             {!initial && <>
               <p className="text-xs text-muted-foreground">{t('components.flowTemplates.importHint')}</p>
               <div>
@@ -646,13 +650,6 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
   const [result, setResult] = useState<DuplicateResult | null>(null);
   const sameServer = configId === bot.serverConfigId && sid === bot.virtualServerId;
 
-  const { data: servers } = useServers();
-  const connections: { id: number; name: string }[] = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery);
-  const { data: virtualServers } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId), enabled: isAdmin });
-  const virtualList: { id: number; name: string }[] = (Array.isArray(virtualServers) ? virtualServers : [])
-    .map((v: any) => ({ id: Number(v.virtualserver_id), name: String(v.virtualserver_name ?? '') }))
-    .filter((v: { id: number }) => Number.isInteger(v.id) && v.id > 0);
-
   // The same virtual server: the old ids are still valid. Another one: picked anew (never guessed by name).
   useEffect(() => {
     if (template) setValues(Object.fromEntries(template.inputs.map((i) => [i.key, sameServer ? i.default ?? '' : ''])));
@@ -714,26 +711,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
               <Input id="dup-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
             </div>
             {isAdmin ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="dup-config" className="text-xs">{t('components.flowTemplates.duplicate.connection')}</Label>
-                  <Select value={String(configId)} onValueChange={(v) => { setConfigId(Number(v)); setSid(1); }}>
-                    <SelectTrigger id="dup-config"><SelectValue /></SelectTrigger>
-                    <SelectContent>{connections.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="dup-sid" className="text-xs">{t('components.flowTemplates.duplicate.virtualServer')}</Label>
-                  <Select value={String(sid)} onValueChange={(v) => setSid(Number(v))}>
-                    <SelectTrigger id="dup-sid"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {(virtualList.some((v) => v.id === sid) ? virtualList : [{ id: sid, name: '' }, ...virtualList]).map((v) => (
-                        <SelectItem key={v.id} value={String(v.id)}>{v.name ? `${v.name} (#${v.id})` : `#${v.id}`}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+              <ServerPicker configId={configId} sid={sid} onChange={(c, s) => { setConfigId(c); setSid(s); }} />
             ) : (
               <p className="text-xs text-muted-foreground">{t('components.flowTemplates.duplicate.sameServerOnly')}</p>
             )}
