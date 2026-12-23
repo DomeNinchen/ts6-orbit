@@ -16,6 +16,7 @@ export declare interface EventBridge {
 
 export class EventBridge extends EventEmitter {
   private connections: Map<string, SshQueryClient> = new Map();
+  private connecting: Map<string, Promise<void>> = new Map();
 
   constructor(private prisma: PrismaClient) {
     super();
@@ -25,8 +26,20 @@ export class EventBridge extends EventEmitter {
     return `${configId}:${sid}`;
   }
 
-  async connectServer(configId: number, sid: number): Promise<void> {
+  /** Callers that arrive while a login is running share it, instead of finding a client that is not connected yet. */
+  connectServer(configId: number, sid: number): Promise<void> {
     const key = this.makeKey(configId, sid);
+    const running = this.connecting.get(key);
+    if (running) return running;
+
+    const run = this.openConnection(key, configId, sid).finally(() => {
+      if (this.connecting.get(key) === run) this.connecting.delete(key);
+    });
+    this.connecting.set(key, run);
+    return run;
+  }
+
+  private async openConnection(key: string, configId: number, sid: number): Promise<void> {
     if (this.connections.has(key)) return;
 
     const serverConfig = await this.prisma.tsServerConfig.findUnique({
@@ -83,15 +96,18 @@ export class EventBridge extends EventEmitter {
       await client.connect();
     } catch (err: any) {
       console.error(`[EventBridge] Initial SSH connection failed for ${key}: ${err.message}`);
-      // Auto-reconnect is handled internally by SshQueryClient (unless fatal)
+      // SshQueryClient reconnects by itself only after it had been connected once.
       if (client.hasFatalError) {
         this.connections.delete(key);
+      } else {
+        client.scheduleReconnect();
       }
     }
   }
 
   async disconnectServer(configId: number, sid: number): Promise<void> {
     const key = this.makeKey(configId, sid);
+    this.connecting.delete(key);
     const client = this.connections.get(key);
     if (client) {
       await client.destroy();
@@ -111,6 +127,10 @@ export class EventBridge extends EventEmitter {
     const closing: Promise<void>[] = [];
     const prefix = `${configId}:`;
 
+    // The next connectServer() must log in anew, not wait for the login that is being torn down here.
+    for (const key of this.connecting.keys()) {
+      if (key.startsWith(prefix)) this.connecting.delete(key);
+    }
     for (const [key, client] of this.connections) {
       if (key.startsWith(prefix)) {
         closing.push(client.destroy());
@@ -211,6 +231,7 @@ export class EventBridge extends EventEmitter {
     try { await client.connect(); } catch (err: any) {
       console.error(`[EventBridge] CMD listener initial connect failed for ${key}: ${err.message}`);
       if (client.hasFatalError) this.commandListeners.delete(key);
+      else client.scheduleReconnect();
     }
   }
 

@@ -527,7 +527,8 @@ export class SshQueryClient extends EventEmitter {
     }
   }
 
-  private scheduleReconnect(): void {
+  /** Next attempt after a growing delay; for the owner of a client whose first connect() failed. */
+  scheduleReconnect(): void {
     if (this.destroyed || this.fatalError || this.reconnecting) return;
     this.reconnecting = true;
 
