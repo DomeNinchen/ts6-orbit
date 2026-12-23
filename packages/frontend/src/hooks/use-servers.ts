@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { serversApi } from '../api/servers.api';
+import { useLocation } from 'react-router';
 import { useServerStore } from '../stores/server.store';
+import { canShowAllServers } from '../lib/server-scope';
+
+/** Whether this page shows all servers right now: chosen in the header, and the page is one that can. */
+export function useAllServers(): boolean {
+  const { pathname } = useLocation();
+  const allServers = useServerStore((s) => s.allServers);
+  return allServers && canShowAllServers(pathname);
+}
 
 export function useServers() {
   return useQuery({

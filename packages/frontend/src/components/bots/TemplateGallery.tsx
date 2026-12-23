@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBotTemplates, getTemplateCategories, type BotTemplate, type TemplateConfigField } from '@/data/bot-templates';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -21,13 +21,15 @@ interface TemplateGalleryProps {
   reconfigure?: TemplateRef;
   /** Shows the "My templates" tab (#556); deploying hands the stored file over to the import dialog. */
   onDeployLibrary?: (file: string, name: string) => void;
+  /** Picks the server the flow is created on, where the page itself has no single one. */
+  target?: ReactNode;
 }
 
 /** Which template a flow was built from and with what values, stored in its flowData. */
 export interface TemplateRef { id: string; config: Record<string, string> }
 export interface TemplateFlowData { nodes: any[]; edges: any[]; template?: TemplateRef }
 
-export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onDeployLibrary }: TemplateGalleryProps) {
+export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onDeployLibrary, target }: TemplateGalleryProps) {
   const { t } = useTranslation();
   const botTemplates = useMemo(() => getBotTemplates(t), [t]);
   const templateCategories = useMemo(() => getTemplateCategories(t), [t]);
@@ -169,6 +171,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
             <div className="overflow-y-auto max-h-[60vh] px-6">
               <div className="space-y-4 pb-2">
                 <p className="text-xs text-muted-foreground">{selected.description}</p>
+                {target}
 
                 {reconfigure && (
                   <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">{t('components.templateGallery.rebuildWarning')}</p>
