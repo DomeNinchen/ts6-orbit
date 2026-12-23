@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import type { ConnectionPool } from './connection-pool.js';
 import { MetricRollup, type MetricReading, type MetricSink, type RollupRow } from './metric-rollup.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -81,6 +82,9 @@ export class UserHistorySampler implements MetricSink {
   private knownServers = new Map<number, Set<number>>();
   /** What was last said in the log about each connection, so an outage is logged once instead of every tick. */
   private lastStatus = new Map<number, 'ok' | 'unreachable' | 'rejected'>();
+
+  /** The history read that runs last, see inTurn. */
+  private lastRead: Promise<unknown> = Promise.resolve();
 
   constructor(private connectionPool: ConnectionPool, private prisma: PrismaClient) {}
 
@@ -320,10 +324,24 @@ export class UserHistorySampler implements MetricSink {
   }
 
   /**
+   * Runs the history reads one after another and lets everything else have a go in between. A read blocks the
+   * process for a moment, and a page with all servers asks for every one at once, which holds up the music bots.
+   */
+  private inTurn<T>(read: () => Promise<T>): Promise<T> {
+    const turn = this.lastRead.then(() => setImmediate()).then(read);
+    this.lastRead = turn.catch(() => {});
+    return turn;
+  }
+
+  /**
    * Everything the History chart needs for one virtual server, or null when
    * the connection does not exist.
    */
-  async getHistory(configId: number, sid: number, range: UserHistoryRange) {
+  getHistory(configId: number, sid: number, range: UserHistoryRange) {
+    return this.inTurn(() => this.readHistory(configId, sid, range));
+  }
+
+  private async readHistory(configId: number, sid: number, range: UserHistoryRange) {
     const config = await this.prisma.tsServerConfig.findUnique({
       where: { id: configId },
       select: { recordUserHistory: true },
@@ -371,7 +389,11 @@ export class UserHistorySampler implements MetricSink {
    * exist. The unreachable and stopped marks are read from the user-count rows,
    * which note the state of every virtual server at every tick.
    */
-  async getMetricHistory(configId: number, sid: number, metric: MetricKind, range: UserHistoryRange) {
+  getMetricHistory(configId: number, sid: number, metric: MetricKind, range: UserHistoryRange) {
+    return this.inTurn(() => this.readMetricHistory(configId, sid, metric, range));
+  }
+
+  private async readMetricHistory(configId: number, sid: number, metric: MetricKind, range: UserHistoryRange) {
     const config = await this.prisma.tsServerConfig.findUnique({
       where: { id: configId },
       select: { recordUserHistory: true, host: true, pingHost: true, webqueryPort: true },

@@ -5,6 +5,7 @@ import { canShowAllServers, isOnServer } from '../src/lib/server-scope.ts';
 test('canShowAllServers: only the listed pages, not the pages below them', () => {
   assert.equal(canShowAllServers('/dashboard'), true);
   assert.equal(canShowAllServers('/bots'), true);
+  assert.equal(canShowAllServers('/server-stats'), true);
   assert.equal(canShowAllServers('/bots/'), true);
   assert.equal(canShowAllServers('/bots/12'), false);
   assert.equal(canShowAllServers('/bots/approvals'), false);

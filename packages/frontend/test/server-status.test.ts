@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isServerOffline, unreadableServers } from '../src/lib/server-status.ts';
+import { instancesOf, isServerOffline, unreadableServers } from '../src/lib/server-status.ts';
 
 const answer = (status: number, data: unknown) => ({ response: { status, data } });
 
@@ -25,4 +25,18 @@ test('unreadableServers: keeps the known servers without figures, else names the
   assert.equal(unreadableServers(undefined, 'Home', new Error('Network Error'))[0].state, 'unknown');
   // A connection on which this user may see no virtual server stays empty.
   assert.deepEqual(unreadableServers([], 'Home', offline), []);
+});
+
+test('instancesOf: one entry per connection, counting the virtual servers that run', () => {
+  const server = (configId: number, sid: number | null, state: 'online' | 'stopped' | 'unknown' | 'unreachable' | 'loading') =>
+    ({ configId, connection: `C${configId}`, sid, name: `VS${sid}`, state, stats: null });
+  const instances = instancesOf([server(2, 1, 'online'), server(1, 1, 'online'), server(2, 3, 'unknown'), server(3, null, 'loading'), server(2, 2, 'stopped'), server(4, 1, 'stopped'), server(5, 1, 'unreachable')]);
+  assert.deepEqual(instances.map((i) => [i.name, i.state, i.online, i.total]), [
+    ['C2', 'online', 2, 3],
+    ['C1', 'online', 1, 1],
+    // It listed its virtual servers, so the instance itself runs.
+    ['C4', 'online', 0, 1],
+    ['C3', 'loading', 1, 1],
+    ['C5', 'unreachable', 1, 1],
+  ]);
 });

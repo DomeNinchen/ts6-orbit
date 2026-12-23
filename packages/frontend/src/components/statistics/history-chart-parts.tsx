@@ -173,10 +173,10 @@ export function Kpi({
 }) {
   return (
     <div className="min-w-0 p-4">
-      <p className="truncate font-display text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="break-words font-display text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="font-mono-data text-lg font-bold leading-tight">{value}</p>
-      {sub && <p className={cn('truncate text-[11px] text-muted-foreground', subClassName)}>{sub}</p>}
-      {sub2 && <p className="truncate text-[11px] text-muted-foreground">{sub2}</p>}
+      {sub && <p className={cn('break-words text-[11px] text-muted-foreground', subClassName)}>{sub}</p>}
+      {sub2 && <p className="break-words text-[11px] text-muted-foreground">{sub2}</p>}
     </div>
   );
 }

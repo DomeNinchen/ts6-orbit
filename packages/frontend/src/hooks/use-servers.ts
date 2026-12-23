@@ -4,6 +4,12 @@ import { useLocation } from 'react-router';
 import { useServerStore } from '../stores/server.store';
 import { canShowAllServers } from '../lib/server-scope';
 
+/** One virtual server, for what can be shown for another one than the selected. */
+export interface ServerRef {
+  configId: number;
+  sid: number;
+}
+
 /** Whether this page shows all servers right now: chosen in the header, and the page is one that can. */
 export function useAllServers(): boolean {
   const { pathname } = useLocation();
@@ -58,12 +64,14 @@ export function useVirtualServers({ untilLoaded = false } = {}) {
   });
 }
 
-export function useVirtualServerInfo() {
+/** Of the selected virtual server, unless another one is given. */
+export function useVirtualServerInfo(server?: ServerRef) {
   const { selectedConfigId, selectedSid } = useServerStore();
+  const { configId, sid } = server ?? { configId: selectedConfigId, sid: selectedSid };
   return useQuery({
-    queryKey: ['virtual-server-info', selectedConfigId, selectedSid],
-    queryFn: () => serversApi.getVirtualInfo(selectedConfigId!, selectedSid!),
-    enabled: !!selectedConfigId && !!selectedSid,
+    queryKey: ['virtual-server-info', configId, sid],
+    queryFn: () => serversApi.getVirtualInfo(configId!, sid!),
+    enabled: !!configId && !!sid,
   });
 }
 
@@ -76,22 +84,18 @@ export function useEditVirtualServer() {
   });
 }
 
-export function useHostInfo() {
-  const { selectedConfigId } = useServerStore();
+export function useHostInfo(configId: number) {
   return useQuery({
-    queryKey: ['host-info-stats', selectedConfigId],
-    queryFn: () => serversApi.hostInfo(selectedConfigId!),
-    enabled: !!selectedConfigId,
+    queryKey: ['host-info-stats', configId],
+    queryFn: () => serversApi.hostInfo(configId),
     refetchInterval: 10_000,
   });
 }
 
-export function useConnectionInfo() {
-  const { selectedConfigId, selectedSid } = useServerStore();
+export function useConnectionInfo({ configId, sid }: ServerRef) {
   return useQuery({
-    queryKey: ['connection-info', selectedConfigId, selectedSid],
-    queryFn: () => serversApi.getConnectionInfo(selectedConfigId!, selectedSid!),
-    enabled: !!selectedConfigId && !!selectedSid,
+    queryKey: ['connection-info', configId, sid],
+    queryFn: () => serversApi.getConnectionInfo(configId, sid),
     refetchInterval: 10_000,
   });
 }
