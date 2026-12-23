@@ -2957,10 +2957,12 @@
       "emptyDirectoryDescription": "No files in this directory.",
       "banner": {
         "make": "Make channel banner",
+        "remove": "Remove channel banner",
         "badge": "Channel banner",
         "badgeFolder": "Contains the banner",
         "done": "{{name}} is now the channel's banner",
         "cleared": "The channel's banner was removed.",
+        "noLonger": "This file is no longer the channel's banner, so nothing was changed.",
         "clearFailed": "The channel's banner could not be removed and now points at a missing file. Clear it in the channel's settings.",
         "removeWarning": "This removes the channel's banner: the channel will have none afterwards.",
         "replaceTitle": "Replace the channel's banner?",

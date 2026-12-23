@@ -56,6 +56,9 @@ export const filesApi = {
     api.get(`${base(configId, sid)}/${cid}/banner`).then((r) => r.data),
   setBanner: (configId: number, sid: number, cid: number, path: string): Promise<ChannelBanner> =>
     api.put(`${base(configId, sid)}/${cid}/banner`, { path }).then((r) => r.data),
+  /** 'untouched': the banner is no longer this file, so it was left alone. */
+  removeBanner: (configId: number, sid: number, cid: number, path: string): Promise<{ banner: 'untouched' | 'cleared' }> =>
+    api.delete(`${base(configId, sid)}/${cid}/banner`, { data: { path } }).then((r) => r.data),
   delete: (configId: number, sid: number, cid: number, name: string): Promise<FileRemoved> =>
     api.delete(`${base(configId, sid)}/${cid}/file`, { data: { name } }).then((r) => r.data),
   move: (configId: number, sid: number, cid: number, name: string, targetCid: number): Promise<FileRemoved> =>
