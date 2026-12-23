@@ -7,11 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatBytes, cn } from '@/lib/utils';
 import type { TileProps } from './tile-types';
 
-const formatSampleTime = (ms: number, locale: string) =>
+export const formatSampleTime = (ms: number, locale: string) =>
   new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 /** One measurement as the backend's /bandwidth-history endpoint returns it. */
-interface BandwidthSample {
+export interface BandwidthSample {
   timestamp: number;
   incoming: number;
   outgoing: number;
