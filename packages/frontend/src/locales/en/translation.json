@@ -1285,7 +1285,7 @@
         "saved": "Journal settings saved",
         "saveFailed": "Failed to save the journal settings",
         "watchedTitle": "TeamSpeak servers watched",
-        "watchedDescription": "Switch on or off who is recorded when joining. The switch belongs to the connection, so it applies to all its virtual servers; it is the same one as under Settings → Connections. With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
+        "watchedDescription": "Switches the recording of joins on or off. The switch belongs to the connection, so it applies to all its virtual servers; it is the same one as under Settings → Connections. With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
         "journalOff": "The journal is switched off above, so nothing is recorded whatever the switches here say.",
         "allOn": "Record on all",
         "allOff": "Record on none",

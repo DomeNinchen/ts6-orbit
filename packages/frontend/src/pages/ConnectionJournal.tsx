@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAllServers, useSelectedServer } from '@/hooks/use-servers';
+import { useAllServers, useSelectedServer, useServerLabel } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { DEFAULT_FILTERS, type JournalFilterState } from '@/components/connection-journal/filters';
 import { BanDialog, type BanTarget } from '@/components/connection-journal/BanDialog';
@@ -33,6 +33,7 @@ export default function ConnectionJournal() {
   const all = useAllServers();
   const { selectedConfigId, selectedSid } = useServerStore();
   const { server } = useSelectedServer();
+  const serverLabel = useServerLabel();
   const chosen = useMemo(
     () => (all || !selectedConfigId ? {} : { server: selectedConfigId, sid: Number(selectedSid) || undefined }),
     [all, selectedConfigId, selectedSid],
@@ -173,7 +174,7 @@ export default function ConnectionJournal() {
         )}
 
         {(tab === 'journal' || tab === 'by-ip') && server && !all && (
-          <p className="mt-3 text-xs text-muted-foreground" data-testid="journal-scope">{t('pages.connectionJournal.serverScope', { name: server.name })}</p>
+          <p className="mt-3 text-xs text-muted-foreground" data-testid="journal-scope">{t('pages.connectionJournal.serverScope', { name: chosen.server && chosen.sid ? serverLabel({ serverConfigId: chosen.server, virtualServerId: chosen.sid }) : server.name })}</p>
         )}
 
         <TabsContent value="journal" className="mt-4">
