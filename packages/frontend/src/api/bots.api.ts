@@ -18,8 +18,9 @@ export const flowLibraryApi = {
 
 export const botsApi = {
   list: () => api.get('/bots').then((r) => r.data),
-  /** Approvals flows ask for (#49): every pending one plus the newest decided ones. */
-  approvals: (): Promise<{ pending: FlowApprovalItem[]; recent: FlowApprovalItem[] }> => api.get('/bots/approvals').then((r) => r.data),
+  /** Approvals flows ask for (#49): every pending one, whatever the server, plus the newest decided ones (of `on` when given). */
+  approvals: (on?: { configId: number; sid?: number }): Promise<{ pending: FlowApprovalItem[]; recent: FlowApprovalItem[] }> =>
+    api.get('/bots/approvals', { params: on }).then((r) => r.data),
   decideApproval: (id: number, decision: 'approve' | 'reject') => api.post(`/bots/approvals/${id}/decide`, { decision }).then((r) => r.data),
   get: (id: number) => api.get(`/bots/${id}`).then((r) => r.data),
   create: (data: any) => api.post('/bots', data).then((r) => r.data),

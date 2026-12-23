@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBots, useCreateBot, useToggleBot, useFlowApprovals } from '@/hooks/use-bots';
 import { useServerStore } from '@/stores/server.store';
-import { useAllServers, useServers } from '@/hooks/use-servers';
+import { useAllServers, useServerLabel } from '@/hooks/use-servers';
 import { isOnServer } from '@/lib/server-scope';
 import { botsApi } from '@/api/bots.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
@@ -40,14 +40,9 @@ export default function BotList() {
   const maySecrets = useAuthStore((s) => s.can('secrets.manage'));
   const mayApprove = useAuthStore((s) => s.can('bots.approve'));
   const mayManage = useAuthStore((s) => s.can('bots.manage'));
-  const pendingApprovals = useFlowApprovals(mayApprove).data?.pending.length ?? 0;
+  const pendingApprovals = useFlowApprovals({ enabled: mayApprove }).data?.pending.length ?? 0;
   const { data, isLoading } = useBots();
-  const { data: servers } = useServers();
-  // Connection name + virtual server (#589); the id only when the name is not in the list.
-  const serverLabel = (bot: any) => t('pages.botList.serverBadge', {
-    name: (Array.isArray(servers) && servers.find((s: any) => s.id === bot.serverConfigId)?.name) || t('pages.botList.serverHash', { id: bot.serverConfigId }),
-    vs: bot.virtualServerId,
-  });
+  const serverLabel = useServerLabel();
   const createBot = useCreateBot();
   const toggleBot = useToggleBot();
   const deleteBot = useMutation({ mutationFn: (id: number) => botsApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['bots'] }) });
