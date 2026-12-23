@@ -54,7 +54,7 @@ const prisma = {
       const w = {
         id: nextId++, enabled: true, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, maxChannelDepth: 5,
         displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '',
-        rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
+        aboutEnabled: false, about: '', rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
       };
       widgets.push(w);
       return withServer(w);
@@ -235,6 +235,24 @@ test('rules and FAQ: saved, read back in order, and sent only when on, not empty
   await call('PATCH', `/api/widgets/${w.json.id}`, { rules: 'Visible?', faq, displayMode: 'simple' });
   const simple = await call('GET', `/api/widget/${w.json.token}/data`);
   assert.ok(!simple.text.includes('Visible?') && !simple.text.includes('First?'));
+});
+
+test('about us (#583): saved, and sent only when on, not empty and in page mode; limits checked', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'About', serverConfigId: 1, displayMode: 'page' });
+  const patch = (body: any) => call('PATCH', `/api/widgets/${w.json.id}`, body);
+  const about = async () => (await call('GET', `/api/widget/${w.json.token}/data`)).json.about;
+  assert.equal(await about(), undefined);
+  assert.equal((await patch({ aboutEnabled: true, about: '# Hi\nWho we are' })).json.about, '# Hi\nWho we are');
+  assert.equal(await about(), '# Hi\nWho we are');
+  await patch({ aboutEnabled: false });
+  assert.equal(await about(), undefined);
+  assert.equal((await call('GET', '/api/widgets')).json.find((x: any) => x.id === w.json.id).about, '# Hi\nWho we are');
+  await patch({ aboutEnabled: true, about: ' \n ' });
+  assert.equal(await about(), undefined);
+  await patch({ about: 'Hidden?', displayMode: 'simple' });
+  assert.equal(await about(), undefined);
+  for (const body of [{ aboutEnabled: 'yes' }, { about: 5 }, { about: 'x'.repeat(20_001) }]) assert.equal((await patch(body)).status, 400);
+  assert.equal((await patch({ about: 'x'.repeat(20_000) })).status, 200);
 });
 
 test('rules and FAQ: limits and types are checked at the boundary', async () => {

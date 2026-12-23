@@ -12,15 +12,16 @@ import { TAGLINE } from '@/lib/brand';
  * navigation bar, the channel tree in the centre, the server box beside it. Strictly read-only,
  * no login, nothing loaded from other sites and nothing stored in the browser.
  *
- * The navigation lists the channel tree (always first, the start section) and Rules / FAQ only when
+ * The navigation lists the channel tree (always first, the start section) and About us / Rules / FAQ only when
  * the data carries them - the backend leaves out a section that is switched off or empty.
  */
-type SectionId = 'channels' | 'rules' | 'faq';
+type SectionId = 'channels' | 'about' | 'rules' | 'faq';
 // The project's own branding (logo from the app itself, same origin).
 const PROJECT_URL = 'https://github.com/DomeNinchen/ts6-orbit';
 
 const SECTIONS: { id: SectionId; labelKey: string }[] = [
   { id: 'channels', labelKey: 'components.publicPage.nav.channels' },
+  { id: 'about', labelKey: 'components.publicPage.nav.about' },
   { id: 'rules', labelKey: 'components.publicPage.nav.rules' },
   { id: 'faq', labelKey: 'components.publicPage.nav.faq' },
 ];
@@ -157,9 +158,10 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
   const { t } = useTranslation();
   const p = WIDGET_THEMES[data.theme] || WIDGET_THEMES.dark;
   const [chosen, setSection] = useState<SectionId>('channels');
-  const sections = SECTIONS.filter((s) => s.id === 'channels' || (s.id === 'rules' ? !!data.rules : !!data.faq?.length));
+  const sections = SECTIONS.filter((s) => s.id === 'channels' || !!data[s.id]?.length);
   // A section switched off while the page is open falls back to the channel tree on the next refresh.
   const section = sections.some((s) => s.id === chosen) ? chosen : 'channels';
+  const text = section === 'about' || section === 'rules' ? data[section] : undefined;
   const [openClient, setOpenClient] = useState<number | null>(null);
   const ctx: Ctx = {
     data, palette: p, apiBase, openClient, setOpenClient,
@@ -207,10 +209,10 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
               : data.channelTree.map((node) => <ChannelRow key={node.cid} node={node} depth={0} ctx={ctx} />)}
           </section>
         )}
-        {section === 'rules' && data.rules && (
-          <section aria-labelledby="public-page-rules" style={{ ...card, padding: 16 }} className="order-2 min-w-0 md:order-1">
-            <h1 id="public-page-rules" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>{t('components.publicPage.nav.rules')}</h1>
-            <MiniMarkdown text={data.rules} linkColor={p.accent} style={{ fontSize: 14 }} />
+        {text && (
+          <section aria-labelledby="public-page-text" style={{ ...card, padding: 16 }} className="order-2 min-w-0 md:order-1">
+            <h1 id="public-page-text" style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>{t(`components.publicPage.nav.${section}`)}</h1>
+            <MiniMarkdown text={text} linkColor={p.accent} style={{ fontSize: 14 }} />
           </section>
         )}
         {section === 'faq' && data.faq && (

@@ -4,7 +4,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ArrowDown, ArrowUp, Bold, GripVertical, Heading, Italic, Link, List, ListOrdered, Plus, Trash2 } from 'lucide-react';
 import {
-  WIDGET_FAQ_ANSWER_MAX_LENGTH, WIDGET_FAQ_MAX_ENTRIES, WIDGET_FAQ_QUESTION_MAX_LENGTH, WIDGET_RULES_MAX_LENGTH,
+  WIDGET_ABOUT_MAX_LENGTH, WIDGET_FAQ_ANSWER_MAX_LENGTH, WIDGET_FAQ_MAX_ENTRIES, WIDGET_FAQ_QUESTION_MAX_LENGTH, WIDGET_RULES_MAX_LENGTH,
 } from '@ts6/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -140,11 +140,31 @@ function FaqItem({ entry, index, count, onChange, onMove, onRemove }: {
   );
 }
 
+/** A section that is one text: its switch and, while it is on, its editor. */
+function TextSection({ id, enabledLabel, label, enabled, value, maxLength, onEnabled, onChange }: {
+  id: string; enabledLabel: string; label: string; enabled: boolean; value: string; maxLength: number;
+  onEnabled: (v: boolean) => void; onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label htmlFor={`${id}-enabled`}>{enabledLabel}</Label>
+        <Switch id={`${id}-enabled`} checked={enabled} onCheckedChange={onEnabled} />
+      </div>
+      {enabled && <MarkdownField id={id} value={value} onChange={onChange} maxLength={maxLength} rows={8} label={label} />}
+    </div>
+  );
+}
+
 interface Props {
+  aboutEnabled: boolean;
+  about: string;
   rulesEnabled: boolean;
   rules: string;
   faqEnabled: boolean;
   faq: FaqDraft[];
+  onAboutEnabled: (v: boolean) => void;
+  onAbout: (v: string) => void;
   onRulesEnabled: (v: boolean) => void;
   onRules: (v: string) => void;
   onFaqEnabled: (v: boolean) => void;
@@ -152,11 +172,13 @@ interface Props {
 }
 
 /**
- * Rules and FAQ of the public page (#555 stage 2). Each section has its own switch; a section that
+ * About us, rules and FAQ of the public page (#555 stage 2, #583), in page order. Each section has its own switch; a section that
  * is off or empty is left out of the page and its navigation. FAQ order: drag the handle (mouse,
  * touch or keyboard) or use the arrow buttons. Saving is the widget form's.
  */
-export function WidgetPageSectionsEditor({ rulesEnabled, rules, faqEnabled, faq, onRulesEnabled, onRules, onFaqEnabled, onFaq }: Props) {
+export function WidgetPageSectionsEditor({
+  aboutEnabled, about, rulesEnabled, rules, faqEnabled, faq, onAboutEnabled, onAbout, onRulesEnabled, onRules, onFaqEnabled, onFaq,
+}: Props) {
   const { t } = useTranslation();
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const move = (from: number, to: number) => onFaq(arrayMove(faq, from, to));
@@ -176,16 +198,10 @@ export function WidgetPageSectionsEditor({ rulesEnabled, rules, faqEnabled, faq,
         <p className="text-xs text-muted-foreground">{t('components.widgetManager.sections.hint')}</p>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="widget-rules-enabled">{t('components.widgetManager.sections.rulesEnabled')}</Label>
-          <Switch id="widget-rules-enabled" checked={rulesEnabled} onCheckedChange={onRulesEnabled} />
-        </div>
-        {rulesEnabled && (
-          <MarkdownField id="widget-rules" value={rules} onChange={onRules} maxLength={WIDGET_RULES_MAX_LENGTH} rows={8}
-            label={t('components.widgetManager.sections.rules')} />
-        )}
-      </div>
+      <TextSection id="widget-about" enabledLabel={t('components.widgetManager.sections.aboutEnabled')} label={t('components.widgetManager.sections.about')}
+        enabled={aboutEnabled} value={about} maxLength={WIDGET_ABOUT_MAX_LENGTH} onEnabled={onAboutEnabled} onChange={onAbout} />
+      <TextSection id="widget-rules" enabledLabel={t('components.widgetManager.sections.rulesEnabled')} label={t('components.widgetManager.sections.rules')}
+        enabled={rulesEnabled} value={rules} maxLength={WIDGET_RULES_MAX_LENGTH} onEnabled={onRulesEnabled} onChange={onRules} />
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">

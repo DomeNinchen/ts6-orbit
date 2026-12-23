@@ -126,6 +126,7 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
     collect(channelTree);
     data.serverGroups = [...worn].map((sgid) => iconGroups.get(sgid)!);
     // A section that is off or empty is not sent at all, so the page has no tab for it.
+    if (widget.aboutEnabled && widget.about.trim()) data.about = widget.about;
     if (widget.rulesEnabled && widget.rules.trim()) data.rules = widget.rules;
     const faq = widget.faqEnabled ? parseFaq(widget.faq) : [];
     if (faq.length) data.faq = faq;

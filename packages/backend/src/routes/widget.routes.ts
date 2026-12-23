@@ -7,7 +7,7 @@ import { parseChannelList, parseFaq } from '../widget/build-widget-tree.js';
 import { grantCovers, grantOf } from '../utils/vs-access.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import {
-  WIDGET_FAQ_ANSWER_MAX_LENGTH, WIDGET_FAQ_MAX_ENTRIES, WIDGET_FAQ_QUESTION_MAX_LENGTH, WIDGET_PUBLIC_PATH_PATTERN,
+  WIDGET_ABOUT_MAX_LENGTH, WIDGET_FAQ_ANSWER_MAX_LENGTH, WIDGET_FAQ_MAX_ENTRIES, WIDGET_FAQ_QUESTION_MAX_LENGTH, WIDGET_PUBLIC_PATH_PATTERN,
   WIDGET_RULES_MAX_LENGTH, WIDGET_THEMES, type WidgetChannelOption,
 } from '@ts6/common';
 
@@ -78,10 +78,14 @@ function settingsOf(body: any): Record<string, unknown> {
     }
     out.publicAddress = address;
   }
-  for (const key of ['rulesEnabled', 'faqEnabled'] as const) {
+  for (const key of ['aboutEnabled', 'rulesEnabled', 'faqEnabled'] as const) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== 'boolean') throw new AppError(400, `Invalid ${key}`);
     out[key] = body[key];
+  }
+  if (body.about !== undefined) {
+    if (typeof body.about !== 'string' || body.about.length > WIDGET_ABOUT_MAX_LENGTH) throw new AppError(400, 'Invalid about text', undefined, 'INVALID_ABOUT');
+    out.about = body.about;
   }
   if (body.rules !== undefined) {
     if (typeof body.rules !== 'string' || body.rules.length > WIDGET_RULES_MAX_LENGTH) throw new AppError(400, 'Invalid rules', undefined, 'INVALID_RULES');
