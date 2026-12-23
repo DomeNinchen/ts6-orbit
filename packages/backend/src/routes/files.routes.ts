@@ -198,20 +198,24 @@ async function readBannerUrl(req: Request): Promise<string> {
   return info?.channel_banner_gfx_url ?? '';
 }
 
+/** Empties the channel's banner address if it (still) points at `path`, or at something in that folder. */
+async function clearBanner(req: Request, path: string): Promise<{ banner: 'untouched' | 'cleared' }> {
+  const { cid } = scopeOf(req);
+  const current = channelBannerPath(await readBannerUrl(req), cid);
+  if (current !== path && !current?.startsWith(`${path}/`)) return { banner: 'untouched' };
+  await sshExecute(req, 'channeledit', { cid, channel_banner_gfx_url: '' });
+  return { banner: 'cleared' };
+}
+
 /**
- * Empties the channel's banner address if it points at `path`, or at something in that folder,
- * which has just left the channel's repository: the address would lead nowhere. The file is gone by
- * then, so a failure here is reported in the answer instead of failing the whole request.
+ * The same for a `path` which has just left the channel's repository: the address would lead nowhere.
+ * The file is gone by then, so a failure here is reported in the answer instead of failing the whole request.
  */
 async function releaseBanner(req: Request, path: string): Promise<{ banner: 'untouched' | 'cleared' | 'failed' }> {
-  const { cid } = scopeOf(req);
   try {
-    const current = channelBannerPath(await readBannerUrl(req), cid);
-    if (current !== path && !current?.startsWith(`${path}/`)) return { banner: 'untouched' };
-    await sshExecute(req, 'channeledit', { cid, channel_banner_gfx_url: '' });
-    return { banner: 'cleared' };
+    return await clearBanner(req, path);
   } catch (err) {
-    console.warn(`[Files] Could not clear the banner of channel ${cid}: ${(err as Error)?.message}`);
+    console.warn(`[Files] Could not clear the banner of channel ${scopeOf(req).cid}: ${(err as Error)?.message}`);
     return { banner: 'failed' };
   }
 }
@@ -243,6 +247,14 @@ fileRoutes.put('/:cid/banner', requirePermission('channels.edit'), async (req: R
     const url = channelBannerUrl(server.pingHost || server.host, info.virtualserver_port, scope.cid, path);
     await sshExecute(req, 'channeledit', { cid: scope.cid, channel_banner_gfx_url: url });
     res.json({ url, path });
+  } catch (err) { next(toSshAppError(err)); }
+});
+
+// Take the banner away again; the file stays. Only while the banner is still this file, so
+// an address set elsewhere in the meantime is not lost.
+fileRoutes.delete('/:cid/banner', requirePermission('channels.edit'), async (req: Request, res: Response, next) => {
+  try {
+    res.json(await clearBanner(req, requirePath(req.body?.path, 'path')));
   } catch (err) { next(toSshAppError(err)); }
 });
 
