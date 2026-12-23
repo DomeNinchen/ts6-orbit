@@ -59,5 +59,5 @@ export default function WidgetPage() {
     );
   }
 
-  return data.displayMode === 'page' ? <PublicServerPage data={data} apiBase={apiBase} /> : <WidgetRenderer data={data} />;
+  return data.displayMode === 'page' ? <PublicServerPage data={data} apiBase={apiBase} /> : <WidgetRenderer data={data} apiBase={apiBase} />;
 }

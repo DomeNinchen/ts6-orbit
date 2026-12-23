@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Clock, Lock, LogIn, MicOff, Moon, Users } from 'lucide-react';
 import type { WidgetChannelNode, WidgetClient, WidgetData, WidgetServerGroup, WidgetThemePalette } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
-import { SpacerChannel } from './WidgetRenderer';
+import { BannerStrip, SpacerChannel, bannerRowStyle, bannerSrc } from './WidgetRenderer';
 import { MiniMarkdown } from './MiniMarkdown';
 import { TAGLINE } from '@/lib/brand';
 
@@ -33,6 +33,8 @@ interface Ctx {
   groups: Map<number, WidgetServerGroup>;
   openClient: number | null;
   setOpenClient: (clid: number | null) => void;
+  openChannel: number | null;
+  setOpenChannel: (cid: number | null) => void;
 }
 
 /** TeamSpeak 6 accepts the TS3 link form; cid= joins that channel if the server allows it (tested with the real client). */
@@ -116,15 +118,56 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
   );
 }
 
+/** How TeamSpeak's banner mode fits the whole picture: 0 = as it is, 1 = stretched (at most 300 px high), 2 = full width, ratio kept. */
+const BANNER_MODE_STYLE: CSSProperties[] = [{ maxWidth: '100%' }, { width: '100%', maxHeight: 300 }, { width: '100%' }];
+
+/** The card of a channel (#604): its whole banner and the link that joins it. */
+function ChannelCard({ node, depth, ctx }: { node: WidgetChannelNode; depth: number; ctx: Ctx }) {
+  const { t } = useTranslation();
+  const p = ctx.palette;
+  return (
+    <div role="note" style={{
+      margin: '2px 0 6px', marginLeft: depth * 18 + 6, padding: 10, borderRadius: 8, border: `1px solid ${p.border}`,
+      background: p.background, color: p.textPrimary, fontSize: 12, maxWidth: 522,
+    }}>
+      {node.banner && (
+        <img
+          key={node.banner.key} src={bannerSrc(ctx.apiBase, node)} alt=""
+          style={{ ...(BANNER_MODE_STYLE[node.banner.mode] ?? BANNER_MODE_STYLE[0]), display: 'block', borderRadius: 6, marginBottom: 8 }}
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        />
+      )}
+      <div style={{ fontWeight: 600, fontSize: 13, overflowWrap: 'anywhere' }}>{node.name}</div>
+      {node.hasPassword ? (
+        // A password channel gets no join link: the visitor needs the password anyway, and it is never public.
+        <div style={{ color: p.textSecondary, marginTop: 2 }}>{t('components.publicPage.passwordChannel')}</div>
+      ) : (
+        <a
+          href={joinLink(ctx.data, node.cid)}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: 8, padding: '6px 12px', maxWidth: '100%',
+            background: p.accent, color: p.background, fontWeight: 700, textDecoration: 'none', overflowWrap: 'anywhere',
+          }}
+        >
+          <LogIn size={14} aria-hidden style={{ flexShrink: 0 }} /> {t('components.publicPage.joinChannel', { name: node.name })}
+        </a>
+      )}
+    </div>
+  );
+}
+
 function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: number; ctx: Ctx }) {
   const { t } = useTranslation();
   const p = ctx.palette;
+  const open = ctx.openChannel === node.cid;
   const rowStyle: CSSProperties = {
-    display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px', paddingLeft: depth * 18 + 6,
-    borderRadius: 6, color: p.textPrimary, textDecoration: 'none', fontSize: 13,
+    ...(node.banner && bannerRowStyle(ctx.data.theme)),
+    display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '4px 6px', paddingLeft: depth * 18 + 6,
+    borderRadius: 6, color: p.textPrimary, cursor: 'pointer', font: 'inherit', fontSize: 13,
   };
   const content = (
     <>
+      {node.banner && <BannerStrip src={bannerSrc(ctx.apiBase, node)} textStart={depth * 18 + 6} />}
       <span aria-hidden style={{ color: p.accent, fontWeight: 700, fontSize: 12, flexShrink: 0 }}>#</span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{node.name}</span>
       {node.hasPassword && <Lock aria-label={t('components.publicPage.passwordChannel')} size={13} style={{ color: p.textSecondary, flexShrink: 0 }} />}
@@ -135,19 +178,12 @@ function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: numb
   return (
     <div>
       {/* A spacer is a channel too: its clients and sub-channels follow below it (#600). */}
-      {node.isspacer ? <SpacerChannel node={node} theme={ctx.data.theme} /> : node.hasPassword ? (
-        // A password channel gets no join link: the visitor needs the password anyway, and it is never public.
-        <div style={rowStyle} title={t('components.publicPage.passwordChannel')}>{content}</div>
-      ) : (
-        <a
-          href={joinLink(ctx.data, node.cid)}
-          className="public-page-channel"
-          style={rowStyle}
-          title={t('components.publicPage.joinChannel', { name: node.name })}
-        >
+      {node.isspacer ? <SpacerChannel node={node} theme={ctx.data.theme} apiBase={ctx.apiBase} /> : (
+        <button type="button" aria-expanded={open} className="public-page-channel" style={rowStyle} onClick={() => ctx.setOpenChannel(open ? null : node.cid)}>
           {content}
-        </a>
+        </button>
       )}
+      {open && <ChannelCard node={node} depth={depth} ctx={ctx} />}
       {ctx.data.showClients && node.clients.map((c) => <ClientRow key={c.clid} client={c} depth={depth} ctx={ctx} />)}
       {node.children.map((child) => <ChannelRow key={child.cid} node={child} depth={depth + 1} ctx={ctx} />)}
     </div>
@@ -163,8 +199,9 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
   const section = sections.some((s) => s.id === chosen) ? chosen : 'channels';
   const text = section === 'about' || section === 'rules' ? data[section] : undefined;
   const [openClient, setOpenClient] = useState<number | null>(null);
+  const [openChannel, setOpenChannel] = useState<number | null>(null);
   const ctx: Ctx = {
-    data, palette: p, apiBase, openClient, setOpenClient,
+    data, palette: p, apiBase, openClient, setOpenClient, openChannel, setOpenChannel,
     groups: new Map((data.serverGroups ?? []).map((g) => [g.sgid, g])),
   };
   const address = data.serverPort === 9987 ? data.serverHost : `${data.serverHost}:${data.serverPort}`;

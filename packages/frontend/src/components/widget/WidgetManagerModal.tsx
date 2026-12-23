@@ -71,6 +71,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [showChannelTree, setShowChannelTree] = useState(true);
   const [showClients, setShowClients] = useState(true);
   const [hideEmptyChannels, setHideEmptyChannels] = useState(false);
+  const [showBanners, setShowBanners] = useState(true);
   const [maxChannelDepth, setMaxChannelDepth] = useState(5);
   const [displayMode, setDisplayMode] = useState<WidgetDisplayMode>('simple');
   const [publicPath, setPublicPath] = useState('');
@@ -98,6 +99,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowChannelTree(true);
     setShowClients(true);
     setHideEmptyChannels(false);
+    setShowBanners(true);
     setMaxChannelDepth(5);
     setDisplayMode('simple');
     setPublicPath('');
@@ -141,6 +143,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowChannelTree(w.showChannelTree);
     setShowClients(w.showClients);
     setHideEmptyChannels(w.hideEmptyChannels ?? false);
+    setShowBanners(w.showBanners);
     setMaxChannelDepth(w.maxChannelDepth);
     setDisplayMode(w.displayMode ?? 'simple');
     setPublicPath(w.publicPath ?? '');
@@ -173,6 +176,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
       showChannelTree,
       showClients,
       hideEmptyChannels,
+      showBanners,
       maxChannelDepth,
       ...pageSettings(),
     }).then(() => setView('list'), () => { /* shown under the form */ });
@@ -182,7 +186,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     if (!editTarget || !name.trim()) return;
     await updateWidget.mutateAsync({
       id: editTarget.id,
-      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, maxChannelDepth, ...pageSettings() },
+      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, showBanners, maxChannelDepth, ...pageSettings() },
     }).then(() => setView('list'), () => { /* shown under the form */ });
   };
   const saveError = saveErrorText(view === 'create' ? createWidget.error : updateWidget.error, t);
@@ -410,6 +414,14 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
               <div className="flex items-center justify-between">
                 <Label>{t('components.widgetManager.hideEmptyChannels')}</Label>
                 <Switch checked={hideEmptyChannels} onCheckedChange={setHideEmptyChannels} />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="widget-show-banners">{t('components.widgetManager.showBanners')}</Label>
+                  <Switch id="widget-show-banners" checked={showBanners} onCheckedChange={setShowBanners} />
+                </div>
+                <p className="text-xs text-muted-foreground">{t('components.widgetManager.showBannersHint')}</p>
               </div>
 
               {/* The public page always shows the whole tree. */}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { channelBannerPath, channelBannerUrl } from './channel-banner.js';
+import { channelBannerFile, channelBannerPath, channelBannerUrl } from './channel-banner.js';
 
 test('the address has the form the TS6 client shows', () => {
   assert.equal(channelBannerUrl('ts.example.com', '9987', 7, '/a.png'), 'ts3image://ts.example.com?port=9987&channel=7&path=/&filename=a.png');
@@ -16,6 +16,11 @@ test('every name survives the way there and back', () => {
 test('addresses written by hand are recognised', () => {
   assert.equal(channelBannerPath('ts3image://h?port=9987&channel=7&path=/sub/&filename=a.png', 7), '/sub/a.png');
   assert.equal(channelBannerPath('ts3image://h?filename=a%20b.png&path=/&channel=7&isDir=0', 7), '/a b.png');
+});
+
+test('a file in another channel is found with its channel (#604)', () => {
+  assert.deepEqual(channelBannerFile('ts3image://other.host?port=1&channel=12&path=/sub&filename=x%20y.png'), { cid: 12, path: '/sub/x y.png' });
+  for (const channel of ['', '0', '-1', '1e3', '7x']) assert.equal(channelBannerFile(`ts3image://h?channel=${channel}&path=/&filename=a.png`), null, channel);
 });
 
 test('anything that is not a file of this channel is not one', () => {

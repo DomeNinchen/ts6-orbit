@@ -193,6 +193,8 @@ export interface WidgetSettings {
   showChannelTree: boolean;
   showClients: boolean;
   hideEmptyChannels: boolean;
+  /** Channel banners as the TeamSpeak 6 client shows them (#604). */
+  showBanners: boolean;
   maxChannelDepth: number;
   displayMode: WidgetDisplayMode;
   /** Readable path /s/<publicPath>, or null. */
@@ -291,6 +293,8 @@ export interface WidgetChannelNode {
   isspacer: boolean;
   spacerType: 'line' | 'dotline' | 'dashline' | 'center' | 'left' | 'right' | 'repeat' | 'none';
   spacerText: string;
+  /** Only when there is a banner to show (#604), served at banner/<cid>. `key` changes with the banner's address, `mode` is TeamSpeak's channel_banner_mode. */
+  banner?: { key: string; mode: number };
   clients: WidgetClient[];
   children: WidgetChannelNode[];
 }

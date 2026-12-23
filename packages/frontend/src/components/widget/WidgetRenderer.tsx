@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WidgetData, WidgetChannelNode as WidgetChannelNodeType, WidgetTheme } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
@@ -11,7 +12,18 @@ function formatUptime(seconds: number): string {
   return `${m}m`;
 }
 
-export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; theme: WidgetTheme }) {
+/** A spacer; its banner lies behind the line or text as in the TeamSpeak client. */
+export function SpacerChannel({ node, theme, apiBase }: { node: WidgetChannelNodeType; theme: WidgetTheme; apiBase: string }) {
+  if (!node.banner) return <SpacerText node={node} theme={theme} />;
+  return (
+    <div style={{ ...bannerRowStyle(theme), display: 'grid', alignItems: 'center' }}>
+      <BannerStrip src={bannerSrc(apiBase, node)} textStart={node.spacerType === 'left' || node.spacerType === 'repeat' ? 4 : undefined} />
+      <SpacerText node={node} theme={theme} />
+    </div>
+  );
+}
+
+function SpacerText({ node, theme }: { node: WidgetChannelNodeType; theme: WidgetTheme }) {
   const t = WIDGET_THEMES[theme];
 
   if (node.spacerType === 'line' || node.spacerType === 'dashline' || node.spacerType === 'dotline') {
@@ -39,7 +51,7 @@ export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; th
     <div style={{
       padding: '2px 4px',
       fontSize: '11px',
-      color: t.textSecondary,
+      color: node.banner ? t.textPrimary : t.textSecondary,
       textAlign,
       fontWeight: 600,
       letterSpacing: '0.5px',
@@ -53,11 +65,40 @@ export function SpacerChannel({ node, theme }: { node: WidgetChannelNodeType; th
   );
 }
 
-function ChannelNode({ node, depth, showClients, theme }: {
+/** Where the manager serves a channel's banner; a new key gives a changed banner a new address. */
+export const bannerSrc = (apiBase: string, node: WidgetChannelNodeType) => `${apiBase}/banner/${node.cid}?v=${node.banner?.key}`;
+
+/** Style of a row with a banner behind it: the strip goes under the row's text, which stays readable on any picture. */
+export const bannerRowStyle = (theme: WidgetTheme): CSSProperties => ({
+  position: 'relative', isolation: 'isolate', minHeight: 30, marginTop: 1, marginBottom: 1, boxSizing: 'border-box',
+  textShadow: `0 0 2px ${WIDGET_THEMES[theme].background}, 0 0 4px ${WIDGET_THEMES[theme].background}, 0 0 6px ${WIDGET_THEMES[theme].background}`,
+});
+
+/**
+ * The channel's banner behind its row, placed like in the TeamSpeak 6 client's tree (#604): at most
+ * 500 px wide, from the left edge at every depth (so a picture split over several channels lines
+ * up), cut to the row and fading out on the right. `textStart` is where the row's name begins; the
+ * picture fades in from there. Left out = no text at the left.
+ */
+export function BannerStrip({ src, textStart }: { src: string; textStart?: number }) {
+  const mask = `linear-gradient(to right, ${textStart === undefined ? '#000' : `rgba(0,0,0,0.1) ${textStart + 40}px, #000 ${textStart + 150}px`}, #000 calc(100% - 80px), transparent)`;
+  return (
+    <span aria-hidden style={{
+      position: 'absolute', inset: 0, zIndex: -1, maxWidth: 500, overflow: 'hidden', borderRadius: 6,
+      display: 'flex', alignItems: 'center', pointerEvents: 'none', maskImage: mask, WebkitMaskImage: mask,
+    }}>
+      {/* A banner the manager cannot hand out (too big, not a picture, no SSH query) just disappears. */}
+      <img key={src} src={src} alt="" loading="lazy" style={{ maxWidth: 500, height: 'auto', flexShrink: 0 }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+    </span>
+  );
+}
+
+function ChannelNode({ node, depth, showClients, theme, apiBase }: {
   node: WidgetChannelNodeType;
   depth: number;
   showClients: boolean;
   theme: WidgetTheme;
+  apiBase: string;
 }) {
   const { t: translate } = useTranslation();
   const t = WIDGET_THEMES[theme];
@@ -66,7 +107,8 @@ function ChannelNode({ node, depth, showClients, theme }: {
   return (
     <div>
       {/* Channel row; a spacer's clients and sub-channels follow it like any channel's (#600) */}
-      {node.isspacer ? <SpacerChannel node={node} theme={theme} /> : <div style={{
+      {node.isspacer ? <SpacerChannel node={node} theme={theme} apiBase={apiBase} /> : <div style={{
+        ...(node.banner && bannerRowStyle(theme)),
         paddingLeft: `${indent + 4}px`,
         paddingTop: '3px',
         paddingBottom: '3px',
@@ -75,6 +117,7 @@ function ChannelNode({ node, depth, showClients, theme }: {
         gap: '6px',
         fontSize: '12px',
       }}>
+        {node.banner && <BannerStrip src={bannerSrc(apiBase, node)} textStart={indent + 4} />}
         <span style={{ color: t.accent, fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>#</span>
         <span style={{ color: t.textPrimary, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {node.name}
@@ -113,13 +156,13 @@ function ChannelNode({ node, depth, showClients, theme }: {
 
       {/* Children */}
       {node.children.map((child) => (
-        <ChannelNode key={child.cid} node={child} depth={depth + 1} showClients={showClients} theme={theme} />
+        <ChannelNode key={child.cid} node={child} depth={depth + 1} showClients={showClients} theme={theme} apiBase={apiBase} />
       ))}
     </div>
   );
 }
 
-export function WidgetRenderer({ data }: { data: WidgetData }) {
+export function WidgetRenderer({ data, apiBase }: { data: WidgetData; apiBase: string }) {
   const { t: translate } = useTranslation();
   const t = WIDGET_THEMES[data.theme] || WIDGET_THEMES.dark;
 
@@ -211,6 +254,7 @@ export function WidgetRenderer({ data }: { data: WidgetData }) {
               depth={0}
               showClients={data.showClients}
               theme={data.theme}
+              apiBase={apiBase}
             />
           ))}
         </div>
