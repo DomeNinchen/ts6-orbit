@@ -7377,7 +7377,7 @@
       "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr."
     },
     "ts": {
-      "groupNameExists": "Eine Gruppe mit diesem Namen existiert bereits",
+      "duplicateEntry": "TeamSpeak hat bereits einen Eintrag mit diesem Namen oder Passwort",
       "invalidGroup": "Ungültige Gruppe - sie wurde möglicherweise gelöscht",
       "permAlreadySet": "TeamSpeak hat diesen Eintrag bereits (duplicate entry)",
       "unknownPermission": "Dieser Server kennt eine dieser Berechtigungen nicht",
