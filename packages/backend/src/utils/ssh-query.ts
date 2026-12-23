@@ -92,7 +92,7 @@ export async function sshExecuteFor(
     const match = err.message?.match(/^TS error (\d+): (.+)$/);
     if (match) {
       throw new TSApiError(
-        parseInt(match[1]),
+        Number.parseInt(match[1]),
         match[2],
         await permissionName(app, configId, err.failedPermid),
       );
