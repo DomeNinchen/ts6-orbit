@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { serversApi } from '../api/servers.api';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { useServerStore } from '../stores/server.store';
 import { canShowAllServers } from '../lib/server-scope';
@@ -21,6 +22,16 @@ export function useServers() {
   return useQuery({
     queryKey: ['servers'],
     queryFn: serversApi.list,
+  });
+}
+
+/** Names the server something belongs to: connection name + virtual server (#589); the id only when the name is not in the list. */
+export function useServerLabel() {
+  const { t } = useTranslation();
+  const { data: servers } = useServers();
+  return (item: { serverConfigId: number; virtualServerId: number }): string => t('pages.botList.serverBadge', {
+    name: (Array.isArray(servers) && servers.find((s: any) => s.id === item.serverConfigId)?.name) || t('pages.botList.serverHash', { id: item.serverConfigId }),
+    vs: item.virtualServerId,
   });
 }
 

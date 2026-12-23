@@ -8,7 +8,8 @@ test('canShowAllServers: only the listed pages, not the pages below them', () =>
   assert.equal(canShowAllServers('/server-stats'), true);
   assert.equal(canShowAllServers('/bots/'), true);
   assert.equal(canShowAllServers('/bots/12'), false);
-  assert.equal(canShowAllServers('/bots/approvals'), false);
+  assert.equal(canShowAllServers('/bots/approvals/12'), false);
+  assert.equal(canShowAllServers('/bots/approvals'), true);
   assert.equal(canShowAllServers('/channels'), false);
 });
 

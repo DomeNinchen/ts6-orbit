@@ -347,6 +347,24 @@ test('routes: list and decide need bots.approve, server access and an allowed ro
       const after = await call('mod', 'GET');
       assert.deepEqual(after.body.pending, []);
       assert.deepEqual(after.body.recent.map((x: any) => [x.id, x.status, x.decidedBy]), [[b!.id, 'approved', 'admin'], [a!.id, 'rejected', 'mod']]);
+
+      // A busy second server fills the newest 50; ?configId/?sid finds the decided ones of a quiet server again (#596).
+      await prisma.tsServerConfig.create({ data: { id: 2, name: 'Busy', host: '127.0.0.1' } });
+      const busy = (await prisma.botFlow.create({ data: { name: 'Busy', serverConfigId: 2, virtualServerId: 1, flowData: '{}' } })).id;
+      for (let i = 0; i < 51; i++) {
+        const { id: executionId } = await prisma.botExecution.create({ data: { flowId: busy, triggeredBy: 'webhook', status: 'completed' } });
+        await prisma.flowApproval.create({ data: { flowId: busy, executionId, nodeId: 'a', flowName: 'Busy', triggeredBy: 'webhook', context: '{}', status: i === 50 ? 'pending' : 'approved', expiresAt: new Date() } });
+      }
+      const servers = (r: any[]) => [...new Set(r.map((x) => x.serverConfigId))];
+      assert.deepEqual(servers((await call('admin', 'GET')).body.recent), [2]);
+      const quiet = (await call('admin', 'GET', '?configId=1&sid=1')).body;
+      assert.deepEqual(quiet.recent.map((x: any) => x.id), [b!.id, a!.id]);
+      assert.deepEqual(servers(quiet.pending), [2], 'a pending one of another server is still sent');
+      assert.deepEqual((await call('admin', 'GET', '?configId=1&sid=2')).body.recent, []);
+      // The server in the query never widens what the caller may see.
+      assert.deepEqual((await call('mod', 'GET', '?configId=2')).body, { pending: [], recent: [] });
+      assert.deepEqual((await call('outsider', 'GET', '?configId=1&sid=1')).body.recent, []);
+      assert.equal((await call('mod', 'GET', '?configId=x')).status, 400);
     } finally { server.close(); }
   });
 });

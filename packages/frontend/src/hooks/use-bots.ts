@@ -8,11 +8,11 @@ export function useBots() {
   });
 }
 
-/** Approvals flows ask for (#49), polled like the executions panel; `enabled` false for users without bots.approve. */
-export function useFlowApprovals(enabled = true) {
+/** Approvals flows ask for (#49), polled like the executions panel; `enabled` false for users without bots.approve, `on` narrows the decided ones. */
+export function useFlowApprovals({ enabled = true, on }: { enabled?: boolean; on?: { configId: number; sid?: number } } = {}) {
   return useQuery({
-    queryKey: ['flow-approvals'],
-    queryFn: botsApi.approvals,
+    queryKey: ['flow-approvals', on?.configId, on?.sid],
+    queryFn: () => botsApi.approvals(on),
     refetchInterval: 5000,
     enabled,
   });

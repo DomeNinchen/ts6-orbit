@@ -20,12 +20,22 @@ export function roleMayDecide(role: string, approverRoles: string): boolean {
 
 const include = { flow: { select: { serverConfigId: true, virtualServerId: true } } } as const;
 
-/** The approvals of the virtual servers the caller can reach, by `where`. */
-async function visible(req: Request, where: object, take?: number): Promise<any[]> {
+interface OnServer { serverConfigId?: number; virtualServerId?: number }
+
+/** An id from the query string; undefined when it was not sent. */
+function idParam(raw: unknown, name: string): number | undefined {
+  if (raw === undefined) return undefined;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id < 1) throw new AppError(400, `${name} must be a positive whole number`);
+  return id;
+}
+
+/** The approvals of the virtual servers the caller can reach, by `where`, of the flows `on` one server when given. */
+async function visible(req: Request, where: object, take?: number, on: OnServer = {}): Promise<any[]> {
   const prisma = req.app.locals.prisma;
   const isAdmin = req.user!.role === 'admin';
   const rows = await prisma.flowApproval.findMany({
-    where: isAdmin ? where : { ...where, flow: { serverConfig: { userAccess: { some: { userId: req.user!.id } } } } },
+    where: { ...where, flow: isAdmin ? on : { ...on, serverConfig: { userAccess: { some: { userId: req.user!.id } } } } },
     include, orderBy: { id: 'desc' }, take,
   });
   if (isAdmin) return rows;
@@ -47,11 +57,13 @@ function toItem(row: any, role: string): FlowApprovalItem {
 }
 
 // Every pending approval plus the newest decided ones, of the virtual servers the caller can reach.
+// ?configId= and ?sid= narrow only the decided ones: a pending one on another server must not run out unnoticed.
 flowApprovalRoutes.get('/', requirePermission('bots.approve'), async (req: Request, res: Response, next) => {
   try {
     const role = req.user!.role;
     const pending = await visible(req, { status: 'pending' });
-    const recent = await visible(req, { status: { not: 'pending' } }, RECENT_DECIDED);
+    const on = { serverConfigId: idParam(req.query.configId, 'configId'), virtualServerId: idParam(req.query.sid, 'sid') };
+    const recent = await visible(req, { status: { not: 'pending' } }, RECENT_DECIDED, on);
     res.json({ pending: pending.map((r) => toItem(r, role)), recent: recent.map((r) => toItem(r, role)) });
   } catch (err) { next(err); }
 });
