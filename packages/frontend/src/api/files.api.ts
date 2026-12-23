@@ -22,8 +22,8 @@ export interface DirectoryResult {
   ok: boolean;
   /** Whether it was made now (false: it was already there). */
   created?: boolean;
-  /** TeamSpeak's own status code, when it refused. */
-  code?: number;
+  /** TeamSpeak's own status code when it refused, or the backend's reason. */
+  code?: number | string;
   error?: string;
 }
 
@@ -37,6 +37,8 @@ export interface ChannelBanner {
 /** What became of the channel's banner when a file left its repository. */
 export interface FileRemoved {
   banner: 'untouched' | 'cleared' | 'failed';
+  /** Why it failed, in the form of an error answer. */
+  reason?: { code?: number | string; error: string; failedPermission?: string };
 }
 
 export const filesApi = {

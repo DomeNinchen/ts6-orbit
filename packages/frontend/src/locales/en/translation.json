@@ -2948,7 +2948,6 @@
       "unavailableTitle": "File Browser Unavailable",
       "unavailableSsh": "File browsing requires SSH access because the TeamSpeak WebQuery HTTP API does not support file transfer commands. Please configure SSH credentials (username & password) in the server settings.",
       "sshConnectFailed": "Could not connect to TeamSpeak server via SSH. Please check the SSH credentials and port in server settings.",
-      "loadFailed": "Failed to load files. Ensure SSH credentials are configured in server settings.",
       "ts3ErrorCode": "TS3 error code: {{code}}",
       "colName": "Name",
       "colSize": "Size",
@@ -3047,8 +3046,8 @@
       },
       "errors": {
         "network": "The server could not be reached, or the connection dropped during the transfer.",
-        "exists": "A file with this name already exists.",
-        "notFound": "The file no longer exists.",
+        "exists": "A file or folder with this name already exists.",
+        "notFound": "The file or folder no longer exists.",
         "nonAscii": "The TeamSpeak server refused this file name. Some TS6 servers on Linux cannot store names with umlauts or other non-ASCII characters - rename the file and try again.",
         "io": "The TeamSpeak server could not write the file (file input/output error). Check the free space and the file permissions on the server.",
         "invalidPath": "The TeamSpeak server rejected the path (for example because the folder does not exist, or because TeamSpeak 6 does not allow the name).",
@@ -3059,7 +3058,17 @@
         "folderFailed": "The folder could not be created.",
         "folderTooLarge": "This folder can't be downloaded as one ZIP: it holds too many files and folders, is nested too deeply, or is larger than 4 GiB. Download parts of it instead.",
         "proxyTooLarge": "The upload was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
-        "generic": "The transfer failed."
+        "channelGone": "The channel no longer exists.",
+        "folderGone": "The parent folder no longer exists.",
+        "folderNotCreated": "The TeamSpeak server reported success but did not create the folder.",
+        "targetExists": "The target channel already has a file or folder with this name.",
+        "targetChannelGone": "The target channel no longer exists.",
+        "targetFolderGone": "The target channel has no folder {{folder}}. Create it there first.",
+        "noPermission": "This server connection's query login lacks the required permission on the TeamSpeak server, or its value is too low: {{permission}}",
+        "queryTimeout": "The TeamSpeak server did not answer in time. Reload the page and check whether the action was carried out anyway.",
+        "queryLost": "The SSH connection to the TeamSpeak server was lost before it answered. Reload the page and check whether the action was carried out anyway.",
+        "internal": "An unexpected error occurred in the backend. The exact cause is in the backend's log.",
+        "noReason": "The server answered with HTTP {{status}} without giving a reason."
       },
       "conflict": {
         "title": "File already exists",

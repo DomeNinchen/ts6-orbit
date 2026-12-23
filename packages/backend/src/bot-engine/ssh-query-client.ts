@@ -483,7 +483,7 @@ export class SshQueryClient extends EventEmitter {
       if (isDebugEnabled('query')) {
         console.log(`[SSH Query ${this.options.host}:${this.options.port}] ← error id=${errorId} msg=${parsed.msg || 'Unknown error'}`);
       }
-      cmd.reject(new Error(`TS error ${errorId}: ${parsed.msg || 'Unknown error'}`));
+      cmd.reject(Object.assign(new Error(`TS error ${errorId}: ${parsed.msg || 'Unknown error'}`), { failedPermid: parsed.failed_permid }));
     }
 
     this.processQueue();
