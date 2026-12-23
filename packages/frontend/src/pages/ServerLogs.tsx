@@ -117,8 +117,8 @@ export default function ServerLogs() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input placeholder={t('pages.serverLogs.filterPlaceholder')} value={filter} onChange={(e) => setFilter(e.target.value)} className="pl-8 h-9" />
         </div>
@@ -170,7 +170,7 @@ export default function ServerLogs() {
         </ScrollArea>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {t('pages.serverLogs.entriesShown', { count: logs.length })}
           {beginPos > 0 && ` · ${t('pages.serverLogs.skippingFirst', { count: beginPos })}`}

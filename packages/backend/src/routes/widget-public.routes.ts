@@ -10,14 +10,14 @@ import { detectImageType } from './icons.routes.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { config } from '../config.js';
 import { channelBannerFile } from '../utils/channel-banner.js';
-import { bannerImage, type BannerFile } from '../widget/banner-image.js';
+import { bannerImage, type BannerSource } from '../widget/banner-image.js';
 import { countOnline, filterNeedsDetails, getOnlineCountFilter } from '../utils/online-count.js';
 
 // Simple in-process cache (45s TTL) with bounded size
 interface CacheEntry {
   data: WidgetData;
-  /** Where the banner of a channel in the tree is stored (#604); never part of the answer. */
-  banners: Map<number, BannerFile>;
+  /** Where the banner of a channel in the tree comes from (#604); never part of the answer. */
+  banners: Map<number, BannerSource>;
   expiresAt: number;
 }
 export const widgetDataCache = new Map<string, CacheEntry>();
@@ -112,7 +112,7 @@ async function fetchWidgetData(token: string, req: Request): Promise<CacheEntry 
     )
     : [];
 
-  const banners = widget.showBanners ? addBanners(channelTree, allChannels, widget.serverConfigId, sid) : new Map<number, BannerFile>();
+  const banners = widget.showBanners ? addBanners(channelTree, allChannels, widget.serverConfigId, sid) : new Map<number, BannerSource>();
 
   const data: WidgetData = {
     serverName: info.virtualserver_name || 'TeamSpeak Server',
@@ -158,18 +158,22 @@ function eachNode(nodes: WidgetChannelNode[], visit: (node: WidgetChannelNode) =
 }
 
 /**
- * Marks the channels of the tree that have a banner stored on the TeamSpeak server and returns where
- * each one is (#604). The file may lie in any channel but one with a password: a guest sees no such
- * banner in the TeamSpeak client either.
+ * Marks the channels of the tree that have a banner a guest sees in the TeamSpeak client too, and
+ * returns where each one comes from (#604): an https address (the client loads no http), or a file on
+ * the TeamSpeak server in any channel but one with a password.
  */
-function addBanners(tree: WidgetChannelNode[], channels: any[], configId: number, sid: number): Map<number, BannerFile> {
-  const banners = new Map<number, BannerFile>();
+function addBanners(tree: WidgetChannelNode[], channels: any[], configId: number, sid: number): Map<number, BannerSource> {
+  const banners = new Map<number, BannerSource>();
   const byId = new Map<number, any>(channels.map((ch) => [Number(ch.cid), ch]));
   eachNode(tree, (node) => {
-    const url = String(byId.get(node.cid)?.channel_banner_gfx_url ?? '');
-    const file = channelBannerFile(url);
-    if (!file || checkRepositoryPath(file.path) || Number(byId.get(file.cid)?.channel_flag_password ?? 1) !== 0) return;
-    banners.set(node.cid, { configId, sid, ...file });
+    const url = String(byId.get(node.cid)?.channel_banner_gfx_url ?? '').trim();
+    if (/^https:/i.test(url)) {
+      banners.set(node.cid, { url });
+    } else {
+      const file = channelBannerFile(url);
+      if (!file || checkRepositoryPath(file.path) || Number(byId.get(file.cid)?.channel_flag_password ?? 1) !== 0) return;
+      banners.set(node.cid, { configId, sid, ...file });
+    }
     // The address itself stays here; its hash gives a changed banner a new image address in the browser.
     node.banner = { key: crypto.createHash('sha256').update(url).digest('hex').slice(0, 8), mode: Number(byId.get(node.cid).channel_banner_mode) || 0 };
   });

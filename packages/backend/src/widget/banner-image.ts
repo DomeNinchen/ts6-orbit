@@ -1,11 +1,14 @@
 import type { Application } from 'express';
+import axios from 'axios';
 import { TSApiError } from '../middleware/error-handler.js';
 import { detectImageType } from '../routes/icons.routes.js';
 import { FtInitError, ftDownloadBytes } from '../ts-client/file-transfer.js';
 import { initDownload } from '../utils/file-repository.js';
+import { ssrfSafeAxiosOptions, validateUrl } from '../utils/url-validator.js';
 
 // The pictures of the channel banners on the public page and the live widget (#604), fetched from
-// TeamSpeak's file storage by the manager itself, so a visitor's browser never contacts another host.
+// TeamSpeak's file storage or from their https address by the manager itself, so a visitor's browser
+// never contacts another host.
 
 /** A bigger file is not shown; it is held in memory here. */
 export const BANNER_MAX_BYTES = 2 * 1024 * 1024;
@@ -14,11 +17,15 @@ const CACHE_MAX_BYTES = 50 * 1024 * 1024;
 /** After a failed connection (no SSH, transfer port blocked) the server is left alone this long, so a page full of banners does not wait for each one to time out. */
 const RETRY_MS = 60_000;
 const TRANSFER_TIMEOUT_MS = 5_000;
+/** For the whole fetch from the web, redirects included. */
+const WEB_TIMEOUT_MS = 8_000;
 /** Pause between two banners of one connection: a cold page asks for all at once, each takes up to four commands, and TeamSpeak bans an address that is not on its allowlist after 50 commands in 3 seconds. */
 const SPACING_MS = 250;
 
 /** Where a banner's picture is stored; `cid` need not be the channel that shows it. */
 export interface BannerFile { configId: number; sid: number; cid: number; path: string; }
+/** What a channel shows: a file on the TeamSpeak server or an https address. */
+export type BannerSource = BannerFile | { url: string };
 interface BannerImage { data: Buffer; type: string; }
 interface CacheEntry { image: Promise<BannerImage | null>; bytes: number; }
 
@@ -57,14 +64,34 @@ async function load(app: Application, file: BannerFile): Promise<BannerImage | n
   return type ? { data, type } : null;
 }
 
+/** Anyone who may edit a channel chooses this address, so it gets the rules for user-chosen URLs; https only at every hop, like the TeamSpeak client. */
+async function loadFromWeb(url: string): Promise<BannerImage | null> {
+  if (!(await validateUrl(url, { allowedProtocols: ['https:'] })).valid) return null;
+  const res = await axios.get<ArrayBuffer>(url, {
+    ...ssrfSafeAxiosOptions,
+    beforeRedirect: (options) => {
+      ssrfSafeAxiosOptions.beforeRedirect(options);
+      if (options.protocol !== 'https:') throw new Error('Redirect away from https blocked');
+    },
+    responseType: 'arraybuffer',
+    signal: AbortSignal.timeout(WEB_TIMEOUT_MS),
+    maxRedirects: 3,
+    maxContentLength: BANNER_MAX_BYTES,
+    headers: { Accept: 'image/*', 'User-Agent': 'ts6-orbit' },
+  });
+  const data = Buffer.from(res.data);
+  const type = detectImageType(data);
+  return type ? { data, type } : null;
+}
+
 /** The picture of a banner, or null when there is none to show. Answers are kept for a while, a null too. */
-export function bannerImage(app: Application, file: BannerFile): Promise<BannerImage | null> {
-  const key = `${file.configId}:${file.sid}:${file.cid}:${file.path}`;
+export function bannerImage(app: Application, source: BannerSource): Promise<BannerImage | null> {
+  const key = 'url' in source ? source.url : `${source.configId}:${source.sid}:${source.cid}:${source.path}`;
   const known = cache.get(key);
   if (known) return known.image;
 
   let ttl = CACHE_TTL_MS;
-  const attempt = async (): Promise<BannerImage | null> => {
+  const attempt = async (file: BannerFile): Promise<BannerImage | null> => {
     if ((downUntil.get(file.configId) ?? 0) > Date.now()) { ttl = RETRY_MS; return null; }
     try {
       return await load(app, file);
@@ -75,8 +102,14 @@ export function bannerImage(app: Application, file: BannerFile): Promise<BannerI
       return null;
     }
   };
-  const loading = (queues.get(file.configId) ?? Promise.resolve()).then(attempt);
-  queues.set(file.configId, loading.then(() => sleep(SPACING_MS)));
+  let loading: Promise<BannerImage | null>;
+  if ('url' in source) {
+    // Outside the queue: a slow web host must not hold up the files of the TeamSpeak server.
+    loading = loadFromWeb(source.url).catch(() => { ttl = RETRY_MS; return null; });
+  } else {
+    loading = (queues.get(source.configId) ?? Promise.resolve()).then(() => attempt(source));
+    queues.set(source.configId, loading.then(() => sleep(SPACING_MS)));
+  }
 
   const entry: CacheEntry = {
     bytes: 0,
