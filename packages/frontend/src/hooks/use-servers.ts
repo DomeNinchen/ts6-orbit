@@ -36,7 +36,8 @@ export function useSelectedServer() {
   return { server, loaded: !isPending, ...serverCapabilities(server) };
 }
 
-export function useVirtualServers() {
+/** `untilLoaded` keeps asking every 10 seconds as long as there is no list, so a page notices when an unreachable server is back. */
+export function useVirtualServers({ untilLoaded = false } = {}) {
   const { selectedConfigId } = useServerStore();
   // The virtual server list is a WebQuery call: a connection without one has nothing to list.
   const { hasWebQuery, loaded } = useSelectedServer();
@@ -44,6 +45,7 @@ export function useVirtualServers() {
     queryKey: ['virtual-servers', selectedConfigId],
     queryFn: () => serversApi.listVirtual(selectedConfigId!),
     enabled: !!selectedConfigId && loaded && hasWebQuery,
+    refetchInterval: (query) => (untilLoaded && query.state.data === undefined ? 10_000 : false),
   });
 }
 
