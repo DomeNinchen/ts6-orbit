@@ -8,7 +8,7 @@ import { PrivacyNotice } from '@/components/layout/PrivacyNotice';
 import { RestartNotice } from '@/components/layout/RestartNotice';
 import { useAuthStore } from '@/stores/auth.store';
 import { useLanguageSync } from '@/hooks/use-language';
-import { useSelectedServer } from '@/hooks/use-servers';
+import { useAllServers, useSelectedServer } from '@/hooks/use-servers';
 import type { UserPermission } from '@ts6/common';
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -32,10 +32,11 @@ function PermissionRoute({ permission, children }: { permission: UserPermission;
  */
 function WebQueryRoute({ children }: { children: React.ReactNode }) {
   const { hasWebQuery, loaded } = useSelectedServer();
+  const all = useAllServers();
   const canManageMusicBots = useAuthStore((s) => s.canManageMusicBots());
   // The page would ask WebQuery the moment it mounts; whether it may is not known until the server list is here.
   if (!loaded) return <PageLoader />;
-  if (!hasWebQuery) return <Navigate to={canManageMusicBots ? '/music-bots' : '/settings'} replace />;
+  if (!hasWebQuery && !all) return <Navigate to={canManageMusicBots ? '/music-bots' : '/settings'} replace />;
   return <>{children}</>;
 }
 

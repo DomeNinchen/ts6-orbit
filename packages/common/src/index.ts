@@ -10,6 +10,7 @@ export * from './types/connection-journal.js';
 export * from './types/ui-change-log.js';
 export * from './types/backups.js';
 export * from './types/online-count.js';
+export * from './types/server-overview.js';
 export * from './types/bulk.js';
 export * from './types/connection-diagnosis.js';
 export * from './types/flow-test.js';

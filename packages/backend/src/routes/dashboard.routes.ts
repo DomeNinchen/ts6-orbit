@@ -7,9 +7,30 @@ import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { ONLINE_COUNT_SCOPES, ONLINE_GROUPS_LIMIT_MAX, ONLINE_GROUPS_MAX_GROUPS, type OnlineCountScope, type OnlineGroupMembers } from '@ts6/common';
 import { countOnline, filterNeedsDetails, getOnlineCountFilter, isCountedPerson, parseOnlineCountFilter, setOnlineCountFilter } from '../utils/online-count.js';
 import { commaListHasExact } from '../utils/group-match.js';
+import { readServerOverview } from '../utils/server-overview.js';
+import { grantCovers, grantOf } from '../utils/vs-access.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const dashboardRoutes: Router = Router({ mergeParams: true });
+
+// GET /api/servers/:configId/dashboard-overview — the virtual servers of one connection this user may
+// see, for the dashboard's overview of all servers. Asked per connection, so one that does not answer
+// holds up no other.
+export const dashboardOverviewRoutes: Router = Router({ mergeParams: true });
+
+dashboardOverviewRoutes.get('/', async (req: Request, res: Response, next) => {
+  try {
+    const configId = parseInt(String(req.params.configId));
+    const { prisma, connectionPool: pool, bandwidthSampler: sampler } = req.app.locals;
+    const servers = await readServerOverview({
+      prisma, pool, sampler,
+      ownBotUids: () => (req.app.locals.voiceBotManager as VoiceBotManager).ownIdentityUids(),
+    }, configId);
+    if (req.user!.role === 'admin') { res.json(servers); return; }
+    const grant = await grantOf(prisma, req.user!.id, configId);
+    res.json(servers.filter((s) => grantCovers(grant, s.sid)));
+  } catch (err) { next(err); }
+});
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;

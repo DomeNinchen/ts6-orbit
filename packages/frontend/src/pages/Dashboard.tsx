@@ -1,5 +1,5 @@
 import { useDashboard, useStickyError } from '@/hooks/use-dashboard';
-import { useSelectedServer, useVirtualServers } from '@/hooks/use-servers';
+import { useAllServers, useSelectedServer, useVirtualServers } from '@/hooks/use-servers';
 import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
@@ -10,6 +10,7 @@ import { WidgetManagerModal } from '@/components/widget/WidgetManagerModal';
 import { LOUNGE_LEAD_TILES, TILE_WIDTH_CLASS, defaultLayout, isDefaultLayout, resolveLayout, tileDef, tilesFor } from '@/components/dashboard/tile-registry';
 import { TileLayoutEditor } from '@/components/dashboard/TileLayoutEditor';
 import { ServerStatus } from '@/components/dashboard/ServerStatus';
+import { ServersOverview } from '@/components/dashboard/ServersOverview';
 import { isServerOffline } from '@/lib/server-status';
 import { Wifi, Server, LayoutGrid, Lock, SlidersHorizontal, RotateCcw, UserMinus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -61,6 +62,17 @@ function ServerTitle({ name, online }: { name: string; online: boolean | null })
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
+  if (!useAllServers()) return <ServerDashboard />;
+  return (
+    <div className="space-y-5 lounge:space-y-8">
+      <ServerTitle name={t('components.serverSelector.allServers')} online={null} />
+      <ServersOverview />
+    </div>
+  );
+}
+
+function ServerDashboard() {
   const { t } = useTranslation();
   const lounge = useDesign() === 'lounge';
   const { selectedConfigId, selectedSid } = useServerStore();
