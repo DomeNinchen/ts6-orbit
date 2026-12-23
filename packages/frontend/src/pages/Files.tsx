@@ -23,7 +23,7 @@ import { UploadDialog } from '@/components/files/UploadDialog';
 import { ImagePreviewDialog } from '@/components/files/ImagePreviewDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn, formatBytes } from '@/lib/utils';
-import { fileErrorMessage, pathProblemMessage, sshProblem } from '@/lib/file-errors';
+import { fileErrorMessage, pathProblemMessage } from '@/lib/file-errors';
 import { dragCarriesFiles, readDroppedFiles } from '@/lib/dropped-files';
 import { MAX_UPLOAD_ITEMS, type PickedItem } from '@/lib/upload-tree';
 import {
@@ -131,13 +131,13 @@ export default function Files() {
       setNewDirName('');
       qc.invalidateQueries({ queryKey: ['files', c, s, selectedCid, currentPath] });
     },
-    onError: () => toast.error(t('pages.files.directoryCreateFailed')),
+    onError: (err, dirname) => toast.error(t('pages.files.directoryCreateFailed'), { description: fileErrorMessage(err, t, dirname) }),
   });
 
   const refreshBanner = () => qc.invalidateQueries({ queryKey: ['files-banner', c, s, selectedCid] });
-  const afterRemoval = ({ banner: outcome }: FileRemoved) => {
+  const afterRemoval = ({ banner: outcome, reason }: FileRemoved) => {
     if (outcome === 'cleared') toast.info(t('pages.files.banner.cleared'));
-    if (outcome === 'failed') toast.warning(t('pages.files.banner.clearFailed'));
+    if (outcome === 'failed') toast.warning(t('pages.files.banner.clearFailed'), { description: fileErrorMessage({ response: { data: reason } }, t) });
     void refreshBanner();
   };
 
@@ -173,7 +173,7 @@ export default function Files() {
       afterRemoval(result);
       qc.invalidateQueries({ queryKey: ['files', c, s, selectedCid, currentPath] });
     },
-    onError: () => toast.error(t('pages.files.fileDeleteFailed')),
+    onError: (err, name) => toast.error(t('pages.files.fileDeleteFailed'), { description: fileErrorMessage(err, t, name) }),
   });
 
   const moveMutation = useMutation({
@@ -185,7 +185,7 @@ export default function Files() {
       setMoveTargetCid('');
       qc.invalidateQueries({ queryKey: ['files', c, s, selectedCid, currentPath] });
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.files.fileMoveFailed')),
+    onError: (err, { name }) => toast.error(t('pages.files.fileMoveFailed'), { description: fileErrorMessage(err, t, name) }),
   });
 
   // A download is a link the browser opens itself, so the file streams straight
@@ -284,7 +284,7 @@ export default function Files() {
         // What was dropped goes into the upload window, where it can be looked over before it is sent
         else if (items.length > 0) setUploadItems(items);
       })
-      .catch(() => toast.error(t('pages.files.uploadDialog.readFailed')))
+      .catch((err) => toast.error(t('pages.files.uploadDialog.readFailed'), { description: err?.message }))
       .finally(() => setReadingDrop(false));
   };
 
@@ -426,11 +426,9 @@ export default function Files() {
                 <AlertTriangle className="h-8 w-8 text-amber-400" />
                 <p className="text-sm font-medium text-foreground">{t('pages.files.unavailableTitle')}</p>
                 <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {sshProblem(filesError)
-                    ? fileErrorMessage(filesError, t)
-                    : (filesError as any)?.response?.data?.details || (filesError as any)?.response?.data?.error || t('pages.files.loadFailed')}
+                  {fileErrorMessage(filesError, t)}
                 </p>
-                {(filesError as any)?.response?.data?.code != null && (
+                {typeof (filesError as any)?.response?.data?.code === 'number' && (
                   <p className="text-[10px] text-muted-foreground/60 mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>
                 )}
               </div>

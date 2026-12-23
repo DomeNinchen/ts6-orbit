@@ -15,12 +15,32 @@ export const SSH_REQUIRED_MESSAGE =
 export const SSH_UNREACHABLE_MESSAGE =
   'Could not connect to the TeamSpeak server over SSH. Check that it is running, and the SSH port and login in the server settings.';
 
-/** Turn an SSH-availability failure into a 400 that says which of the two it is,
+/** What SshQueryClient rejects a running command with when its connection goes away. */
+const CONNECTION_LOST = /^(SSH channel closed|SSH connection closed|Client destroyed|Keepalive timeout)/;
+
+/** Turn a failure of the SSH connection into a 400 that says what happened,
  * and leave every other error untouched. Not a 502: the frontend takes that for a restarting backend. */
 export function toSshAppError(err: any): any {
   if (err?.message === SSH_REQUIRED_MESSAGE) return new AppError(400, SSH_REQUIRED_MESSAGE);
   if (err?.message?.includes('SSH not connected')) return new AppError(400, SSH_UNREACHABLE_MESSAGE);
+  // Without the client's own message: that one quotes the whole command
+  if (err?.message?.startsWith('Command timed out')) return new AppError(400, 'The TeamSpeak server did not answer in time', undefined, 'QUERY_TIMEOUT');
+  if (CONNECTION_LOST.test(err?.message)) return new AppError(400, 'The connection to the TeamSpeak server was lost before it answered', undefined, 'QUERY_LOST');
   return err;
+}
+
+/**
+ * Over SSH a refusal names the missing permission by its number only. Looked up over WebQuery, because an
+ * SSH login that lacks permissions may not read their list either; falls back to the number.
+ */
+async function permissionName(app: Application, configId: number, permid?: string): Promise<string | undefined> {
+  if (!permid) return undefined;
+  try {
+    const list: { permid: unknown; permname: string }[] = await app.locals.connectionPool.getClient(configId).execute(0, 'permissionlist');
+    return list.find((permission) => String(permission.permid) === permid)?.permname ?? `id ${permid}`;
+  } catch {
+    return `id ${permid}`;
+  }
 }
 
 /**
@@ -71,7 +91,11 @@ export async function sshExecuteFor(
     // Convert "TS error {code}: {msg}" to TSApiError
     const match = err.message?.match(/^TS error (\d+): (.+)$/);
     if (match) {
-      throw new TSApiError(parseInt(match[1]), match[2]);
+      throw new TSApiError(
+        parseInt(match[1]),
+        match[2],
+        await permissionName(app, configId, err.failedPermid),
+      );
     }
     throw err;
   }

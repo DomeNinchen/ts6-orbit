@@ -2948,7 +2948,6 @@
       "unavailableTitle": "Datei-Browser nicht verfügbar",
       "unavailableSsh": "Das Durchsuchen von Dateien erfordert SSH-Zugriff, da die TeamSpeak-WebQuery-HTTP-API keine Dateiübertragungsbefehle unterstützt. Bitte SSH-Zugangsdaten (Benutzername & Passwort) in den Servereinstellungen konfigurieren.",
       "sshConnectFailed": "Verbindung zum TeamSpeak-Server per SSH fehlgeschlagen. Bitte SSH-Zugangsdaten und Port in den Servereinstellungen prüfen.",
-      "loadFailed": "Dateien konnten nicht geladen werden. Stelle sicher, dass SSH-Zugangsdaten in den Servereinstellungen konfiguriert sind.",
       "ts3ErrorCode": "TS3-Fehlercode: {{code}}",
       "colName": "Name",
       "colSize": "Größe",
@@ -3047,8 +3046,8 @@
       },
       "errors": {
         "network": "Der Server war nicht erreichbar, oder die Verbindung ist während der Übertragung abgebrochen.",
-        "exists": "Eine Datei mit diesem Namen existiert bereits.",
-        "notFound": "Die Datei existiert nicht mehr.",
+        "exists": "Eine Datei oder ein Ordner mit diesem Namen existiert bereits.",
+        "notFound": "Die Datei oder der Ordner existiert nicht mehr.",
         "nonAscii": "Der TeamSpeak-Server hat diesen Dateinamen abgelehnt. Manche TS6-Server unter Linux können keine Namen mit Umlauten oder anderen Nicht-ASCII-Zeichen speichern - benenne die Datei um und versuche es erneut.",
         "io": "Der TeamSpeak-Server konnte die Datei nicht schreiben (Datei-Ein-/Ausgabefehler). Prüfe den freien Speicher und die Dateirechte auf dem Server.",
         "invalidPath": "Der TeamSpeak-Server hat den Pfad abgelehnt (etwa weil der Ordner nicht existiert oder TeamSpeak 6 den Namen nicht erlaubt).",
@@ -3059,7 +3058,17 @@
         "folderFailed": "Der Ordner konnte nicht angelegt werden.",
         "folderTooLarge": "Dieser Ordner lässt sich nicht als eine ZIP-Datei herunterladen: Er enthält zu viele Dateien und Ordner, ist zu tief verschachtelt oder größer als 4 GiB. Lade stattdessen Teile davon herunter.",
         "proxyTooLarge": "Der Upload wurde von einem Reverse-Proxy vor der App abgelehnt (HTTP 413). Erhöhe dessen Größenlimit für Anfragen (nginx: client_max_body_size).",
-        "generic": "Die Übertragung ist fehlgeschlagen."
+        "channelGone": "Der Channel existiert nicht mehr.",
+        "folderGone": "Der übergeordnete Ordner existiert nicht mehr.",
+        "folderNotCreated": "Der TeamSpeak-Server hat Erfolg gemeldet, den Ordner aber nicht angelegt.",
+        "targetExists": "Im Ziel-Channel gibt es bereits eine Datei oder einen Ordner mit diesem Namen.",
+        "targetChannelGone": "Der Ziel-Channel existiert nicht mehr.",
+        "targetFolderGone": "Im Ziel-Channel gibt es den Ordner {{folder}} nicht. Lege ihn dort zuerst an.",
+        "noPermission": "Dem Query-Login dieser Serververbindung fehlt auf dem TeamSpeak-Server das nötige Recht, oder sein Wert ist zu niedrig: {{permission}}",
+        "queryTimeout": "Der TeamSpeak-Server hat nicht rechtzeitig geantwortet. Lade die Seite neu und prüfe, ob die Aktion trotzdem ausgeführt wurde.",
+        "queryLost": "Die SSH-Verbindung zum TeamSpeak-Server ist abgerissen, bevor er geantwortet hat. Lade die Seite neu und prüfe, ob die Aktion trotzdem ausgeführt wurde.",
+        "internal": "Im Backend ist ein unerwarteter Fehler aufgetreten. Die genaue Ursache steht im Log des Backends.",
+        "noReason": "Der Server hat mit HTTP {{status}} geantwortet, ohne einen Grund zu nennen."
       },
       "conflict": {
         "title": "Datei existiert bereits",

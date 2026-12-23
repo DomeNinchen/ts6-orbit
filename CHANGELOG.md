@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.12.2 · frontend 4.17.3 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.12.3 · frontend 4.17.4 · sidecar 4.0.0**
 
 ### New Features
 
@@ -109,6 +109,8 @@ Versions at the end of the month: **backend 4.12.2 · frontend 4.17.3 · sidecar
 
 ### Bug Fixes
 
+- Fixed **Files** moving a file over an existing one: a file of the same name in the target channel was replaced without asking. The move is now refused and both files stay. *backend 4.12.3, frontend 4.17.4*
+- Fixed **Files** hiding why something failed: creating a folder, deleting and moving now say the reason, for example that the file, the folder or the channel is gone, which permission the query login lacks, or that TeamSpeak did not answer in time. Creating a folder no longer reports success when a file already has that name. *backend 4.12.3, frontend 4.17.4*
 - Fixed misleading SSH messages on the **Files** and **Icons** pages and in the icon picker: when the TeamSpeak server cannot be reached over SSH, or refuses the login, they now say so instead of asking for credentials that are already there, and without stored credentials the file list asks for them instead of reporting a failed connection. *backend 4.12.2, frontend 4.17.3* [#645](https://github.com/DomeNinchen/ts6-orbit/pull/645)
 - Fixed bot flows that react to events or chat commands staying without a connection until the backend was restarted, when the TeamSpeak server's SSH port could not be reached at the first attempt, for example because the backend started before TeamSpeak; the backend now keeps trying. The **Files** and **Icons** pages, which use the same connection, recover as well. *backend 4.12.1* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
 - Fixed the **Files** page reporting a failed SSH connection, or leaving out the channel banner's mark and buttons, on the first visit after a backend start although the credentials were right; requests that arrive while the connection is being set up now wait for it. *backend 4.12.1* [#644](https://github.com/DomeNinchen/ts6-orbit/pull/644)
