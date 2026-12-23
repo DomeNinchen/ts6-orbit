@@ -451,7 +451,7 @@ export default function Files() {
                     <EmptyState icon={FolderOpen} title={t('pages.files.emptyDirectory')} description={t('pages.files.emptyDirectoryDescription')} />
                   </div>
                 ) : (
-                  <div className="divide-y divide-border/50">
+                  <div className="@container divide-y divide-border/50">
                     {files.map((file) => (
                       <div
                         key={file.name}
@@ -487,11 +487,11 @@ export default function Files() {
                         <div className="col-span-3 text-xs text-muted-foreground font-mono-data">
                           {formatDate(file.modified)}
                         </div>
-                        {/* Hover alone would hide them from keyboard and touch users; without a mouse they get a line of their own */}
+                        {/* Hover alone would hide them from keyboard and touch users; without a mouse, or in a list too narrow for them, they get a line of their own */}
                         <div
                           className={cn(
-                            'col-span-2 [@media(hover:none)]:col-span-12 flex justify-end gap-0.5 transition-opacity',
-                            'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+                            'col-span-2 @max-2xl:col-span-12 [@media(hover:none)]:col-span-12 flex justify-end gap-0.5 transition-opacity',
+                            'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 @max-2xl:opacity-100 [@media(hover:none)]:opacity-100',
                             downloading(file) && 'opacity-100',
                           )}
                         >
