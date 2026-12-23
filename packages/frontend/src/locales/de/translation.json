@@ -1059,6 +1059,7 @@
     "connectionJournal": {
       "title": "Verbindungsjournal",
       "subtitle": "Wer sich an dieser Weboberfläche angemeldet hat und wer einem TeamSpeak-Server beigetreten ist, von welcher Adresse und ob es geklappt hat. Nur für Admins sichtbar; im Reiter Einstellungen steht, wie lange es aufbewahrt wird.",
+      "serverScope": "Von TeamSpeak nur Einträge von {{name}}. Anmeldungen an dieser Weboberfläche gehören zu keinem Server und stehen immer dabei.",
       "source": {
         "web": "Web",
         "ts": "TeamSpeak"
@@ -1207,8 +1208,6 @@
         "anySource": "Jede Quelle",
         "country": "Land",
         "anyCountry": "Jedes Land",
-        "server": "Server",
-        "anyServer": "Jeder Server",
         "onlineNow": "Gerade online",
         "removeAddress": "Adressfilter entfernen",
         "reset": "Filter zurücksetzen"
@@ -1286,8 +1285,17 @@
         "saved": "Journal-Einstellungen gespeichert",
         "saveFailed": "Journal-Einstellungen konnten nicht gespeichert werden",
         "watchedTitle": "Beobachtete TeamSpeak-Server",
-        "watchedDescription": "Jede Verbindung, bei der „Beitritte aufzeichnen“ eingeschaltet ist (Einstellungen → Verbindungen). Mit SSH-Zugang hört die App auf Live-Ereignisse und verpasst nichts; ohne fragt sie den Server alle 15 Sekunden und sieht weder einen kürzeren Besuch noch, warum ein Client gegangen ist.",
-        "watchedNone": "Im Moment wird kein TeamSpeak-Server beobachtet: Die Aufzeichnung ist aus, oder keine Verbindung hat sie eingeschaltet.",
+        "watchedDescription": "Schaltet ein oder aus, ob Beitritte aufgezeichnet werden. Der Schalter gehört zur Verbindung und gilt damit für alle ihre virtuellen Server; es ist derselbe wie unter Einstellungen → Verbindungen. Mit SSH-Zugang hört die App auf Live-Ereignisse und verpasst nichts; ohne fragt sie den Server alle 15 Sekunden und sieht weder einen kürzeren Besuch noch, warum ein Client gegangen ist.",
+        "journalOff": "Das Journal ist oben ausgeschaltet, deshalb wird unabhängig von den Schaltern hier nichts aufgezeichnet.",
+        "allOn": "Überall aufzeichnen",
+        "allOff": "Nirgends aufzeichnen",
+        "recordOn": "Beitritte auf {{name}} aufzeichnen",
+        "connectionDisabled": "Diese Verbindung ist deaktiviert und wird deshalb nicht beobachtet.",
+        "recordingOn": "Beitritte werden aufgezeichnet: {{names}}",
+        "recordingOff": "Beitritte werden nicht mehr aufgezeichnet: {{names}}",
+        "turnOffTitle": "Beitritte nicht mehr aufzeichnen?",
+        "turnOffDescription": "Auf diesen Verbindungen wird kein Beitritt mehr aufgezeichnet: {{names}}. Auch der Raid-Schutz arbeitet dort dann nicht mehr, weil er diese Einträge braucht. Gespeichertes bleibt.",
+        "turnOff": "Nicht mehr aufzeichnen",
         "mode": {
           "events": "Live-Ereignisse",
           "polling": "alle 15 Sekunden",
@@ -1308,8 +1316,8 @@
         "openSessions_other": "{{count}} Clients gerade da",
         "stored_one": "{{count}} Eintrag ist gespeichert.",
         "stored_other": "{{count}} Einträge sind gespeichert.",
-        "clearDescription_one": "Das löscht den gespeicherten Eintrag endgültig.",
-        "clearDescription_other": "Das löscht alle {{count}} gespeicherten Einträge endgültig.",
+        "clearDescription_one": "Das löscht den gespeicherten Eintrag endgültig, egal welcher Server oben gewählt ist.",
+        "clearDescription_other": "Das löscht alle {{count}} gespeicherten Einträge endgültig: von jedem Server und alle Anmeldungen an dieser Weboberfläche, egal welcher Server oben gewählt ist.",
         "cleared_one": "{{count}} Eintrag gelöscht",
         "cleared_other": "{{count}} Einträge gelöscht"
       },

@@ -1059,6 +1059,7 @@
     "connectionJournal": {
       "title": "Connection Journal",
       "subtitle": "Who signed in to this web interface and who joined a TeamSpeak server, from which address, and whether it worked. Visible to admins only; the settings tab says how long it is kept.",
+      "serverScope": "TeamSpeak entries of {{name}} only. Sign-ins to this web interface belong to no server and always show.",
       "source": {
         "web": "Web",
         "ts": "TeamSpeak"
@@ -1207,8 +1208,6 @@
         "anySource": "Any source",
         "country": "Country",
         "anyCountry": "Any country",
-        "server": "Server",
-        "anyServer": "Any server",
         "onlineNow": "Online now",
         "removeAddress": "Remove the address filter",
         "reset": "Reset filters"
@@ -1286,8 +1285,17 @@
         "saved": "Journal settings saved",
         "saveFailed": "Failed to save the journal settings",
         "watchedTitle": "TeamSpeak servers watched",
-        "watchedDescription": "Each connection with \"record who joins\" switched on (Settings → Connections). With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
-        "watchedNone": "No TeamSpeak server is watched right now: recording is off, or no connection has it switched on.",
+        "watchedDescription": "Switch on or off who is recorded when joining. The switch belongs to the connection, so it applies to all its virtual servers; it is the same one as under Settings → Connections. With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
+        "journalOff": "The journal is switched off above, so nothing is recorded whatever the switches here say.",
+        "allOn": "Record on all",
+        "allOff": "Record on none",
+        "recordOn": "Record who joins {{name}}",
+        "connectionDisabled": "This connection is disabled, so it is not watched.",
+        "recordingOn": "Joins are recorded: {{names}}",
+        "recordingOff": "Joins are no longer recorded: {{names}}",
+        "turnOffTitle": "Stop recording who joins?",
+        "turnOffDescription": "Nobody who joins is recorded any more on: {{names}}. Raid protection there stops working too, because it relies on these entries. What is stored stays.",
+        "turnOff": "Stop recording",
         "mode": {
           "events": "live events",
           "polling": "every 15 seconds",
@@ -1308,8 +1316,8 @@
         "openSessions_other": "{{count}} clients there now",
         "stored_one": "{{count}} entry is stored.",
         "stored_other": "{{count}} entries are stored.",
-        "clearDescription_one": "This deletes the {{count}} stored entry for good.",
-        "clearDescription_other": "This deletes all {{count}} stored entries for good.",
+        "clearDescription_one": "This deletes the {{count}} stored entry for good, whichever server is chosen above.",
+        "clearDescription_other": "This deletes all {{count}} stored entries for good: of every server and all sign-ins to this web interface, whichever server is chosen above.",
         "cleared_one": "{{count}} entry deleted",
         "cleared_other": "{{count}} entries deleted"
       },

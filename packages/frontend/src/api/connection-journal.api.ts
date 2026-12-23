@@ -31,8 +31,10 @@ export interface JournalQuery {
   ip?: string;
   /** Only TeamSpeak clients that are on the server right now. */
   online?: boolean;
-  /** Only TeamSpeak sessions on this server connection. */
+  /** Of the TeamSpeak sessions only those on this server connection; web sign-ins stay in. */
   server?: number;
+  /** With server: one of its virtual servers. */
+  sid?: number;
   /** Only addresses in this country (ISO 3166-1 alpha-2). */
   country?: string;
   page: number;
@@ -72,8 +74,8 @@ export const connectionJournalApi = {
   clear: (): Promise<{ deletedCount: number }> =>
     api.delete('/connection-journal').then((r) => r.data),
 
-  countries: (): Promise<ConnectionJournalCountry[]> =>
-    api.get('/connection-journal/countries').then((r) => r.data),
+  countries: (on: Pick<JournalQuery, 'server' | 'sid'>): Promise<ConnectionJournalCountry[]> =>
+    api.get('/connection-journal/countries', { params: clean(on) }).then((r) => r.data),
 
   // --- the GeoIP database behind the country column ---
   getGeoIp: (): Promise<ConnectionJournalGeoIpStatus> =>

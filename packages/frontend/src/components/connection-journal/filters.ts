@@ -11,8 +11,9 @@ export interface JournalFilterState {
   q: string;
   /** Exactly this address - set by clicking one in the table. */
   ip: string;
-  /** TeamSpeak only: the id of a server connection. */
-  server: number | 'all';
+  /** From the server selector in the header, not from the filter bar: the connection and its virtual server; undefined = all. */
+  server?: number;
+  sid?: number;
   /** TeamSpeak only: just the clients that are on the server now. */
   online: boolean;
   /** An ISO 3166-1 alpha-2 code. */
@@ -20,7 +21,7 @@ export interface JournalFilterState {
 }
 
 export const DEFAULT_FILTERS: JournalFilterState = {
-  range: '7d', source: 'all', event: 'all', result: 'all', q: '', ip: '', server: 'all', online: false, country: 'all',
+  range: '7d', source: 'all', event: 'all', result: 'all', q: '', ip: '', online: false, country: 'all',
 };
 
 export function toQuery(filters: JournalFilterState, page: number, pageSize: number): JournalQuery {
@@ -32,7 +33,8 @@ export function toQuery(filters: JournalFilterState, page: number, pageSize: num
     q: filters.q.trim() || undefined,
     ip: filters.ip || undefined,
     online: filters.online || undefined,
-    server: filters.server === 'all' ? undefined : filters.server,
+    server: filters.server,
+    sid: filters.sid,
     country: filters.country === 'all' ? undefined : filters.country,
     page,
     pageSize,
