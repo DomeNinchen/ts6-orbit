@@ -15,6 +15,13 @@ export function hasNonAscii(name: string): boolean {
   return false;
 }
 
+/** Which of the backend's two SSH refusals (utils/ssh-query.ts) a request got: no login stored, or no connection with it. */
+export function sshProblem(err: any): 'missing' | 'unreachable' | null {
+  const message = err?.response?.data?.error;
+  if (typeof message !== 'string' || !message.includes('SSH')) return null;
+  return message.includes('SSH credentials are not configured') ? 'missing' : 'unreachable';
+}
+
 /**
  * Readable text for a failed request against the Files API. TeamSpeak's own
  * status numbers arrive as `code` (see the backend's TSApiError) and are the
@@ -48,9 +55,8 @@ export function fileErrorMessage(err: any, t: TFunction, fileName?: string): str
   }
 
   const message = typeof data === 'object' ? (data?.details || data?.error) : undefined;
-  if (typeof message === 'string' && message.includes('SSH credentials are not configured')) {
-    return t('pages.files.unavailableSsh');
-  }
+  const ssh = sshProblem(err);
+  if (ssh) return t(ssh === 'missing' ? 'pages.files.unavailableSsh' : 'pages.files.sshConnectFailed');
   // The app's own errors put a sentence in `error` and the technical detail in `details`;
   // TeamSpeak's carry a `code` and say "TeamSpeak API Error" in `error`, which tells nobody anything
   if (typeof data === 'object' && code === undefined && data?.error && data?.details) {

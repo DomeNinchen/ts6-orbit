@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { EventBridge } from './event-bridge.js';
 import { SshQueryClient } from './ssh-query-client.js';
 import { encrypt } from '../utils/crypto.js';
+import { SSH_REQUIRED_MESSAGE, SSH_UNREACHABLE_MESSAGE, toSshAppError } from '../utils/ssh-query.js';
 
 /** A bridge whose logins end the way `login` says; every login is counted and waits until the test lets it go on. */
-function setup(login: (attempt: number) => Error | null) {
+function setup(login: (attempt: number) => Error | null, sshUsername: string | null = 'serveradmin') {
   const prisma = {
     tsServerConfig: {
-      findUnique: async () => ({ id: 1, host: 'ts.test', sshPort: 10022, sshUsername: 'serveradmin', sshPassword: encrypt('TEST_ONLY') }),
+      findUnique: async () => ({ id: 1, host: 'ts.test', sshPort: 10022, sshUsername, sshPassword: encrypt('TEST_ONLY') }),
     },
   };
   const waiting: Array<() => void> = [];
@@ -16,6 +17,7 @@ function setup(login: (attempt: number) => Error | null) {
   mock.method(SshQueryClient.prototype, 'connect', async function (this: any) {
     const failure = login(++attempts);
     await new Promise<void>((resolve) => waiting.push(resolve));
+    this.fatalError = failure?.message.includes('authentication') ?? false;
     if (failure) throw failure;
     this.connected = true;
   });
@@ -50,6 +52,21 @@ test('a server that is not reachable at first is connected as soon as it is', as
   assert.equal(attempts(), 2);
   assert.equal(await bridge.executeCommand(1, 1, 'b'), 'done b');
   await bridge.disconnectAllForConfig(1);
+});
+
+test('a request says whether the SSH login is missing or TeamSpeak cannot be reached with it', async () => {
+  const answer = async ({ bridge, finishLogins }: ReturnType<typeof setup>) => {
+    const failed = bridge.executeCommand(1, 1, 'a').then(() => assert.fail('no session, no answer'), toSshAppError);
+    await finishLogins();
+    const { statusCode, message } = await failed;
+    await bridge.disconnectAllForConfig(1);
+    return { statusCode, message };
+  };
+  assert.deepEqual(await answer(setup(() => null, null)), { statusCode: 400, message: SSH_REQUIRED_MESSAGE });
+  for (const failure of ['connect ECONNREFUSED', 'All configured authentication methods failed']) {
+    mock.restoreAll();
+    assert.deepEqual(await answer(setup(() => new Error(failure))), { statusCode: 400, message: SSH_UNREACHABLE_MESSAGE }, failure);
+  }
 });
 
 test('new credentials log in anew instead of waiting for the login they replace', async () => {

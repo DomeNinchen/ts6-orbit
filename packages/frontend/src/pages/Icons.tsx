@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn, formatBytes } from '@/lib/utils';
+import { sshProblem } from '@/lib/file-errors';
 
 const ACCEPTED_TYPES = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
 
@@ -66,6 +67,12 @@ export default function Icons() {
     return all.filter((icon) => String(icon.iconId).includes(term) || icon.name.toLowerCase().includes(term));
   }, [pool, search]);
 
+  const iconError = (err: any, fallback: string): string => {
+    const ssh = sshProblem(err);
+    if (ssh) return t(ssh === 'missing' ? 'pages.icons.unavailableSsh' : 'pages.files.sshConnectFailed');
+    return err?.response?.data?.error || fallback;
+  };
+
   const invalidate = useCallback(() => {
     qc.invalidateQueries({ queryKey: ['icons', c, s] });
     qc.invalidateQueries({ queryKey: ['icon-usage', c, s] });
@@ -87,7 +94,7 @@ export default function Icons() {
       invalidate();
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.error || t('pages.icons.uploadFailed'));
+      toast.error(iconError(err, t('pages.icons.uploadFailed')));
     },
   });
 
@@ -106,7 +113,7 @@ export default function Icons() {
       invalidate();
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.error || t('pages.icons.deleteFailed'));
+      toast.error(iconError(err, t('pages.icons.deleteFailed')));
     },
   });
 
@@ -147,8 +154,6 @@ export default function Icons() {
   }, [deleteTargets, usage]);
 
   if (!c || !s) return <EmptyState icon={ImageIcon} title={t('pages.noServerSelected')} />;
-
-  const errorMessage = (error as any)?.response?.data?.error as string | undefined;
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -247,9 +252,7 @@ export default function Icons() {
                 <AlertTriangle className="h-8 w-8 text-amber-400" />
                 <p className="text-sm font-medium text-foreground">{t('pages.icons.unavailableTitle')}</p>
                 <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {errorMessage?.includes('SSH')
-                    ? t('pages.icons.unavailableSsh')
-                    : errorMessage || t('pages.icons.loadFailed')}
+                  {iconError(error, t('pages.icons.loadFailed'))}
                 </p>
               </div>
             ) : icons.length === 0 ? (
@@ -359,7 +362,7 @@ export default function Icons() {
             if (!deleteTargets) return;
             const ids = deleteTargets.map((icon) => icon.iconId);
             // Several icons: the first press shows what would happen (R9), the second deletes.
-            if (needsPreview) preview.ask(() => iconsApi.bulkDeletePreview(c!, s!, ids), (err: any) => toast.error(err?.response?.data?.error || t('pages.icons.deleteFailed')));
+            if (needsPreview) preview.ask(() => iconsApi.bulkDeletePreview(c!, s!, ids), (err: any) => toast.error(iconError(err, t('pages.icons.deleteFailed'))));
             else deleteMutation.mutate(ids);
           }}
         >

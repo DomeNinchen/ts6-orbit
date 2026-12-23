@@ -3,7 +3,7 @@ import { parseQueryResponse, tsEscape } from '@ts6/common';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import type { BotEngine } from '../bot-engine/engine.js';
 
-/** Thrown when the server config has no usable SSH connection. `ft*` commands
+/** Thrown when the server config has no usable SSH login. `ft*` commands
  * are the only reason this app needs SSH for plain request/response work:
  * WebQuery explicitly does not implement them (see doc/server/webquery.md,
  * "the following ServerQuery commands are currently unsupported in WebQuery:
@@ -11,14 +11,16 @@ import type { BotEngine } from '../bot-engine/engine.js';
 export const SSH_REQUIRED_MESSAGE =
   'SSH credentials are not configured for this server. File and icon access needs SSH, because the WebQuery HTTP API does not support ft* commands.';
 
-export function isSshUnavailable(err: any): boolean {
-  return Boolean(err?.message?.includes('SSH not connected') || err?.message?.includes('SSH credentials'));
-}
+/** An SSH login is stored, but there is no session with it: server down, port closed or login refused. */
+export const SSH_UNREACHABLE_MESSAGE =
+  'Could not connect to the TeamSpeak server over SSH. Check that it is running, and the SSH port and login in the server settings.';
 
-/** Turn an SSH-availability failure into a 400 with a consistent explanation,
- * and leave every other error untouched. */
+/** Turn an SSH-availability failure into a 400 that says which of the two it is,
+ * and leave every other error untouched. Not a 502: the frontend takes that for a restarting backend. */
 export function toSshAppError(err: any): any {
-  return isSshUnavailable(err) ? new AppError(400, SSH_REQUIRED_MESSAGE) : err;
+  if (err?.message === SSH_REQUIRED_MESSAGE) return new AppError(400, SSH_REQUIRED_MESSAGE);
+  if (err?.message?.includes('SSH not connected')) return new AppError(400, SSH_UNREACHABLE_MESSAGE);
+  return err;
 }
 
 /**
