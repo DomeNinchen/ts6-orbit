@@ -3,6 +3,7 @@ import {
   PREVIEW_MAX_BYTES,
   checkFileName,
   checkRepositoryPath,
+  isPreviewableImageName,
   splitRepositoryPath,
   type FileTransferLimits,
   type RepositoryPathProblem,
@@ -15,6 +16,7 @@ import { sshExecute, toSshAppError } from '../utils/ssh-query.js';
 import { ftDownloadBytes, ftUploadStream } from '../ts-client/file-transfer.js';
 import { MAX_PREVIEW_PIXELS, sniffImage } from '../utils/image-sniff.js';
 import { planFolderArchive } from '../utils/folder-archive.js';
+import { channelBannerPath, channelBannerUrl } from '../utils/channel-banner.js';
 import {
   TICKET_FRESH_MS,
   UPLOAD_SESSION_TTL_MS,
@@ -190,15 +192,66 @@ fileRoutes.post('/:cid/mkdirs', async (req: Request, res: Response, next) => {
   }
 });
 
+/** The channel's banner address as TeamSpeak has it; '' when there is none. */
+async function readBannerUrl(req: Request): Promise<string> {
+  const [info] = await sshExecute(req, 'channelinfo', { cid: scopeOf(req).cid });
+  return info?.channel_banner_gfx_url ?? '';
+}
+
+/**
+ * Empties the channel's banner address if it points at `path`, or at something in that folder,
+ * which has just left the channel's repository: the address would lead nowhere. The file is gone by
+ * then, so a failure here is reported in the answer instead of failing the whole request.
+ */
+async function releaseBanner(req: Request, path: string): Promise<{ banner: 'untouched' | 'cleared' | 'failed' }> {
+  const { cid } = scopeOf(req);
+  try {
+    const current = channelBannerPath(await readBannerUrl(req), cid);
+    if (current !== path && !current?.startsWith(`${path}/`)) return { banner: 'untouched' };
+    await sshExecute(req, 'channeledit', { cid, channel_banner_gfx_url: '' });
+    return { banner: 'cleared' };
+  } catch (err) {
+    console.warn(`[Files] Could not clear the banner of channel ${cid}: ${(err as Error)?.message}`);
+    return { banner: 'failed' };
+  }
+}
+
+// The channel's banner, read from TeamSpeak every time, so one set in the TeamSpeak
+// client counts too. `path` is the file of this channel it shows, if it is one.
+fileRoutes.get('/:cid/banner', async (req: Request, res: Response, next) => {
+  try {
+    const url = await readBannerUrl(req);
+    res.json({ url, path: channelBannerPath(url, scopeOf(req).cid) });
+  } catch (err) { next(toSshAppError(err)); }
+});
+
+// Make an image of the channel's repository the channel's banner. This edits the
+// channel, so it takes that permission on top of the one for the files.
+fileRoutes.put('/:cid/banner', requirePermission('channels.edit'), async (req: Request, res: Response, next) => {
+  try {
+    const scope = scopeOf(req);
+    const path = requirePath(req.body?.path, 'path');
+    if (!isPreviewableImageName(path)) throw new AppError(415, 'This file is not an image');
+    if ((await statPath(scope, path)).kind !== 'file') throw new AppError(404, 'File not found');
+
+    const server = await req.app.locals.prisma.tsServerConfig.findUnique({
+      where: { id: scope.configId },
+      select: { host: true, pingHost: true },
+    });
+    if (!server) throw new AppError(404, 'Server config not found');
+    const [info] = await sshExecute(req, 'serverinfo');
+    const url = channelBannerUrl(server.pingHost || server.host, info.virtualserver_port, scope.cid, path);
+    await sshExecute(req, 'channeledit', { cid: scope.cid, channel_banner_gfx_url: url });
+    res.json({ url, path });
+  } catch (err) { next(toSshAppError(err)); }
+});
+
 // Delete file
 fileRoutes.delete('/:cid/file', async (req: Request, res: Response, next) => {
   try {
-    const result = await sshExecute(req, 'ftdeletefile', {
-      cid: scopeOf(req).cid,
-      cpw: '',
-      name: requirePath(req.body?.name, 'file name'),
-    });
-    res.json(result);
+    const name = requirePath(req.body?.name, 'file name');
+    await sshExecute(req, 'ftdeletefile', { cid: scopeOf(req).cid, cpw: '', name });
+    res.json(await releaseBanner(req, name));
   } catch (err) { next(toSshAppError(err)); }
 });
 
@@ -207,7 +260,7 @@ fileRoutes.delete('/:cid/file', async (req: Request, res: Response, next) => {
 fileRoutes.post('/:cid/move', async (req: Request, res: Response, next) => {
   try {
     const name = requirePath(req.body?.name, 'file name');
-    const result = await sshExecute(req, 'ftrenamefile', {
+    await sshExecute(req, 'ftrenamefile', {
       cid: scopeOf(req).cid,
       cpw: '',
       tcid: parseChannelId(req.body?.targetCid, 'target channel ID'),
@@ -215,7 +268,7 @@ fileRoutes.post('/:cid/move', async (req: Request, res: Response, next) => {
       oldname: name,
       newname: name,
     });
-    res.json(result);
+    res.json(await releaseBanner(req, name));
   } catch (err) { next(toSshAppError(err)); }
 });
 
