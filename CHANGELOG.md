@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.12.0 · frontend 4.17.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.12.0 · frontend 4.17.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -109,6 +109,7 @@ Versions at the end of the month: **backend 4.12.0 · frontend 4.17.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed channel numbers in the channel tree of the **Channels** page jumping left and right depending on the lock and user count next to them, and server group icons sitting at the far right edge; number, lock, user count and buttons now each have a column of their own, and the group icons end right before the channel numbers. On phones the icons stay at the edge of the row, so names remain readable. *frontend 4.17.1* [#641](https://github.com/DomeNinchen/ts6-orbit/pull/641), reported in [#624](https://github.com/DomeNinchen/ts6-orbit/issues/624)
 - Fixed the **Server Logs** page scrolling sideways on phones, with a search field too narrow to use; the filters now wrap onto further lines and the search field keeps a usable width. *frontend 4.14.1* [#634](https://github.com/DomeNinchen/ts6-orbit/pull/634)
 - Fixed Russian headings appearing in a different, generic browser font than the rest of the interface; they now use the text font of the chosen layout (Manrope in Cockpit, Source Sans 3 in Lounge). Headings in Latin letters look the same as before. *frontend 4.6.3* [#621](https://github.com/DomeNinchen/ts6-orbit/pull/621)
 - Fixed icon tooltips being cut off at the edge of a card, for example in the channel tree. *frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615)

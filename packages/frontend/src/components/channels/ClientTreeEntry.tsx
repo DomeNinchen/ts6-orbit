@@ -132,9 +132,11 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
     <ContextMenu onOpenChange={(o) => { menuOpen.current = o; if (o) { clearTimeout(timer.current); setCardOpen(false); } }}>
     <ContextMenuTrigger asChild>
     <div
-      className={cn('flex items-center gap-1.5 py-0.5 px-2 text-xs text-muted-foreground rounded-xs hover:bg-muted/20 data-[state=open]:bg-muted/30', idle && 'opacity-70')}
-      style={{ paddingLeft: `${depth * 16 + 28}px` }}
+      className={cn('col-span-full grid grid-cols-subgrid py-0.5 px-2 text-xs text-muted-foreground rounded-xs hover:bg-muted/20 data-[state=open]:bg-muted/30', idle && 'opacity-70')}
+      style={{ paddingLeft: `calc(var(--indent) * ${depth} + 28px)` }}
     >
+    {/* Only the name column of the tree's grid (Channels.tsx), so the group icons end before the channel numbers; a phone has no room for that and keeps the whole row. */}
+    <div className="col-span-full sm:col-span-1 flex items-center gap-1.5 min-w-0">
       {/* Presence is the main symbol; audio and recording follow as small extras. */}
       {client.isQuery
         ? <StatusIcon icon={Terminal} label={t('pages.channels.status.query')} className="text-muted-foreground" />
@@ -189,6 +191,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
           )}
         </span>
       )}
+    </div>
     </div>
     </ContextMenuTrigger>
     <ContextMenuContent>
