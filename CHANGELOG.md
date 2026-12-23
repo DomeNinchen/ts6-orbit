@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.11.0 · frontend 4.16.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.11.0 · frontend 4.16.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -71,6 +71,7 @@ Versions at the end of the month: **backend 4.11.0 · frontend 4.16.0 · sidecar
 
 ### Improvements
 
+- **Server Monitoring tile at a third of the row** — The dashboard tile **Server Monitoring** now offers the width **1/3** under **Customise**, like every other tile, with all its values and the ping chart. In a very narrow panel uptime and ping stand below each other instead of side by side. Saved layouts and the standard layout stay as they are. *frontend 4.16.1*
 - **Activity status in the "Online by group" dashboard tile** — Every member in the tile now shows the same status icons as the channel tree: active (green circle), away (moon, with the away message as tooltip) or idle (clock, dimmed), plus a small icon for a muted microphone or muted speakers. Idle uses the time set for the channel tree, 5 minutes unless changed. *backend 4.1.0, frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615), requested in [#609](https://github.com/DomeNinchen/ts6-orbit/issues/609)
 - **Edit Selected with one channel opens the full edit dialog** — On the Channels page, **Edit Selected** with exactly one ticked channel now opens the same dialog as the pencil icon, with the channel name and all current settings, instead of the bulk dialog; this includes spacers. The channel stays ticked after saving. With two or more channels nothing changes. *frontend 4.3.1* [#614](https://github.com/DomeNinchen/ts6-orbit/pull/614), requested in [#598](https://github.com/DomeNinchen/ts6-orbit/issues/598)
 - **Section headings of the sidebar in the accent colour** — The small headings in the Cockpit sidebar (Overview, Management, Security, …) now show in the accent colour chosen under **My accent** (or the instance default), a little lighter than the active menu item and at full strength on hover; menu items stay as they were. On the Chalk theme, whose sidebar is dark, the sidebar uses the lighter accent tones of the dark themes, which also makes the active menu item easier to read there. *frontend 4.3.0* [#611](https://github.com/DomeNinchen/ts6-orbit/pull/611), requested in [#579](https://github.com/DomeNinchen/ts6-orbit/issues/579)
