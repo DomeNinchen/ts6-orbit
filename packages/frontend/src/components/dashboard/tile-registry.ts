@@ -7,6 +7,7 @@ import { CapacityTile } from './CapacityTile';
 import { BotFlowsTile } from './BotFlowsTile';
 import { SupportQueueTile } from './SupportQueueTile';
 import { OnlineGroupsTile } from './OnlineGroupsTile';
+import { ServerMonitoringTile } from './ServerMonitoringTile';
 import type { TileProps } from './tile-types';
 
 interface TileDef {
@@ -17,10 +18,13 @@ interface TileDef {
   hintKey?: string;
   /** Without it the tile is neither shown nor offered in the customise mode. */
   permission?: UserPermission;
+  /** The narrowest width the customise mode offers; any when not set. */
+  minWidth?: DashboardTileWidth;
 }
 
 /** The dashboard's building blocks, by their stable id - the id is what a user's stored layout refers to. */
 const DASHBOARD_TILES: Record<string, TileDef> = {
+  serverMonitoring: { component: ServerMonitoringTile, labelKey: 'pages.dashboard.serverMonitoring', minWidth: 2 },
   onlineUsers: { component: OnlineUsersTile, labelKey: 'pages.dashboard.onlineUsers' },
   channels: { component: ChannelsTile, labelKey: 'pages.dashboard.channels' },
   uptime: { component: UptimeTile, labelKey: 'pages.dashboard.uptime' },
@@ -51,12 +55,18 @@ export const TILE_WIDTH_CLASS: Record<DashboardTileWidth, string> = {
   3: 'lg:col-span-3',
 };
 
-/** The layout everyone starts with, and what "Reset" goes back to. */
-export const DEFAULT_LAYOUT: DashboardTileSetting[] = [
-  { id: 'onlineUsers', width: 1 },
-  { id: 'channels', width: 1 },
-  { id: 'uptime', width: 1 },
-  { id: 'ping', width: 3 },
+/**
+ * The layout everyone starts with, and what "Reset" goes back to. In Cockpit the server monitoring
+ * panel stands in for the four single-number tiles. In Lounge the lead sentence says those numbers, so
+ * the panel starts off there; the single tiles stay on (Lounge never shows them) because a layout
+ * saved in Lounge also applies in Cockpit, which would otherwise show neither.
+ */
+export const defaultLayout = (lounge: boolean): DashboardTileSetting[] => [
+  { id: 'serverMonitoring', width: 3, hidden: lounge },
+  { id: 'onlineUsers', width: 1, hidden: !lounge },
+  { id: 'channels', width: 1, hidden: !lounge },
+  { id: 'uptime', width: 1, hidden: !lounge },
+  { id: 'ping', width: 3, hidden: !lounge },
   { id: 'userHistory', width: 3 },
   { id: 'bandwidth', width: 2 },
   { id: 'capacity', width: 1 },
@@ -68,18 +78,18 @@ export const DEFAULT_LAYOUT: DashboardTileSetting[] = [
 /**
  * The layout to show for a stored value: its tiles in its order with ids this version does not
  * know dropped, then every tile it does not mention (one added in a later version) at the end,
- * visible and at its default width. Anything unusable gives the default layout.
+ * as the default layout has it. Anything unusable gives the default layout.
  */
-export function resolveLayout(stored: unknown): DashboardTileSetting[] {
+export function resolveLayout(stored: unknown, defaults: DashboardTileSetting[]): DashboardTileSetting[] {
   const parsed = parseUserSetting('dashboardLayout', stored);
-  if (!parsed) return DEFAULT_LAYOUT;
+  if (!parsed) return defaults;
   const tiles = parsed.tiles.filter((t) => tileDef(t.id));
   const listed = new Set(tiles.map((t) => t.id));
-  return [...tiles, ...DEFAULT_LAYOUT.filter((t) => !listed.has(t.id))];
+  return [...tiles, ...defaults.filter((t) => !listed.has(t.id))];
 }
 
 /** Whether a layout is the default one - saving it then removes the stored layout instead, so the user keeps following the default. */
-export function isDefaultLayout(layout: DashboardTileSetting[], base: DashboardTileSetting[] = DEFAULT_LAYOUT): boolean {
+export function isDefaultLayout(layout: DashboardTileSetting[], base: DashboardTileSetting[]): boolean {
   const plain = (l: DashboardTileSetting[]) => JSON.stringify(l.map((t) => [t.id, t.width, !!t.hidden]));
   return plain(layout) === plain(base);
 }

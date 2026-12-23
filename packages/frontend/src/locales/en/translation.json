@@ -3136,6 +3136,7 @@
         "channelsNoPing_one": "{{count}} channel, ping not measurable right now.",
         "channelsNoPing_other": "{{count}} channels, ping not measurable right now."
       },
+      "serverMonitoring": "Server monitoring",
       "onlineUsers": "Online Users",
       "ofSlots": "of {{max}} slots",
       "channels": "Channels",
