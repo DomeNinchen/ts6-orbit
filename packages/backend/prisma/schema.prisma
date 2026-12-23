@@ -717,7 +717,7 @@ model Widget {
   showChannelTree Boolean        @default(true)
   showClients     Boolean        @default(true)
   hideEmptyChannels Boolean      @default(false)
-  // Channel banners stored on the TeamSpeak server, shown in the page and the live widget (#604)
+  // Channel banners in the page and the live widget (#604)
   showBanners     Boolean        @default(true)
   maxChannelDepth Int            @default(5)
   // "simple" = the embed widget, "page" = the complete public server page (#555)

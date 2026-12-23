@@ -1,11 +1,14 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, type AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
+import { connect, createServer, type AddressInfo } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
 import { visibleChannelIds } from './build-widget-tree.js';
 import { widgetPublicRoutes, widgetDataCache } from '../routes/widget-public.routes.js';
 import { widgetRoutes } from '../routes/widget.routes.js';
 import { errorHandler } from '../middleware/error-handler.js';
+import { ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 
 /**
  * The public server page (#555): channel visibility is enforced in the backend for every public
@@ -28,7 +31,7 @@ const CHANNELS = [
 const image = (cid: number, filename: string) => `ts3image://10.0.0.5?port=9987&channel=${cid}&path=/&filename=${filename}`;
 const BANNERS: Record<string, string> = {
   1: image(1, 'own.png'), 2: image(5, 'other%20channel.png'), 3: image(2, 'big.png'), 4: image(3, 'in-password-channel.png'),
-  5: image(1, 'own.png'), 6: image(7, 'locked.png'), 7: 'https://tracker.example/x.png',
+  5: image(1, 'own.png'), 6: image(7, 'locked.png'), 7: 'http://tracker.example/x.png',
 };
 const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(500, 1)]);
 const FILES: Record<string, Buffer> = { '1/own.png': PNG, '5/other channel.png': PNG, '2/big.png': Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), '7/locked.png': PNG };
@@ -371,7 +374,7 @@ test('banners: only those a guest could see too, only of shown channels, and no 
   const marked: number[] = [];
   const walk = (nodes: any[]) => nodes.forEach((n) => { if (n.banner) marked.push(n.cid); walk(n.children); });
   walk(data.json.channelTree);
-  // 4: the file is in a password channel; 7: a web address
+  // 4: the file is in a password channel; 7: http, which the client does not load either
   assert.deepEqual(marked.sort(), [1, 2, 3, 5, 6]);
   assert.deepEqual(Object.keys(data.json.channelTree[0].banner).sort(), ['key', 'mode']);
   for (const secret of ['ts3image', 'own.png', 'tracker.example', 'in-password-channel']) assert.ok(!data.text.includes(secret), `${secret} leaked`);
@@ -410,6 +413,48 @@ test('banners: a file that is no picture is refused; enough guest power opens a 
   const w = (await call('POST', '/api/widgets', { name: 'Banners 2', serverConfigId: 1 })).json;
   assert.equal((await call('GET', `/api/widget/${w.token}/banner/1`)).status, 404);
   assert.equal((await call('GET', `/api/widget/${w.token}/banner/6`)).status, 200);
+});
+
+test('banners from the web: https only, 2 MB, pictures only, never a private address, also after a redirect', async () => {
+  const hits: string[] = [];
+  const web = createHttpServer((req, res) => {
+    const path = req.url!;
+    hits.push(path);
+    if (path.startsWith('/to?')) return void res.writeHead(302, { location: decodeURIComponent(path.slice(4)) }).end();
+    if (path === '/missing.png') return void res.writeHead(404).end(PNG);
+    if (path === '/big.png') return void res.end(FILES['2/big.png']); // no content-length: stopped while it streams
+    if (path === '/bomb.png') return void res.writeHead(200, { 'content-encoding': 'gzip' }).end(gzipSync(FILES['2/big.png']));
+    res.writeHead(200, { 'content-type': 'text/html' }).end(path === '/page.png' ? '<html></html>' : PNG);
+  }).listen(0, '127.0.0.1');
+  after(() => { web.close(); });
+  // The guards run as in production; only the finished connection to a public address leads to the local server, without TLS.
+  const agent = ssrfSafeAxiosOptions.httpsAgent as any;
+  const createConnection = agent.createConnection;
+  agent.createConnection = () => connect((web.address() as AddressInfo).port, '127.0.0.1');
+  after(() => { agent.createConnection = createConnection; });
+
+  const PUBLIC = 'https://93.184.216.34';
+  const to = (url: string) => `${PUBLIC}/to?${encodeURIComponent(url)}`;
+  const status = async (url: string) => {
+    BANNERS[1] = url;
+    const w = (await call('POST', '/api/widgets', { name: 'Web', serverConfigId: 1 })).json;
+    const data = await call('GET', `/api/widget/${w.token}/data`);
+    assert.ok(!data.text.includes('93.184.216.34'), 'the address leaked');
+    return (await fetch(`${base}/api/widget/${w.token}/banner/1`)).status;
+  };
+  assert.equal(await status(`${PUBLIC}/ok.png`), 200);
+  assert.equal(await status(`${PUBLIC}/ok.png`), 200);
+  assert.deepEqual(hits, ['/ok.png'], 'two widgets, one fetch');
+  assert.equal(await status(to(`${PUBLIC}/after-redirect.png`)), 200);
+  for (const path of ['/missing.png', '/big.png', '/bomb.png', '/page.png']) assert.equal(await status(PUBLIC + path), 404, path);
+
+  hits.length = 0;
+  for (const url of ['https://127.0.0.1/a.png', 'https://localhost/a.png', 'https://10.0.0.5/a.png', 'https://[::1]/a.png', 'https://169.254.169.254/a.png', 'http://93.184.216.34/a.png', 'https://']) {
+    assert.equal(await status(url), 404, url);
+  }
+  assert.deepEqual([...hits], [], 'refused before any connection');
+  for (const target of ['https://127.0.0.1/a.png', 'https://192.168.0.1/a.png', 'http://93.184.216.34/a.png']) assert.equal(await status(to(target)), 404, target);
+  assert.deepEqual(hits.map((h) => h.slice(0, 4)), ['/to?', '/to?', '/to?'], 'no redirect was followed');
 });
 
 // --- #592: client status ---
