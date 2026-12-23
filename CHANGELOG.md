@@ -104,7 +104,7 @@ Versions at the end of the month: **backend 4.9.0 · frontend 4.14.1 · sidecar 
 
 ### Bug Fixes
 
-- Fixed the **Server Logs** page scrolling sideways on phones, with a search field too narrow to use; the filters now wrap onto further lines and the search field keeps a usable width. *frontend 4.14.1*
+- Fixed the **Server Logs** page scrolling sideways on phones, with a search field too narrow to use; the filters now wrap onto further lines and the search field keeps a usable width. *frontend 4.14.1* [#634](https://github.com/DomeNinchen/ts6-orbit/pull/634)
 - Fixed Russian headings appearing in a different, generic browser font than the rest of the interface; they now use the text font of the chosen layout (Manrope in Cockpit, Source Sans 3 in Lounge). Headings in Latin letters look the same as before. *frontend 4.6.3* [#621](https://github.com/DomeNinchen/ts6-orbit/pull/621)
 - Fixed icon tooltips being cut off at the edge of a card, for example in the channel tree. *frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615)
 - Fixed channels below a spacer channel, and clients sitting in a spacer, missing from the public server page, the live widget and the widget image (which also had empty space at the bottom); they now show one level below the spacer, with the widget's channel selection still applied. The Channels page now recognises spacers like the TeamSpeak client (`[cspacer]`, `[rspacer]`, … on permanent top-level channels), draws them as spacers and keeps their edit, delete, select and drag actions along with their sub-channels and clients. *backend 4.0.2, frontend 4.1.2* [#602](https://github.com/DomeNinchen/ts6-orbit/pull/602), reported in [#600](https://github.com/DomeNinchen/ts6-orbit/issues/600)
