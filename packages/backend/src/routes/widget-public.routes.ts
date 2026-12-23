@@ -3,16 +3,23 @@ import crypto from 'crypto';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { buildWidgetTree, parseChannelList, parseFaq, visibleChannelIds } from '../widget/build-widget-tree.js';
 import { renderWidgetSvg } from '../widget/widget-svg.js';
-import { isBuiltinIconId, normalizeIconId, WIDGET_PUBLIC_PATH_PATTERN, type WidgetChannelNode, type WidgetData, type WidgetServerGroup } from '@ts6/common';
+import { checkRepositoryPath, isBuiltinIconId, normalizeIconId, WIDGET_PUBLIC_PATH_PATTERN, type WidgetChannelNode, type WidgetData, type WidgetServerGroup } from '@ts6/common';
 import { sshExecuteFor } from '../utils/ssh-query.js';
 import { allocateClientFtfid, ftDownloadBytes, resolveFileTransferHost } from '../ts-client/file-transfer.js';
 import { detectImageType } from './icons.routes.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { config } from '../config.js';
+import { channelBannerFile } from '../utils/channel-banner.js';
+import { bannerImage, type BannerFile } from '../widget/banner-image.js';
 import { countOnline, filterNeedsDetails, getOnlineCountFilter } from '../utils/online-count.js';
 
 // Simple in-process cache (45s TTL) with bounded size
-interface CacheEntry { data: WidgetData; expiresAt: number; }
+interface CacheEntry {
+  data: WidgetData;
+  /** Where the banner of a channel in the tree is stored (#604); never part of the answer. */
+  banners: Map<number, BannerFile>;
+  expiresAt: number;
+}
 export const widgetDataCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 45_000;
 const MAX_CACHE_SIZE = 1000;
@@ -26,15 +33,17 @@ setInterval(() => {
 }, 60_000);
 
 /** Fetches that are under way: requests arriving meanwhile wait for that one instead of each asking the server. */
-const inFlight = new Map<string, Promise<WidgetData | null>>();
+const inFlight = new Map<string, Promise<CacheEntry | null>>();
 
-async function getWidgetData(token: string, req: Request): Promise<WidgetData | null> {
+const getWidgetData = async (token: string, req: Request) => (await getWidget(token, req))?.data ?? null;
+
+async function getWidget(token: string, req: Request): Promise<CacheEntry | null> {
   // Asked on every request, before the cache: a fetch under way while the widget is switched off would fill it again (#582).
   const widget = await req.app.locals.prisma.widget.findUnique({ where: { token }, select: { enabled: true } });
   if (!widget?.enabled) return null;
 
   const cached = widgetDataCache.get(token);
-  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  if (cached && cached.expiresAt > Date.now()) return cached;
 
   let pending = inFlight.get(token);
   if (!pending) {
@@ -44,7 +53,7 @@ async function getWidgetData(token: string, req: Request): Promise<WidgetData | 
   return pending;
 }
 
-async function fetchWidgetData(token: string, req: Request): Promise<WidgetData | null> {
+async function fetchWidgetData(token: string, req: Request): Promise<CacheEntry | null> {
   const prisma = req.app.locals.prisma;
   const widget = await prisma.widget.findUnique({
     where: { token },
@@ -71,7 +80,8 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
 
   const [serverInfoRaw, channelListRaw, clientListRaw, groupListRaw] = await Promise.all([
     client.execute(sid, 'serverinfo'),
-    client.execute(sid, 'channellist', { '-flags': '' }), // -flags: without it TS6 leaves out channel_flag_password
+    // -flags: without it TS6 leaves out channel_flag_password; the banner fields only come with -banners
+    client.execute(sid, 'channellist', { '-flags': '', ...(widget.showBanners ? { '-banners': '' } : {}) }),
     client.execute(sid, 'clientlist', clientListOptions),
     isPage ? client.execute(sid, 'servergrouplist') : Promise.resolve([]),
   ]);
@@ -102,6 +112,8 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
     )
     : [];
 
+  const banners = widget.showBanners ? addBanners(channelTree, allChannels, widget.serverConfigId, sid) : new Map<number, BannerFile>();
+
   const data: WidgetData = {
     serverName: info.virtualserver_name || 'TeamSpeak Server',
     serverHost: widget.publicAddress || widget.serverConfig.host,
@@ -122,8 +134,7 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
   };
   if (isPage) {
     const worn = new Set<number>();
-    const collect = (nodes: WidgetChannelNode[]) => nodes.forEach((n) => { n.clients.forEach((c) => c.groups?.forEach((g) => worn.add(g))); collect(n.children); });
-    collect(channelTree);
+    eachNode(channelTree, (n) => n.clients.forEach((c) => c.groups?.forEach((g) => worn.add(g))));
     data.serverGroups = [...worn].map((sgid) => iconGroups.get(sgid)!);
     // A section that is off or empty is not sent at all, so the page has no tab for it.
     if (widget.aboutEnabled && widget.about.trim()) data.about = widget.about;
@@ -137,8 +148,32 @@ async function fetchWidgetData(token: string, req: Request): Promise<WidgetData 
     const firstKey = widgetDataCache.keys().next().value;
     if (firstKey) widgetDataCache.delete(firstKey);
   }
-  widgetDataCache.set(token, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-  return data;
+  const entry: CacheEntry = { data, banners, expiresAt: Date.now() + CACHE_TTL_MS };
+  widgetDataCache.set(token, entry);
+  return entry;
+}
+
+function eachNode(nodes: WidgetChannelNode[], visit: (node: WidgetChannelNode) => void): void {
+  for (const node of nodes) { visit(node); eachNode(node.children, visit); }
+}
+
+/**
+ * Marks the channels of the tree that have a banner stored on the TeamSpeak server and returns where
+ * each one is (#604). The file may lie in any channel but one with a password: a guest sees no such
+ * banner in the TeamSpeak client either.
+ */
+function addBanners(tree: WidgetChannelNode[], channels: any[], configId: number, sid: number): Map<number, BannerFile> {
+  const banners = new Map<number, BannerFile>();
+  const byId = new Map<number, any>(channels.map((ch) => [Number(ch.cid), ch]));
+  eachNode(tree, (node) => {
+    const url = String(byId.get(node.cid)?.channel_banner_gfx_url ?? '');
+    const file = channelBannerFile(url);
+    if (!file || checkRepositoryPath(file.path) || Number(byId.get(file.cid)?.channel_flag_password ?? 1) !== 0) return;
+    banners.set(node.cid, { configId, sid, ...file });
+    // The address itself stays here; its hash gives a changed banner a new image address in the browser.
+    node.banner = { key: crypto.createHash('sha256').update(url).digest('hex').slice(0, 8), mode: Number(byId.get(node.cid).channel_banner_mode) || 0 };
+  });
+  return banners;
 }
 
 // --- Server group icons of the public page (#555) ---
@@ -190,6 +225,14 @@ const byPath = async (req: Request, res: Response, next: (err?: unknown) => void
   } catch (err) { next(err); }
 };
 
+function sendImage(res: Response, image: IconEntry, maxAge: number): void {
+  res.setHeader('Content-Type', image.type);
+  // An uploaded SVG may carry script: opened on its own it runs nothing and loads nothing.
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader('Cache-Control', `public, max-age=${maxAge}`);
+  res.send(image.data);
+}
+
 // GET /:token/icon/:iconId, /s/:path/icon/:iconId — a server group icon shown on the public page
 const iconHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
   try {
@@ -210,16 +253,25 @@ const iconHandler = async (req: Request, res: Response, next: (err?: unknown) =>
       icon = await pending;
     }
     if (!icon) return res.status(404).json({ error: 'Icon not available' });
-    res.setHeader('Content-Type', icon.type);
-    // An uploaded SVG may carry script: opened on its own it runs nothing and loads nothing.
-    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(icon.data);
+    sendImage(res, icon, 86400);
   } catch (err) { next(err); }
 };
 // Registered before the /:token routes: "/s/<path>/icon/..." must not be read as token "s".
 widgetPublicRoutes.get('/s/:path/icon/:iconId', byPath, iconHandler);
 widgetPublicRoutes.get('/:token/icon/:iconId', byToken, iconHandler);
+
+// GET /:token/banner/:cid, /s/:path/banner/:cid — the banner of a channel shown in the widget (#604)
+const bannerHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
+  try {
+    const widget = await getWidget(res.locals.widgetToken as string, req);
+    const file = widget?.banners.get(Number(req.params.cid));
+    const image = file && await bannerImage(req.app, file);
+    if (!image) return res.status(404).json({ error: 'Banner not available' });
+    sendImage(res, image, 300);
+  } catch (err) { next(err); }
+};
+widgetPublicRoutes.get('/s/:path/banner/:cid', byPath, bannerHandler);
+widgetPublicRoutes.get('/:token/banner/:cid', byToken, bannerHandler);
 
 // GET /:token/data, /s/:path/data — JSON widget data
 const dataHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
