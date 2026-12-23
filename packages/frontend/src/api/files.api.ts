@@ -27,6 +27,18 @@ export interface DirectoryResult {
   error?: string;
 }
 
+export interface ChannelBanner {
+  /** The channel's banner address, '' when it has none. */
+  url: string;
+  /** The file of this channel the address points at, or null when it is something else. */
+  path: string | null;
+}
+
+/** What became of the channel's banner when a file left its repository. */
+export interface FileRemoved {
+  banner: 'untouched' | 'cleared' | 'failed';
+}
+
 export const filesApi = {
   list: (configId: number, sid: number, cid: number, path = '/'): Promise<ServerFileEntry[]> =>
     api.get(`${base(configId, sid)}/${cid}`, { params: { path } }).then((r) => r.data),
@@ -40,9 +52,13 @@ export const filesApi = {
     api
       .post(`${base(configId, sid)}/${cid}/mkdirs`, { dirnames }, { signal, timeout: 120_000 })
       .then((r) => r.data.results),
-  delete: (configId: number, sid: number, cid: number, name: string) =>
+  banner: (configId: number, sid: number, cid: number): Promise<ChannelBanner> =>
+    api.get(`${base(configId, sid)}/${cid}/banner`).then((r) => r.data),
+  setBanner: (configId: number, sid: number, cid: number, path: string): Promise<ChannelBanner> =>
+    api.put(`${base(configId, sid)}/${cid}/banner`, { path }).then((r) => r.data),
+  delete: (configId: number, sid: number, cid: number, name: string): Promise<FileRemoved> =>
     api.delete(`${base(configId, sid)}/${cid}/file`, { data: { name } }).then((r) => r.data),
-  move: (configId: number, sid: number, cid: number, name: string, targetCid: number) =>
+  move: (configId: number, sid: number, cid: number, name: string, targetCid: number): Promise<FileRemoved> =>
     api.post(`${base(configId, sid)}/${cid}/move`, { name, targetCid }).then((r) => r.data),
 
   // An upload is two requests. The first asks the server to agree to the file, so

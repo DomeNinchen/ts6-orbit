@@ -2952,6 +2952,18 @@
       "colModified": "Modified",
       "emptyDirectory": "Empty directory",
       "emptyDirectoryDescription": "No files in this directory.",
+      "banner": {
+        "make": "Make channel banner",
+        "badge": "Channel banner",
+        "badgeFolder": "Contains the banner",
+        "done": "{{name}} is now the channel's banner",
+        "cleared": "The channel's banner was removed.",
+        "clearFailed": "The channel's banner could not be removed and now points at a missing file. Clear it in the channel's settings.",
+        "removeWarning": "This removes the channel's banner: the channel will have none afterwards.",
+        "replaceTitle": "Replace the channel's banner?",
+        "replaceDescription": "The channel already has a banner that is not a file of this channel. \"{{name}}\" will replace this address:",
+        "replace": "Replace"
+      },
       "moveToAnotherChannel": "Move to another channel",
       "uploadFiles": "Upload files",
       "download": "Download",
