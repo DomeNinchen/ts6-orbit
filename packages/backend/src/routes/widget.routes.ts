@@ -40,7 +40,7 @@ function settingsOf(body: any): Record<string, unknown> {
     if (!Object.prototype.hasOwnProperty.call(WIDGET_THEMES, body.theme)) throw new AppError(400, 'Invalid theme');
     out.theme = body.theme;
   }
-  for (const key of ['enabled', 'showChannelTree', 'showClients', 'hideEmptyChannels'] as const) {
+  for (const key of ['enabled', 'showChannelTree', 'showClients', 'hideEmptyChannels', 'showBanners'] as const) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== 'boolean') throw new AppError(400, `Invalid ${key}`);
     out[key] = body[key];

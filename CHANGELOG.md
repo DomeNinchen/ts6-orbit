@@ -4,10 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.7.0 · frontend 4.11.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.8.0 · frontend 4.12.0 · sidecar 4.0.0**
 
 ### New Features
 
+- **Channel banners in the live widget and on the public server page** — Channels with a banner stored on the TeamSpeak server show it as a strip behind their name, like in the TeamSpeak 6 client. On the public page a click on a channel now opens a card with the whole banner and the join link; before, the click joined directly. The manager fetches the pictures itself, so a visitor's browser contacts no other host, and shows only what a guest can see in TeamSpeak too: no file from a password channel or from a channel that needs more download power than a guest has. Pictures up to 2 MB; banners with a web address are not shown. **Show Channel Banners** in the widget dialog switches them off per widget; SVG and PNG images stay without banners. *backend 4.8.0, frontend 4.12.0*
 - **Online or offline at a glance on the dashboard** — The status next to the server name now follows the real state of the server instead of always saying **ONLINE**; the **Server Monitoring** tile shows the server name and the status as well. When the TeamSpeak server does not answer or its virtual server is stopped, the name stays, marked **Offline**, and a notice replaces the tiles, so no outdated numbers are shown; once the server is back, the dashboard returns by itself, usually within 10 seconds. A server that was never reachable is now shown as offline too, instead of "No server selected". *backend 4.7.0, frontend 4.11.0* [#627](https://github.com/DomeNinchen/ts6-orbit/pull/627), requested in [#613](https://github.com/DomeNinchen/ts6-orbit/issues/613)
 - **Use a picture from Files as the channel's banner** — Under **Files** every picture has a new button **Make channel banner**: it sets the picture as the banner of the channel it is stored in, without copying an address by hand, also from folders and with spaces or special characters in the name. The current banner is marked in the list, including one set in the TeamSpeak client; deleting it, or moving it to another channel, warns first and then clears the channel's banner. Setting a banner needs **channels.edit** on top of **files.manage**. In a channel with a password, users who are outside and have not entered it do not see the banner. *backend 4.6.0, frontend 4.10.0* [#626](https://github.com/DomeNinchen/ts6forkmanager/pull/626), requested in [#607](https://github.com/DomeNinchen/ts6forkmanager/issues/607)
 - **Server monitoring panel on the dashboard** — A new dashboard tile brings the online gauge, server version, platform, channels, uptime and ping (with its target) together in one card, with a ping chart of the last 20 minutes on a ms scale. In the Cockpit layout it is now part of the standard dashboard in place of the four single tiles **Online Users**, **Channels**, **Uptime** and **Ping**; these stay available under **Customise**. Whoever saved a layout of their own keeps it and finds the panel at its end; in the Lounge layout it starts switched off. Pointing at the ping chart, also in the single **Ping** tile, shows the exact value and time of every measurement, and one without an answer is a gap marked "timeout" instead of 0 ms. *frontend 4.9.0* [#625](https://github.com/DomeNinchen/ts6-orbit/pull/625), requested in [#613](https://github.com/DomeNinchen/ts6-orbit/issues/613)
@@ -126,6 +127,10 @@ Versions at the end of the month: **backend 4.7.0 · frontend 4.11.0 · sidecar 
 - Fixed downloading and importing a bot flow that uses the **Recording Started/Stopped** trigger, which failed with `unknown node type "trigger_recording"`; the allowed server groups and channels of the trigger now become import fields like other server ids. *backend 2.137.1, frontend 3.162.1* [#480](https://github.com/DomeNinchen/ts6forkmanager/pull/480), reported in [#475](https://github.com/DomeNinchen/ts6forkmanager/discussions/475)
 
 ### Upgrade Notes
+
+**Widgets**
+
+- Existing widgets and public server pages show channel banners right after the update; switch **Show Channel Banners** off in the widget dialog where you do not want them. They need the SSH access of the server connection, like icons and files. The database update runs on its own when the backend starts.
 
 **Rename to TS6 Orbit**
 
