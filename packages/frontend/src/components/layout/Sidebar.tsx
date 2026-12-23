@@ -10,8 +10,10 @@ import {
 import { useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogDrawerContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { canShowAllServers } from '@/lib/server-scope';
 import { useUiStore } from '@/stores/ui.store';
 import { useAuthStore } from '@/stores/auth.store';
+import { useServerStore } from '@/stores/server.store';
 import { useServers, useSelectedServer } from '@/hooks/use-servers';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
@@ -27,6 +29,8 @@ interface NavContext {
   hasAnyServerAccess: boolean;
   /** The selected connection has a WebQuery API key; without one only the music bots (voice) work on it. */
   hasWebQuery: boolean;
+  /** "All servers" is on, for the pages that can show them. */
+  allServers: boolean;
 }
 
 const adminOnly = (ctx: NavContext) => ctx.isAdmin;
@@ -38,6 +42,9 @@ const may = (permission: UserPermission) => (ctx: NavContext) => ctx.can(permiss
  * the bot flows, the request history) simply do not carry the flag.
  */
 const needsWebQuery = { needsWebQuery: true } as const;
+
+const isItemVisible = (item: any, ctx: NavContext): boolean =>
+  (!item.needsWebQuery || ctx.hasWebQuery || (ctx.allServers && canShowAllServers(item.to))) && (!item.visible || item.visible(ctx));
 
 function getNavSections(t: TFunction) {
   return [
@@ -129,11 +136,13 @@ function useNavContext(): NavContext {
   const can = useAuthStore((s) => s.can);
   const { data: servers } = useServers();
   const { hasWebQuery } = useSelectedServer();
+  const allServers = useServerStore((s) => s.allServers);
   return {
     isAdmin,
     can,
     hasAnyServerAccess: isAdmin || (servers?.length ?? 0) > 0,
     hasWebQuery,
+    allServers,
   };
 }
 
@@ -156,8 +165,7 @@ export function useVisibleNavSections() {
     .map((section) => ({
       label: section.label,
       enLabel: section.enLabel,
-      items: section.items.filter((item) =>
-        (!(item as any).needsWebQuery || navCtx.hasWebQuery) && (!(item as any).visible || (item as any).visible(navCtx))),
+      items: section.items.filter((item) => isItemVisible(item, navCtx)),
     }))
     .filter((section) => section.items.length > 0);
 }
@@ -244,8 +252,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
             {navSections
               .filter((section) => !(section as any).visible || (section as any).visible(navCtx))
               .map((section, si) => {
-                const visibleItems = section.items.filter((item) =>
-                  (!(item as any).needsWebQuery || navCtx.hasWebQuery) && (!(item as any).visible || (item as any).visible(navCtx)));
+                const visibleItems = section.items.filter((item) => isItemVisible(item, navCtx));
                 if (visibleItems.length === 0) return null;
                 const isCollapsed = !sidebarCollapsed && collapsedSections[section.label];
                 return (

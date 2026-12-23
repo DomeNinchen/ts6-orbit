@@ -1,6 +1,6 @@
 import api from './client';
 import type { UserHistoryResponse } from './statistics.api';
-import type { OnlineCountFilter, OnlineCountScope, OnlineGroupMembers } from '@ts6/common';
+import type { OnlineCountFilter, OnlineCountScope, OnlineGroupMembers, VirtualServerOverview } from '@ts6/common';
 
 export const dashboardApi = {
   /** The last 24 hours of the recorded user count; open to every role with access to the server. */
@@ -8,6 +8,9 @@ export const dashboardApi = {
     api.get(`/servers/${configId}/vs/${sid}/dashboard/user-history`).then((r) => r.data),
   get: (configId: number, sid: number) =>
     api.get(`/servers/${configId}/vs/${sid}/dashboard`).then((r) => r.data),
+  /** The virtual servers of one connection this user may see, with their status and figures. */
+  overview: (configId: number): Promise<VirtualServerOverview[]> =>
+    api.get(`/servers/${configId}/dashboard-overview`).then((r) => r.data),
   bandwidthHistory: (configId: number, sid: number) =>
     api.get(`/servers/${configId}/vs/${sid}/dashboard/bandwidth-history`).then((r) => r.data),
   /** The online members of picked server groups ("sgid:limit,..."); needs groups.view. */

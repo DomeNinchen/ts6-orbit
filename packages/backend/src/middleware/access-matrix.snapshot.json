@@ -2861,6 +2861,21 @@
     "moderator": "403",
     "moderator (no grant)": "403"
   },
+  "GET /api/servers/:configId/dashboard-overview": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "ok",
+    "viewer (no grant)": "403",
+    "bot-operator": "ok",
+    "bot-operator (no grant)": "403",
+    "music-operator": "ok",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "ok",
+    "moderator (no grant)": "403"
+  },
   "GET /api/servers/:configId/vs/:sid/dashboard": {
     "portal": "401",
     "admin": "ok",

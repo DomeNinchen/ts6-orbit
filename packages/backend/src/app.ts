@@ -36,7 +36,7 @@ import { messageRoutes } from './routes/messages.routes.js';
 import { logRoutes } from './routes/logs.routes.js';
 import { consoleRoutes } from './routes/console.routes.js';
 import { instanceRoutes } from './routes/instance.routes.js';
-import { dashboardRoutes } from './routes/dashboard.routes.js';
+import { dashboardOverviewRoutes, dashboardRoutes } from './routes/dashboard.routes.js';
 import { statisticsRoutes } from './routes/statistics.routes.js';
 import { botRoutes } from './routes/bots.routes.js';
 import { userTemplateRoutes } from './routes/user-templates.routes.js';
@@ -306,6 +306,7 @@ export function createApp(): Express {
   serverScoped('console', consoleRoutes);
   serverScoped('instance', instanceRoutes);
   serverScoped('command-permissions', commandPermissionRoutes, [{ method: 'GET', path: '/', permission: 'music.manage' }]);
+  serverScoped('dashboard-overview', dashboardOverviewRoutes, [{ method: 'GET', path: '/', permission: 'server.view' }]);
   serverScoped('vs/:sid/dashboard', dashboardRoutes, [
     { method: 'GET', path: '/', permission: 'server.view' },
     { method: 'GET', path: '/bandwidth-history', permission: 'server.view' },
