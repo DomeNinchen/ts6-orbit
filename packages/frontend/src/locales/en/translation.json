@@ -5926,14 +5926,16 @@
         "pathInvalid": "The path may only use a-z, 0-9 and \"-\" (3-40 characters, not starting or ending with \"-\").",
         "addressInvalid": "Enter a host name or IP address only (no port, no \"ts3server://\").",
         "saveFailed": "The widget could not be saved.",
-        "sectionsInvalid": "The rules or the FAQ could not be saved: check the lengths and that every entry has a question and an answer.",
+        "sectionsInvalid": "About us, the rules or the FAQ could not be saved: check the lengths and that every entry has a question and an answer.",
         "faqIncomplete": "Every FAQ entry needs a question and an answer."
       },
       "pageLinks": "Links to the public page",
       "pageLinksHint": "Put a domain, HTTPS and your reverse proxy in front of the manager to publish it.",
       "sections": {
-        "title": "Rules and FAQ",
+        "title": "About us, rules and FAQ",
         "hint": "Extra sections of the public page. A section that is switched off or empty does not appear in the page's navigation.",
+        "aboutEnabled": "Show About us",
+        "about": "About us",
         "rulesEnabled": "Show rules",
         "rules": "Rules",
         "faqEnabled": "Show FAQ",
@@ -6448,6 +6450,7 @@
       "nav": {
         "label": "Page sections",
         "channels": "Channels",
+        "about": "About us",
         "rules": "Rules",
         "faq": "FAQ"
       },

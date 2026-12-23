@@ -5926,14 +5926,16 @@
         "pathInvalid": "Der Pfad darf nur a-z, 0-9 und „-“ enthalten (3-40 Zeichen, nicht mit „-“ beginnend oder endend).",
         "addressInvalid": "Gib nur einen Hostnamen oder eine IP-Adresse ein (ohne Port, ohne „ts3server://“).",
         "saveFailed": "Das Widget konnte nicht gespeichert werden.",
-        "sectionsInvalid": "Regeln oder FAQ konnten nicht gespeichert werden: Prüfe die Längen und ob jeder Eintrag eine Frage und eine Antwort hat.",
+        "sectionsInvalid": "Über uns, Regeln oder FAQ konnten nicht gespeichert werden: Prüfe die Längen und ob jeder Eintrag eine Frage und eine Antwort hat.",
         "faqIncomplete": "Jeder FAQ-Eintrag braucht eine Frage und eine Antwort."
       },
       "pageLinks": "Links zur öffentlichen Seite",
       "pageLinksHint": "Zum Veröffentlichen gehören Domain, HTTPS und dein Reverse-Proxy vor den Manager.",
       "sections": {
-        "title": "Regeln und FAQ",
+        "title": "Über uns, Regeln und FAQ",
         "hint": "Zusätzliche Bereiche der öffentlichen Seite. Ein ausgeschalteter oder leerer Bereich erscheint nicht in der Navigation der Seite.",
+        "aboutEnabled": "Über uns anzeigen",
+        "about": "Über uns",
         "rulesEnabled": "Regeln anzeigen",
         "rules": "Regeln",
         "faqEnabled": "FAQ anzeigen",
@@ -6448,6 +6450,7 @@
       "nav": {
         "label": "Bereiche der Seite",
         "channels": "Kanäle",
+        "about": "Über uns",
         "rules": "Regeln",
         "faq": "FAQ"
       },

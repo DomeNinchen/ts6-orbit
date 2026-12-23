@@ -33,7 +33,7 @@ function saveErrorText(err: any, t: (key: string) => string): string | null {
   if (code === 'PUBLIC_PATH_TAKEN') return t('components.widgetManager.errors.pathTaken');
   if (code === 'INVALID_PUBLIC_PATH') return t('components.widgetManager.errors.pathInvalid');
   if (code === 'INVALID_PUBLIC_ADDRESS') return t('components.widgetManager.errors.addressInvalid');
-  if (code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
+  if (code === 'INVALID_ABOUT' || code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
   return err?.response?.data?.error || t('components.widgetManager.errors.saveFailed');
 }
 
@@ -77,6 +77,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [channelVisibility, setChannelVisibility] = useState<WidgetChannelVisibility>('all');
   const [visibleChannels, setVisibleChannels] = useState<number[]>([]);
   const [publicAddress, setPublicAddress] = useState('');
+  const [aboutEnabled, setAboutEnabled] = useState(false);
+  const [about, setAbout] = useState('');
   const [rulesEnabled, setRulesEnabled] = useState(false);
   const [rules, setRules] = useState('');
   const [faqEnabled, setFaqEnabled] = useState(false);
@@ -102,6 +104,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setChannelVisibility('all');
     setVisibleChannels([]);
     setPublicAddress('');
+    setAboutEnabled(false);
+    setAbout('');
     setRulesEnabled(false);
     setRules('');
     setFaqEnabled(false);
@@ -116,6 +120,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     channelVisibility,
     visibleChannels,
     publicAddress: publicAddress.trim(),
+    aboutEnabled,
+    about,
     rulesEnabled,
     rules,
     faqEnabled,
@@ -141,6 +147,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setChannelVisibility(w.channelVisibility ?? 'all');
     setVisibleChannels(w.visibleChannels ?? []);
     setPublicAddress(w.publicAddress ?? '');
+    setAboutEnabled(w.aboutEnabled ?? false);
+    setAbout(w.about ?? '');
     setRulesEnabled(w.rulesEnabled ?? false);
     setRules(w.rules ?? '');
     setFaqEnabled(w.faqEnabled ?? false);
@@ -416,6 +424,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <>
                   <Separator />
                   <WidgetPageSectionsEditor
+                    aboutEnabled={aboutEnabled} about={about} onAboutEnabled={setAboutEnabled} onAbout={setAbout}
                     rulesEnabled={rulesEnabled} rules={rules} faqEnabled={faqEnabled} faq={faq}
                     onRulesEnabled={setRulesEnabled} onRules={setRules} onFaqEnabled={setFaqEnabled} onFaq={setFaq}
                   />
