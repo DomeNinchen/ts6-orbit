@@ -25,7 +25,15 @@ export interface UserSettings {
   channelTreeIdleMinutes?: number;
   /** The "Online by group" dashboard tile: the chosen server groups per virtual server ("configId:sid"), in display order. */
   onlineGroups?: OnlineGroupsSetting;
+  /** Heights of the areas that grow with their content: the channel tree and the long dashboard tiles. */
+  channelTreeHeight?: AreaHeight;
+  onlineGroupsHeight?: AreaHeight;
+  botFlowsHeight?: AreaHeight;
+  supportQueueHeight?: AreaHeight;
 }
+
+/** As tall as the content, filling the free window space (scrolling inside), or a fixed number of pixels. */
+export type AreaHeight = 'auto' | 'fill' | number;
 
 /** One group of the "Online by group" tile and how many of its online members it lists before "+N more". */
 export interface OnlineGroupChoice {
@@ -36,8 +44,13 @@ export interface OnlineGroupChoice {
 /** Keyed by "configId:sid": server group ids only mean something on their own virtual server. */
 export type OnlineGroupsSetting = Record<string, OnlineGroupChoice[]>;
 
-export const USER_SETTING_KEYS = ['dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups'] as const satisfies readonly (keyof UserSettings)[];
+export const USER_SETTING_KEYS = [
+  'dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups',
+  'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'supportQueueHeight',
+] as const satisfies readonly (keyof UserSettings)[];
 export type UserSettingKey = (typeof USER_SETTING_KEYS)[number];
+/** The settings that hold an AreaHeight. */
+export type AreaHeightKey = Extract<UserSettingKey, `${string}Height`>;
 
 export function isUserSettingKey(key: string): key is UserSettingKey {
   return (USER_SETTING_KEYS as readonly string[]).includes(key);
@@ -71,6 +84,13 @@ export const CHANNEL_TREE_IDLE_MINUTES_DEFAULT = 5;
 /** A whole number of minutes from 1 to a day. */
 function parseIdleMinutes(raw: unknown): number | null {
   return Number.isInteger(raw) && (raw as number) >= 1 && (raw as number) <= 1440 ? (raw as number) : null;
+}
+
+export const AREA_HEIGHT_MIN = 200;
+export const AREA_HEIGHT_MAX = 2000;
+function parseAreaHeight(raw: unknown): AreaHeight | null {
+  if (raw === 'auto' || raw === 'fill') return raw;
+  return Number.isInteger(raw) && (raw as number) >= AREA_HEIGHT_MIN && (raw as number) <= AREA_HEIGHT_MAX ? (raw as number) : null;
 }
 
 /** Members listed per group when the user has not changed it. */
@@ -108,6 +128,10 @@ const PARSERS: { [K in UserSettingKey]: (raw: unknown) => UserSettings[K] | null
   dashboardLayout: parseDashboardLayout,
   channelTreeIdleMinutes: parseIdleMinutes,
   onlineGroups: parseOnlineGroups,
+  channelTreeHeight: parseAreaHeight,
+  onlineGroupsHeight: parseAreaHeight,
+  botFlowsHeight: parseAreaHeight,
+  supportQueueHeight: parseAreaHeight,
 };
 
 /** The cleaned value for `key` (unknown fields dropped), or null when `raw` is not a valid one. */

@@ -7,6 +7,7 @@ import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import type { TileProps } from './tile-types';
 
@@ -51,17 +52,20 @@ export function BotFlowsTile({ className }: TileProps) {
   if (serverBotFlows.length === 0) return null;
   return (
     <Card className={cn('card-hero', className)}>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Bot className="h-4 w-4 text-primary" />
           {t('pages.dashboard.botFlows')}
           <span className="font-mono-data text-[11px] text-muted-foreground/70 font-normal">({serverBotFlows.length})</span>
         </CardTitle>
+        <HeightButton settingKey="botFlowsHeight" name={t('pages.dashboard.botFlows')} />
       </CardHeader>
       <CardContent className="pt-0">
-        {serverBotFlows.map((flow: DashboardBotFlow) => (
-          <BotFlowRow key={flow.id} flow={flow} canEdit={canManageBotFlows} t={t} />
-        ))}
+        <HeightArea settingKey="botFlowsHeight">
+          {serverBotFlows.map((flow: DashboardBotFlow) => (
+            <BotFlowRow key={flow.id} flow={flow} canEdit={canManageBotFlows} t={t} />
+          ))}
+        </HeightArea>
       </CardContent>
     </Card>
   );

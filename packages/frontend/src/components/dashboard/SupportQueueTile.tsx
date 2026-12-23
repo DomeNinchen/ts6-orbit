@@ -7,6 +7,7 @@ import { supportQueueApi } from '@/api/support-queue.api';
 import { useServerStore } from '@/stores/server.store';
 import { formatWait } from '@/pages/Support';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import type { TileProps } from './tile-types';
 
@@ -44,43 +45,46 @@ export function SupportQueueTile({ className }: TileProps) {
   );
   return (
     <Card className={cn('card-hero', className)}>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           <Link to="/support" className="flex items-center gap-2 hover:text-foreground">
             <Headset className="h-4 w-4 text-primary" aria-hidden />
             {t('pages.dashboard.supportQueue.title')}
           </Link>
         </CardTitle>
+        <HeightButton settingKey="supportQueueHeight" name={t('pages.dashboard.supportQueue.title')} />
       </CardHeader>
-      <CardContent className="space-y-3 pt-0">
-        <dl className="grid grid-cols-3 gap-2">
-          {cell(t('pages.dashboard.supportQueue.waiting'), all.waiting)}
-          {cell(t('pages.dashboard.supportQueue.supporters'), all.supporters ?? '–')}
-          {cell(t('pages.dashboard.supportQueue.longest'), all.longestMs === null ? '–' : formatWait(all.longestMs, t))}
-        </dl>
-        {rows.length > 0 && (
-          <table className="w-full text-sm">
-            <caption className="sr-only">{t('pages.dashboard.supportQueue.perQueue')}</caption>
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground">
-                <th className="font-normal">{t('pages.dashboard.supportQueue.queue')}</th>
-                <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.waiting')}</th>
-                <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.supporters')}</th>
-                <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.longest')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-border">
-                  <td className="max-w-[8rem] truncate py-1"><Link to={`/support?queue=${r.id}`} className="hover:underline">{r.name}</Link></td>
-                  <td className="pl-2 text-right tabular-nums">{r.waiting}</td>
-                  <td className="pl-2 text-right tabular-nums">{r.supporters ?? '–'}</td>
-                  <td className="pl-2 text-right tabular-nums">{r.longestMs === null ? '–' : formatWait(r.longestMs, t)}</td>
+      <CardContent className="pt-0">
+        <HeightArea settingKey="supportQueueHeight" className="space-y-3">
+          <dl className="grid grid-cols-3 gap-2">
+            {cell(t('pages.dashboard.supportQueue.waiting'), all.waiting)}
+            {cell(t('pages.dashboard.supportQueue.supporters'), all.supporters ?? '–')}
+            {cell(t('pages.dashboard.supportQueue.longest'), all.longestMs === null ? '–' : formatWait(all.longestMs, t))}
+          </dl>
+          {rows.length > 0 && (
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t('pages.dashboard.supportQueue.perQueue')}</caption>
+              <thead>
+                <tr className="text-left text-xs text-muted-foreground">
+                  <th className="font-normal">{t('pages.dashboard.supportQueue.queue')}</th>
+                  <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.waiting')}</th>
+                  <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.supporters')}</th>
+                  <th className="pl-2 text-right font-normal">{t('pages.dashboard.supportQueue.longest')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-t border-border">
+                    <td className="max-w-[8rem] truncate py-1"><Link to={`/support?queue=${r.id}`} className="hover:underline">{r.name}</Link></td>
+                    <td className="pl-2 text-right tabular-nums">{r.waiting}</td>
+                    <td className="pl-2 text-right tabular-nums">{r.supporters ?? '–'}</td>
+                    <td className="pl-2 text-right tabular-nums">{r.longestMs === null ? '–' : formatWait(r.longestMs, t)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </HeightArea>
       </CardContent>
     </Card>
   );

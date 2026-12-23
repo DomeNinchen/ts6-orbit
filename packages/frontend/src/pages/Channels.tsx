@@ -39,7 +39,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Copy, X, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
@@ -574,21 +574,24 @@ export default function Channels() {
             <Volume2 className="h-4 w-4 text-primary" />
             {t('pages.channels.channelTree')}
           </CardTitle>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t('pages.channels.idleAfter')}
-            <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
-              <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
-                  <SelectItem key={m} value={String(m)}>{t('pages.channels.minutes', { count: m })}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <HeightSelect settingKey="channelTreeHeight" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              {t('pages.channels.idleAfter')}
+              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
+                <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
+                    <SelectItem key={m} value={String(m)}>{t('pages.channels.minutes', { count: m })}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
         </div>
         </CardHeader>
         <CardContent>
-          <ScrollArea className="h-[600px]">
+          <HeightArea settingKey="channelTreeHeight">
             <div className="space-y-0">
               {tree.map((node) => (
                 <ChannelTreeNode
@@ -610,7 +613,7 @@ export default function Channels() {
                 />
               ))}
             </div>
-          </ScrollArea>
+          </HeightArea>
         </CardContent>
       </Card>
 

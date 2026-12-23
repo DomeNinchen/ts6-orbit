@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { MuteIcon, PresenceIcon, isIdle } from '@/components/shared/ClientStatusIcons';
 import { cn } from '@/lib/utils';
 import type { TileProps } from './tile-types';
@@ -130,57 +131,62 @@ export function OnlineGroupsTile({ className }: TileProps) {
           <Users className="h-4 w-4 text-primary" aria-hidden />
           {t('pages.dashboard.onlineGroups.title')}
         </CardTitle>
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('pages.dashboard.onlineGroups.choose')}>
-              <Settings2 className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" collisionPadding={8} className="w-72 max-h-(--radix-popover-content-available-height) overflow-y-auto">
-            <ChoiceEditor groups={groups} choices={choices} onSave={store} saving={save.isPending} />
-          </PopoverContent>
-        </Popover>
+        <div className="flex items-center">
+          <HeightButton settingKey="onlineGroupsHeight" name={t('pages.dashboard.onlineGroups.title')} />
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('pages.dashboard.onlineGroups.choose')}>
+                <Settings2 className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" collisionPadding={8} className="w-72 max-h-(--radix-popover-content-available-height) overflow-y-auto">
+              <ChoiceEditor groups={groups} choices={choices} onSave={store} saving={save.isPending} />
+            </PopoverContent>
+          </Popover>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-3 pt-0">
-        {choices.length === 0 && (
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{t('pages.dashboard.onlineGroups.empty')}</p>
-            <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{t('pages.dashboard.onlineGroups.choose')}</Button>
-          </div>
-        )}
-        {choices.map((ch) => {
-          const list = lists?.find((l) => l.sgid === ch.sgid);
-          const more = list ? list.total - list.members.length : 0;
-          return (
-            <section key={ch.sgid} className="space-y-1">
-              <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold">
-                <span className="truncate">{names.get(ch.sgid) ?? `#${ch.sgid}`}</span>
-                {list && <span className="font-mono-data text-muted-foreground">{list.total}</span>}
-              </h3>
-              {list && list.total === 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.nobody')}</p>}
-              {list && list.members.length > 0 && (
-                <TooltipProvider delayDuration={300}>
-                  <ul className="space-y-0.5 text-sm">
-                    {list.members.map((m) => {
-                      const idle = isIdle(m, idleAfterMs);
-                      return (
-                        <li key={m.clid} className={cn('flex items-center justify-between gap-2', idle && 'opacity-70')}>
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <PresenceIcon client={m} idleAfterMs={idleAfterMs} />
-                            <span className={cn('truncate', (idle || m.away) && 'text-muted-foreground')}>{m.nickname}</span>
-                            <MuteIcon client={m} />
-                          </span>
-                          <span className="min-w-0 shrink truncate text-xs text-muted-foreground" title={m.channel}>{m.channel}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </TooltipProvider>
-              )}
-              {more > 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.more', { count: more })}</p>}
-            </section>
-          );
-        })}
+      <CardContent className="pt-0">
+        <HeightArea settingKey="onlineGroupsHeight" className="space-y-3">
+          {choices.length === 0 && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">{t('pages.dashboard.onlineGroups.empty')}</p>
+              <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{t('pages.dashboard.onlineGroups.choose')}</Button>
+            </div>
+          )}
+          {choices.map((ch) => {
+            const list = lists?.find((l) => l.sgid === ch.sgid);
+            const more = list ? list.total - list.members.length : 0;
+            return (
+              <section key={ch.sgid} className="space-y-1">
+                <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold">
+                  <span className="truncate">{names.get(ch.sgid) ?? `#${ch.sgid}`}</span>
+                  {list && <span className="font-mono-data text-muted-foreground">{list.total}</span>}
+                </h3>
+                {list && list.total === 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.nobody')}</p>}
+                {list && list.members.length > 0 && (
+                  <TooltipProvider delayDuration={300}>
+                    <ul className="space-y-0.5 text-sm">
+                      {list.members.map((m) => {
+                        const idle = isIdle(m, idleAfterMs);
+                        return (
+                          <li key={m.clid} className={cn('flex items-center justify-between gap-2', idle && 'opacity-70')}>
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <PresenceIcon client={m} idleAfterMs={idleAfterMs} />
+                              <span className={cn('truncate', (idle || m.away) && 'text-muted-foreground')}>{m.nickname}</span>
+                              <MuteIcon client={m} />
+                            </span>
+                            <span className="min-w-0 shrink truncate text-xs text-muted-foreground" title={m.channel}>{m.channel}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </TooltipProvider>
+                )}
+                {more > 0 && <p className="text-xs text-muted-foreground">{t('pages.dashboard.onlineGroups.more', { count: more })}</p>}
+              </section>
+            );
+          })}
+        </HeightArea>
       </CardContent>
     </Card>
   );
