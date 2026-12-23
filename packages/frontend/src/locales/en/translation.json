@@ -5597,6 +5597,15 @@
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "Height",
+      "auto": "Automatic",
+      "fill": "Fill the window",
+      "custom": "Custom",
+      "pixels": "Height in pixels ({{min}}-{{max}})",
+      "button": "Height of {{name}}",
+      "saveFailed": "Could not save the height"
+    },
     "clientGroups": {
       "title": "Server groups of {{name}}",
       "hint": "Tick the groups the client should be in. Each change is saved on its own.",

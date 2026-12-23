@@ -5597,6 +5597,15 @@
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "Höhe",
+      "auto": "Automatisch",
+      "fill": "Fenster füllen",
+      "custom": "Eigene",
+      "pixels": "Höhe in Pixeln ({{min}}-{{max}})",
+      "button": "Höhe von {{name}}",
+      "saveFailed": "Die Höhe konnte nicht gespeichert werden"
+    },
     "clientGroups": {
       "title": "Servergruppen von {{name}}",
       "hint": "Hake die Gruppen an, in denen der Client sein soll. Jede Änderung wird einzeln gespeichert.",
