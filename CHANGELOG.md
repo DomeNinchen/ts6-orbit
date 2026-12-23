@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.3.1 · frontend 4.6.2 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.3.1 · frontend 4.6.3 · sidecar 4.0.0**
 
 ### New Features
 
@@ -96,6 +96,7 @@ Versions at the end of the month: **backend 4.3.1 · frontend 4.6.2 · sidecar 4
 
 ### Bug Fixes
 
+- Fixed Russian headings appearing in a different, generic browser font than the rest of the interface; they now use the text font of the chosen layout (Manrope in Cockpit, Source Sans 3 in Lounge). Headings in Latin letters look the same as before. *frontend 4.6.3* [#621](https://github.com/DomeNinchen/ts6-orbit/pull/621)
 - Fixed icon tooltips being cut off at the edge of a card, for example in the channel tree. *frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615)
 - Fixed channels below a spacer channel, and clients sitting in a spacer, missing from the public server page, the live widget and the widget image (which also had empty space at the bottom); they now show one level below the spacer, with the widget's channel selection still applied. The Channels page now recognises spacers like the TeamSpeak client (`[cspacer]`, `[rspacer]`, … on permanent top-level channels), draws them as spacers and keeps their edit, delete, select and drag actions along with their sub-channels and clients. *backend 4.0.2, frontend 4.1.2* [#602](https://github.com/DomeNinchen/ts6-orbit/pull/602), reported in [#600](https://github.com/DomeNinchen/ts6-orbit/issues/600)
 - Fixed the public server page never showing a client as away, idle or microphone-muted (an idle client stayed green); it now shows Away (moon), Idle after 5 minutes without input (clock, dimmed) and Muted like the dashboard's channel tree, with only "idle or not" made public, never the idle time. The simple widget and its image now show [away] / [muted] as intended. *backend 4.0.1, frontend 4.1.1* [#595](https://github.com/DomeNinchen/ts6-orbit/pull/595), reported in [#592](https://github.com/DomeNinchen/ts6-orbit/issues/592)
