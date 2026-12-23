@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Mail, Plus, Trash2, Eye } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 
 export default function Messages() {
@@ -94,7 +95,7 @@ export default function Messages() {
   const handleSend = () => {
     sendMutation.mutate({ cluid: toCluid, subject, message: body }, {
       onSuccess: () => { setShowCompose(false); setToCluid(''); setSubject(''); setBody(''); },
-      onError: () => toast.error(t('pages.messages.sendFailed')),
+      onError: (err) => toast.error(t('pages.messages.sendFailed'), { description: errorReason(err, t) }),
     });
   };
 

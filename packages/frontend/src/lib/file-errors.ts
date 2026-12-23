@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { RepositoryPathProblem } from '@ts6/common';
 import type { DirectoryResult } from '@/api/files.api';
+import { errorReason } from './ts-errors.ts';
 
 /** Text for a problem the shared path checks (`@ts6/common`) found in a name. */
 export function pathProblemMessage(problem: RepositoryPathProblem, t: TFunction): string {
@@ -22,20 +23,17 @@ export function sshProblem(err: any): 'missing' | 'unreachable' | null {
   return message.includes('SSH credentials are not configured') ? 'missing' : 'unreachable';
 }
 
-/** Reasons that need nothing but their text: TeamSpeak's own numbers, and the codes of the backend's files.routes.ts and ssh-query.ts. */
+/** Reasons that need nothing but their text: TeamSpeak's own numbers, and the codes of the backend's files.routes.ts. */
 const REASON_KEYS: Record<number | string, string> = {
   768: 'pages.files.errors.channelGone',
   2050: 'pages.files.errors.exists',
   2051: 'pages.files.errors.notFound',
-  2568: 'pages.files.errors.noPermission',
   FILE_GONE: 'pages.files.errors.notFound',
   FOLDER_GONE: 'pages.files.errors.folderGone',
   FOLDER_NOT_CREATED: 'pages.files.errors.folderNotCreated',
   TARGET_EXISTS: 'pages.files.errors.targetExists',
   TARGET_CHANNEL_GONE: 'pages.files.errors.targetChannelGone',
   TARGET_FOLDER_GONE: 'pages.files.errors.targetFolderGone',
-  QUERY_TIMEOUT: 'pages.files.errors.queryTimeout',
-  QUERY_LOST: 'pages.files.errors.queryLost',
 };
 
 /**
@@ -51,16 +49,12 @@ const REASON_KEYS: Record<number | string, string> = {
  */
 export function fileErrorMessage(err: any, t: TFunction, fileName?: string): string {
   const response = err?.response;
-  if (!response) return t('pages.files.errors.network');
+  if (!response) return err?.code === 'ECONNABORTED' ? errorReason(err, t) : t('pages.files.errors.network');
 
   const data = response.data;
   const code = typeof data === 'object' ? data?.code : undefined;
 
-  if (code !== undefined && REASON_KEYS[code]) {
-    // TeamSpeak names what the channel asks for (i_ft_needed_file_delete_power); what the login lacks is i_ft_file_delete_power
-    const permission = data.failedPermission?.replace(/^i_ft_needed_/, 'i_ft_') ?? '?';
-    return t(REASON_KEYS[code], { folder: data.details, permission });
-  }
+  if (code !== undefined && REASON_KEYS[code]) return t(REASON_KEYS[code], { folder: data.details });
   if ((code === 2048 || code === 2052 || code === 2054) && fileName && hasNonAscii(fileName)) {
     return t('pages.files.errors.nonAscii');
   }
@@ -73,17 +67,9 @@ export function fileErrorMessage(err: any, t: TFunction, fileName?: string): str
     return typeof data === 'object' ? t('pages.files.errors.tooLarge') : t('pages.files.errors.proxyTooLarge');
   }
 
-  const message = typeof data === 'object' ? (data?.details || data?.error) : undefined;
   const ssh = sshProblem(err);
   if (ssh) return t(ssh === 'missing' ? 'pages.files.unavailableSsh' : 'pages.files.sshConnectFailed');
-  // The app's own errors put a sentence in `error` and the technical detail in `details`;
-  // TeamSpeak's carry a `code` and say "TeamSpeak API Error" in `error`, which tells nobody anything
-  if (typeof data === 'object' && code === undefined && data?.error && data?.details) {
-    return `${data.error} (${data.details})`;
-  }
-  // The backend keeps an unexpected error to itself and its log
-  if (response.status === 500) return t('pages.files.errors.internal');
-  return message || t('pages.files.errors.noReason', { status: response.status });
+  return errorReason(err, t);
 }
 
 /**

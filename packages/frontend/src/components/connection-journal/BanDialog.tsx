@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 import { Ban as BanIcon } from 'lucide-react';
 import { BAN_DURATION_DEFAULT, BAN_REASON_MAX_LENGTH, type JournalBanState } from '@ts6/common';
@@ -31,10 +33,10 @@ const DURATIONS: Array<{ seconds: number; key: string }> = [
 ];
 
 /** The answer's own words when the backend gave a code, the plain message otherwise. */
-function banErrorMessage(err: any, fallback: string, t: (key: string) => string): string {
-  const code = err?.response?.data?.code as string | undefined;
-  if (code && code.startsWith('ban')) return t(`pages.connectionJournal.ban.errors.${code}`);
-  return err?.response?.data?.details || err?.response?.data?.error || fallback;
+function banErrorMessage(err: any, t: TFunction): string {
+  const code = err?.response?.data?.code;
+  if (typeof code === 'string' && code.startsWith('ban')) return t(`pages.connectionJournal.ban.errors.${code}`);
+  return errorReason(err, t);
 }
 
 /**
@@ -113,7 +115,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
       onClose();
     },
     onError: (err) => {
-      toast.error(banErrorMessage(err, t('pages.connectionJournal.ban.failed'), t as (key: string) => string));
+      toast.error(t('pages.connectionJournal.ban.failed'), { description: banErrorMessage(err, t) });
       // A web ban that went through while the TeamSpeak half failed shows in the lists at once.
       void qc.invalidateQueries({ queryKey: ['connection-journal'] });
     },

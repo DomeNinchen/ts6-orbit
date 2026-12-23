@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 const STATUS_VARIANT: Record<string, 'success' | 'destructive' | 'warning' | 'secondary'> = {
   approved: 'success',
@@ -95,7 +96,8 @@ export default function FlowApprovals() {
     onSuccess: (_res, { decision }) => toast.success(t(decision === 'approve' ? 'pages.flowApprovals.approvedToast' : 'pages.flowApprovals.rejectedToast')),
     onError: (err: any) => {
       const code = err?.response?.data?.code;
-      toast.error(t(code === 'APPROVAL_GONE' ? 'pages.flowApprovals.gone' : code === 'APPROVAL_FLOW_OFF' ? 'pages.flowApprovals.flowOff' : code === 'APPROVAL_ROLE' ? 'pages.flowApprovals.otherRoles' : 'pages.flowApprovals.decideFailed'));
+      const known = code === 'APPROVAL_GONE' ? 'gone' : code === 'APPROVAL_FLOW_OFF' ? 'flowOff' : code === 'APPROVAL_ROLE' ? 'otherRoles' : null;
+      toast.error(t('pages.flowApprovals.decideFailed'), { description: known ? t(`pages.flowApprovals.${known}`) : errorReason(err, t) });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['flow-approvals'] }),
   });

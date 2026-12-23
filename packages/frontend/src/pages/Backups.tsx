@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { formatBytes } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { useAuthStore } from '@/stores/auth.store';
 import { useServerStore } from '@/stores/server.store';
 import { useNavigate } from 'react-router';
@@ -28,11 +29,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 const RESTORE_NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
-
-const errorText = (err: any, fallback: string) => {
-  const d = err?.response?.data;
-  return d?.details ? `${d.error}: ${d.details}` : d?.error ?? fallback;
-};
 
 /**
  * Backups of the manager's own database (R7): back up now, a schedule with its own retention,
@@ -52,25 +48,25 @@ export default function Backups() {
   const saveSnapshots = useMutation({
     mutationFn: (on: boolean) => backupsApi.setSettings({ ...data!.settings, includeTsSnapshots: on }),
     onSuccess: (overview) => qc.setQueryData(['backups'], overview),
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const cancelRestore = useMutation({
     mutationFn: backupsApi.cancelRestore,
     onSuccess: () => { void refresh(); toast.success(t('pages.backups.restore.cancelled')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.restore.cancelFailed'))),
+    onError: (err) => toast.error(t('pages.backups.restore.cancelFailed'), { description: errorReason(err, t) }),
   });
 
   const create = useMutation({
     mutationFn: backupsApi.create,
     onSuccess: (entry) => { void refresh(); toast.success(t('pages.backups.created', { size: formatBytes(entry.size) })); },
-    onError: (err) => { void refresh(); toast.error(errorText(err, t('pages.backups.createFailed'))); },
+    onError: (err) => { void refresh(); toast.error(t('pages.backups.createFailed'), { description: errorReason(err, t) }); },
   });
 
   const check = useMutation({
     mutationFn: (entry: BackupEntry) => backupsApi.check(entry.kind, entry.name),
     onSuccess: (result, entry) => setChecked({ entry, result }),
-    onError: (err) => toast.error(errorText(err, t('pages.backups.checkFailed'))),
+    onError: (err) => toast.error(t('pages.backups.checkFailed'), { description: errorReason(err, t) }),
   });
 
   const download = useMutation({
@@ -83,13 +79,13 @@ export default function Backups() {
       anchor.remove();
       toast.success(t('pages.backups.downloadStarted'));
     },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.downloadFailed'))),
+    onError: (err) => toast.error(t('pages.backups.downloadFailed'), { description: errorReason(err, t) }),
   });
 
   const remove = useMutation({
     mutationFn: (entry: BackupEntry) => backupsApi.remove(entry.kind, entry.name),
     onSuccess: () => { void refresh(); setToDelete(null); toast.success(t('pages.backups.deleted')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.deleteFailed'))),
+    onError: (err) => toast.error(t('pages.backups.deleteFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
@@ -344,7 +340,7 @@ function RestoreDialog({ entry, databaseBytes, onClose }: { entry: BackupEntry; 
   const restore = useMutation({
     mutationFn: () => backupsApi.restore(entry.kind, entry.name, acceptKey),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['backups'] }),
-    onError: (err) => toast.error(errorText(err, t('pages.backups.restore.failed'))),
+    onError: (err) => toast.error(t('pages.backups.restore.failed'), { description: errorReason(err, t) }),
   });
 
   const result = check.data;
@@ -367,7 +363,7 @@ function RestoreDialog({ entry, databaseBytes, onClose }: { entry: BackupEntry; 
         ) : check.isLoading ? (
           <p className="text-sm text-muted-foreground">{t('pages.backups.actions.checking')}</p>
         ) : check.isError || !result ? (
-          <p className="text-sm text-destructive">{errorText(check.error, t('pages.backups.checkFailed'))}</p>
+          <p className="text-sm text-destructive">{errorReason(check.error, t)}</p>
         ) : (
           <div className="space-y-4 text-sm">
             <CheckView result={result} entry={entry} />
@@ -427,12 +423,12 @@ function TargetCard({ overview }: { overview: BackupOverview }) {
   const saveDir = useMutation({
     mutationFn: () => backupsApi.setSettings({ ...overview.settings, targetDir: dirValue }),
     onSuccess: (o) => { qc.setQueryData(['backups'], o); toast.success(t('pages.backups.target.saved')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
   const savePassphrase = useMutation({
     mutationFn: (p: string | null) => backupsApi.setPassphrase(p),
     onSuccess: (o, p) => { qc.setQueryData(['backups'], o); setPassphraseText(''); toast.success(t(p === null ? 'pages.backups.target.passphraseRemoved' : 'pages.backups.target.passphraseSaved')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -501,16 +497,16 @@ function UploadCard({ settings, bounds }: { settings: BackupSettings; bounds: Ba
       return backupsApi.upload(file, (loaded) => setProgress({ loaded, total: file.size }));
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['backups'] }); toast.success(t('pages.backups.upload.done')); },
-    onError: (err: any) => toast.error(err?.response?.status === 413 && typeof err.response.data !== 'object'
-      ? t('pages.backups.upload.proxyTooLarge')
-      : errorText(err, t('pages.backups.upload.failed'))),
+    onError: (err: any) => toast.error(t('pages.backups.upload.failed'), {
+      description: err?.response?.status === 413 && typeof err.response.data !== 'object' ? t('pages.backups.upload.proxyTooLarge') : errorReason(err, t),
+    }),
     onSettled: () => setProgress(null),
   });
 
   const saveLimit = useMutation({
     mutationFn: () => backupsApi.setSettings({ ...settings, maxUploadMb: limitNum }),
     onSuccess: (overview) => { qc.setQueryData(['backups'], overview); toast.success(t('pages.backups.upload.limitSaved')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const pick = (file: File | undefined) => {
@@ -567,7 +563,7 @@ function BulkBackupCard({ settings, bounds }: { settings: BackupSettings; bounds
   const save = useMutation({
     mutationFn: () => backupsApi.setSettings({ ...settings, bulkBackupThreshold: num }),
     onSuccess: (overview) => { qc.setQueryData(['backups'], overview); toast.success(t('pages.backups.bulk.saved')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -674,7 +670,7 @@ function ScheduleCard({ settings, bounds, serverTime }: { settings: BackupSettin
   const save = useMutation({
     mutationFn: () => backupsApi.setSettings({ ...settings, scheduleEnabled: enabled, time, days, keep: keepNum, maxAgeDays: maxAgeNum }),
     onSuccess: (overview) => { qc.setQueryData(['backups'], overview); toast.success(t('pages.backups.schedule.saved')); },
-    onError: (err) => toast.error(errorText(err, t('pages.backups.schedule.saveFailed'))),
+    onError: (err) => toast.error(t('pages.backups.schedule.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const toggleDay = (day: number) => setDays((d) => (d.includes(day) ? d.filter((x) => x !== day) : [...d, day].sort((a, b) => a - b)));

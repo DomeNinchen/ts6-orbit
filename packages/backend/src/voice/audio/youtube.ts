@@ -1,9 +1,9 @@
 import { spawn } from "child_process";
 import path from "path";
 import fs from "fs";
-import { validateUrl } from "../../utils/url-validator.js";
+import { validateUrl, refusedUrlError } from "../../utils/url-validator.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { classifyYtDlpError, liveDisplayInfo, ytDlpErrorToAppError } from "./live-source.js";
+import { liveDisplayInfo, ytDlpFailure } from "./live-source.js";
 import type { QueueItem } from "../playlist/queue.js";
 
 export interface YouTubeInfo {
@@ -91,7 +91,7 @@ export function checkCookiesValid(): Promise<boolean> {
 async function assertPublicSource(url: string): Promise<void> {
   if (/^ytsearch\d*:/.test(url)) return;
   const check = await validateUrl(url, { allowedProtocols: ['http:', 'https:'] });
-  if (!check.valid) throw new AppError(400, 'This URL is not allowed - only public http(s) addresses can be loaded');
+  if (!check.valid) throw refusedUrlError(check.error);
 }
 
 /**
@@ -125,14 +125,14 @@ export async function downloadYouTube(url: string, outputDir: string, opts: { al
 
     infoProc.on("close", (code) => {
       if (code !== 0) {
-        return reject(ytDlpErrorToAppError(classifyYtDlpError(infoErr)) ?? new Error(`yt-dlp info failed (code ${code}): ${infoErr.slice(0, 200)}`));
+        return reject(ytDlpFailure(infoErr, code));
       }
 
       let parsed: any;
       try {
         parsed = JSON.parse(infoJson);
       } catch {
-        return reject(new Error("Failed to parse yt-dlp output"));
+        return reject(new AppError(502, "yt-dlp gave an answer the manager could not read"));
       }
 
       const info: YouTubeInfo = {
@@ -180,13 +180,13 @@ export async function downloadYouTube(url: string, outputDir: string, opts: { al
 
       dlProc.on("close", (dlCode) => {
         if (dlCode !== 0) {
-          return reject(new Error(`yt-dlp download failed (code ${dlCode}): ${dlErr.slice(0, 200)}`));
+          return reject(ytDlpFailure(dlErr, dlCode));
         }
 
         // yt-dlp may use different extensions, find the actual file
         const files = fs.readdirSync(outputDir).filter((f) => f.startsWith(info.id));
         if (files.length === 0) {
-          return reject(new Error("Downloaded file not found"));
+          return reject(new AppError(502, "yt-dlp finished without an audio file"));
         }
 
         const filePath = path.join(outputDir, files[files.length - 1]);
@@ -194,12 +194,12 @@ export async function downloadYouTube(url: string, outputDir: string, opts: { al
       });
 
       dlProc.on("error", (err) => {
-        reject(new Error(`yt-dlp not found: ${err.message}`));
+        reject(new AppError(502, `yt-dlp not found: ${err.message}`));
       });
     });
 
     infoProc.on("error", (err) => {
-      reject(new Error(`yt-dlp not found: ${err.message}`));
+      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
     });
   });
 }
@@ -231,7 +231,7 @@ export async function getYouTubeUrlInfo(url: string): Promise<{ type: 'video' | 
 
     proc.on("close", (code) => {
       if (code !== 0) {
-        return reject(new Error(`yt-dlp info failed (code ${code}): ${stderr.slice(0, 200)}`));
+        return reject(ytDlpFailure(stderr, code));
       }
 
       try {
@@ -250,12 +250,12 @@ export async function getYouTubeUrlInfo(url: string): Promise<{ type: 'video' | 
         const type = items.length > 1 ? 'playlist' : 'video';
         resolve({ type, items });
       } catch {
-        reject(new Error("Failed to parse yt-dlp output"));
+        reject(new AppError(502, "yt-dlp gave an answer the manager could not read"));
       }
     });
 
     proc.on("error", (err) => {
-      reject(new Error(`yt-dlp not found: ${err.message}`));
+      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
     });
   });
 }
@@ -284,7 +284,7 @@ export function searchYouTube(query: string, maxResults: number = 10): Promise<Y
 
     proc.on("close", (code) => {
       if (code !== 0) {
-        return reject(new Error(`yt-dlp search failed (code ${code}): ${stderr.slice(0, 200)}`));
+        return reject(ytDlpFailure(stderr, code));
       }
 
       try {
@@ -311,7 +311,7 @@ export function searchYouTube(query: string, maxResults: number = 10): Promise<Y
     });
 
     proc.on("error", (err) => {
-      reject(new Error(`yt-dlp not found: ${err.message}`));
+      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
     });
   });
 }

@@ -8,11 +8,7 @@ import { toast } from 'sonner';
 import { bulkBackupApi } from '@/api/bulk-backup.api';
 import { Button } from '@/components/ui/button';
 import { useServerStore } from '@/stores/server.store';
-
-const reasonOf = (err: any): string => {
-  const d = err?.response?.data;
-  return d?.error ? (d.details ? `${d.error}: ${d.details}` : d.error) : String(err?.message ?? err);
-};
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * The backup step of a deletion a TeamSpeak snapshot can bring back (R9): groups and channels are
@@ -37,7 +33,7 @@ export function useBackupStep(scope: BulkBackupScope, count: number, open: boole
       qc.setQueryData(key, await bulkBackupApi.create(c!, s!, scope));
       return true;
     } catch (err) {
-      setFailed(reasonOf(err));
+      setFailed(errorReason(err, t));
       return false;
     } finally {
       setBusy(false);
@@ -60,7 +56,7 @@ export function useBackupStep(scope: BulkBackupScope, count: number, open: boole
     caught(err: any, run: (skipBackup: boolean) => void): boolean {
       if (err?.response?.data?.code !== 'BACKUP_FAILED') return false;
       pending.current = run;
-      setFailed(err.response.data.details ?? reasonOf(err));
+      setFailed(err.response.data.details ?? errorReason(err, t));
       return true;
     },
     skip() {

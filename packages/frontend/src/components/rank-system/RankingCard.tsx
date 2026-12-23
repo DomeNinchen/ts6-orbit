@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Pencil, Search } from 'lucide-react';
 import { RANK_REASON_MAX, RANK_REASON_MIN, rankAdjustProblem, rankAdjustedSeconds, type RankAdjustBody, type RankMemberEntry, type RankSystemView } from '@ts6/common';
 import { rankSystemApi } from '@/api/rank-system.api';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,7 +43,7 @@ export function RankingCard({ configId, sid, view }: { configId: number; sid: nu
           <Input className="pl-8" value={search} placeholder={t('pages.ranks.ranking.search')} aria-label={t('pages.ranks.ranking.search')}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
         </div>
-        {q.isError && <p className="text-destructive">{tsErrorMessage(q.error, t('components.bulkResult.unknownError'), t)}</p>}
+        {q.isError && <p className="text-destructive">{errorReason(q.error, t)}</p>}
         {q.data && q.data.rows.length === 0 && <p className="text-muted-foreground">{t(search ? 'pages.ranks.ranking.noMatch' : 'pages.ranks.ranking.empty')}</p>}
         {q.data && q.data.rows.length > 0 && (
           <div className="overflow-x-auto">
@@ -119,7 +119,7 @@ function AdjustDialog({ configId, sid, member, onClose }: { configId: number; si
       qc.invalidateQueries({ queryKey: ['rank-members', configId, sid] });
       onClose();
     },
-    onError: (err) => toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t)),
+    onError: (err) => toast.error(errorReason(err, t)),
   });
   const name = member.nickname || `#${member.cldbid}`;
   return (

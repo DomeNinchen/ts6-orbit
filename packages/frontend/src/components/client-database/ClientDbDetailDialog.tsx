@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useClientDbDetails } from '@/hooks/use-client-database';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatBytes } from '@/lib/utils';
 import { formatDateTime } from './format';
 
@@ -75,7 +75,7 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
 
         {isLoading && <LoadingSpinner className="py-8" />}
         {isError && (
-          <p className="text-sm text-destructive">{tsErrorMessage(error, t('pages.clientDatabase.detail.loadFailed'), t)}</p>
+          <p className="text-sm text-destructive">{errorReason(error, t)}</p>
         )}
 
         {data && profile && (

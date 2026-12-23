@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { VideoPlayer } from './VideoPlayer';
-import { LiveBadge, LiveThumbnail, liveErrorText, useLiveEndNotice } from '@/components/shared/Live';
+import { LiveBadge, LiveThumbnail, useLiveEndNotice } from '@/components/shared/Live';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSongs } from '@/hooks/use-music-library';
 import {
@@ -32,6 +32,7 @@ import { settingsApi, type StreamPreset, type StreamQuality } from '@/api/settin
 import type { VideoQueueItem } from '@/api/music.api';
 import type { SongInfo } from '@ts6/common';
 import { fileBasename } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 // Mirrors the server's own preset table, used until the real one arrives (and
 // for anyone who can't read the settings endpoint, which is admin-only).
@@ -283,7 +284,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
               {(startStream.isError || stopStream.isError || setSource.isError) && (
                 <p className="text-sm text-red-500">
                   {[startStream.error, stopStream.error, setSource.error]
-                    .map((e: any) => liveErrorText(e, t) || e?.response?.data?.error || e?.message)
+                    .map((e) => e && errorReason(e, t))
                     .find(Boolean)}
                   {isAdmin && [startStream.error, setSource.error].some((e: any) => e?.response?.data?.code === 'LIVE_VIDEO_DISABLED') && (
                     <Link to="/settings?tab=streaming" className="ml-2 underline">{t('components.live.openSettings')}</Link>

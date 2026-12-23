@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Filter, ShieldOff } from 'lucide-react';
@@ -32,7 +33,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
       setLifting(null);
       void qc.invalidateQueries({ queryKey: ['connection-journal'] });
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.connectionJournal.bans.liftFailed')),
+    onError: (err: any) => toast.error(t('pages.connectionJournal.bans.liftFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;

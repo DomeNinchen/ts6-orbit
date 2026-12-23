@@ -1,12 +1,13 @@
 import type { TFunction } from 'i18next';
 
 // TeamSpeak ServerQuery error codes worth surfacing with a specific message
-// instead of the backend's generic "TeamSpeak API Error". Sourced from the
+// instead of TeamSpeak's own few words. Sourced from the
 // TS3 ServerQuery error list (https://yat.qa/resources/server-error-codes/,
 // dated 2015) - TS6 has not been confirmed to use identical numeric codes,
 // so this is a best-effort mapping with a safe fallback to whatever text the
-// server actually returned, not an authoritative table.
-const KNOWN_TS_ERROR_KEYS: Record<number, string> = {
+// server actually returned, not an authoritative table. The texts must hold for
+// every command that can answer with the code. Below them, the backend's own codes.
+const REASON_KEYS: Record<number | string, string> = {
   1282: 'errors.ts.groupNameExists',
   2560: 'errors.ts.invalidGroup',
   2561: 'errors.ts.permAlreadySet',
@@ -14,19 +15,73 @@ const KNOWN_TS_ERROR_KEYS: Record<number, string> = {
   2564: 'errors.ts.cannotModifyDefaultGroup',
   2565: 'errors.ts.invalidPermValueSize',
   2566: 'errors.ts.invalidPermValue',
-  2569: 'errors.ts.insufficientModifyPower',
   2570: 'errors.ts.insufficientModifyPower',
+  3329: 'errors.ts.addressBlocked',
+  PROTECTED_TARGET: 'errors.protectedTarget',
+  CONNECTION_UNAVAILABLE: 'errors.reason.connectionUnavailable',
+  ROLE_FORBIDDEN: 'errors.reason.roleForbidden',
+  ENTRY_GONE: 'errors.reason.entryGone',
+  ENTRY_EXISTS: 'errors.reason.entryExists',
+  SYSTEM_ERROR: 'errors.reason.systemError',
+  QUERY_TIMEOUT: 'pages.files.errors.queryTimeout',
+  QUERY_LOST: 'pages.files.errors.queryLost',
+  BOT_NOT_CONNECTED: 'errors.reason.botNotConnected',
+  NO_VIDEO_STREAM: 'errors.reason.noVideoStream',
+  VIDEO_STREAM_ACTIVE: 'errors.reason.videoStreamActive',
+  LIVE_DISABLED: 'components.live.errors.disabled',
+  LIVE_VIDEO_DISABLED: 'components.live.errors.videoDisabled',
+  LIVE_OFFLINE: 'components.live.errors.offline',
+  SONG_FILE_GONE: 'errors.reason.songFileGone',
+  SOURCE_IS_LIVE: 'errors.reason.sourceIsLive',
+  SOURCE_AGE_RESTRICTED: 'errors.reason.sourceAgeRestricted',
+  SOURCE_LOGIN_REQUIRED: 'errors.reason.sourceLoginRequired',
+  SOURCE_BOT_CHECK: 'errors.reason.sourceBotCheck',
+  SOURCE_NOT_FOUND: 'errors.reason.sourceNotFound',
+  SOURCE_FAILED: 'errors.reason.sourceFailed',
 };
 
-/** Extracts a human-readable message from an axios error against this app's API. */
-export function tsErrorMessage(err: any, fallback: string, t: TFunction): string {
-  const code = err?.response?.data?.code;
-  // The manager's own refusal: the target is in a server group an admin marked protected.
-  if (code === 'PROTECTED_TARGET') return t('errors.protectedTarget', { names: err.response.data.details });
-  if (typeof code === 'number' && KNOWN_TS_ERROR_KEYS[code]) {
-    return t(KNOWN_TS_ERROR_KEYS[code]);
+/** What really went wrong, for anything that failed: a request to this app's API, or something in the browser itself. */
+export function errorReason(err: any, t: TFunction): string {
+  const response = err?.response;
+  if (!response) {
+    // A failed export or an unreadable file says what it was; a request that got no answer has no such words
+    if (err?.message && !err.isAxiosError) return err.message;
+    return t(err?.code === 'ECONNABORTED' ? 'errors.reason.timeout' : 'pages.permissions.why.error.network');
   }
-  return err?.response?.data?.details || err?.response?.data?.error || fallback;
+  const data = response.data;
+  if (!data?.error && data?.code === undefined) {
+    // Not the backend's JSON: a proxy in front of it answered in its place
+    return [502, 503, 504].includes(response.status)
+      ? t('pages.permissions.why.error.network')
+      : t('pages.files.errors.noReason', { status: response.status });
+  }
+  const { code, error, details, failedPermission } = data;
+  if (code === 2568 && failedPermission) {
+    // TeamSpeak names what the target asks for (i_client_needed_kick_from_server_power); what the login lacks is
+    // i_client_kick_from_server_power. i_needed_modify_power_<permission> has no such twin.
+    return t('pages.files.errors.noPermission', { permission: failedPermission.replace(/_needed_(?!modify_power_)/, '_') });
+  }
+  // The backend's TSApiError for a request that never got an answer from TeamSpeak
+  if (code === -1) return t('pages.temporaryGroups.notes.unreachable', { detail: details });
+  if (REASON_KEYS[code]) return t(REASON_KEYS[code], { names: details, detail: details });
+  if (typeof code === 'number') return t('errors.reason.tsRefused', { message: details || error, code });
+  // The backend keeps an unexpected error to itself and its log
+  if (error === 'Internal server error') return t('pages.files.errors.internal');
+  const more = Array.isArray(details) ? details.join('; ') : details;
+  return more ? `${error} (${more})` : error;
+}
+
+// TeamSpeak's answers to a change of a server group's members, measured on TS6
+const MEMBER_REASON_KEYS: Record<number, string> = {
+  2561: 'components.clientGroups.alreadyMember',
+  2563: 'components.clientGroups.notMember',
+  2564: 'components.clientGroups.defaultGroup',
+};
+
+/** `errorReason` for adding a client to a server group or removing it, where some codes mean something of their own. */
+export function memberErrorReason(err: any, t: TFunction): string {
+  const key = MEMBER_REASON_KEYS[err?.response?.data?.code];
+  return key ? t(key) : errorReason(err, t);
 }
 
 /**
@@ -50,5 +105,5 @@ export function channelIconErrorMessage(err: any, t: TFunction): string {
       ? t('errors.ts.channelIconMissingPermission', { permission })
       : t('errors.ts.channelIconNoRights');
   }
-  return tsErrorMessage(err, t('components.editChannelDialog.iconChangeFailed'), t);
+  return errorReason(err, t);
 }

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import { existsSync } from 'fs';
 import { Ts3Client, type Ts3ClientOptions, generateIdentity, type IdentityData, buildCommand, uploadAvatar, deleteAvatar } from './tslib/index.js';
 import { DEFAULT_CHANNEL_MOVE_RC } from './tslib/client.js';
 import { renderDescriptionTemplate, renderIdleDescriptionTemplate } from './description-template.js';
@@ -18,6 +19,9 @@ import { ChannelOccupancy } from './channel-occupancy.js';
 import { DEFAULT_MAX_VIDEO_MINUTES } from '../utils/stream-defaults.js';
 import { AppError } from '../middleware/error-handler.js';
 import { resolveLive, liveVideoFormat, resolveLiveAudio, liveRetryDelayMs, LIVE_MAX_RETRIES, LIVE_STABLE_MS, LIVE_STALL_MS, LIVE_REBUFFER_MS, LIVE_REBUFFER_BYTES, LIVE_AD_HOLD_MS, twitchAdRunning, fetchLiveInfo, LIVE_INFO_REFRESH_MS } from './audio/live-source.js';
+
+export const botNotConnected = () => new AppError(400, 'Bot is not connected', undefined, 'BOT_NOT_CONNECTED');
+const noVideoStream = () => new AppError(409, 'No active video stream', undefined, 'NO_VIDEO_STREAM');
 
 
 /** How often a bot checks whether it has been alone long enough to pause. */
@@ -746,7 +750,7 @@ export class VoiceBot extends EventEmitter {
 
   async start(): Promise<void> {
     if (this._status === 'connected' || this._status === 'playing' || this._status === 'paused') {
-      throw new Error('Bot is already running');
+      throw new AppError(409, 'Bot is already running');
     }
 
     this._manuallyStopped = false;
@@ -826,7 +830,7 @@ export class VoiceBot extends EventEmitter {
 
   async play(item: QueueItem): Promise<void> {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
-      throw new Error('Bot is not connected');
+      throw botNotConnected();
     }
 
     this.stopIcyPolling();
@@ -870,10 +874,10 @@ export class VoiceBot extends EventEmitter {
    */
   async playStream(item: QueueItem, opts: { liveRetry?: number; continuing?: boolean } = {}): Promise<void> {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
-      throw new Error('Bot is not connected');
+      throw botNotConnected();
     }
     if (!item.streamUrl) {
-      throw new Error('No streamUrl provided');
+      throw new AppError(400, 'No streamUrl provided');
     }
     const isLive = item.source === 'live';
     if (isLive) {
@@ -1015,7 +1019,7 @@ export class VoiceBot extends EventEmitter {
   private liveDropped(item: QueueItem, attempt: number, playedMs: number, lastError?: Error): void {
     const next = playedMs >= LIVE_STABLE_MS ? 1 : attempt + 1;
     if (next > LIVE_MAX_RETRIES) {
-      // Only our own readable messages reach the chat; raw yt-dlp/ffmpeg text can name internal addresses (logged above instead)
+      // Only an AppError's message reaches the chat: those have no internal addresses in them (withoutAddresses), raw errors can
       const known = lastError instanceof AppError ? lastError : undefined;
       const offline = known?.code === 'LIVE_OFFLINE';
       this.endLive(item, offline
@@ -1347,11 +1351,13 @@ export class VoiceBot extends EventEmitter {
         if (this.streamKill === stream.kill) this.streamKill = null;
         if (code === 0) return settle(); // a song without any audio ends right away
         if (settled) console.warn(`[VoiceBot ${this.config.id}] ffmpeg stopped with code ${code} while decoding ${filePath}`);
-        settle(new Error(`FFmpeg exited with code ${code}`));
+        settle(existsSync(filePath)
+          ? new AppError(502, `FFmpeg could not decode the file (exit code ${code})`)
+          : new AppError(404, 'The file of this song no longer exists on the server', undefined, 'SONG_FILE_GONE'));
       });
 
       stream.process.on('error', (err) => {
-        settle(epoch === this.loopEpoch ? new Error(`FFmpeg not found or failed to start: ${err.message}`) : undefined);
+        settle(epoch === this.loopEpoch ? new AppError(502, `FFmpeg not found or failed to start: ${err.message}`) : undefined);
       });
     });
   }
@@ -1539,10 +1545,10 @@ export class VoiceBot extends EventEmitter {
    */
   async startVideoStream(source: string, preset?: string, framerate?: number, bitrate?: string, title?: string, volume?: number): Promise<void> {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
-      throw new Error('Bot is not connected');
+      throw botNotConnected();
     }
     if (this._videoStreaming) {
-      throw new Error('Video stream already active');
+      throw new AppError(409, 'Video stream already active', undefined, 'VIDEO_STREAM_ACTIVE');
     }
 
     const sidecarBinary = this.config.sidecarBinaryPath || process.env.SIDECAR_BINARY_PATH || 'sidecar';
@@ -1594,7 +1600,7 @@ export class VoiceBot extends EventEmitter {
         this.sidecarProc.start();
       } catch (err: any) {
         this.sidecarProc = null;
-        throw new Error(`Failed to start sidecar: ${err.message}`);
+        throw new AppError(502, `Failed to start sidecar: ${err.message}`);
       }
       this.sidecarHttp = new SidecarClient(sidecarPort);
     }
@@ -1613,7 +1619,7 @@ export class VoiceBot extends EventEmitter {
 
     // Wait for server to confirm stream
     const streamPromise = new Promise<ActiveStream>((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('setupstream timeout')), 10000);
+      const timeout = setTimeout(() => reject(new AppError(502, 'TeamSpeak did not confirm the video stream within 10 seconds')), 10000);
       const handler = (stream: ActiveStream) => {
         if (stream.clid === this.client.getClientId()) {
           clearTimeout(timeout);
@@ -1752,7 +1758,7 @@ export class VoiceBot extends EventEmitter {
    * null when the queue was empty and the stream was therefore stopped.
    */
   async skipVideo(): Promise<VideoQueueItem | null> {
-    if (!this._videoStreaming) throw new Error('No active video stream');
+    if (!this._videoStreaming) throw noVideoStream();
     this.clearVideoEndTimer();
     return this.advanceVideoQueue();
   }
@@ -2003,7 +2009,7 @@ export class VoiceBot extends EventEmitter {
   /** Change video source while streaming */
   async setVideoSource(source: string): Promise<void> {
     if (!this._videoStreaming || !this.sidecarHttp) {
-      throw new Error('No active video stream');
+      throw noVideoStream();
     }
     this._videoSource = source;
     const currentPreset = STREAM_PRESETS[this._videoPreset] || STREAM_PRESETS[DEFAULT_PRESET];
@@ -2026,7 +2032,7 @@ export class VoiceBot extends EventEmitter {
   /** Kick a viewer from the video stream */
   async kickVideoViewer(clid: number): Promise<void> {
     if (!this._videoStreaming || !this.signaling || !this._activeStreamId) {
-      throw new Error('No active video stream');
+      throw noVideoStream();
     }
     try { await this.sidecarHttp?.closePeer(String(clid)); } catch { /* ignore */ }
     this.signaling.sendRemoveClient(clid, this._activeStreamId);
@@ -2047,13 +2053,13 @@ export class VoiceBot extends EventEmitter {
 
   /** Set WebRTC answer from WebUI preview player */
   async setWebRtcAnswer(sdp: string): Promise<void> {
-    if (!this.sidecarHttp) throw new Error('No sidecar');
+    if (!this.sidecarHttp) throw noVideoStream();
     await this.sidecarHttp.setAnswer('webui-preview', sdp);
   }
 
   /** Add ICE candidate from WebUI preview player */
   async addWebRtcIceCandidate(candidate: string, sdpMid: string, sdpMLineIndex: number): Promise<void> {
-    if (!this.sidecarHttp) throw new Error('No sidecar');
+    if (!this.sidecarHttp) throw noVideoStream();
     await this.sidecarHttp.addIceCandidate('webui-preview', candidate, sdpMid, sdpMLineIndex);
   }
 

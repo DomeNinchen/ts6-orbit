@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { errorReason } from '@/lib/ts-errors';
 
 type ObjectType = 'channel' | 'servergroup' | 'channelgroup' | 'bot';
 type ServerObject = { id: string; name: string };
@@ -277,7 +278,7 @@ export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { b
       qc.invalidateQueries({ queryKey: ['flow-library'] });
       onOpenChange(false);
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.flowLibrary.saveFailed')),
+    onError: (err: any) => toast.error(t('components.flowLibrary.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const download = () => {
@@ -465,12 +466,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
       setCreated({ id: res.id, name: res.name, subflows: res.subflows ?? [], missingSecrets: res.missingSecrets ?? [] });
       setStep(3);
     },
-    onError: (err: any) => {
-      const secretText = secretErrorMessage(t, err);
-      if (secretText) return void toast.error(secretText);
-      const details: string[] = err?.response?.data?.details ?? [];
-      toast.error([err?.response?.data?.error ?? t('components.flowTemplates.importFailed'), ...details].join('\n'));
-    },
+    onError: (err: any) => toast.error(t('components.flowTemplates.importFailed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) }),
   });
 
   const enable = useMutation({
@@ -480,7 +476,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
       qc.invalidateQueries({ queryKey: ['bots'] });
       finish();
     },
-    onError: (err: any) => toast.error(secretErrorMessage(t, err) ?? err?.response?.data?.error ?? t('components.flowTemplates.enableFailed')),
+    onError: (err: any) => toast.error(t('components.flowTemplates.enableFailed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) }),
   });
 
   const finish = () => {
@@ -687,12 +683,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
       if (notes) setResult(res);
       else { onClose(); onOpen(res.id); }
     },
-    onError: (err: any) => {
-      const secretText = secretErrorMessage(t, err);
-      if (secretText) return void toast.error(secretText);
-      const details: string[] = err?.response?.data?.details ?? [];
-      toast.error([err?.response?.data?.error ?? t('components.flowTemplates.duplicate.failed'), ...details].join('\n'));
-    },
+    onError: (err: any) => toast.error(t('components.flowTemplates.duplicate.failed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) }),
   });
 
   return (

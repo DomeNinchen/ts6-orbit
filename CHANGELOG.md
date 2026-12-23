@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.12.3 · frontend 4.17.4 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.12.4 · frontend 4.17.5 · sidecar 4.0.0**
 
 ### New Features
 
@@ -109,6 +109,9 @@ Versions at the end of the month: **backend 4.12.3 · frontend 4.17.4 · sidecar
 
 ### Bug Fixes
 
+- Fixed error messages across the interface that only said that something failed ("Failed to add ban", "TeamSpeak API Error"): they now add the reason, for example which permission the query login lacks, what TeamSpeak answered, that your role does not allow it, that the entry is already gone, or that the manager or TeamSpeak could not be reached or did not answer in time. Where the cause is only in the backend's log, the message says so. *backend 4.12.4, frontend 4.17.5*
+- Fixed music bots, the YouTube library and video streams answering with "Internal server error" when a video is unavailable, a page has no media, a song's file is gone, the bot is not connected or the streaming sidecar does not answer; they now name the cause, for videos in yt-dlp's own words. *backend 4.12.4, frontend 4.17.5*
+- Fixed messages that named a wrong reason: YouTube's bot check was reported as a video for subscribers only, a host name that does not exist as an address that is not allowed, a network error while setting up two-factor authentication as an invalid code, and TeamSpeak's flood protection as a ban without saying that it lifts by itself. *backend 4.12.4, frontend 4.17.5*
 - Fixed **Files** moving a file over an existing one: a file of the same name in the target channel was replaced without asking. The move is now refused and both files stay. *backend 4.12.3, frontend 4.17.4* [#646](https://github.com/DomeNinchen/ts6-orbit/pull/646)
 - Fixed **Files** hiding why something failed: creating a folder, deleting and moving now say the reason, for example that the file, the folder or the channel is gone, which permission the query login lacks, or that TeamSpeak did not answer in time. Creating a folder no longer reports success when a file already has that name. *backend 4.12.3, frontend 4.17.4* [#646](https://github.com/DomeNinchen/ts6-orbit/pull/646)
 - Fixed misleading SSH messages on the **Files** and **Icons** pages and in the icon picker: when the TeamSpeak server cannot be reached over SSH, or refuses the login, they now say so instead of asking for credentials that are already there, and without stored credentials the file list asks for them instead of reporting a failed connection. *backend 4.12.2, frontend 4.17.3* [#645](https://github.com/DomeNinchen/ts6-orbit/pull/645)

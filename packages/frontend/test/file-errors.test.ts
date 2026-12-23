@@ -44,5 +44,6 @@ test('a missing right is named as the one to grant, not as what the channel asks
 
 test('an answer without a reason says at least where to look', () => {
   assert.equal(fileErrorMessage({ response: { status: 500, data: { error: 'Internal server error' } } }, t), 'pages.files.errors.internal');
-  assert.equal(fileErrorMessage({ response: { status: 502, data: '<html>' } }, t), 'pages.files.errors.noReason');
+  assert.equal(fileErrorMessage({ response: { status: 502, data: '<html>' } }, t), 'pages.permissions.why.error.network');
+  assert.equal(fileErrorMessage({ response: { status: 418, data: '<html>' } }, t), 'pages.files.errors.noReason');
 });

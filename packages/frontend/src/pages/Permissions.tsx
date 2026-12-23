@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import {
   Lock, Search, ChevronRight, ChevronDown, Shield, Users, Hash, User, UserCog, Save,
   X, Check, Minus, Plus, Columns3, Upload, FileText, Layers, ListChecks, FileInput, AlertTriangle,
@@ -630,8 +631,8 @@ export default function Permissions() {
       }));
       setFileTargets((prev) => [...prev, ...loaded]);
       toast.success(t('pages.permissions.loadedFromFile', { count: loaded.length }));
-    } catch {
-      toast.error(t('pages.permissions.failedToReadFile'));
+    } catch (err) {
+      toast.error(t('pages.permissions.failedToReadFile'), { description: errorReason(err, t) });
     }
   }, [t]);
 
@@ -872,8 +873,8 @@ export default function Permissions() {
       setImportGroups(groups);
       setImportGroupIdx(0);
       setImportMode('merge');
-    } catch {
-      toast.error(t('pages.permissions.failedToReadFile'));
+    } catch (err) {
+      toast.error(t('pages.permissions.failedToReadFile'), { description: errorReason(err, t) });
     }
   }, [t]);
 
@@ -916,7 +917,7 @@ export default function Permissions() {
       setChanges(new Map());
       qc.invalidateQueries({ queryKey: ['entity-perms', c, s, layer] });
     },
-    onError: () => toast.error(t('pages.permissions.importFailed')),
+    onError: (err) => toast.error(t('pages.permissions.importFailed'), { description: errorReason(err, t) }),
   });
 
   const saveMutation = useMutation({
@@ -935,7 +936,7 @@ export default function Permissions() {
       setChanges(new Map());
       qc.invalidateQueries({ queryKey: ['entity-perms', c, s, layer] });
     },
-    onError: () => toast.error(t('pages.permissions.saveFailed')),
+    onError: (err) => toast.error(t('pages.permissions.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const compareSaveMutation = useMutation({
@@ -955,7 +956,7 @@ export default function Permissions() {
       setCompareChanges(new Map());
       qc.invalidateQueries({ queryKey: ['entity-perms', c, s, layer] });
     },
-    onError: () => toast.error(t('pages.permissions.saveFailed')),
+    onError: (err) => toast.error(t('pages.permissions.saveFailed'), { description: errorReason(err, t) }),
   });
 
   if (!c || !s) return <EmptyState icon={Lock} title={t('pages.noServerSelected')} />;

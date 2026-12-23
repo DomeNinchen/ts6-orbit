@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { groupsApi } from '@/api/groups.api';
 import { useServerGroups } from '@/hooks/use-groups';
 import { useServerStore } from '@/stores/server.store';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { memberErrorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { IconImage } from '@/components/icons/IconImage';
 import { Button } from '@/components/ui/button';
@@ -15,13 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export interface GroupsTarget { cldbid: number; name: string; servergroups: number[] }
-
-/** TeamSpeak's member errors in words (measured on TS6): 2561 already in it, 2563 not in it, 2564 default/query group. */
-const MEMBER_ERRORS: Record<number, string> = {
-  2561: 'components.clientGroups.alreadyMember',
-  2563: 'components.clientGroups.notMember',
-  2564: 'components.clientGroups.defaultGroup',
-};
 
 /** Ticks a client into or out of regular server groups; each change runs on its own and is reported per group. */
 export function ClientServerGroupsDialog({ target, onClose }: { target: GroupsTarget | null; onClose: () => void }) {
@@ -69,12 +62,8 @@ export function ClientServerGroupsDialog({ target, onClose }: { target: GroupsTa
     ];
     const results = await Promise.allSettled(jobs.map((j) => j.run()));
     setBusy(false);
-    const errorText = (err: any) => {
-      const key = MEMBER_ERRORS[err?.response?.data?.code];
-      return key ? t(key) : tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
-    };
     reportBulk(t('components.clientGroups.title', { name: target.name }), t('components.clientGroups.saved', { count: jobs.length }),
-      settledOutcomes(jobs, results, errorText));
+      settledOutcomes(jobs, results, (err) => memberErrorReason(err, t)));
     // The tree, the group pages and the client database all show memberships.
     for (const key of ['clients', 'server-group-members', 'client-database-details', 'client-database-groups']) {
       qc.invalidateQueries({ queryKey: [key] });

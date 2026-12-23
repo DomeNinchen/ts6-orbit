@@ -1,6 +1,6 @@
 import { spawn } from 'child_process';
 import { AppError } from '../../middleware/error-handler.js';
-import { validateUrl } from '../../utils/url-validator.js';
+import { validateUrl, refusedUrlError, withoutAddresses } from '../../utils/url-validator.js';
 import { getCookieArgs } from './youtube.js';
 import { BYTES_PER_FRAME, FRAME_MS } from './pipeline.js';
 
@@ -25,27 +25,40 @@ export function liveRetryDelayMs(attempt: number): number {
   return 1000 * 2 ** Math.max(1, Math.min(attempt, LIVE_MAX_RETRIES));
 }
 
-export type YtDlpErrorKind = 'offline' | 'age' | 'login' | 'not_found' | 'unknown';
+export type YtDlpErrorKind = 'offline' | 'age' | 'bot_check' | 'login' | 'not_found' | 'unknown';
 
-/** Sorts yt-dlp's stderr into the cases a user can do something about. Age comes before login: YouTube words it "Sign in to confirm your age". */
+/** Sorts yt-dlp's stderr into the cases a user can do something about. Age and the bot check come before login: YouTube words them "Sign in to confirm ...". */
 export function classifyYtDlpError(stderr: string): YtDlpErrorKind {
   const s = stderr.toLowerCase();
   if (s.includes('not currently live') || s.includes('is offline') || s.includes('live event will begin')) return 'offline';
   if (s.includes('confirm your age') || s.includes('age-restricted') || s.includes('age restricted')) return 'age';
+  if (s.includes('not a bot')) return 'bot_check';
   if (s.includes('logged into') || s.includes('sign in') || s.includes('login required') || s.includes('subscriber-only') || s.includes('members-only') || s.includes('--cookies')) return 'login';
   if (s.includes('does not exist') || s.includes('not found') || s.includes('http error 404')) return 'not_found';
   return 'unknown';
 }
 
-/** A readable 400 for the known cases; null for 'unknown' so the caller keeps its own message. */
-export function ytDlpErrorToAppError(kind: YtDlpErrorKind): AppError | null {
+/** A readable 400 for the known cases, with yt-dlp's own words as the detail; null for 'unknown'. */
+export function ytDlpErrorToAppError(kind: YtDlpErrorKind, detail?: string): AppError | null {
   switch (kind) {
     case 'offline': return new AppError(400, 'The channel is not live right now', undefined, 'LIVE_OFFLINE');
-    case 'age': return new AppError(400, 'This stream is age-restricted - an admin can add a signed-in cookie file under Settings -> Music', undefined, 'SOURCE_AGE_RESTRICTED');
-    case 'login': return new AppError(400, 'This stream needs a signed-in account (subscribers or members only) - an admin can add a cookie file under Settings -> Music', undefined, 'SOURCE_LOGIN_REQUIRED');
-    case 'not_found': return new AppError(400, 'This channel or video does not exist', undefined, 'SOURCE_NOT_FOUND');
+    case 'age': return new AppError(400, 'This stream is age-restricted - an admin can add a signed-in cookie file under Settings -> YouTube', detail, 'SOURCE_AGE_RESTRICTED');
+    case 'bot_check': return new AppError(400, 'YouTube takes this server for a bot and wants a sign-in - an admin can add a signed-in cookie file under Settings -> YouTube', detail, 'SOURCE_BOT_CHECK');
+    case 'login': return new AppError(400, 'This stream needs a signed-in account (subscribers or members only) - an admin can add a cookie file under Settings -> YouTube', detail, 'SOURCE_LOGIN_REQUIRED');
+    case 'not_found': return new AppError(400, 'This channel or video does not exist', detail, 'SOURCE_NOT_FOUND');
     default: return null;
   }
+}
+
+/** Why yt-dlp gave up, in its own words: the ERROR line, not the warnings above it. The whole output goes to the log only. */
+export function ytDlpFailure(stderr: string, exitCode: number | null): AppError {
+  console.warn(`[yt-dlp] failed (code ${exitCode}): ${stderr.trim().slice(-500)}`);
+  const lines = stderr.trim().split('\n');
+  const line = lines.filter((l) => l.startsWith('ERROR:')).at(-1) ?? lines.at(-1);
+  // "(caused by ...)" repeats the reason as a Python object, "; please report this issue" is for yt-dlp's developers
+  const said = (line ?? '').replace(/^ERROR:\s*/, '').split(' (caused by ')[0].split('; please report this issue')[0];
+  const reason = withoutAddresses(said).trim().slice(0, 300) || `exit code ${exitCode}`;
+  return ytDlpErrorToAppError(classifyYtDlpError(stderr), reason) ?? new AppError(502, `yt-dlp could not load this: ${reason}`, reason, 'SOURCE_FAILED');
 }
 
 export interface LiveAudioSource {
@@ -96,7 +109,7 @@ export async function twitchAdRunning(mediaUrl: string): Promise<boolean | null>
 export async function resolveLive(pageUrl: string, format: string): Promise<LiveAudioSource> {
   if (pageUrl.trim().startsWith('-')) throw new AppError(400, "Invalid URL: must not start with '-'");
   const check = await validateUrl(pageUrl, { allowedProtocols: ['http:', 'https:'] });
-  if (!check.valid) throw new AppError(400, 'This URL is not allowed - only public http(s) addresses can be loaded');
+  if (!check.valid) throw refusedUrlError(check.error);
 
   const { stdout, stderr, code } = await new Promise<{ stdout: string; stderr: string; code: number | null }>((resolve, reject) => {
     const proc = spawn('yt-dlp', [
@@ -107,20 +120,14 @@ export async function resolveLive(pageUrl: string, format: string): Promise<Live
     let err = '';
     proc.stdout.on('data', (c: Buffer) => { out += c.toString(); });
     proc.stderr.on('data', (c: Buffer) => { err += c.toString(); });
-    const timer = setTimeout(() => { proc.kill('SIGKILL'); reject(new Error('Looking up the live stream timed out')); }, RESOLVE_TIMEOUT_MS);
+    const timer = setTimeout(() => { proc.kill('SIGKILL'); reject(new AppError(502, 'Looking up the live stream timed out')); }, RESOLVE_TIMEOUT_MS);
     proc.on('close', (c) => { clearTimeout(timer); resolve({ stdout: out, stderr: err, code: c }); });
-    proc.on('error', (e) => { clearTimeout(timer); reject(new Error(`yt-dlp not found: ${e.message}`)); });
+    proc.on('error', (e) => { clearTimeout(timer); reject(new AppError(502, `yt-dlp not found: ${e.message}`)); });
   });
 
-  if (code !== 0) {
-    const known = ytDlpErrorToAppError(classifyYtDlpError(stderr));
-    if (known) throw known;
-    // stderr can name internal addresses and ends up in TeamSpeak chat via the caller: log it, keep the message plain
-    console.warn(`[LiveSource] yt-dlp failed (code ${code}): ${stderr.trim().slice(-500)}`);
-    throw new Error('The live stream could not be loaded');
-  }
+  if (code !== 0) throw ytDlpFailure(stderr, code);
   const parsed = parseLivePrint(stdout);
-  if (!parsed) throw new Error('yt-dlp returned no stream address');
+  if (!parsed) throw new AppError(502, 'yt-dlp returned no stream address');
   // The media address is a second hop chosen by the extractor: it gets the same SSRF check as the page
   for (const u of [parsed.url, parsed.audioUrl]) {
     if (!u) continue;

@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import i18n from '@/lib/i18n';
 import { groupsApi, type TempGroupDeadline } from '@/api/groups.api';
 import { useTemporaryGroupAction, useTemporaryGroups } from '@/hooks/use-groups';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,7 +67,7 @@ export function tempNoteText(text: string, t: TFunction): string {
 export function tempGroupErrorMessage(err: any, t: TFunction): string {
   const code = err?.response?.data?.code;
   if (typeof code === 'string' && i18n.exists(`pages.temporaryGroups.errors.${code}`)) return t(`pages.temporaryGroups.errors.${code}`);
-  return tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  return errorReason(err, t);
 }
 
 // ---- the deadline input -----------------------------------------------------

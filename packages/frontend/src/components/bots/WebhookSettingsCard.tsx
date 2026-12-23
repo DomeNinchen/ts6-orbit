@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
 
 const FIELDS: WebhookLimit[] = ['bodyLimitKb', 'validPerMinute', 'failedPerMinute'];
 
@@ -27,7 +28,7 @@ export function WebhookSettingsCard() {
       setDraft(null);
       toast.success(t('pages.botList.webhooks.saved'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.botList.webhooks.saveFailed')),
+    onError: (err: any) => toast.error(t('pages.botList.webhooks.saveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data) return <LoadingSpinner />;

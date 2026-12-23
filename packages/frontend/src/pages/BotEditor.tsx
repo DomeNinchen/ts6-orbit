@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import type { TFunction } from 'i18next';
 
 // --- Node type definitions ---
@@ -967,7 +968,7 @@ export default function BotEditor() {
         if (code === 'CONFIRM_DELETES') return setConfirmDeletesOpen(true);
         if (code === 'SUBFLOW_CYCLE') return void toast.error(t('pages.botEditor.subflow.cycle'));
         if (code === 'SUBFLOW_NOT_FOUND') return void toast.error(t('pages.botEditor.subflow.notFound'));
-        toast.error(secretErrorMessage(t, err) ?? t('pages.botEditor.flowSaveFailed'));
+        toast.error(t('pages.botEditor.flowSaveFailed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) });
       },
     });
   };

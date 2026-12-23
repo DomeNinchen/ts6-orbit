@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Cpu, Save, Server, Globe, Network } from 'lucide-react';
 import { formatBytes, formatUptime } from '@/lib/utils';
 import { countOf, countPair } from '@/lib/host-info';
+import { errorReason } from '@/lib/ts-errors';
 import { useVirtualServers } from '@/hooks/use-servers';
 import { toast } from 'sonner';
 
@@ -53,7 +54,7 @@ export default function Instance() {
   const editMutation = useMutation({
     mutationFn: (data: any) => serversApi.instanceEdit(c!, data),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['instance-info', c] }); toast.success(t('pages.instance.updated')); setEditFields({}); },
-    onError: () => toast.error(t('pages.instance.updateFailed')),
+    onError: (err) => toast.error(t('pages.instance.updateFailed'), { description: errorReason(err, t) }),
   });
 
   if (!c) return <EmptyState icon={Cpu} title={t('pages.noServerSelected')} />;

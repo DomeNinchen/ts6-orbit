@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
 import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image } from 'lucide-react';
@@ -27,14 +29,14 @@ import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, 
 const pageUrl = (w: WidgetConfig) => (w.displayMode === 'page' && w.publicPath ? `/s/${w.publicPath}` : `/widget/${w.token}`);
 
 /** The backend's reason for a refused save, in the user's language. */
-function saveErrorText(err: any, t: (key: string) => string): string | null {
+function saveErrorText(err: any, t: TFunction): string | null {
   if (!err) return null;
   const code = err?.response?.data?.code;
   if (code === 'PUBLIC_PATH_TAKEN') return t('components.widgetManager.errors.pathTaken');
   if (code === 'INVALID_PUBLIC_PATH') return t('components.widgetManager.errors.pathInvalid');
   if (code === 'INVALID_PUBLIC_ADDRESS') return t('components.widgetManager.errors.addressInvalid');
   if (code === 'INVALID_ABOUT' || code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
-  return err?.response?.data?.error || t('components.widgetManager.errors.saveFailed');
+  return errorReason(err, t);
 }
 
 interface Props {
@@ -192,7 +194,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const saveError = saveErrorText(view === 'create' ? createWidget.error : updateWidget.error, t);
 
   const handleToggle = (id: number, enabled: boolean) =>
-    updateWidget.mutate({ id, data: { enabled } }, { onError: (err) => toast.error(saveErrorText(err, t)) });
+    updateWidget.mutate({ id, data: { enabled } }, { onError: (err) => toast.error(t('components.widgetManager.errors.saveFailed'), { description: saveErrorText(err, t) }) });
 
   const handleDelete = async (id: number) => {
     await deleteWidget.mutateAsync(id);

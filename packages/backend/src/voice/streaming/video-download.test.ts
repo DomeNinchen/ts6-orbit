@@ -31,8 +31,8 @@ test('the download timeout grows with the allowed video length', () => {
   assert.equal(downloadTimeoutMs(240 * 60), 58 * 60_000);
 });
 
-test('a missing file for any other reason stays a server error with yt-dlp output', () => {
-  const err = missingDownloadError('[youtube] abc: something odd\n', 900);
-  assert.ok(!(err instanceof AppError));
-  assert.match(err.message, /^yt-dlp finished without a video file: \[youtube\] abc: something odd$/);
+test('a missing file for any other reason names what yt-dlp said, without addresses', () => {
+  const err = missingDownloadError('[generic] something odd at http://10.0.0.5:8080/x\n', 900);
+  assert.ok(err instanceof AppError);
+  assert.equal(err.message, 'yt-dlp finished without a video file: [generic] something odd at <address>');
 });

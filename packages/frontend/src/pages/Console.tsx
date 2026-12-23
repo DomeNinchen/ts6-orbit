@@ -53,6 +53,7 @@ import { useEventListener, type ActiveListening } from '@/lib/console/use-event-
 import { useAuthStore } from '@/stores/auth.store';
 import { useServerStore } from '@/stores/server.store';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 /** The transcript keeps this many entries; older ones scroll out of memory, not just out of sight. */
 const MAX_ENTRIES = 200;
@@ -301,7 +302,7 @@ export default function Console() {
       case 'PARSE_ERROR':
         return t(`pages.console.parse.${data.parseError?.code ?? 'invalid_command'}`, { detail: data.parseError?.detail ?? '' });
       default:
-        return data?.error || (error as Error)?.message || t('pages.console.errors.generic');
+        return errorReason(error, t);
     }
   };
 

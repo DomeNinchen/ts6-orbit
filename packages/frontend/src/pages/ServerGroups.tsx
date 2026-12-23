@@ -29,7 +29,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason, memberErrorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { Shield, ShieldCheck, Plus, Trash2, Users, ChevronRight, UserPlus, X, Search, Download, Upload, Clock } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ export default function ServerGroups() {
       queryClient.invalidateQueries({ queryKey: ['protected-server-groups', selectedConfigId, selectedSid] });
       queryClient.invalidateQueries({ queryKey: ['protected-groups-summary'] }); // the role preview's warning
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.serverGroups.protectedFailed')),
+    onError: (err: any) => toast.error(t('pages.serverGroups.protectedFailed'), { description: errorReason(err, t) }),
   });
   const [showBulkDelete, setShowBulkDelete] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -120,7 +120,7 @@ export default function ServerGroups() {
         toast.success(t('pages.serverGroups.groupDeleted'), restoreLink([res], [`serverGroup:${deleteTarget.sgid}`]));
         setDeleteTarget(null); setSelectedGroup(null);
       },
-      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t)); },
+      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(errorReason(err, t)); },
     });
   };
 
@@ -131,7 +131,7 @@ export default function ServerGroups() {
     setBulkDeleting(false);
     setShowBulkDelete(false);
     reportBulk(t('pages.serverGroups.deleteSelected'), t('pages.serverGroups.bulkDeleteSuccess', { count: results.length }),
-      settledOutcomes(targets, results, (err) => tsErrorMessage(err, t('components.bulkResult.unknownError'), t)),
+      settledOutcomes(targets, results, (err) => errorReason(err, t)),
       restoreLink(results.map((r) => (r.status === 'fulfilled' ? r.value : undefined)), targets.map((g) => `serverGroup:${g.id}`)));
     if (checkedIds.has(selectedGroup!)) setSelectedGroup(null);
     setCheckedIds(new Set());
@@ -166,8 +166,8 @@ export default function ServerGroups() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t('pages.serverGroups.exportedCount', { count: exported.length }));
-    } catch {
-      toast.error(t('pages.serverGroups.exportFailed'));
+    } catch (err) {
+      toast.error(t('pages.serverGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
     }
@@ -209,7 +209,7 @@ export default function ServerGroups() {
           const created = await createGroup.mutateAsync(g.name);
           sgid = Number(created?.[0]?.sgid ?? created?.sgid);
         } catch (err) {
-          skipped.push(`"${g.name}" (${tsErrorMessage(err, t('pages.serverGroups.createFailedFallback'), t)})`);
+          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
           continue;
         }
         imported++;
@@ -429,7 +429,7 @@ export default function ServerGroups() {
                               if (!selectedGroup) return;
                               removeMember.mutate({ sgid: selectedGroup, cldbid: Number(m.cldbid) }, {
                                 onSuccess: () => toast.success(t('pages.serverGroups.memberRemoved')),
-                                onError: () => toast.error(t('pages.serverGroups.memberRemoveFailed')),
+                                onError: (err) => toast.error(t('pages.serverGroups.memberRemoveFailed'), { description: memberErrorReason(err, t) }),
                               });
                             }}
                           >
@@ -488,7 +488,7 @@ export default function ServerGroups() {
                         if (!selectedGroup) return;
                         addMember.mutate({ sgid: selectedGroup, cldbid: Number(c.cldbid) }, {
                           onSuccess: () => toast.success(t('pages.serverGroups.added', { name: c.client_nickname || t('pages.serverGroups.genericClient') })),
-                          onError: () => toast.error(t('pages.serverGroups.addMemberFailed')),
+                          onError: (err) => toast.error(t('pages.serverGroups.addMemberFailed'), { description: memberErrorReason(err, t) }),
                         });
                       }}
                     >

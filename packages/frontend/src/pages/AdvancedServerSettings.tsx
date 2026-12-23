@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
+import { errorReason } from '@/lib/ts-errors';
 
 const LIMITS_FIELDS = [
   'virtualserver_upload_quota', 'virtualserver_download_quota',
@@ -77,7 +78,7 @@ export default function AdvancedServerSettings() {
       { ...pick(form, fields), ...extra },
       {
         onSuccess: () => toast.success(t('pages.advancedSettings.saved')),
-        onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.advancedSettings.saveFailed')),
+        onError: (err: any) => toast.error(t('pages.advancedSettings.saveFailed'), { description: errorReason(err, t) }),
       },
     );
   };

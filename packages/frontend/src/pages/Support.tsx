@@ -12,7 +12,7 @@ import i18n from '@/lib/i18n';
 import { supportQueueApi } from '@/api/support-queue.api';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { SupportQueueSettingsDialog } from '@/components/support-queue/SupportQueueSettingsDialog';
 import { Badge } from '@/components/ui/badge';
@@ -72,7 +72,7 @@ function errorText(err: any, t: TFunction): string {
     const details = err?.response?.data?.details;
     return t(`pages.support.errors.${code}`) + (code.startsWith('TAKE_FAILED') && details ? ` (${details})` : '');
   }
-  return tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  return errorReason(err, t);
 }
 
 /** Ticks every second while mounted, so wait times move between refreshes. */

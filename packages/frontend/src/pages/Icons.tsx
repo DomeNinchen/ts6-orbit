@@ -23,6 +23,7 @@ import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn, formatBytes } from '@/lib/utils';
 import { sshProblem } from '@/lib/file-errors';
+import { errorReason } from '@/lib/ts-errors';
 
 const ACCEPTED_TYPES = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
 
@@ -67,10 +68,10 @@ export default function Icons() {
     return all.filter((icon) => String(icon.iconId).includes(term) || icon.name.toLowerCase().includes(term));
   }, [pool, search]);
 
-  const iconError = (err: any, fallback: string): string => {
+  const iconError = (err: any): string => {
     const ssh = sshProblem(err);
     if (ssh) return t(ssh === 'missing' ? 'pages.icons.unavailableSsh' : 'pages.files.sshConnectFailed');
-    return err?.response?.data?.error || fallback;
+    return errorReason(err, t);
   };
 
   const invalidate = useCallback(() => {
@@ -94,7 +95,7 @@ export default function Icons() {
       invalidate();
     },
     onError: (err: any) => {
-      toast.error(iconError(err, t('pages.icons.uploadFailed')));
+      toast.error(t('pages.icons.uploadFailed'), { description: iconError(err) });
     },
   });
 
@@ -113,7 +114,7 @@ export default function Icons() {
       invalidate();
     },
     onError: (err: any) => {
-      toast.error(iconError(err, t('pages.icons.deleteFailed')));
+      toast.error(t('pages.icons.deleteFailed'), { description: iconError(err) });
     },
   });
 
@@ -252,7 +253,7 @@ export default function Icons() {
                 <AlertTriangle className="h-8 w-8 text-amber-400" />
                 <p className="text-sm font-medium text-foreground">{t('pages.icons.unavailableTitle')}</p>
                 <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {iconError(error, t('pages.icons.loadFailed'))}
+                  {iconError(error)}
                 </p>
               </div>
             ) : icons.length === 0 ? (
@@ -362,7 +363,7 @@ export default function Icons() {
             if (!deleteTargets) return;
             const ids = deleteTargets.map((icon) => icon.iconId);
             // Several icons: the first press shows what would happen (R9), the second deletes.
-            if (needsPreview) preview.ask(() => iconsApi.bulkDeletePreview(c!, s!, ids), (err: any) => toast.error(iconError(err, t('pages.icons.deleteFailed'))));
+            if (needsPreview) preview.ask(() => iconsApi.bulkDeletePreview(c!, s!, ids), (err: any) => toast.error(t('pages.icons.deleteFailed'), { description: iconError(err) }));
             else deleteMutation.mutate(ids);
           }}
         >

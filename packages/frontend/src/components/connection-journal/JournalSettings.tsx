@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { connectionJournalApi } from '@/api/connection-journal.api';
@@ -65,7 +66,7 @@ export function JournalSettings() {
       void invalidate();
       toast.success(t('pages.connectionJournal.settings.saved'));
     },
-    onError: () => toast.error(t('pages.connectionJournal.settings.saveFailed')),
+    onError: (err) => toast.error(t('pages.connectionJournal.settings.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const clear = useMutation({
@@ -75,7 +76,7 @@ export function JournalSettings() {
       setConfirmClear(false);
       toast.success(t('pages.connectionJournal.settings.cleared', { count: deletedCount }));
     },
-    onError: () => toast.error(t('pages.connectionJournal.settings.clearFailed')),
+    onError: (err) => toast.error(t('pages.connectionJournal.settings.clearFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;

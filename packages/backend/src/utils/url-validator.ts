@@ -3,6 +3,7 @@ import dns from 'dns';
 import http from 'http';
 import https from 'https';
 import net from 'net';
+import { AppError } from '../middleware/error-handler.js';
 
 const BLOCKED_HOSTNAMES = new Set([
   'localhost',
@@ -152,4 +153,18 @@ export async function validateUrl(
   }
 
   return { valid: true };
+}
+
+/** The answer to a URL `validateUrl` refused. Says what is wrong with the URL itself, but not which internal address a name leads to. */
+export function refusedUrlError(reason: string | undefined): AppError {
+  const own = /could not be resolved$|^Invalid URL format$|^Protocol /.test(reason ?? '');
+  return new AppError(400, own ? reason! : 'This URL is not allowed - only public http(s) addresses can be loaded');
+}
+
+/** A tool's message without the addresses in it: they can be internal, and some of these texts reach a TeamSpeak chat. */
+export function withoutAddresses(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/gi, '<address>')
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '<address>')
+    .replace(/\[[0-9a-f:]+\](?::\d+)?/gi, (m) => (m.includes('::') ? '<address>' : m));
 }

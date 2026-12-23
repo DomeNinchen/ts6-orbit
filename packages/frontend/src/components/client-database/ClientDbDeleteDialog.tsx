@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDeleteProfiles } from '@/hooks/use-client-database';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { summarizeNames } from './format';
 
 interface ClientDbDeleteDialogProps {
@@ -46,14 +46,14 @@ export function ClientDbDeleteDialog({ profiles, onlineIds, onClose, onDone }: C
         if (result.deleted.length > 0) onDone();
         onClose();
       },
-      onError: (err) => { if (!backup.caught(err, run)) toast.error(tsErrorMessage(err, t('pages.clientDatabase.delete.failed'), t)); },
+      onError: (err) => { if (!backup.caught(err, run)) toast.error(t('pages.clientDatabase.delete.failed'), { description: errorReason(err, t) }); },
     });
   };
 
   const submit = () => {
     if (needsPreview) {
       preview.ask(() => clientDatabaseApi.removePreview(selectedConfigId!, selectedSid!, deletable.map((p) => p.cldbid)),
-        (err) => toast.error(tsErrorMessage(err, t('pages.clientDatabase.delete.failed'), t)), nameOf);
+        (err) => toast.error(t('pages.clientDatabase.delete.failed'), { description: errorReason(err, t) }), nameOf);
       return;
     }
     void backup.guard(run);

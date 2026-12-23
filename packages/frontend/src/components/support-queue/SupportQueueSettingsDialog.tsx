@@ -13,7 +13,7 @@ import { supportQueueApi } from '@/api/support-queue.api';
 import { useServerStore } from '@/stores/server.store';
 import { useChannels } from '@/hooks/use-channels';
 import { useServerGroups } from '@/hooks/use-groups';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ import type { TFunction } from 'i18next';
 function queueError(err: any, t: TFunction): string {
   const code = err?.response?.data?.code;
   if (typeof code === 'string' && i18n.exists(`pages.support.errors.${code}`)) return t(`pages.support.errors.${code}`, { queue: err?.response?.data?.details ?? "" });
-  return tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  return errorReason(err, t);
 }
 
 export interface Option { id: number; name: string }
