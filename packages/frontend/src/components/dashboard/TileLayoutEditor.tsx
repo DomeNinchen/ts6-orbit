@@ -147,7 +147,7 @@ function EditableTile({ tile, isFirst, isLast, onMove, onChange }: EditableTileP
 
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('pages.dashboard.tiles.width', { name })}>
         <span className="mr-1 text-[11px] text-muted-foreground">{t('pages.dashboard.tiles.widthLabel')}</span>
-        {WIDTHS.map((w) => (
+        {WIDTHS.filter((w) => w >= (def?.minWidth ?? 1)).map((w) => (
           <Button key={w} size="sm" variant={tile.width === w ? 'default' : 'outline'} className="h-6 px-2 text-[11px]"
             aria-pressed={tile.width === w} onClick={() => onChange({ width: w })}>
             {t(`pages.dashboard.tiles.width${w}`)}
