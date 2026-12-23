@@ -5909,7 +5909,7 @@
       "showClients": "Clients anzeigen",
       "hideEmptyChannels": "Leere Channels ausblenden",
       "showBanners": "Channel-Banner anzeigen",
-      "showBannersHint": "Im Live-Widget und auf der öffentlichen Seite, nicht in den SVG/PNG-Bildern. Zeigt Bilder, die auf dem TeamSpeak-Server liegen (bis 2 MB) und die dort auch ein Gast sehen kann.",
+      "showBannersHint": "Im Live-Widget und auf der öffentlichen Seite, nicht in den SVG/PNG-Bildern. Zeigt die Banner, die auch ein Gast in TeamSpeak sieht: Bilder auf dem Server oder unter einer https-Adresse, bis 2 MB.",
       "maxChannelDepth": "Maximale Channel-Tiefe: {{depth}}",
       "regenerateToken": "Token neu generieren",
       "imageUrls": "Bild-URLs",
