@@ -18,7 +18,7 @@ export function ServerMonitoringTile({ className }: TileProps) {
     [t('pages.dashboard.platform'), data.platform],
     [t('pages.dashboard.channels'), data.channelCount],
   ];
-  // Laid out by the card's own width, not the window's: the tile can take two thirds of the row or all of it.
+  // Laid out by the card's own width, not the window's: the tile can take a third of the row, two thirds or all of it.
   return (
     <Card className={cn('card-hero @container', className)}>
       <CardContent className="p-0">
@@ -39,14 +39,14 @@ export function ServerMonitoringTile({ className }: TileProps) {
             </dl>
           </div>
         </div>
-        <div className="grid grid-cols-2 border-t border-border @2xl:grid-cols-[auto_fit-content(16rem)_minmax(0,1fr)] lounge:[&>:first-child>*]:pl-0">
-          <div className="flex border-r border-border">
+        <div className="grid border-t border-border @xs:grid-cols-2 @2xl:grid-cols-[auto_fit-content(16rem)_minmax(0,1fr)] lounge:[&>:first-child>*]:pl-0 lounge:@max-xs:[&>*>*]:pl-0">
+          <div className="flex border-border @xs:border-r">
             <StatCell icon={Clock} label={t('pages.dashboard.uptime')} value={formatUptime(data.uptime)} accentColor="text-emerald-400" />
           </div>
-          <div className="flex border-border @2xl:border-r">
+          <div className="flex border-t border-border @xs:border-t-0 @2xl:border-r">
             <PingCell ping={data.ping} target={data.pingTarget} />
           </div>
-          <div className="col-span-2 flex items-center border-t border-border p-5 @2xl:col-span-1 @2xl:border-t-0">
+          <div className="flex items-center border-t border-border p-5 @xs:col-span-2 @2xl:col-span-1 @2xl:border-t-0">
             <PingChart axis className="h-20" />
           </div>
         </div>
