@@ -8,7 +8,7 @@ import (
 // A live source the backend has to re-open is only reported when the running
 // ffmpeg ended by itself, never for one we stopped or replaced.
 func TestSourceEndedOnlyForCurrentFFmpeg(t *testing.T) {
-	s := &Sidecar{peers: map[string]*Peer{}}
+	s := &Stream{peers: map[string]*Peer{}}
 	current := &exec.Cmd{}
 	s.ffmpeg = current
 

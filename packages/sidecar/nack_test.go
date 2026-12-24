@@ -42,7 +42,7 @@ func TestNegotiatedAudioNackResendsOnce(t *testing.T) {
 func nackRoundTrip(t *testing.T, kind webrtc.RTPCodecType, rxAudioNack bool) int {
 	t.Helper()
 	t.Setenv("STUN_SERVERS", "stun:127.0.0.1:1")
-	s := NewSidecar()
+	s := NewStream("")
 	offer, err := s.CreatePeer("nack-test")
 	if err != nil {
 		t.Fatal(err)

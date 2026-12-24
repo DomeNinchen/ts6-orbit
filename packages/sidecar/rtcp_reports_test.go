@@ -16,7 +16,7 @@ import (
 // only, from the viewer's own reports, and jitter for both tracks.
 func TestStatsShowViewerReceiverReports(t *testing.T) {
 	t.Setenv("STUN_SERVERS", "stun:127.0.0.1:1")
-	s := NewSidecar()
+	s := NewStream("")
 	offer, err := s.CreatePeer("rr-test")
 	if err != nil {
 		t.Fatal(err)

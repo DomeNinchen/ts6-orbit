@@ -53,7 +53,7 @@ func TestNoAnnounceIPsLeavesCandidatesAlone(t *testing.T) {
 // The TeamSpeak 6 client (6.0.0-beta5 and later) never answers a sendrecv offer.
 func TestViewerOfferIsSendOnly(t *testing.T) {
 	t.Setenv("STUN_SERVERS", "stun:127.0.0.1:1")
-	s := NewSidecar()
+	s := NewStream("")
 	sdp, err := s.CreatePeer("send-only-test")
 	if err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestRewriterPreservesSpacingWithinOneSource(t *testing.T) {
 // "Connecting..." leaves no trace in the backend's Stream Signaling Debug log.
 func TestSetAnswerReportsWhetherItWasApplied(t *testing.T) {
 	t.Setenv("STUN_SERVERS", "stun:127.0.0.1:1")
-	s := NewSidecar()
+	s := NewStream("")
 	offer, err := s.CreatePeer("answer-test")
 	if err != nil {
 		t.Fatal(err)
