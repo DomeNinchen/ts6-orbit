@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.15.0 · frontend 4.21.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.15.0 · frontend 4.21.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -115,6 +115,7 @@ Versions at the end of the month: **backend 4.15.0 · frontend 4.21.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed the **Video** tab of the **Music Bots** page running off a phone screen: the picker for uploaded videos, the source field while a stream runs and queue entries with a long nickname now stay inside their card. The opened video list stays on the screen and shows long titles in full. *frontend 4.21.1* [#661](https://github.com/DomeNinchen/ts6-orbit/pull/661), reported in [#656](https://github.com/DomeNinchen/ts6-orbit/issues/656)
 - Fixed viewers of a video stream who were left waiting without a word when they could not join: the bot now turns them away and tells them why in a private message, and the preview in the web interface names the reason instead of "Request failed with status code 502". *backend 4.15.0, frontend 4.21.0* [#660](https://github.com/DomeNinchen/ts6-orbit/pull/660)
 - Fixed viewers of a video stream who got no picture and no reason once all UDP ports of the sidecar were in use; a viewer for whom no usable port is left is now refused, and the backend log names the port range (`ICE_UDP_PORT_MIN` to `ICE_UDP_PORT_MAX`). *sidecar 4.1.0* [#659](https://github.com/DomeNinchen/ts6-orbit/pull/659)
 - Fixed a subflow that now and then went on past its **Time limit** when a **Delay** inside it was longer than the time left; the **Call Subflow** node now always takes its error output then. *backend 4.14.3* [#658](https://github.com/DomeNinchen/ts6-orbit/pull/658)
