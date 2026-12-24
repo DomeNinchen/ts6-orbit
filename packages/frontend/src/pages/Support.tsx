@@ -54,7 +54,7 @@ function StateBadge({ state }: { state: SupportCaseState }) {
 
 function VipBadge() {
   const { t } = useTranslation();
-  return <Badge variant="outline" className="shrink-0 border-amber-500/50 text-amber-400" title={t('pages.support.vipHint')}>{t('pages.support.vip')}</Badge>;
+  return <Badge variant="outline" className="shrink-0 border-amber-500/50 text-amber-800 dark:text-amber-400" title={t('pages.support.vipHint')}>{t('pages.support.vip')}</Badge>;
 }
 
 function pauseText(reason: string, t: TFunction): string {
