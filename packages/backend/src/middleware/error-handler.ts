@@ -9,6 +9,8 @@ export class AppError extends Error {
     public details?: string,
     /** Machine-readable reason a client can branch on (e.g. a BotFailureKind) */
     public code?: string,
+    /** For a refusal because of a limit: how many are allowed, and how many of those behind it the caller may not know. */
+    public limit?: { max: number; hidden: number },
   ) {
     super(message);
     this.name = 'AppError';
@@ -102,6 +104,7 @@ export function errorHandler(thrown: Error, _req: Request, res: Response, next: 
       error: err.message,
       details: err.details,
       ...(err.code ? { code: err.code } : {}),
+      ...(err.limit !== undefined ? { limit: err.limit } : {}),
     });
     return;
   }

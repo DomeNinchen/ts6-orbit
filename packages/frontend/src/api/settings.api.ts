@@ -12,6 +12,11 @@ export const settingsApi = {
     api.put('/settings/raid-protection', { retentionDays }).then((r) => r.data as { retentionDays: number }),
   supportQueueRetention: () =>
     api.get('/settings/support-queue').then((r) => r.data as { retentionDays: number; retentionMin: number; retentionMax: number }),
+  /** How many video streams may run at once in the whole manager. */
+  videoStreamLimit: () =>
+    api.get('/settings/video-streams').then((r) => r.data as { limit: number; max: number }),
+  setVideoStreamLimit: (limit: number) =>
+    api.put('/settings/video-streams', { limit }).then((r) => r.data as { limit: number; max: number }),
   setSupportQueueRetention: (retentionDays: number) =>
     api.put('/settings/support-queue', { retentionDays }).then((r) => r.data as { retentionDays: number }),
   setTemporaryGroupRetention: (retentionDays: number) =>
@@ -219,10 +224,12 @@ export interface StreamDefaults {
   liveVideoEnabled: boolean;
   /** Longest a live session runs before the bot ends it, in minutes; 0 = no limit. */
   liveMaxMinutes: number;
+  /** Video streams that may run at once on this connection; 0 = only the limit of the whole manager counts. */
+  maxStreams: number;
 }
 
 /** The part of the stream defaults that describes the picture and sound of a stream being started. */
-export type StreamQuality = Omit<StreamDefaults, 'idleStopMinutes' | 'maxVideoMinutes' | 'liveAudioEnabled' | 'liveVideoEnabled' | 'liveMaxMinutes'>;
+export type StreamQuality = Omit<StreamDefaults, 'idleStopMinutes' | 'maxVideoMinutes' | 'liveAudioEnabled' | 'liveVideoEnabled' | 'liveMaxMinutes' | 'maxStreams'>;
 
 export interface StreamPreset {
   /** The name !stream accepts, e.g. `720p`. */

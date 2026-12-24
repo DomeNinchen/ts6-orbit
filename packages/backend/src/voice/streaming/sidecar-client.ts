@@ -18,25 +18,31 @@ export interface SidecarStats {
   videoPackets?: number;
 }
 
+export interface SidecarHealth {
+  status: string;
+  /** When this sidecar was started (4.1.0+): another value than before means its streams are gone. */
+  startedAt?: number;
+}
+
 export class SidecarClient {
   private baseUrl: string;
 
-  constructor(portOrUrl: number | string = 9800) {
+  /** `stream` names the stream the calls are for; a sidecar older than 4.1.0 has only one and ignores it. */
+  constructor(portOrUrl: number | string = 9800, private readonly stream?: string) {
     this.baseUrl = typeof portOrUrl === 'string'
       ? portOrUrl.replace(/\/+$/, '')
       : `http://127.0.0.1:${portOrUrl}`;
   }
 
-  async waitHealthy(timeoutMs: number = 6000): Promise<void> {
-    const maxAttempts = Math.ceil(timeoutMs / 200);
-    for (let i = 0; i < maxAttempts; i++) {
+  async waitHealthy(timeoutMs: number = 6000): Promise<SidecarHealth> {
+    const giveUp = Date.now() + timeoutMs;
+    do {
       try {
-        await this.call('GET', '/health');
-        return;
+        return await this.getHealth();
       } catch {
         await new Promise((r) => setTimeout(r, 200));
       }
-    }
+    } while (Date.now() < giveUp);
     throw new AppError(502, 'The streaming sidecar does not answer');
   }
 
@@ -77,7 +83,22 @@ export class SidecarClient {
   }
 
   async stopSource(): Promise<void> {
-    await this.call('POST', '/source/stop');
+    await this.call('POST', '/source/stop', {});
+  }
+
+  /** Starts the stream under its name; before this and after closeStream() the sidecar refuses calls for it (4.1.0+). */
+  async openStream(): Promise<void> {
+    await this.call('POST', '/stream/open', {});
+  }
+
+  /** Ends the stream with all its viewers, the browser preview included (4.1.0+; an older one answers 404). */
+  async closeStream(): Promise<void> {
+    await this.call('POST', '/stream/close', {});
+  }
+
+  /** Ends whatever an earlier run of the backend left running (4.1.0+). */
+  async closeAllStreams(): Promise<void> {
+    await this.call('POST', '/stream/close', { all: true });
   }
 
   /** Debug switches that live in the sidecar (2.5.0+; an older one answers 404). */
@@ -86,22 +107,32 @@ export class SidecarClient {
   }
 
   async getStats(): Promise<SidecarStats> {
-    return this.call('GET', '/stats');
+    return this.call('GET', this.stream ? `/stats?stream=${encodeURIComponent(this.stream)}` : '/stats');
   }
 
-  async getHealth(): Promise<{ status: string; videoPort: number; audioPort: number }> {
+  async getHealth(): Promise<SidecarHealth> {
     return this.call('GET', '/health');
   }
 
-  private async call(method: string, endpoint: string, body?: any): Promise<any> {
+  /** `multiStream`: it can run several streams at once (4.1.0+). */
+  async getVersion(): Promise<{ version?: string; multiStream?: boolean }> {
+    return this.call('GET', '/version');
+  }
+
+  private async call(method: string, endpoint: string, payload?: object): Promise<any> {
+    const body = payload && { stream: this.stream, ...payload };
+    // Without a limit a sidecar that hangs keeps a call waiting for 5 minutes. A new viewer takes longest: the
+    // sidecar waits up to 5 s for each STUN server.
+    const seconds = endpoint === '/health' ? 4 : /(stop|close)$/.test(endpoint) ? 5 : 30;
     const res = await fetch(`${this.baseUrl}${endpoint}`, {
+      signal: AbortSignal.timeout(seconds * 1000),
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    }).catch((err) => { throw new AppError(502, 'The streaming sidecar cannot be reached', err.cause?.code); });
+    }).catch((err) => { throw new AppError(502, err.name === 'TimeoutError' ? 'The streaming sidecar does not answer' : 'The streaming sidecar cannot be reached', err.cause?.code); });
     if (!res.ok) {
-      const text = await res.text();
-      throw new AppError(502, `Sidecar ${endpoint}: ${res.status} ${withoutAddresses(text)}`);
+      const text = withoutAddresses(await res.text());
+      throw new AppError(502, `Sidecar ${endpoint}: ${res.status} ${text}`, undefined, res.status === 503 && endpoint === '/peer/create' ? 'VIDEO_PORTS_FULL' : undefined);
     }
     const text = await res.text();
     if (!text) return {};

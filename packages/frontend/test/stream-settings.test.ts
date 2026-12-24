@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { changedValues, commonValues } from '../src/lib/stream-settings.ts';
 
 const shipped = {
-  preset: '1080p', framerate: 60, bitrate: '6000k', volume: 10, idleStopMinutes: 0, maxVideoMinutes: 15, liveAudioEnabled: true, liveVideoEnabled: false, liveMaxMinutes: 0,
+  preset: '1080p', framerate: 60, bitrate: '6000k', volume: 10, idleStopMinutes: 0, maxVideoMinutes: 15, liveAudioEnabled: true, liveVideoEnabled: false, liveMaxMinutes: 0, maxStreams: 0,
 };
 
 test('commonValues: a field the connections differ in is missing', () => {

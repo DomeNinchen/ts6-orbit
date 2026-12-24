@@ -402,6 +402,7 @@ model StreamSettings {
   liveAudioEnabled Boolean
   liveVideoEnabled Boolean
   liveMaxMinutes   Int
+  maxStreams       Int     @default(0)
 }
 
 model BotFlow {

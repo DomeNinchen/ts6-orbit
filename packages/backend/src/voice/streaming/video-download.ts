@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { randomInt } from 'crypto';
 import { spawn } from 'child_process';
 import { getCookieArgs } from '../audio/youtube.js';
 import { validateUrl, refusedUrlError, withoutAddresses } from '../../utils/url-validator.js';
@@ -227,7 +228,8 @@ export async function downloadVideoForStream(
   const musicRoot = ensureMusicDir();
   const formatFilter = `bv*[height<=${maxHeight}]+ba/b[height<=${maxHeight}]/b`;
   // Name is fully server-controlled; join to trusted root only.
-  const tempName = `.stream-${Date.now()}.mp4`;
+  // The random digits keep two bots apart that start a video in the same millisecond.
+  const tempName = `.stream-${Date.now()}${randomInt(1000, 10000)}.mp4`;
   const tempPath = path.join(musicRoot, tempName);
 
   const live = await new Promise<{ url: string; audioUrl?: string } | null>((resolve, reject) => {

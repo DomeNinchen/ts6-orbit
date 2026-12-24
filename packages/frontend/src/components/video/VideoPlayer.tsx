@@ -7,6 +7,7 @@ import { useRef, useEffect, useCallback, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { musicBotsApi } from '@/api/music.api';
+import { errorReason } from '@/lib/ts-errors';
 
 interface VideoPlayerProps {
   botId: number;
@@ -91,10 +92,10 @@ export function VideoPlayer({ botId, streaming }: VideoPlayerProps) {
       await musicBotsApi.webrtcAnswer(botId, answer.sdp!);
       markAnswerSent();
     } catch (err: any) {
-      setError(err.message || t('components.videoPlayer.failedToConnect'));
+      setError(errorReason(err, t));
       cleanup();
     }
-  }, [botId, cleanup]);
+  }, [botId, cleanup, t]);
 
   useEffect(() => {
     if (streaming) {
@@ -142,7 +143,7 @@ export function VideoPlayer({ botId, streaming }: VideoPlayerProps) {
       )}
       {error && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 gap-2">
-          <p className="text-red-400 text-sm">{error}</p>
+          <p className="text-red-400 text-sm px-4 text-center">{error}</p>
           <button
             onClick={connect}
             className="text-xs text-blue-400 hover:text-blue-300 underline"

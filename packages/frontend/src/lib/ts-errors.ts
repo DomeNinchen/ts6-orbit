@@ -30,8 +30,10 @@ const REASON_KEYS: Record<number | string, string> = {
   BOT_NOT_CONNECTED: 'errors.reason.botNotConnected',
   NO_VIDEO_STREAM: 'errors.reason.noVideoStream',
   VIDEO_STREAM_ACTIVE: 'errors.reason.videoStreamActive',
-  VIDEO_STREAM_BUSY: 'errors.reason.videoStreamBusy',
-  VIDEO_STREAM_BUSY_ELSEWHERE: 'errors.reason.videoStreamBusyElsewhere',
+  VIDEO_STREAM_LIMIT: 'errors.reason.videoStreamLimit',
+  VIDEO_STREAM_SERVER_LIMIT: 'errors.reason.videoStreamServerLimit',
+  VIDEO_SIDECAR_OUTDATED: 'errors.reason.videoSidecarOutdated',
+  VIDEO_PORTS_FULL: 'errors.reason.videoPortsFull',
   VIDEO_STREAM_STOPPED: 'errors.reason.videoStreamStopped',
   LIVE_DISABLED: 'components.live.errors.disabled',
   LIVE_VIDEO_DISABLED: 'components.live.errors.videoDisabled',
@@ -74,6 +76,12 @@ export function errorReason(err: any, t: TFunction): string {
   }
   // The backend's TSApiError for a request that never got an answer from TeamSpeak
   if (code === -1) return t('pages.temporaryGroups.notes.unreachable', { detail: details });
+  // A limit is reached; the bots behind it that the user may not know are only counted
+  if (data.limit && REASON_KEYS[code]) {
+    const { max, hidden } = data.limit;
+    const names = [details, hidden && t('errors.reason.hiddenBots', { count: hidden })].filter(Boolean).join(', ');
+    return t(REASON_KEYS[code], { count: max, names });
+  }
   if (REASON_KEYS[code]) return t(REASON_KEYS[code], { names: details, detail: details });
   if (typeof code === 'number') return t('errors.reason.tsRefused', { message: details || error, code });
   // The backend keeps an unexpected error to itself and its log

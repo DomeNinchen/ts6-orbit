@@ -38,6 +38,14 @@ test('2561 means something else for a group\'s members than for a permission', (
   assert.match(memberErrorReason(answer(502, { error: 'TeamSpeak API Error', code: 1541, details: 'x' }), t), /tsRefused/);
 });
 
+test('a reached stream limit names the limit and who is streaming, and counts whom the user may not know', () => {
+  const names = ((key: string, o: any) => (key.endsWith('hiddenBots') ? `${o.count} hidden` : `${key} ${o.count}: ${o.names}`)) as any;
+  const limit = (hidden: number, details?: string) => errorReason(answer(409, { error: 'x', code: 'VIDEO_STREAM_LIMIT', limit: { max: 2, hidden }, details }), names);
+  assert.equal(limit(0, 'Bot A, Bot B'), 'errors.reason.videoStreamLimit 2: Bot A, Bot B');
+  assert.equal(limit(1, 'Bot A'), 'errors.reason.videoStreamLimit 2: Bot A, 1 hidden');
+  assert.equal(limit(2), 'errors.reason.videoStreamLimit 2: 2 hidden');
+});
+
 test('every reason has a text in English and German, with the placeholders it is given', () => {
   const source = readFileSync(new URL('../src/lib/ts-errors.ts', import.meta.url), 'utf8');
   const keys = [...source.matchAll(/'((?:errors|pages|components)\.[\w.]+)'/g)].map((m) => m[1]);
@@ -47,7 +55,8 @@ test('every reason has a text in English and German, with the placeholders it is
     const texts = JSON.parse(readFileSync(new URL(`../src/locales/${lang}/translation.json`, import.meta.url), 'utf8'));
     return (key: string) => key.split('.').reduce((node: any, part) => node?.[part], texts);
   });
-  for (const key of keys) {
+  // A text with a count stands there once per plural form
+  for (const key of keys.flatMap((k) => (en(`${k}_other`) ? [`${k}_one`, `${k}_other`] : [k]))) {
     assert.equal(typeof en(key), 'string', `en ${key}`);
     assert.equal(typeof de(key), 'string', `de ${key}`);
     assert.equal(placeholders(de(key)), placeholders(en(key)), key);

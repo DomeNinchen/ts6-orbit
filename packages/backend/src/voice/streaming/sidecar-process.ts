@@ -25,12 +25,17 @@ export class SidecarProcess extends EventEmitter {
   constructor(config: SidecarConfig) {
     super();
     this.config = config;
+    this.setMaxListeners(0); // every running stream listens for its end
+  }
+
+  get port(): number {
+    return this.config.port ?? 9800;
   }
 
   start(): void {
     if (this.process) return;
 
-    const port = this.config.port ?? 9800;
+    const { port } = this;
     const env: Record<string, string> = {
       ...(process.env as Record<string, string>),
       SIDECAR_PORT: String(port),
@@ -109,4 +114,25 @@ export class SidecarProcess extends EventEmitter {
   isRunning(): boolean {
     return this.process !== null;
   }
+}
+
+// Without Docker all bots stream through one process: the first stream starts it, the last one ends it.
+let shared: SidecarProcess | null = null;
+let stopping: Promise<void> = Promise.resolve();
+
+/** The shared process, started if none runs. Its port is that of whoever started it. */
+export async function sharedSidecarProcess(config: SidecarConfig): Promise<SidecarProcess> {
+  await stopping; // else the new one finds its port still taken
+  if (shared) return shared;
+  const proc = new SidecarProcess(config);
+  proc.on('exited', () => { if (shared === proc) shared = null; });
+  proc.start();
+  shared = proc;
+  return proc;
+}
+
+export function stopSharedSidecarProcess(): Promise<void> {
+  if (shared) stopping = shared.stop();
+  shared = null;
+  return stopping;
 }

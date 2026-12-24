@@ -4373,6 +4373,24 @@
     "server-admin": "403",
     "moderator": "403"
   },
+  "GET /api/settings/video-streams": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "403",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
+  "PUT /api/settings/video-streams": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "403",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
   "GET /api/settings/scheduled-restart": {
     "portal": "401",
     "admin": "ok",
