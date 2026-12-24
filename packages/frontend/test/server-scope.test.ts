@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canShowAllServers, isOnServer } from '../src/lib/server-scope.ts';
+import { canShowAllServers, isMusicBotOnServer, isOnServer } from '../src/lib/server-scope.ts';
 
 test('canShowAllServers: only the listed pages, not the pages below them', () => {
   assert.equal(canShowAllServers('/dashboard'), true);
@@ -11,6 +11,7 @@ test('canShowAllServers: only the listed pages, not the pages below them', () =>
   assert.equal(canShowAllServers('/bots/approvals/12'), false);
   assert.equal(canShowAllServers('/bots/approvals'), true);
   assert.equal(canShowAllServers('/connection-journal'), true);
+  assert.equal(canShowAllServers('/music-bots'), true);
   assert.equal(canShowAllServers('/change-log'), false);
   assert.equal(canShowAllServers('/settings'), false);
   assert.equal(canShowAllServers('/settings', '?tab=streaming'), true);
@@ -32,4 +33,24 @@ test('isOnServer: without a virtual server the connection decides', () => {
   const flow = { serverConfigId: 1, virtualServerId: 2 };
   assert.equal(isOnServer(flow, 1, null), true);
   assert.equal(isOnServer(flow, 2, null), false);
+});
+
+test('isMusicBotOnServer: the voice port tells the virtual server', () => {
+  // As WebQuery sends the list: numbers as text.
+  const virtualServers = [{ virtualserver_id: '1', virtualserver_port: '9987' }, { virtualserver_id: '2', virtualserver_port: '9988' }];
+  const bot = { serverConfigId: 1, voicePort: 9988 };
+  assert.equal(isMusicBotOnServer(bot, 1, 2, virtualServers), true);
+  assert.equal(isMusicBotOnServer(bot, 1, 1, virtualServers), false);
+  // Another connection may use the same ports.
+  assert.equal(isMusicBotOnServer(bot, 2, 2, virtualServers), false);
+});
+
+test('isMusicBotOnServer: a bot on no known virtual server shows for its whole connection', () => {
+  const bot = { serverConfigId: 1, voicePort: 9999 };
+  const virtualServers = [{ virtualserver_id: 1, virtualserver_port: 9987 }];
+  assert.equal(isMusicBotOnServer(bot, 1, 1, virtualServers), true);
+  assert.equal(isMusicBotOnServer(bot, 2, 1, virtualServers), false);
+  // No list (voice-only or unreachable connection), or no virtual server chosen.
+  assert.equal(isMusicBotOnServer(bot, 1, 1, []), true);
+  assert.equal(isMusicBotOnServer({ serverConfigId: 1, voicePort: 9987 }, 1, null, virtualServers), true);
 });

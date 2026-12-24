@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Users, UserX, Database, Hash, Shield, ShieldCheck, Bot, Music, type LucideIcon } from 'lucide-react';
 import { clientDatabaseApi } from '@/api/client-database.api';
 import { useServerStore } from '@/stores/server.store';
+import { isMusicBotOnServer } from '@/lib/server-scope';
 import { useAuthStore } from '@/stores/auth.store';
-import { useSelectedServer } from '@/hooks/use-servers';
+import { useSelectedServer, useVirtualServers } from '@/hooks/use-servers';
 import { clientsApi } from '@/api/clients.api';
 import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
@@ -54,6 +55,7 @@ export function useSearchObjects(open: boolean, visiblePages: Set<string>): { gr
   const serverGroups = useQuery({ queryKey: ['server-groups', c, s], queryFn: () => groupsApi.serverGroups(c!, s!), enabled: vs && may('/server-groups', 'groups.view'), ...once });
   const channelGroups = useQuery({ queryKey: ['channel-groups', c, s], queryFn: () => groupsApi.channelGroups(c!, s!), enabled: vs && may('/channel-groups', 'groups.members'), ...once });
   const flows = useQuery({ queryKey: ['bots'], queryFn: botsApi.list, enabled: may('/bots', 'server.view'), ...once });
+  const virtualServers = useVirtualServers();
   const musicBots = useQuery({ queryKey: ['music-bots'], queryFn: musicBotsApi.list, enabled: !!c && may('/music-bots'), ...once });
 
   // Object ids carry the connection and virtual server, so a recent entry never resolves to another server's object.
@@ -127,7 +129,7 @@ export function useSearchObjects(open: boolean, visiblePages: Set<string>): { gr
     {
       key: 'music-bots',
       label: t('nav.items.musicBots'),
-      items: show('/music-bots', musicBots.data).filter((b) => Number(b.serverConfigId) === Number(c)).map((b) => ({
+      items: show('/music-bots', musicBots.data).filter((b) => isMusicBotOnServer(b, c, s, list(virtualServers.data))).map((b) => ({
         id: `musicbot:${b.id}`,
         terms: [String(b.name ?? ''), String(b.nickname ?? '')],
         label: String(b.name ?? ''),
@@ -136,7 +138,7 @@ export function useSearchObjects(open: boolean, visiblePages: Set<string>): { gr
         to: `/music-bots?bot=${b.id}`,
       })),
     },
-  ], [clients.data, channels.data, serverGroups.data, channelGroups.data, flows.data, musicBots.data, at, c, s, visiblePages, t]);
+  ], [clients.data, channels.data, serverGroups.data, channelGroups.data, flows.data, musicBots.data, virtualServers.data, at, c, s, visiblePages, t]);
   return { groups, noWebQuery: !!server && !hasWebQuery };
 }
 

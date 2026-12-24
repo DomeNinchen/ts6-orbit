@@ -5056,6 +5056,8 @@
       "tabRadio": "Radio",
       "tabPermissions": "Berechtigungen",
       "shared": {
+        "noneHereTitle": "Keine Musik-Bots auf diesem Server",
+        "noneHereDescription": "Auf anderen Servern gibt es Musik-Bots: Wähle im Server-Wähler „Alle Server“, um sie zu sehen.",
         "serverPlaceholder": "Server...",
         "playOn": "Abspielen auf:",
         "noRunningBots": "Keine laufenden Bots",
