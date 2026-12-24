@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { connectionJournalApi } from '@/api/connection-journal.api';
@@ -12,7 +12,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useServers } from '@/hooks/use-servers';
+import { useAllServers, useSelectedServer, useServerLabel } from '@/hooks/use-servers';
+import { useServerStore } from '@/stores/server.store';
 import { DEFAULT_FILTERS, type JournalFilterState } from '@/components/connection-journal/filters';
 import { BanDialog, type BanTarget } from '@/components/connection-journal/BanDialog';
 import { BansTab } from '@/components/connection-journal/BansTab';
@@ -29,12 +30,21 @@ type JournalTab = 'journal' | 'by-ip' | 'bans' | 'settings';
  */
 export default function ConnectionJournal() {
   const { t, i18n } = useTranslation();
-  const { data: servers } = useServers();
+  const all = useAllServers();
+  const { selectedConfigId, selectedSid } = useServerStore();
+  const { server } = useSelectedServer();
+  const serverLabel = useServerLabel();
+  const chosen = useMemo(
+    () => (all || !selectedConfigId ? {} : { server: selectedConfigId, sid: Number(selectedSid) || undefined }),
+    [all, selectedConfigId, selectedSid],
+  );
   // The countries that occur, for the filter; and whose data the country column shows, for the credit it has to carry.
-  const { data: countries } = useQuery({ queryKey: ['connection-journal', 'countries'], queryFn: connectionJournalApi.countries });
+  const { data: countries } = useQuery({ queryKey: ['connection-journal', 'countries', chosen], queryFn: () => connectionJournalApi.countries(chosen) });
   const { data: geoip } = useQuery({ queryKey: ['connection-journal', 'geoip'], queryFn: connectionJournalApi.getGeoIp });
   const [tab, setTab] = useState<JournalTab>('journal');
   const [filters, setFilters] = useState<JournalFilterState>(DEFAULT_FILTERS);
+  // The lists go back to page one when this object changes, so it keeps its identity while nothing did.
+  const scoped = useMemo(() => ({ ...filters, ...chosen }), [filters, chosen]);
   // The address a ban dialog is open for.
   const [banTarget, setBanTarget] = useState<BanTarget | null>(null);
 
@@ -48,9 +58,9 @@ export default function ConnectionJournal() {
   const patch = (change: Partial<JournalFilterState>) => setFilters((f) => ({ ...f, ...change }));
   const filtered =
     filters.source !== 'all' || filters.event !== 'all' || filters.result !== 'all' || filters.q !== '' || filters.ip !== ''
-    || filters.server !== 'all' || filters.online || filters.country !== 'all' || filters.range !== DEFAULT_FILTERS.range;
+    || filters.online || filters.country !== 'all' || filters.range !== DEFAULT_FILTERS.range;
 
-  // Only a TeamSpeak session has a server connection and can be "online now".
+  // Only a TeamSpeak session can be "online now".
   const showsTs = filters.source !== 'web';
 
   const showAddress = (ip: string) => {
@@ -96,8 +106,8 @@ export default function ConnectionJournal() {
               value={filters.source}
               onValueChange={(v) => {
                 const source = v as JournalFilterState['source'];
-                // The TeamSpeak-only filters mean nothing for web rows; they are dropped with the source.
-                patch(source === 'web' ? { source, server: 'all', online: false } : { source });
+                // The TeamSpeak-only filter means nothing for web rows; it is dropped with the source.
+                patch(source === 'web' ? { source, online: false } : { source });
               }}
             >
               <SelectTrigger className="h-9 w-[150px]" aria-label={t('pages.connectionJournal.filters.source')}><SelectValue /></SelectTrigger>
@@ -123,24 +133,18 @@ export default function ConnectionJournal() {
               </SelectContent>
             </Select>
 
-            {countries && countries.length > 0 && (
+            {countries && (countries.length > 0 || filters.country !== 'all') && (
               <Select value={filters.country} onValueChange={(v) => patch({ country: v })}>
                 <SelectTrigger className="h-9 w-[190px]" aria-label={t('pages.connectionJournal.filters.country')} data-testid="journal-country-filter"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('pages.connectionJournal.filters.anyCountry')}</SelectItem>
+                  {/* A country picked for another server stays visible, so it can be taken back. */}
+                  {filters.country !== 'all' && !countries.some((c) => c.country === filters.country) && (
+                    <SelectItem value={filters.country}>{`${countryName(filters.country, i18n.language)} (0)`}</SelectItem>
+                  )}
                   {countries.map((c) => (
                     <SelectItem key={c.country} value={c.country}>{`${countryName(c.country, i18n.language)} (${c.count})`}</SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            )}
-
-            {showsTs && servers && servers.length > 1 && (
-              <Select value={String(filters.server)} onValueChange={(v) => patch({ server: v === 'all' ? 'all' : Number(v) })}>
-                <SelectTrigger className="h-9 w-[170px]" aria-label={t('pages.connectionJournal.filters.server')}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('pages.connectionJournal.filters.anyServer')}</SelectItem>
-                  {servers.map((s: { id: number; name: string }) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
@@ -169,11 +173,15 @@ export default function ConnectionJournal() {
           </div>
         )}
 
+        {(tab === 'journal' || tab === 'by-ip') && server && !all && (
+          <p className="mt-3 text-xs text-muted-foreground" data-testid="journal-scope">{t('pages.connectionJournal.serverScope', { name: chosen.server && chosen.sid ? serverLabel({ serverConfigId: chosen.server, virtualServerId: chosen.sid }) : server.name })}</p>
+        )}
+
         <TabsContent value="journal" className="mt-4">
-          <JournalList filters={filters} onFilterIp={(ip) => patch({ ip })} onBan={setBanTarget} />
+          <JournalList filters={scoped} onFilterIp={(ip) => patch({ ip })} onBan={setBanTarget} />
         </TabsContent>
         <TabsContent value="by-ip" className="mt-4">
-          <JournalByIp filters={filters} onFilterIp={showAddress} onBan={setBanTarget} />
+          <JournalByIp filters={scoped} onFilterIp={showAddress} onBan={setBanTarget} />
         </TabsContent>
         <TabsContent value="bans" className="mt-4">
           <BansTab onFilterIp={showAddress} />

@@ -8,13 +8,13 @@ import { Trash2 } from 'lucide-react';
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { GeoIpCard } from './GeoIpCard';
+import { RecordingCard } from './RecordingCard';
 
 /** Whether the journal records, how long it keeps what it recorded, which TeamSpeak clients count, what is watched, and emptying it. */
 export function JournalSettings() {
@@ -23,12 +23,6 @@ export function JournalSettings() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['connection-journal', 'settings'],
     queryFn: connectionJournalApi.getSettings,
-  });
-  const { data: tsStatus } = useQuery({
-    queryKey: ['connection-journal', 'ts-status'],
-    queryFn: connectionJournalApi.getTsStatus,
-    // The state of the watching changes without anybody touching this page (a connection dropping, a login refused).
-    refetchInterval: 10_000,
   });
 
   const [enabled, setEnabled] = useState(true);
@@ -157,37 +151,7 @@ export function JournalSettings() {
         </CardContent>
       </Card>
 
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.connectionJournal.settings.watchedTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-xs text-muted-foreground">{t('pages.connectionJournal.settings.watchedDescription')}</p>
-          {!tsStatus || tsStatus.length === 0 ? (
-            <p className="text-xs" data-testid="journal-watched-empty">{t('pages.connectionJournal.settings.watchedNone')}</p>
-          ) : (
-            <ul className="space-y-1.5" data-testid="journal-watched">
-              {tsStatus.map((s) => (
-                <li key={`${s.configId}:${s.virtualServerId}`} className="rounded-md border px-3 py-2 text-xs space-y-1" data-testid="journal-watched-row">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{s.connectionName}</span>
-                    {s.virtualServerId > 0 && (
-                      <span className="text-muted-foreground">{t('pages.connectionJournal.ts.virtualServer', { id: s.virtualServerId })}</span>
-                    )}
-                    <Badge variant={s.mode === 'events' ? 'success' : s.mode === 'polling' ? 'secondary' : 'warning'}>
-                      {t(`pages.connectionJournal.settings.mode.${s.mode}`)}
-                    </Badge>
-                    {s.virtualServerId > 0 && (
-                      <span className="text-muted-foreground">{t('pages.connectionJournal.settings.openSessions', { count: s.openSessions })}</span>
-                    )}
-                  </div>
-                  {s.problem && <p className="text-amber-500">{t(`pages.connectionJournal.settings.problem.${s.problem}`)}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <RecordingCard journalOn={data.enabled} />
 
       <GeoIpCard />
 

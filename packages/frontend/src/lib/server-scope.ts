@@ -1,7 +1,7 @@
 import { matchPath } from 'react-router';
 
 /** The pages that can show all servers at once (Issues #577, #596). Every other page keeps working on a single one. */
-const ALL_SERVERS_PAGES = ['/dashboard', '/bots', '/bots/approvals', '/server-stats'];
+const ALL_SERVERS_PAGES = ['/dashboard', '/bots', '/bots/approvals', '/connection-journal', '/server-stats'];
 
 export const canShowAllServers = (pathname: string): boolean => ALL_SERVERS_PAGES.some((page) => matchPath(page, pathname) !== null);
 
