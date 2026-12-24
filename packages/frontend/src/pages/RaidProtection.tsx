@@ -9,7 +9,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Eye, OctagonX, PauseCircle, S
 import { raidProtectionApi } from '@/api/raid-protection.api';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { RaidSettingsDialog } from '@/components/raid-protection/RaidSettingsDialog';
 import { Badge } from '@/components/ui/badge';
@@ -50,7 +50,7 @@ export default function RaidProtection() {
   const canStop = useAuthStore((st) => st.can('clients.kick'));
   // 'act' | 'act-early' (observe time still running: the warning dialog) | 'stop'
   const [confirm, setConfirm] = useState<'act' | 'act-early' | 'stop' | null>(null);
-  const onError = (err: unknown) => toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t));
+  const onError = (err: unknown) => toast.error(errorReason(err, t));
   const setActing = useMutation({
     mutationFn: (body: { acting: boolean; confirmObserve?: boolean }) => raidProtectionApi.setActing(c!, s!, body),
     onSuccess: (_v, body) => { toast.success(t(body.acting ? 'pages.raid.toasts.actOn' : 'pages.raid.toasts.actOff')); setConfirm(null); refresh(); },
@@ -66,7 +66,7 @@ export default function RaidProtection() {
   if (viewQ.isLoading) return <PageLoader />;
   if (viewQ.isError || !viewQ.data) {
     return (
-      <EmptyState icon={ShieldAlert} title={t('pages.raid.loadError')} description={tsErrorMessage(viewQ.error, t('components.bulkResult.unknownError'), t)}>
+      <EmptyState icon={ShieldAlert} title={t('pages.raid.loadError')} description={errorReason(viewQ.error, t)}>
         <Button variant="outline" onClick={() => viewQ.refetch()}>{t('pages.raid.retry')}</Button>
       </EmptyState>
     );
@@ -162,7 +162,7 @@ export default function RaidProtection() {
           <CardTitle className="text-base">{t('pages.raid.incidentsTitle')}</CardTitle>
         </CardHeader>
         <CardContent>
-          {incidentsQ.isError && <p className="text-sm text-destructive">{tsErrorMessage(incidentsQ.error, t('components.bulkResult.unknownError'), t)}</p>}
+          {incidentsQ.isError && <p className="text-sm text-destructive">{errorReason(incidentsQ.error, t)}</p>}
           {incidents.length === 0 && !incidentsQ.isError ? (
             <p className="text-sm text-muted-foreground">{t('pages.raid.noIncidents')}</p>
           ) : (

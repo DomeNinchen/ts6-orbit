@@ -184,7 +184,7 @@ clientRoutes.put('/:cldbid/permissions', requirePermission('permissions.edit'), 
     // Resolve permission name to numeric ID
     const permLookup = await getClient(req).execute(getSid(req), 'permidgetbyname', { permsid });
     const permid = permLookup?.[0]?.permid;
-    if (!permid) throw new Error(`Unknown permission: ${permsid}`);
+    if (!permid) throw new AppError(400, `Unknown permission: ${permsid}`);
     await getClient(req).executePost(getSid(req), 'clientaddperm', {
       cldbid, permid: String(permid), permvalue: String(permvalue ?? 0),
       permnegated: String(permnegated ?? 0), permskip: String(permskip ?? 0),
@@ -199,7 +199,7 @@ clientRoutes.delete('/:cldbid/permissions', requirePermission('permissions.edit'
     const { permsid } = req.body;
     const permLookup = await getClient(req).execute(getSid(req), 'permidgetbyname', { permsid });
     const permid = permLookup?.[0]?.permid;
-    if (!permid) throw new Error(`Unknown permission: ${permsid}`);
+    if (!permid) throw new AppError(400, `Unknown permission: ${permsid}`);
     await getClient(req).executePost(getSid(req), 'clientdelperm', {
       cldbid, permid: String(permid),
     });

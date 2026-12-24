@@ -6,6 +6,7 @@ import type { ConnectionDiagnosis, DiagnosisStep } from '@ts6/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/components/console/ResultView';
+import { errorReason } from '@/lib/ts-errors';
 
 const P = 'pages.settings.connections.diagnosis';
 
@@ -70,7 +71,7 @@ export function ConnectionDiagnosisDialog({ name, run, onClose }: { name: string
     setReportText(null);
     run()
       .then(setResult)
-      .catch((err: any) => setError(err?.response?.data?.error ?? err?.message ?? t(`${P}.failedToRun`)))
+      .catch((err: any) => setError(errorReason(err, t)))
       .finally(() => setRunning(false));
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps

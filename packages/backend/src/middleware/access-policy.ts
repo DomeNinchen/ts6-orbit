@@ -79,7 +79,7 @@ export function adminExcept(open: readonly OpenRoute[] = []) {
     const allowed = routes.some((r) => (r.method === '*' || r.method === method) && r.pattern.test(path)
       && (r.permission === SIGNED_IN || mayRole(role, r.permission)));
     if (!allowed) {
-      res.status(403).json({ error: 'Insufficient permissions' });
+      res.status(403).json({ error: 'Insufficient permissions', code: 'ROLE_FORBIDDEN' });
       return;
     }
     next();

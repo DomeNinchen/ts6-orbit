@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyYtDlpError, ytDlpErrorToAppError, parseLivePrint, liveRetryDelayMs, LIVE_MAX_RETRIES, LIVE_AUDIO_FORMAT, liveDisplayInfo } from './live-source.js';
+import { classifyYtDlpError, ytDlpErrorToAppError, ytDlpFailure, parseLivePrint, liveRetryDelayMs, LIVE_MAX_RETRIES, LIVE_AUDIO_FORMAT, liveDisplayInfo } from './live-source.js';
 import { liveOrDownloadedItem } from './youtube.js';
 
 test('classifyYtDlpError sorts real yt-dlp messages', () => {
@@ -8,7 +8,7 @@ test('classifyYtDlpError sorts real yt-dlp messages', () => {
   assert.equal(classifyYtDlpError('ERROR: [twitch:stream] somechan: The channel is not currently live'), 'offline');
   assert.equal(classifyYtDlpError('ERROR: [youtube] abc: This live event will begin in 3 hours.'), 'offline');
   assert.equal(classifyYtDlpError('ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.'), 'age');
-  assert.equal(classifyYtDlpError("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication."), 'login');
+  assert.equal(classifyYtDlpError("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication."), 'bot_check');
   assert.equal(classifyYtDlpError('ERROR: [twitch:stream] x: You must be logged into an account that has access to this subscriber-only content'), 'login');
   assert.equal(classifyYtDlpError('ERROR: [twitch:stream] nobody123: nobody123 does not exist'), 'not_found');
   assert.equal(classifyYtDlpError('ERROR: Unable to download webpage: HTTP Error 404: Not Found'), 'not_found');
@@ -87,4 +87,16 @@ test('liveDisplayInfo: the stream title without the date yt-dlp appends, Twitch 
   assert.deepEqual(liveDisplayInfo({ thumbnail: 'file:///etc/passwd' }), { title: 'Live stream', artist: 'Live', thumbnail: '' });
   // Twitch with an empty description falls back to the plain title
   assert.equal(liveDisplayInfo({ extractor_key: 'TwitchStream', fulltitle: 'Chan (live)', description: '' }).title, 'Chan (live)');
+});
+
+test('ytDlpFailure passes on why yt-dlp gave up, without addresses', () => {
+  const unknown = ytDlpFailure("WARNING: [youtube] old\nERROR: [generic] Unable to download webpage: HTTP Error 503 at http://10.0.0.5:8080/x (caused by <HTTPError 503>); please report this issue on GitHub\n", 1);
+  assert.equal(unknown.statusCode, 502);
+  assert.equal(unknown.code, 'SOURCE_FAILED');
+  assert.equal(unknown.details, '[generic] Unable to download webpage: HTTP Error 503 at <address>');
+  assert.equal(unknown.message, `yt-dlp could not load this: ${unknown.details}`);
+  const bot = ytDlpFailure("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies", 1);
+  assert.equal(bot.code, 'SOURCE_BOT_CHECK');
+  assert.match(String(bot.details), /not a bot/);
+  assert.equal(ytDlpFailure('', 137).details, 'exit code 137');
 });

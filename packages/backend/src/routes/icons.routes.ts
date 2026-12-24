@@ -4,6 +4,7 @@ import { requirePermission } from '../middleware/rbac.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { normalizeIconId, type IconUsageMap, type IconUsageRef, type ServerIcon } from '@ts6/common';
 import { sshExecute, toSshAppError } from '../utils/ssh-query.js';
+import { asTransferError } from '../utils/file-repository.js';
 import { crc32 } from '../utils/crc32.js';
 import { bulkIds, isDryRun, planned, runPerTarget, sendBulk, sendPreview } from '../utils/bulk.js';
 import { allocateClientFtfid, ftDownloadBytes, ftUploadBytes, resolveFileTransferHost } from '../ts-client/file-transfer.js';
@@ -185,7 +186,7 @@ iconRoutes.get('/:iconId/image', async (req: Request, res: Response, next) => {
     if (err instanceof TSApiError && (err.code === 1538 || err.code === 1281)) {
       return next(new AppError(404, 'Icon not found in this server\'s icon pool'));
     }
-    next(toSshAppError(err));
+    next(asTransferError(err));
   }
 });
 
@@ -234,7 +235,7 @@ iconRoutes.post('/', requirePermission('icons.manage'), upload.single('file'), a
 
     res.status(201).json({ iconId, alreadyExisted: false });
   } catch (err) {
-    next(toSshAppError(err));
+    next(asTransferError(err));
   }
 });
 

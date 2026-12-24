@@ -370,7 +370,6 @@
     },
     "setup": {
       "passwordMismatch": "Passwords do not match",
-      "setupFailed": "Setup failed",
       "title": "Initial Setup",
       "subtitle": "Create your administrator account",
       "intro": "This is the first time setup. Create an admin account to get started.",
@@ -1465,8 +1464,7 @@
       },
       "errors": {
         "rateLimited": "Too many commands in a short time - TeamSpeak would block this app's address. Try again in {{seconds}} s.",
-        "noConnection": "This server has no active WebQuery connection.",
-        "generic": "The command could not be sent."
+        "noConnection": "This server has no active WebQuery connection."
       },
       "parse": {
         "empty": "Nothing to run.",
@@ -1680,7 +1678,6 @@
       "scope": "Server groups, channel groups, channels and their permissions are compared, each by id: a group deleted and created again shows up as removed and new. Server settings, client permissions and memberships are not compared.",
       "compare": "Compare",
       "comparing": "Comparing...",
-      "failed": "The comparison failed",
       "countLine": "{{added}} new, {{removed}} removed, {{changed}} changed, {{unchanged}} same",
       "noDifferences": "No differences: groups, channels and permissions are the same on both sides.",
       "searchPlaceholder": "Search name, id or permission",
@@ -1695,7 +1692,6 @@
         "title": "Set back to the snapshot",
         "resultTitle": "Result",
         "description": "The ticked permissions and fields are set to their value in the snapshot, under the manager identity's rights; a permission the snapshot did not have is removed. Nothing else is changed.",
-        "failed": "Setting back failed",
         "remove": "remove",
         "running": "Setting back...",
         "confirm": "Set back",
@@ -2039,7 +2035,6 @@
         "anyGroup": "Any group except the default",
         "run": "Search",
         "clear": "Back to the list",
-        "failed": "The search failed",
         "hints": {
           "name": "Text without % matches anywhere in the nickname. TeamSpeak returns at most 50 matches; the filter field below searches everything that is already loaded.",
           "uid": "Text without % matches anywhere in the unique ID. TeamSpeak returns at most 50 matches.",
@@ -2449,7 +2444,6 @@
           "title": "Connection diagnosis: {{name}}",
           "description": "Checks each way from the manager to the server on its own.",
           "running": "Checking …",
-          "failedToRun": "The diagnosis could not be run.",
           "again": "Test again",
           "copy": "Copy report",
           "copyManually": "The browser allows copying over HTTPS only. Select the report here and copy it:",
@@ -2903,7 +2897,6 @@
       "deleteSelected": "Delete selected",
       "unavailableTitle": "Icon Browser Unavailable",
       "unavailableSsh": "Reading the icon pool requires SSH access, because the TeamSpeak WebQuery HTTP API does not support file transfer commands. Please configure SSH credentials (username & password) in the server settings.",
-      "loadFailed": "Failed to load the icon pool.",
       "noMatching": "No matching icons",
       "noIcons": "No icons uploaded",
       "noMatchingDescription": "No icon in this pool matches your search.",
@@ -3784,7 +3777,6 @@
       "wrongExportTypeChannel": "This is a channel group export - import it on the Channel Groups page instead",
       "notValidServerExport": "Not a valid server group export file",
       "emptyExportFile": "The file contains no groups to import",
-      "createFailedFallback": "failed to create",
       "importFailedNoGroups": "no groups could be created",
       "importFailed": "Import failed - {{reason}}",
       "importSummary": "Imported {{imported}} of {{total}} group(s), {{permCount}} permission(s)",
@@ -3841,7 +3833,6 @@
       "wrongExportTypeServer": "This is a server group export - import it on the Server Groups page instead",
       "notValidChannelExport": "Not a valid channel group export file",
       "emptyExportFile": "The file contains no groups to import",
-      "createFailedFallback": "failed to create",
       "importFailedNoGroups": "no groups could be created",
       "importFailed": "Import failed - {{reason}}",
       "importSummary": "Imported {{imported}} of {{total}} group(s), {{permCount}} permission(s)",
@@ -4858,7 +4849,6 @@
           "group-not-found": "This server group does not exist (any more).",
           "destination-not-found": "This channel does not exist (any more).",
           "network": "The manager could not be reached.",
-          "tsUnreachable": "The TeamSpeak server could not be reached.",
           "generic": "The check failed."
         },
         "seconds_one": "{{count}} second",
@@ -6411,7 +6401,6 @@
       "hint": "Channel permissions set on the channel itself. An empty field is not set; emptying a field that was set removes the permission.",
       "notSet": "not set",
       "wholeNumbers": "Only whole numbers from -2147483647 to 2147483647 are allowed.",
-      "loadFailed": "The channel's permissions could not be loaded.",
       "saveFailed": "The other changes were saved, but these permissions could not be set: {{list}}",
       "createdButFailed": "Channel created, but these permissions could not be set: {{list}}",
       "cidUnknown": "the new channel's ID could not be found",
@@ -6450,7 +6439,6 @@
       "iconRemove": "Remove icon",
       "iconHint": "Saved as the channel permission i_icon_id, so it also shows up under Permissions.",
       "iconSaveFailed": "The channel settings were saved, but the icon could not be changed: {{reason}}",
-      "iconChangeFailed": "The icon could not be changed",
       "topic": "Topic",
       "leaveEmptyToKeep": "Leave empty to keep current",
       "codec": "Codec",
@@ -7369,19 +7357,39 @@
   },
   "errors": {
     "protectedTarget": "In a protected server group - only an admin may do this: {{names}}",
+    "reason": {
+      "timeout": "The manager did not answer in time. It may still be working on it - reload the page and check whether the action was carried out anyway.",
+      "tsRefused": "TeamSpeak refused it: {{message}} (error {{code}})",
+      "connectionUnavailable": "The query connection to this server is not active: the server connection is disabled, or it has no WebQuery API key.",
+      "roleForbidden": "Your role in this app does not allow this.",
+      "entryGone": "This entry no longer exists. Reload the page.",
+      "entryExists": "An entry with these values already exists.",
+      "systemError": "The manager's operating system reported an error: {{detail}}",
+      "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
+      "noVideoStream": "The bot has no video stream running.",
+      "videoStreamActive": "The bot is already streaming a video.",
+      "sourceIsLive": "This is a live stream. It can be played, but not saved to the library.",
+      "sourceAgeRestricted": "This video is age-restricted. An admin can add a signed-in cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceLoginRequired": "This video needs a signed-in account (private, or for subscribers or members only). An admin can add a cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceBotCheck": "YouTube takes this server for a bot and wants a sign-in. An admin can add a signed-in cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceNotFound": "This channel or video does not exist. (yt-dlp: {{detail}})",
+      "sourceFailed": "yt-dlp could not load this: {{detail}}",
+      "songFileGone": "The file of this song no longer exists on the server."
+    },
     "ts": {
-      "groupNameExists": "A group with this name already exists",
+      "duplicateEntry": "TeamSpeak already has an entry with this name or password",
       "invalidGroup": "Invalid group - it may have been deleted",
-      "permAlreadySet": "That permission is already set on this group",
-      "unknownPermission": "This server does not recognize one of the permissions in the file",
-      "cannotModifyDefaultGroup": "Cannot modify permissions on a default/template group",
-      "invalidPermValueSize": "Invalid permission value size in the file",
-      "invalidPermValue": "Invalid permission value in the file",
-      "insufficientModifyPower": "Insufficient permission modify power for one of the imported values",
+      "permAlreadySet": "TeamSpeak already has this entry (duplicate entry)",
+      "unknownPermission": "This server does not know one of these permissions",
+      "cannotModifyDefaultGroup": "TeamSpeak does not allow this for a default or template group",
+      "invalidPermValueSize": "Invalid permission value size",
+      "invalidPermValue": "Invalid permission value",
+      "insufficientModifyPower": "The query login's permission modify power is too low for one of these permissions (i_permission_modify_power)",
       "channelIconChannelPower": "This channel requires more channel permission modify power than your account has (i_channel_needed_permission_modify_power).",
       "channelIconMissingPermission": "You are not allowed to change this channel's icon (insufficient client permissions, failed on {{permission}}).",
       "channelIconNoRights": "You are not allowed to change this channel's icon (insufficient client permissions).",
-      "channelIconModifyPower": "Your permission modify power is too low to change icons: this server requires more for i_icon_id than your account has (i_permission_modify_power against i_needed_modify_power_icon_id)."
+      "channelIconModifyPower": "Your permission modify power is too low to change icons: this server requires more for i_icon_id than your account has (i_permission_modify_power against i_needed_modify_power_icon_id).",
+      "addressBlocked": "TeamSpeak refuses every query from this manager's address at the moment. Either the address is banned, or the flood protection stepped in after too many queries in a short time - that block lifts by itself. (TeamSpeak: {{detail}})"
     }
   }
 }

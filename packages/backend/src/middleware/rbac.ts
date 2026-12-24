@@ -9,7 +9,7 @@ export function requireRole(...roles: UserRole[]) {
       return;
     }
     if (!(roles as readonly string[]).includes(req.user.role)) {
-      res.status(403).json({ error: 'Insufficient permissions' });
+      res.status(403).json({ error: 'Insufficient permissions', code: 'ROLE_FORBIDDEN' });
       return;
     }
     next();
@@ -24,7 +24,7 @@ export function requirePermission(permission: UserPermission) {
       return;
     }
     if (req.user.role !== 'admin' && !mayRole(req.user.role, permission)) {
-      res.status(403).json({ error: 'Insufficient permissions' });
+      res.status(403).json({ error: 'Insufficient permissions', code: 'ROLE_FORBIDDEN' });
       return;
     }
     next();

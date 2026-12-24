@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDuration, timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { Ban, Plus, Trash2 } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
@@ -61,7 +62,7 @@ export default function Bans() {
     params[banType] = banValue;
     addBan.mutate(params, {
       onSuccess: () => { toast.success(t('pages.bans.added')); setShowAdd(false); setBanValue(''); setBanReason(''); },
-      onError: () => toast.error(t('pages.bans.addFailed')),
+      onError: (err) => toast.error(t('pages.bans.addFailed'), { description: errorReason(err, t) }),
     });
   };
 

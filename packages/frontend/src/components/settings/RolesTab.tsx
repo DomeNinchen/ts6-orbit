@@ -7,6 +7,7 @@ import { ESCALATING_PERMISSIONS, USER_PERMISSIONS, type UserPermission, type Use
 import { rolesApi } from '@/api/bots.api';
 import { useRoleSetup } from '@/hooks/use-roles';
 import { roleLabel } from '@/lib/roles';
+import { errorReason } from '@/lib/ts-errors';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
@@ -23,11 +24,6 @@ type Editing =
   | { kind: 'custom'; id?: number; name: string; permissions: UserPermission[] };
 
 const k = 'pages.settings.roles';
-
-const errorText = (err: any, fallback: string) => {
-  const data = err?.response?.data;
-  return data?.error ? (data.details ? `${data.error}: ${data.details}` : data.error) : fallback;
-};
 
 /** Settings > Roles: change what the fixed roles may do, and set up custom roles (admin only). */
 export function RolesTab() {
@@ -47,19 +43,19 @@ export function RolesTab() {
       ? rolesApi.setFixed(e.role, e.permissions)
       : e.id === undefined ? rolesApi.createCustom(e.name.trim(), e.permissions) : rolesApi.updateCustom(e.id, e.name.trim(), e.permissions),
     onSuccess: () => { done(t(`${k}.saved`)); setEditing(null); },
-    onError: (err) => toast.error(errorText(err, t(`${k}.saveFailed`))),
+    onError: (err) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
   const reset = useMutation({
     mutationFn: (role: UserRole) => rolesApi.resetFixed(role),
     onSuccess: () => done(t(`${k}.resetDone`)),
-    onError: (err) => toast.error(errorText(err, t(`${k}.saveFailed`))),
+    onError: (err) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
   const remove = useMutation({
     mutationFn: (id: number) => rolesApi.deleteCustom(id),
     onSuccess: () => done(t(`${k}.deleted`)),
     onError: (err: any) => {
       const data = err?.response?.data;
-      toast.error(data?.code === 'ROLE_IN_USE' ? t(`${k}.inUse`, { users: data.details }) : errorText(err, t(`${k}.deleteFailed`)));
+      toast.error(t(`${k}.deleteFailed`), { description: data?.code === 'ROLE_IN_USE' ? t(`${k}.inUse`, { users: data.details }) : errorReason(err, t) });
     },
   });
 

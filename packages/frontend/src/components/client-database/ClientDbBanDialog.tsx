@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useBanProfiles } from '@/hooks/use-client-database';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { summarizeNames } from './format';
 
 const TARGETS: ClientDbBanTarget[] = ['uid', 'name', 'ip'];
@@ -48,7 +48,7 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
     const request = { cldbids: profiles.map((p) => p.cldbid), targets: chosen, time: Number(duration), reason: reason.trim() || undefined };
     if (needsPreview) {
       preview.ask(() => clientDatabaseApi.banPreview(selectedConfigId!, selectedSid!, request),
-        (err) => toast.error(tsErrorMessage(err, t('pages.clientDatabase.ban.failed'), t)), nameOf);
+        (err) => toast.error(t('pages.clientDatabase.ban.failed'), { description: errorReason(err, t) }), nameOf);
       return;
     }
     ban.mutate(
@@ -62,7 +62,7 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
           onDone();
           onClose();
         },
-        onError: (err) => toast.error(tsErrorMessage(err, t('pages.clientDatabase.ban.failed'), t)),
+        onError: (err) => toast.error(t('pages.clientDatabase.ban.failed'), { description: errorReason(err, t) }),
       },
     );
   };

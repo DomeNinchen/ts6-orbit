@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDuration, cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { KeyRound, Trash2, Copy, Clock, Plus, Dices } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
@@ -74,7 +75,7 @@ export default function Tokens() {
       setShowCreateToken(false);
       setTokenGroupId(''); setTokenChannelId(''); setTokenDesc('');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.tokens.createFailed')),
+    onError: (err: any) => toast.error(t('pages.tokens.createFailed'), { description: errorReason(err, t) }),
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -97,7 +98,7 @@ export default function Tokens() {
       setShowCreate(false);
       setPw(''); setDesc(''); setDurationValue('1'); setDurationUnit('hours'); setTargetCid('0');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.tokens.tempCreateFailed')),
+    onError: (err: any) => toast.error(t('pages.tokens.tempCreateFailed'), { description: errorReason(err, t) }),
   });
   const deleteTemp = useMutation({
     mutationFn: (password: string) => tempPasswordsApi.delete(c!, s!, password),

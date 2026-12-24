@@ -29,6 +29,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 export default function BotList() {
   const { t, i18n } = useTranslation();
@@ -70,7 +71,7 @@ export default function BotList() {
   const approveSubflow = useMutation({
     mutationFn: (id: number) => botsApi.approve(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['bots'] }); toast.success(t('pages.botList.subflowApproved')); },
-    onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
+    onError: (err: any) => toast.error(errorReason(err, t)),
   });
 
   const allBots = Array.isArray(data) ? data : [];
@@ -83,7 +84,7 @@ export default function BotList() {
       // A flow that really deletes (dry run off) is switched on only after one more confirmation.
       if (code === 'CONFIRM_DELETES') return setConfirmDeletesId(id);
       if (code === 'SUBFLOW_NOT_APPROVED') return void toast.error(t('pages.botList.subflowNotApproved', { names: err.response.data.details }));
-      toast.error(code === 'APPROVAL_REQUIRED' ? t('pages.botList.approvalRequired') : secretErrorMessage(t, err) ?? err?.response?.data?.error ?? t('components.bulkResult.unknownError'));
+      toast.error(code === 'APPROVAL_REQUIRED' ? t('pages.botList.approvalRequired') : secretErrorMessage(t, err) ?? errorReason(err, t));
     },
   });
 
@@ -106,7 +107,7 @@ export default function BotList() {
       : { nodes: [], edges: [] };
     createBot.mutate({ name: newName, description: newDesc, kind: newKind, serverConfigId: target.configId, virtualServerId: target.sid, flowData }, {
       onSuccess: (bot: any) => { toast.success(t('pages.botList.created')); setShowCreate(false); setNewName(''); setNewDesc(''); setNewKind('flow'); navigate(`/bots/${bot.id}`); },
-      onError: () => toast.error(t('pages.botList.createFailed')),
+      onError: (err) => toast.error(t('pages.botList.createFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -276,7 +277,7 @@ export default function BotList() {
           }
           createBot.mutate({ name, description, serverConfigId: target.configId, virtualServerId: target.sid, flowData }, {
             onSuccess: (bot: any) => { toast.success(t('pages.botList.createdFromTemplate', { name })); navigate(`/bots/${bot.id}`); },
-            onError: () => toast.error(t('pages.botList.createFromTemplateFailed')),
+            onError: (err) => toast.error(t('pages.botList.createFromTemplateFailed'), { description: errorReason(err, t) }),
           });
         }}
         target={targetPicker}
@@ -317,7 +318,7 @@ export default function BotList() {
           if (deleteId) deleteBot.mutate(deleteId, {
             onSuccess: () => { toast.success(t('pages.botList.deleted')); setDeleteId(null); },
             // A subflow other flows still call is not deleted; the answer names them.
-            onError: (err: any) => { toast.error(err?.response?.data?.code === 'SUBFLOW_IN_USE' ? t('pages.botList.subflowInUse', { names: err.response.data.error.match(/'[^']+'/g)?.join(', ') ?? '' }) : t('components.bulkResult.unknownError')); setDeleteId(null); },
+            onError: (err: any) => { toast.error(err?.response?.data?.code === 'SUBFLOW_IN_USE' ? t('pages.botList.subflowInUse', { names: err.response.data.error.match(/'[^']+'/g)?.join(', ') ?? '' }) : errorReason(err, t)); setDeleteId(null); },
           });
         }}
         destructive

@@ -17,6 +17,7 @@ import { useVirtualServerInfo } from '@/hooks/use-servers';
 import { MessageSquare, UserRound, Camera, AlertTriangle, Download, Upload, GitCompare } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { errorReason } from '@/lib/ts-errors';
 
 export default function Miscellaneous() {
   const { t } = useTranslation();
@@ -46,7 +47,7 @@ export default function Miscellaneous() {
       toast.success(t('pages.misc.identityUpdated'));
       qc.invalidateQueries({ queryKey: ['identity', selectedConfigId, selectedSid] });
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.identityUpdateFailed')),
+    onError: (err: any) => toast.error(t('pages.misc.identityUpdateFailed'), { description: errorReason(err, t) }),
   });
 
 
@@ -65,7 +66,7 @@ export default function Miscellaneous() {
       URL.revokeObjectURL(url);
       toast.success(t('pages.misc.snapshotCreated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.snapshotCreateFailed')),
+    onError: (err: any) => toast.error(t('pages.misc.snapshotCreateFailed'), { description: errorReason(err, t) }),
   });
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
@@ -84,7 +85,7 @@ export default function Miscellaneous() {
       qc.invalidateQueries({ queryKey: ['virtual-server-info'] });
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.snapshotRestoreFailed'));
+      toast.error(t('pages.misc.snapshotRestoreFailed'), { description: errorReason(err, t) });
       setShowRestoreConfirm(false);
     },
   });
@@ -98,7 +99,7 @@ export default function Miscellaneous() {
       setShowPermResetConfirm(false);
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.permissionsResetFailed'));
+      toast.error(t('pages.misc.permissionsResetFailed'), { description: errorReason(err, t) });
       setShowPermResetConfirm(false);
     },
   });
@@ -112,7 +113,7 @@ export default function Miscellaneous() {
     const mutation = msgTarget === 'all' ? sendGlobal : sendToServer;
     mutation.mutate(msgText, {
       onSuccess: () => { toast.success(t('pages.misc.messageSent')); setMsgText(''); },
-      onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.messageSendFailed')),
+      onError: (err: any) => toast.error(t('pages.misc.messageSendFailed'), { description: errorReason(err, t) }),
     });
   };
 

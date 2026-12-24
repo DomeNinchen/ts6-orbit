@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { errorReason } from '@/lib/ts-errors';
 
 interface Props {
   configId: number;
@@ -43,7 +44,7 @@ export function OnlineCountFilterEditor({ configId, sid, scope }: Props) {
       if (scope === 'dashboard') qc.invalidateQueries({ queryKey: ['dashboard', configId, sid] });
       toast.success(t('components.onlineCountFilter.saved'));
     },
-    onError: () => toast.error(t('components.onlineCountFilter.saveFailed')),
+    onError: (err) => toast.error(t('components.onlineCountFilter.saveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !draft) return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>;

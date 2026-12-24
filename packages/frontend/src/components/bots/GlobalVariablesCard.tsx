@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 type Variable = GlobalVariableList['variables'][number];
 type Draft = { id?: number; name: string; value: string; type: VariableType; description: string };
@@ -32,7 +33,7 @@ export function GlobalVariablesCard({ configId, sid }: { configId: number; sid: 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<Variable | null>(null);
 
-  const failed = (err: any) => toast.error(err?.response?.data?.error || t('pages.botList.globalVariables.saveFailed'));
+  const failed = (err: any) => toast.error(t('pages.botList.globalVariables.saveFailed'), { description: errorReason(err, t) });
   const save = useMutation({
     mutationFn: (d: Draft) => d.id
       ? globalVariablesApi.update(configId, sid, d.id, { value: d.value, type: d.type, description: d.description })

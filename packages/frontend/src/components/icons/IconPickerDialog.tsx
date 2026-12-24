@@ -13,6 +13,7 @@ import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
 import { sshProblem } from '@/lib/file-errors';
+import { errorReason } from '@/lib/ts-errors';
 
 interface IconPickerDialogProps {
   open: boolean;
@@ -53,7 +54,7 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
     const ssh = sshProblem(error);
     if (ssh === 'unreachable') return t('pages.files.sshConnectFailed');
     if (ssh === 'missing') return t(idEntryAvailable ? 'components.iconPickerDialog.sshRequired' : 'components.iconPickerDialog.sshRequiredPickOnly');
-    return (error as any)?.response?.data?.error || t(idEntryAvailable ? 'components.iconPickerDialog.loadFailed' : 'components.iconPickerDialog.loadFailedPickOnly');
+    return `${t(idEntryAvailable ? 'components.iconPickerDialog.loadFailed' : 'components.iconPickerDialog.loadFailedPickOnly')} ${errorReason(error, t)}`;
   };
 
   return (

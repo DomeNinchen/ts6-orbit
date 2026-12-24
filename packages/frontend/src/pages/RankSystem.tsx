@@ -9,7 +9,7 @@ import {
 } from '@ts6/common';
 import { rankSystemApi } from '@/api/rank-system.api';
 import { useServerStore } from '@/stores/server.store';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,7 +45,7 @@ export default function RankSystem() {
     const code = (err as any)?.response?.data?.code;
     if (code === RANK_ERROR_CODES.oldFlowsActive) return t('pages.ranks.errors.oldFlowsActive');
     if (code === RANK_ERROR_CODES.badTierGroup) return t('pages.ranks.errors.badTierGroup', { reason: t(`pages.ranks.blockReasons.${(err as any).response.data.details}`) });
-    return tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+    return errorReason(err, t);
   };
   const save = useMutation({
     mutationFn: () => rankSystemApi.save(c!, s!, form!),
@@ -57,7 +57,7 @@ export default function RankSystem() {
   if (viewQ.isLoading) return <PageLoader />;
   if (viewQ.isError || !data || !form) {
     return (
-      <EmptyState icon={Award} title={t('pages.ranks.loadError')} description={tsErrorMessage(viewQ.error, t('components.bulkResult.unknownError'), t)}>
+      <EmptyState icon={Award} title={t('pages.ranks.loadError')} description={errorReason(viewQ.error, t)}>
         <Button variant="outline" onClick={() => viewQ.refetch()}>{t('pages.ranks.retry')}</Button>
       </EmptyState>
     );
@@ -284,7 +284,7 @@ function ImportDialog({ view, onClose, onDone }: { view: RankSystemView; onClose
   const run = useMutation({
     mutationFn: () => rankSystemApi.importRun(c!, s!),
     onSuccess: (r) => { toast.success(t('pages.ranks.import.done', { count: r.changed, flows: r.flowsDisabled })); onDone(); onClose(); },
-    onError: (err) => toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t)),
+    onError: (err) => toast.error(errorReason(err, t)),
   });
   const p: RankFlowImportPreview | undefined = previewQ.data;
   const running = view.oldFlows.filter((f) => f.enabled).length;
@@ -301,7 +301,7 @@ function ImportDialog({ view, onClose, onDone }: { view: RankSystemView; onClose
     >
       <div className="space-y-2 text-sm">
         {previewQ.isLoading && <p className="text-muted-foreground">{t('pages.ranks.import.loading')}</p>}
-        {previewQ.isError && <p className="text-destructive">{tsErrorMessage(previewQ.error, t('components.bulkResult.unknownError'), t)}</p>}
+        {previewQ.isError && <p className="text-destructive">{errorReason(previewQ.error, t)}</p>}
         {p && (
           <>
             <p>{t('pages.ranks.import.summary', { changes: p.changes, total: p.total })}</p>

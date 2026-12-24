@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { botNotConnected } from '../voice/voice-bot.js';
 import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
@@ -602,7 +603,6 @@ musicBotRoutes.delete('/:id', async (req: Request, res: Response, next) => {
  * 500 an unhandled Error turns into. */
 function connectFailure(err: any, manager: VoiceBotManager, id: number): Error {
   if (err instanceof AppError) return err;
-  if (err?.message === 'Bot is already running') return new AppError(409, err.message);
   return new AppError(502, err?.message || 'Connecting to the TeamSpeak server failed', undefined, manager.getBot(id)?.failureKind ?? 'other');
 }
 
@@ -678,7 +678,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
@@ -723,7 +723,7 @@ musicBotRoutes.post('/:id/play-url', async (req: Request, res: Response, next) =
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const { filePath, info } = await downloadYouTube(url, MUSIC_DIR, { allowLive: true });
@@ -772,7 +772,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const station = await prisma.radioStation.findFirst({ where: { id: parseInt(stationId), ...onCallersServers(req) } });

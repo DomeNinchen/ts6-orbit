@@ -370,7 +370,6 @@
     },
     "setup": {
       "passwordMismatch": "Passwörter stimmen nicht überein",
-      "setupFailed": "Einrichtung fehlgeschlagen",
       "title": "Ersteinrichtung",
       "subtitle": "Erstelle dein Administrator-Konto",
       "intro": "Dies ist die Ersteinrichtung. Erstelle ein Admin-Konto, um loszulegen.",
@@ -1465,8 +1464,7 @@
       },
       "errors": {
         "rateLimited": "Zu viele Befehle in kurzer Zeit – TeamSpeak würde die Adresse dieser App sperren. Versuche es in {{seconds}} s erneut.",
-        "noConnection": "Für diesen Server besteht keine aktive WebQuery-Verbindung.",
-        "generic": "Der Befehl konnte nicht gesendet werden."
+        "noConnection": "Für diesen Server besteht keine aktive WebQuery-Verbindung."
       },
       "parse": {
         "empty": "Nichts auszuführen.",
@@ -1680,7 +1678,6 @@
       "scope": "Verglichen werden Servergruppen, Channel-Gruppen, Channels und ihre Rechte, jeweils über die ID: Eine gelöschte und neu angelegte Gruppe erscheint als entfernt und neu. Nicht verglichen werden Servereinstellungen, Client-Rechte und Mitgliedschaften.",
       "compare": "Vergleichen",
       "comparing": "Wird verglichen...",
-      "failed": "Der Vergleich ist fehlgeschlagen",
       "countLine": "{{added}} neu, {{removed}} entfernt, {{changed}} geändert, {{unchanged}} gleich",
       "noDifferences": "Keine Unterschiede: Gruppen, Channels und Rechte sind auf beiden Seiten gleich.",
       "searchPlaceholder": "Name, ID oder Recht suchen",
@@ -1695,7 +1692,6 @@
         "title": "Auf den Stand im Snapshot zurücksetzen",
         "resultTitle": "Ergebnis des Zurücksetzens",
         "description": "Die angekreuzten Rechte und Felder werden mit den Rechten der Manager-Identität auf den Wert im Snapshot gesetzt; ein Recht, das es im Snapshot nicht gab, wird entfernt. Sonst wird nichts geändert.",
-        "failed": "Das Zurücksetzen ist fehlgeschlagen",
         "remove": "entfernen",
         "running": "Wird zurückgesetzt...",
         "confirm": "Zurücksetzen",
@@ -2039,7 +2035,6 @@
         "anyGroup": "Jede Gruppe außer der Standardgruppe",
         "run": "Suchen",
         "clear": "Zurück zur Liste",
-        "failed": "Die Suche ist fehlgeschlagen",
         "hints": {
           "name": "Text ohne % wird an beliebiger Stelle im Nickname gesucht. TeamSpeak liefert höchstens 50 Treffer; das Filterfeld darunter durchsucht alles, was schon geladen ist.",
           "uid": "Text ohne % wird an beliebiger Stelle in der Eindeutigen ID gesucht. TeamSpeak liefert höchstens 50 Treffer.",
@@ -2449,7 +2444,6 @@
           "title": "Verbindungsdiagnose: {{name}}",
           "description": "Prüft jeden Weg vom Manager zum Server einzeln.",
           "running": "Wird geprüft …",
-          "failedToRun": "Die Diagnose konnte nicht ausgeführt werden.",
           "again": "Erneut testen",
           "copy": "Bericht kopieren",
           "copyManually": "Der Browser erlaubt Kopieren nur über HTTPS. Den Bericht hier markieren und kopieren:",
@@ -2903,7 +2897,6 @@
       "deleteSelected": "Auswahl löschen",
       "unavailableTitle": "Icon-Browser nicht verfügbar",
       "unavailableSsh": "Das Auslesen des Icon-Pools erfordert SSH-Zugriff, da die TeamSpeak-WebQuery-HTTP-API keine Dateiübertragungsbefehle unterstützt. Bitte SSH-Zugangsdaten (Benutzername & Passwort) in den Servereinstellungen konfigurieren.",
-      "loadFailed": "Der Icon-Pool konnte nicht geladen werden.",
       "noMatching": "Keine passenden Icons",
       "noIcons": "Keine Icons hochgeladen",
       "noMatchingDescription": "Kein Icon in diesem Pool entspricht deiner Suche.",
@@ -3784,7 +3777,6 @@
       "wrongExportTypeChannel": "Dies ist ein Channel-Gruppen-Export - importiere ihn stattdessen auf der Channel-Gruppen-Seite",
       "notValidServerExport": "Keine gültige Servergruppen-Exportdatei",
       "emptyExportFile": "Die Datei enthält keine Gruppen zum Importieren",
-      "createFailedFallback": "Erstellung fehlgeschlagen",
       "importFailedNoGroups": "es konnte keine Gruppe erstellt werden",
       "importFailed": "Import fehlgeschlagen - {{reason}}",
       "importSummary": "{{imported}} von {{total}} Gruppe(n) importiert, {{permCount}} Berechtigung(en)",
@@ -3841,7 +3833,6 @@
       "wrongExportTypeServer": "Dies ist ein Servergruppen-Export - importiere ihn stattdessen auf der Servergruppen-Seite",
       "notValidChannelExport": "Keine gültige Channel-Gruppen-Exportdatei",
       "emptyExportFile": "Die Datei enthält keine Gruppen zum Importieren",
-      "createFailedFallback": "Erstellung fehlgeschlagen",
       "importFailedNoGroups": "es konnte keine Gruppe erstellt werden",
       "importFailed": "Import fehlgeschlagen - {{reason}}",
       "importSummary": "{{imported}} von {{total}} Gruppe(n) importiert, {{permCount}} Berechtigung(en)",
@@ -4858,7 +4849,6 @@
           "group-not-found": "Diese Servergruppe gibt es nicht (mehr).",
           "destination-not-found": "Diesen Channel gibt es nicht (mehr).",
           "network": "Der Manager ist nicht erreichbar.",
-          "tsUnreachable": "Der TeamSpeak-Server ist nicht erreichbar.",
           "generic": "Die Prüfung ist fehlgeschlagen."
         },
         "seconds_one": "{{count}} Sekunde",
@@ -6411,7 +6401,6 @@
       "hint": "Channel-Rechte, die direkt am Channel gesetzt werden. Ein leeres Feld wird nicht gesetzt; wird ein gesetztes Feld geleert, wird das Recht entfernt.",
       "notSet": "nicht gesetzt",
       "wholeNumbers": "Nur ganze Zahlen von -2147483647 bis 2147483647 sind erlaubt.",
-      "loadFailed": "Die Rechte des Channels konnten nicht geladen werden.",
       "saveFailed": "Die übrigen Änderungen wurden gespeichert, aber diese Rechte konnten nicht gesetzt werden: {{list}}",
       "createdButFailed": "Channel erstellt, aber diese Rechte konnten nicht gesetzt werden: {{list}}",
       "cidUnknown": "die ID des neuen Channels wurde nicht gefunden",
@@ -6450,7 +6439,6 @@
       "iconRemove": "Icon entfernen",
       "iconHint": "Wird als Channel-Berechtigung i_icon_id gespeichert und erscheint deshalb auch unter Berechtigungen.",
       "iconSaveFailed": "Die Channel-Einstellungen wurden gespeichert, aber das Icon konnte nicht geändert werden: {{reason}}",
-      "iconChangeFailed": "Das Icon konnte nicht geändert werden",
       "topic": "Thema",
       "leaveEmptyToKeep": "Leer lassen, um das aktuelle beizubehalten",
       "codec": "Codec",
@@ -7369,19 +7357,39 @@
   },
   "errors": {
     "protectedTarget": "In einer geschützten Servergruppe - nur ein Admin darf das: {{names}}",
+    "reason": {
+      "timeout": "Der Manager hat nicht rechtzeitig geantwortet. Vielleicht arbeitet er noch daran - lade die Seite neu und prüfe, ob die Aktion trotzdem ausgeführt wurde.",
+      "tsRefused": "TeamSpeak hat abgelehnt: {{message}} (Fehler {{code}})",
+      "connectionUnavailable": "Die Query-Verbindung zu diesem Server ist nicht aktiv: Die Serververbindung ist deaktiviert oder hat keinen WebQuery-API-Key.",
+      "roleForbidden": "Deine Rolle in dieser App erlaubt das nicht.",
+      "entryGone": "Diesen Eintrag gibt es nicht mehr. Lade die Seite neu.",
+      "entryExists": "Einen Eintrag mit diesen Werten gibt es bereits.",
+      "systemError": "Das Betriebssystem des Managers hat einen Fehler gemeldet: {{detail}}",
+      "botNotConnected": "Der Bot ist nicht mit dem TeamSpeak-Server verbunden. Starte ihn zuerst.",
+      "noVideoStream": "Beim Bot läuft kein Videostream.",
+      "videoStreamActive": "Der Bot streamt bereits ein Video.",
+      "sourceIsLive": "Das ist ein Live-Stream. Er lässt sich abspielen, aber nicht in der Bibliothek speichern.",
+      "sourceAgeRestricted": "Dieses Video ist altersbeschränkt. Ein Admin kann unter Einstellungen → YouTube eine Cookie-Datei mit Anmeldung hinterlegen. (yt-dlp: {{detail}})",
+      "sourceLoginRequired": "Dieses Video braucht ein angemeldetes Konto (privat oder nur für Abonnenten oder Mitglieder). Ein Admin kann unter Einstellungen → YouTube eine Cookie-Datei hinterlegen. (yt-dlp: {{detail}})",
+      "sourceBotCheck": "YouTube hält diesen Server für einen Bot und verlangt eine Anmeldung. Ein Admin kann unter Einstellungen → YouTube eine Cookie-Datei mit Anmeldung hinterlegen. (yt-dlp: {{detail}})",
+      "sourceNotFound": "Diesen Kanal oder dieses Video gibt es nicht. (yt-dlp: {{detail}})",
+      "sourceFailed": "yt-dlp konnte das nicht laden: {{detail}}",
+      "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr."
+    },
     "ts": {
-      "groupNameExists": "Eine Gruppe mit diesem Namen existiert bereits",
+      "duplicateEntry": "TeamSpeak hat bereits einen Eintrag mit diesem Namen oder Passwort",
       "invalidGroup": "Ungültige Gruppe - sie wurde möglicherweise gelöscht",
-      "permAlreadySet": "Diese Berechtigung ist bei dieser Gruppe bereits gesetzt",
-      "unknownPermission": "Dieser Server erkennt eine der Berechtigungen in der Datei nicht",
-      "cannotModifyDefaultGroup": "Berechtigungen einer Standard-/Vorlagengruppe können nicht geändert werden",
-      "invalidPermValueSize": "Ungültige Berechtigungswertgröße in der Datei",
-      "invalidPermValue": "Ungültiger Berechtigungswert in der Datei",
-      "insufficientModifyPower": "Unzureichende Berechtigungs-Änderungsmacht für einen der importierten Werte",
+      "permAlreadySet": "TeamSpeak hat diesen Eintrag bereits (duplicate entry)",
+      "unknownPermission": "Dieser Server kennt eine dieser Berechtigungen nicht",
+      "cannotModifyDefaultGroup": "TeamSpeak lässt das bei einer Standard- oder Vorlagengruppe nicht zu",
+      "invalidPermValueSize": "Ungültige Größe eines Berechtigungswerts",
+      "invalidPermValue": "Ungültiger Berechtigungswert",
+      "insufficientModifyPower": "Die Berechtigungs-Änderungsmacht des Query-Logins reicht für eine dieser Berechtigungen nicht aus (i_permission_modify_power)",
       "channelIconChannelPower": "Dieser Channel verlangt mehr Berechtigungs-Änderungsmacht für Channel-Berechtigungen, als dein Account hat (i_channel_needed_permission_modify_power).",
       "channelIconMissingPermission": "Dir fehlen die Rechte, das Icon dieses Channels zu ändern (unzureichende Client-Berechtigungen, fehlgeschlagen bei {{permission}}).",
       "channelIconNoRights": "Dir fehlen die Rechte, das Icon dieses Channels zu ändern (unzureichende Client-Berechtigungen).",
-      "channelIconModifyPower": "Deine Berechtigungs-Änderungsmacht reicht nicht aus, um Icons zu ändern: Der Server verlangt für i_icon_id mehr, als dein Account hat (i_permission_modify_power gegenüber i_needed_modify_power_icon_id)."
+      "channelIconModifyPower": "Deine Berechtigungs-Änderungsmacht reicht nicht aus, um Icons zu ändern: Der Server verlangt für i_icon_id mehr, als dein Account hat (i_permission_modify_power gegenüber i_needed_modify_power_icon_id).",
+      "addressBlocked": "TeamSpeak lehnt gerade alle Abfragen von der Adresse dieses Managers ab. Entweder ist die Adresse gebannt, oder der Flood-Schutz hat nach zu vielen Abfragen in kurzer Zeit gegriffen – diese Sperre löst sich von selbst. (TeamSpeak: {{detail}})"
     }
   }
 }

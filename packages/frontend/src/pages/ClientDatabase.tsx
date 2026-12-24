@@ -37,7 +37,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ExportColumn } from '@/lib/client-database-export';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason, memberErrorReason } from '@/lib/ts-errors';
 import { timeAgo } from '@/lib/utils';
 
 // Stable empty values: a fresh [] on every render would look like new data to the table and to the memos.
@@ -267,8 +267,7 @@ export default function ClientDatabase() {
     } catch (err) {
       // Which change failed first, then why - TeamSpeak's own words alone ("invalid clientID") say too little.
       const what = t('pages.clientDatabase.groups.changeFailed', { name, group: group.name });
-      const why = tsErrorMessage(err, '', t);
-      toast.error(why ? `${what}: ${why}` : what);
+      toast.error(what, { description: memberErrorReason(err, t) });
     }
   };
   const changeMembershipRef = useRef(changeMembershipImpl);
@@ -486,7 +485,7 @@ export default function ClientDatabase() {
   if (list.isLoading) return <PageLoader />;
   if (list.isError) {
     return (
-      <EmptyState icon={Database} title={t('pages.clientDatabase.loadFailed')} description={tsErrorMessage(list.error, '', t)}>
+      <EmptyState icon={Database} title={t('pages.clientDatabase.loadFailed')} description={errorReason(list.error, t)}>
         <Button variant="outline" size="sm" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
       </EmptyState>
     );
@@ -533,7 +532,7 @@ export default function ClientDatabase() {
           <div className="card-hero flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
             {search.isFetching && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
             {search.isError ? (
-              <span className="text-destructive">{tsErrorMessage(search.error, t('pages.clientDatabase.search.failed'), t)}</span>
+              <span className="text-destructive">{errorReason(search.error, t)}</span>
             ) : search.data ? (
               <>
                 <span className="font-medium">{t('pages.clientDatabase.searchResults', { count: search.data.entries.length })}</span>

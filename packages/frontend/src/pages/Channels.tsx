@@ -43,7 +43,7 @@ import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Copy, X, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 
 interface ChannelNode {
@@ -372,7 +372,7 @@ export default function Channels() {
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Hash} title={t('pages.noServerSelected')} />;
   if (channelsLoading) return <PageLoader />;
 
-  const errorText = (err: unknown) => tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  const errorText = (err: unknown) => errorReason(err, t);
 
   const handleCreate = async () => {
     const names = newNames.split('\n').map((n) => n.trim()).filter(Boolean);
@@ -494,7 +494,7 @@ export default function Channels() {
       setDuplicateSource(null);
       setDuplicateName('');
     } catch (err: any) {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.channels.duplicateFailed'));
+      toast.error(t('pages.channels.duplicateFailed'), { description: errorReason(err, t) });
     } finally {
       setDuplicatePending(false);
     }
@@ -507,7 +507,7 @@ export default function Channels() {
         toast.success(t('pages.channels.channelDeleted'), restoreLink([res], [`channel:${deleteTarget.cid}`]));
         setDeleteTarget(null);
       },
-      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(t('pages.channels.channelDeleteFailed')); },
+      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(t('pages.channels.channelDeleteFailed'), { description: errorReason(err, t) }); },
     });
   };
   const handleDelete = () => void deleteBackup.guard(runDelete);
@@ -525,7 +525,7 @@ export default function Channels() {
   const handleDrop = (draggedCid: number, targetCid: number) => {
     moveChannel.mutate({ cid: draggedCid, data: { cpid: targetCid } }, {
       onSuccess: () => toast.success(t('pages.channels.channelMoved')),
-      onError: () => toast.error(t('pages.channels.channelMoveFailed')),
+      onError: (err) => toast.error(t('pages.channels.channelMoveFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -580,7 +580,7 @@ export default function Channels() {
             <HeightSelect settingKey="channelTreeHeight" />
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               {t('pages.channels.idleAfter')}
-              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
+              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: (err) => toast.error(t('pages.channels.idleAfterSaveFailed'), { description: errorReason(err, t) }) })}>
                 <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
+import { errorReason } from '@/lib/ts-errors';
 
 export default function SetupPage() {
   const { t } = useTranslation();
@@ -52,7 +53,7 @@ export default function SetupPage() {
       });
       navigate('/login', { replace: true });
     } catch (err: any) {
-      setError(err.response?.data?.error || t('pages.setup.setupFailed'));
+      setError(errorReason(err, t));
     } finally {
       setLoading(false);
     }

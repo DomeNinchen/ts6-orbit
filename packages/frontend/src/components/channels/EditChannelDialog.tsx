@@ -7,7 +7,7 @@ import { permissionsApi } from '@/api/permissions.api';
 import { useEditChannel } from '@/hooks/use-channels';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { channelIconErrorMessage, tsErrorMessage } from '@/lib/ts-errors';
+import { channelIconErrorMessage, errorReason } from '@/lib/ts-errors';
 import { IconImage } from '@/components/icons/IconImage';
 import { IconPickerDialog } from '@/components/icons/IconPickerDialog';
 import {
@@ -215,7 +215,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
         setPerms(values);
         setOriginalPerms(values);
       }).catch((err) => {
-        if (!cancelled) setPermsError(tsErrorMessage(err, t('components.channelPerms.loadFailed'), t));
+        if (!cancelled) setPermsError(errorReason(err, t));
       });
     }
     channelsApi.get(selectedConfigId, selectedSid, cid).then((res) => {
@@ -226,9 +226,9 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
       setOriginalName(nextForm.channel_name);
       setOriginalIconId(nextForm.iconId);
       setLoaded(true);
-    }).catch(() => {
+    }).catch((err) => {
       if (cancelled) return;
-      setLoadError(t('components.editChannelDialog.loadFailed'));
+      setLoadError(`${t('components.editChannelDialog.loadFailed')}: ${errorReason(err, t)}`);
     });
 
     return () => { cancelled = true; };
@@ -248,7 +248,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
     try {
       await editChannel.mutateAsync({ cid, data });
     } catch (err: any) {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('components.editChannelDialog.updateFailed'));
+      toast.error(t('components.editChannelDialog.updateFailed'), { description: errorReason(err, t) });
       return;
     }
     // The server has the new name now; a second Save (after the icon failed below) must not send it again

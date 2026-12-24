@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 // The i_group_auto_update_type values TeamSpeak's servergroupauto* commands accept.
 const SG_TYPES = [10, 15, 20, 25, 30, 35, 40, 45, 50] as const;
@@ -95,8 +96,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
     },
     onError: (err: any) => {
       setConfirmOpen(false);
-      const detail = err?.response?.data?.details;
-      toast.error(detail ? `${t('pages.permissions.automatic.failed')}: ${detail}` : t('pages.permissions.automatic.failed'));
+      toast.error(t('pages.permissions.automatic.failed'), { description: errorReason(err, t) });
     },
   });
 

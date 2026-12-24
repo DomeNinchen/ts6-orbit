@@ -19,6 +19,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { MuteIcon, PresenceIcon, isIdle } from '@/components/shared/ClientStatusIcons';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import type { TileProps } from './tile-types';
 
 const REFRESH_MS = 10_000;
@@ -120,7 +121,7 @@ export function OnlineGroupsTile({ className }: TileProps) {
     else delete all[serverKey];
     save.mutate(Object.keys(all).length > 0 ? all : null, {
       onSuccess: () => { setOpen(false); toast.success(t('pages.dashboard.onlineGroups.saved')); },
-      onError: () => toast.error(t('pages.dashboard.onlineGroups.saveFailed')),
+      onError: (err) => toast.error(t('pages.dashboard.onlineGroups.saveFailed'), { description: errorReason(err, t) }),
     });
   };
 

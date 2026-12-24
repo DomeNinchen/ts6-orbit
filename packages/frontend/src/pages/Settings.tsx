@@ -37,6 +37,7 @@ import { useLanguagePreference } from '@/hooks/use-language';
 import i18n, { SUPPORTED_LANGUAGES, nativeLanguageName } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
+import { errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -163,10 +164,7 @@ function AccountTab() {
         setNewPassword('');
         setConfirmPassword('');
       },
-      onError: (err: any) => {
-        const msg = err?.response?.data?.error || t('pages.settings.account.passwordChangeFailed');
-        toast.error(msg);
-      },
+      onError: (err) => toast.error(t('pages.settings.account.passwordChangeFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -218,7 +216,7 @@ function TwoFactorCard() {
   const setup = useMutation({
     mutationFn: authApi.totpSetup,
     onSuccess: (data) => { setQrData(data); setStep('setup'); },
-    onError: () => toast.error(t('pages.settings.twoFactor.setupFailed')),
+    onError: (err) => toast.error(t('pages.settings.twoFactor.setupFailed'), { description: errorReason(err, t) }),
   });
 
   const verifySetup = useMutation({
@@ -228,7 +226,7 @@ function TwoFactorCard() {
       setRecoveryCodes(data.recoveryCodes);
       setStep('codes');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.twoFactor.invalidCode')),
+    onError: (err: any) => toast.error(err?.response?.data?.error === 'Invalid code' ? t('pages.settings.twoFactor.invalidCode') : errorReason(err, t)),
   });
 
   const disable = useMutation({
@@ -239,7 +237,7 @@ function TwoFactorCard() {
       setShowDisable(false);
       setDisablePassword('');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.twoFactor.disableFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.twoFactor.disableFailed'), { description: errorReason(err, t) }),
   });
 
   const closeSetup = () => {
@@ -556,7 +554,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installDesign?.design ?? 'cockpit'}
               onChange={(design) => setInstallDesign.mutate(design, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.designSetToast', { design: t(`pages.settings.webgui.designs.${design}.label`) })),
-                onError: () => toast.error(t('pages.settings.webgui.designSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.designSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallDesign.isPending}
             />
@@ -577,7 +575,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installBaseTheme?.theme ?? 'command-deck'}
               onChange={(theme) => setInstallBaseTheme.mutate(theme, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.baseThemeSetToast', { theme: baseThemeLabel(theme) })),
-                onError: () => toast.error(t('pages.settings.webgui.baseThemeSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.baseThemeSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallBaseTheme.isPending}
             />
@@ -598,7 +596,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installTheme?.preset ?? 'violet'}
               onChange={(preset) => setInstallTheme.mutate(preset, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.accentSetToast', { accent: accentLabel(preset) })),
-                onError: () => toast.error(t('pages.settings.webgui.accentSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.accentSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallTheme.isPending}
             />
@@ -623,7 +621,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
                 disabled={!publicConfig || setPrivacyNotice.isPending}
                 onCheckedChange={(enabled) => setPrivacyNotice.mutate(enabled, {
                   onSuccess: () => toast.success(t(enabled ? 'pages.settings.webgui.privacyNotice.onToast' : 'pages.settings.webgui.privacyNotice.offToast')),
-                  onError: () => toast.error(t('pages.settings.webgui.privacyNotice.failed')),
+                  onError: (err) => toast.error(t('pages.settings.webgui.privacyNotice.failed'), { description: errorReason(err, t) }),
                 })}
               />
             </div>
@@ -665,12 +663,12 @@ function ConnectionsTab() {
     if (editId) {
       updateServer.mutate({ id: editId, data: payload }, {
         onSuccess: () => { toast.success(t('pages.settings.connections.connectionUpdated')); setEditId(null); setShowAdd(false); resetForm(); },
-        onError: () => toast.error(t('pages.settings.connections.updateFailed')),
+        onError: (err) => toast.error(t('pages.settings.connections.updateFailed'), { description: errorReason(err, t) }),
       });
     } else {
       createServer.mutate(payload, {
         onSuccess: () => { toast.success(t('pages.settings.connections.connectionAdded')); setShowAdd(false); resetForm(); },
-        onError: () => toast.error(t('pages.settings.connections.createFailed')),
+        onError: (err) => toast.error(t('pages.settings.connections.createFailed'), { description: errorReason(err, t) }),
       });
     }
   };
@@ -881,7 +879,7 @@ function BotIdentityDialog({ server, onClose }: { server: any; onClose: () => vo
       toast.success(server?.hasBotIdentity ? t('pages.settings.botIdentity.apiKeyReissued') : t('pages.settings.botIdentity.createdToast'));
       onClose();
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.botIdentity.createFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.botIdentity.createFailed'), { description: errorReason(err, t) }),
   });
 
   const rename = useMutation({
@@ -891,7 +889,7 @@ function BotIdentityDialog({ server, onClose }: { server: any; onClose: () => vo
       toast.success(t('pages.settings.botIdentity.renamedToast'));
       onClose();
     },
-    onError: () => toast.error(t('pages.settings.botIdentity.renameFailed')),
+    onError: (err) => toast.error(t('pages.settings.botIdentity.renameFailed'), { description: errorReason(err, t) }),
   });
 
   const pending = create.isPending || rename.isPending;
@@ -985,26 +983,24 @@ function UsersTab() {
 
   if (isLoading) return <PageLoader />;
 
-  const apiErrorMessage = (err: any, fallback: string) => err?.response?.data?.error || fallback;
-
   const handleCreate = () => {
     createUser.mutate(form, {
       onSuccess: () => { toast.success(t('pages.settings.users.userCreated')); setShowAdd(false); setForm({ username: '', password: '', displayName: '', role: 'viewer' }); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.createUserFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.createUserFailed'), { description: errorReason(err, t) }),
     });
   };
 
   const handleRoleChange = (userId: number, role: string) => {
     updateUser.mutate({ id: userId, data: { role } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.roleUpdated')); setPendingRole(null); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.roleUpdateFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.roleUpdateFailed'), { description: errorReason(err, t) }),
     });
   };
 
   const handleToggleEnabled = (userId: number, enabled: boolean) => {
     updateUser.mutate({ id: userId, data: { enabled } }, {
       onSuccess: () => toast.success(enabled ? t('pages.settings.users.userEnabledToast') : t('pages.settings.users.userDisabledToast')),
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.statusUpdateFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.statusUpdateFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1015,7 +1011,7 @@ function UsersTab() {
     }
     updateUser.mutate({ id: resetPwUserId, data: { password: resetPwValue } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.passwordResetSuccess')); setResetPwUserId(null); setResetPwValue(''); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.resetPasswordFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.resetPasswordFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1023,7 +1019,7 @@ function UsersTab() {
     if (!editUser) return;
     updateUser.mutate({ id: editUser.id, data: { username: editUser.username, displayName: editUser.displayName } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.userUpdated')); setEditUser(null); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.updateUserFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.updateUserFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1193,7 +1189,7 @@ function UsersTab() {
           if (!deleteId) return;
           deleteUser.mutate(deleteId, {
             onSuccess: () => { toast.success(t('pages.settings.users.userDeleted')); setDeleteId(null); },
-            onError: (err) => { toast.error(apiErrorMessage(err, t('pages.settings.users.deleteUserFailed'))); setDeleteId(null); },
+            onError: (err) => { toast.error(t('pages.settings.users.deleteUserFailed'), { description: errorReason(err, t) }); setDeleteId(null); },
           });
         }}
         destructive
@@ -1252,7 +1248,7 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
       toast.success(t('pages.settings.serverAccess.updated'));
       onClose();
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.serverAccess.updateFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.serverAccess.updateFailed'), { description: errorReason(err, t) }),
   });
 
   const initial = useMemo(() => new Map((data?.grants ?? []).map((g) => [g.serverConfigId, new Set(g.sids)])), [data]);
@@ -1365,7 +1361,7 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
   const revokeOne = useMutation({
     mutationFn: (sessionId: number) => usersApi.revokeSession(userId, sessionId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['user-sessions', userId] }); toast.success(t('pages.settings.sessions.revoked')); },
-    onError: () => toast.error(t('pages.settings.sessions.revokeFailed')),
+    onError: (err) => toast.error(t('pages.settings.sessions.revokeFailed'), { description: errorReason(err, t) }),
   });
 
   const revokeAll = useMutation({
@@ -1374,7 +1370,7 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
       qc.invalidateQueries({ queryKey: ['user-sessions', userId] });
       toast.success(t('pages.settings.sessions.revokedAllToast', { count: result.revoked }));
     },
-    onError: () => toast.error(t('pages.settings.sessions.revokeAllFailed')),
+    onError: (err) => toast.error(t('pages.settings.sessions.revokeAllFailed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -1446,7 +1442,7 @@ function YouTubeTab() {
       qc.setQueryData(['music-cache-settings'], saved);
       toast.success(t('pages.settings.youtube.settingSaved'));
     },
-    onError: () => toast.error(t('pages.settings.youtube.settingSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.settingSaveFailed'), { description: errorReason(err, t) }),
   });
 
   const uploadFile = useMutation({
@@ -1458,7 +1454,7 @@ function YouTubeTab() {
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.uploadFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.uploadFailed'), { description: errorReason(err, t) }),
   });
 
   const uploadText = useMutation({
@@ -1472,7 +1468,7 @@ function YouTubeTab() {
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.saveCookiesFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.saveCookiesFailed'), { description: errorReason(err, t) }),
   });
 
   const deleteCookies = useMutation({
@@ -1482,7 +1478,7 @@ function YouTubeTab() {
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.removeCookiesFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.removeCookiesFailed'), { description: errorReason(err, t) }),
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1645,7 +1641,7 @@ function StreamingTab() {
       setDraft(null);
       toast.success(t('pages.settings.streaming.streamDefaultsSaved'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.streaming.streamDefaultsSaveFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.streaming.streamDefaultsSaveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data || !active) return <PageLoader />;
@@ -1857,7 +1853,7 @@ function DebugTab() {
     mutationFn: ({ name, enabled }: { name: 'voice' | 'rankCheck' | 'query' | 'streamSignaling' | 'streamAudio'; enabled: boolean }) =>
       settingsApi.setDebugFlag(name, enabled),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['debug-flags'] }),
-    onError: () => toast.error(t('pages.settings.debug.debugFlagUpdateFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.debugFlagUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   const resetRadioIds = useMutation({
@@ -1867,7 +1863,7 @@ function DebugTab() {
       toast.success(t('pages.settings.debug.radioIdsResetToast', { count: deletedCount }));
       setConfirmReset(null);
     },
-    onError: () => toast.error(t('pages.settings.debug.radioIdsResetFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.radioIdsResetFailed'), { description: errorReason(err, t) }),
   });
 
   const resetBotIds = useMutation({
@@ -1877,7 +1873,7 @@ function DebugTab() {
       toast.success(t('pages.settings.debug.botIdsResetToast', { count: deletedCount }));
       setConfirmReset(null);
     },
-    onError: () => toast.error(t('pages.settings.debug.botIdsResetFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.botIdsResetFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
@@ -2022,7 +2018,7 @@ function RestartTab() {
       setDraft(null);
       toast.success(t('pages.settings.restart.restartScheduleSaved'));
     },
-    onError: () => toast.error(t('pages.settings.restart.restartScheduleSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.restart.restartScheduleSaveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !active) return <PageLoader />;
@@ -2116,7 +2112,7 @@ function SsoTab() {
       setDraft(null);
       toast.success(t('pages.settings.sso.ssoSettingsSaved'));
     },
-    onError: () => toast.error(t('pages.settings.sso.ssoSettingsSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.sso.ssoSettingsSaveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !oidc) return <PageLoader />;
@@ -2205,7 +2201,7 @@ function UpdateStatusTab() {
       setTokenDraft('');
       toast.success(t('pages.settings.updateStatus.tokenSaved'));
     },
-    onError: () => toast.error(t('pages.settings.updateStatus.tokenSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.updateStatus.tokenSaveFailed'), { description: errorReason(err, t) }),
   });
 
   const removeToken = useMutation({
@@ -2214,7 +2210,7 @@ function UpdateStatusTab() {
       qc.setQueryData(['github-token'], saved);
       toast.success(t('pages.settings.updateStatus.tokenRemoved'));
     },
-    onError: () => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed')),
+    onError: (err) => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data) return <PageLoader />;

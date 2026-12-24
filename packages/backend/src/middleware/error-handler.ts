@@ -58,20 +58,31 @@ function bodyErrorStatus(err: Error): number | undefined {
   return typeof type === 'string' && typeof status === 'number' && status >= 400 && status < 500 ? status : undefined;
 }
 
-export function errorHandler(err: Error, _req: Request, res: Response, next: NextFunction) {
-  // The answer has started already: only Express's own handler can still end it (it closes the connection)
-  if (res.headersSent) return next(err);
+/** Failures no route expects but whose reason is known all the same: Prisma's and the operating system's own codes. */
+function withKnownReason(err: Error): Error {
+  const { code, syscall } = err as Error & { code?: unknown; syscall?: unknown };
+  if (code === 'P2025') return new AppError(404, 'This entry no longer exists', undefined, 'ENTRY_GONE');
+  if (code === 'P2002') return new AppError(409, 'An entry with these values already exists', undefined, 'ENTRY_EXISTS');
+  // "ENOSPC: no space left on device, write" - without the path that can follow, which is only for the log
+  if (typeof syscall === 'string') return new AppError(500, "The manager's operating system reported an error", /^[A-Z0-9]+: [^,]+/.exec(err.message)?.[0] ?? String(code), 'SYSTEM_ERROR');
+  return err;
+}
 
-  const bodyStatus = bodyErrorStatus(err);
+export function errorHandler(thrown: Error, _req: Request, res: Response, next: NextFunction) {
+  // The answer has started already: only Express's own handler can still end it (it closes the connection)
+  if (res.headersSent) return next(thrown);
+
+  const bodyStatus = bodyErrorStatus(thrown);
   if (bodyStatus) {
     // Logged without the parser's message: that one quotes the body, which can be a password
-    const type = (err as Error & { type: string }).type;
+    const type = (thrown as Error & { type: string }).type;
     console.error(`[Error] Unreadable request body: ${type} (${bodyStatus})`);
     res.status(bodyStatus).json({ error: BODY_ERROR_MESSAGES[type] ?? 'Invalid request body' });
     return;
   }
 
-  console.error(`[Error] ${err.name}: ${err.message}`);
+  console.error(`[Error] ${thrown.name}: ${thrown.message}`);
+  const err = withKnownReason(thrown);
 
   // An upload the client got wrong (too large, wrong field, too many files) - multer's messages are fixed texts
   if (err instanceof multer.MulterError) {

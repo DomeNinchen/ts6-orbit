@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegram';
 
@@ -53,7 +54,7 @@ export function TelegramTab() {
       setToken('');
       toast.success(t(`${k}.saved`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
 
   const removeLink = useMutation({
@@ -63,7 +64,7 @@ export function TelegramTab() {
       setRemoving(null);
       toast.success(t(`${k}.linkRemoved`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
@@ -125,7 +126,7 @@ export function TelegramTab() {
               <Button variant="outline" className="text-destructive hover:text-destructive" disabled={save.isPending}
                 onClick={() => { setEnabled(false); telegramApi.saveSettings({ enabled: false, apiBaseUrl, token: null })
                   .then((view) => { qc.setQueryData(['telegram-settings'], view); toast.success(t(`${k}.tokenRemoved`)); })
-                  .catch((err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`))); }}>
+                  .catch((err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) })); }}>
                 {t(`${k}.removeToken`)}
               </Button>
             )}

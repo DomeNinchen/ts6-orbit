@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { errorReason } from '@/lib/ts-errors';
 
 const KEY = 'pages.musicBots.botsTab.identity';
 
@@ -28,7 +29,7 @@ export function IdentityImportInput({ id, value, onChange }: { id: string; value
   const loadFile = (file: File | undefined) => {
     if (!file) return;
     if (file.size > MAX_IMPORT_LENGTH) { toast.error(t(`${KEY}.fileTooLarge`)); return; }
-    file.text().then(onChange, () => toast.error(t(`${KEY}.fileTooLarge`)));
+    file.text().then(onChange, (err) => toast.error(errorReason(err, t)));
   };
   return (
     <div className="space-y-1.5">
@@ -72,8 +73,7 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
     qc.invalidateQueries({ queryKey: ['music-bot-identity-raise', botId] });
     qc.invalidateQueries({ queryKey: ['music-bots'] });
   };
-  const errorText = (err: any, fallback: string) =>
-    isInvalidIdentityError(err) ? t(`${KEY}.invalid`) : err?.response?.data?.error ?? t(fallback);
+  const errorText = (err: any) => (isInvalidIdentityError(err) ? t(`${KEY}.invalid`) : errorReason(err, t));
 
   const replace = useMutation({
     mutationFn: () => musicBotsApi.replaceIdentity(botId, replaceText),
@@ -84,12 +84,12 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
       onReplaced(r.uid);
       refresh();
     },
-    onError: (err) => { setConfirmOpen(false); toast.error(errorText(err, `${KEY}.replaceFailed`)); },
+    onError: (err) => { setConfirmOpen(false); toast.error(t(`${KEY}.replaceFailed`), { description: errorText(err) }); },
   });
   const start = useMutation({
     mutationFn: () => musicBotsApi.startIdentityRaise(botId, Number(target)),
     onSuccess: refresh,
-    onError: (err) => toast.error(errorText(err, `${KEY}.startFailed`)),
+    onError: (err) => toast.error(t(`${KEY}.startFailed`), { description: errorText(err) }),
   });
   const cancel = useMutation({ mutationFn: () => musicBotsApi.cancelIdentityRaise(botId), onSuccess: refresh });
 

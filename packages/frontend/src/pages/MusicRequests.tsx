@@ -15,6 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getDateFnsLocale } from '@/lib/date-fns-locale';
+import { errorReason } from '@/lib/ts-errors';
 import { LiveBadge, useLiveErrorToast } from '@/components/shared/Live';
 
 // The same states the play-url route accepts.
@@ -46,7 +47,7 @@ export default function MusicRequests() {
             onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
             ),
-            onError: (err) => { if (!liveErrorToast(err)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed')); },
+            onError: (err) => { if (!liveErrorToast(err)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
         });
     };
 

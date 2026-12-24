@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { downloadTextFile } from '@/lib/console/events';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -404,14 +404,7 @@ export function WhyPanel({ prefill, configId, sid, clients, clientsLoading, chan
       const n = /change (\d+)/i.exec(String(err.response.data.error ?? ''))?.[1];
       return t(`pages.permissions.why.whatif.error.${code.slice(7)}`, { n: n ?? '?', defaultValue: t('pages.permissions.why.error.generic') });
     }
-    // No answer, or a proxy's 502-504 without the backend's JSON: the manager itself is not reachable
-    const data = err?.response?.data;
-    if (!err?.response || ([502, 503, 504].includes(err.response.status) && !(data && typeof data === 'object' && 'error' in data))) {
-      return t('pages.permissions.why.error.network');
-    }
-    // The backend's TSApiError for a request that never reached TeamSpeak
-    if (code === -1) return t('pages.permissions.why.error.tsUnreachable');
-    return tsErrorMessage(err, t('pages.permissions.why.error.generic'), t);
+    return errorReason(err, t);
   };
 
   const verdictText = (v: string) => t(`pages.permissions.why.verdict.${v}`);
