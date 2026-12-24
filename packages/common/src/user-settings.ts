@@ -25,11 +25,15 @@ export interface UserSettings {
   channelTreeIdleMinutes?: number;
   /** The "Online by group" dashboard tile: the chosen server groups per virtual server ("configId:sid"), in display order. */
   onlineGroups?: OnlineGroupsSetting;
-  /** Heights of the areas that grow with their content: the channel tree and the long dashboard tiles. */
+  /** Heights of the areas that grow with their content: the channel tree, the long dashboard tiles and the lists of a few pages. */
   channelTreeHeight?: AreaHeight;
   onlineGroupsHeight?: AreaHeight;
   botFlowsHeight?: AreaHeight;
   supportQueueHeight?: AreaHeight;
+  filesHeight?: AreaHeight;
+  iconsHeight?: AreaHeight;
+  permissionsHeight?: AreaHeight;
+  serverGroupsHeight?: AreaHeight;
 }
 
 /** As tall as the content, filling the free window space (scrolling inside), or a fixed number of pixels. */
@@ -47,6 +51,7 @@ export type OnlineGroupsSetting = Record<string, OnlineGroupChoice[]>;
 export const USER_SETTING_KEYS = [
   'dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups',
   'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'supportQueueHeight',
+  'filesHeight', 'iconsHeight', 'permissionsHeight', 'serverGroupsHeight',
 ] as const satisfies readonly (keyof UserSettings)[];
 export type UserSettingKey = (typeof USER_SETTING_KEYS)[number];
 /** The settings that hold an AreaHeight. */
@@ -132,6 +137,10 @@ const PARSERS: { [K in UserSettingKey]: (raw: unknown) => UserSettings[K] | null
   onlineGroupsHeight: parseAreaHeight,
   botFlowsHeight: parseAreaHeight,
   supportQueueHeight: parseAreaHeight,
+  filesHeight: parseAreaHeight,
+  iconsHeight: parseAreaHeight,
+  permissionsHeight: parseAreaHeight,
+  serverGroupsHeight: parseAreaHeight,
 };
 
 /** The cleaned value for `key` (unknown fields dropped), or null when `raw` is not a valid one. */

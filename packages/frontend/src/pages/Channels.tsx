@@ -291,7 +291,7 @@ export default function Channels() {
   const canViewGroups = useAuthStore((s) => s.can('groups.view'));
   const { data: groupData } = useServerGroups(canViewGroups);
   const groups = useMemo(() => (canViewGroups ? toTreeGroups(groupData) : new Map<number, TreeGroup>()), [canViewGroups, groupData]);
-  const { data: userSettings } = useUserSettings();
+  const { data: userSettings, isFetched: settingsFetched } = useUserSettings();
   const saveIdleMinutes = useSaveUserSetting('channelTreeIdleMinutes');
   const idleMinutes = userSettings?.channelTreeIdleMinutes ?? CHANNEL_TREE_IDLE_MINUTES_DEFAULT;
   // One set of action dialogs for the whole tree; a row's card or right-click menu picks what opens.
@@ -348,9 +348,10 @@ export default function Channels() {
     return buildTree(channelData);
   }, [channelData]);
 
-  // ?cid= from the global search: unfold the channel's parents, then scroll to it.
+  // ?cid= from the global search: unfold the channel's parents, then scroll to it. The user's settings
+  // come first: they set the tree's height, and a later change would move the channel out of view.
   const [openCids, setOpenCids] = useState<Set<number>>(new Set());
-  useAddressTarget('cid', Array.isArray(channelData), (value) => {
+  useAddressTarget('cid', settingsFetched && Array.isArray(channelData), (value) => {
     const parents = channelParents(channelData as any[], Number(value));
     if (!parents) return;
     setOpenCids(parents);

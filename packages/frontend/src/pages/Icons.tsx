@@ -16,10 +16,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn, formatBytes } from '@/lib/utils';
 import { sshProblem } from '@/lib/file-errors';
@@ -160,7 +160,10 @@ export default function Icons() {
     <TooltipProvider delayDuration={200}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-xl font-semibold">{t('pages.icons.title')}</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="text-xl font-semibold">{t('pages.icons.title')}</h1>
+            <HeightSelect settingKey="iconsHeight" />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -244,93 +247,93 @@ export default function Icons() {
               </div>
             )}
 
-            {isLoading ? (
-              <div className="flex items-center justify-center h-[400px]">
-                <PageLoader />
-              </div>
-            ) : error ? (
-              <div className="flex flex-col items-center justify-center h-[400px] gap-3 px-8">
-                <AlertTriangle className="h-8 w-8 text-amber-400" />
-                <p className="text-sm font-medium text-foreground">{t('pages.icons.unavailableTitle')}</p>
-                <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {iconError(error)}
-                </p>
-              </div>
-            ) : icons.length === 0 ? (
-              <div className="flex items-center justify-center h-[400px]">
-                <EmptyState
-                  icon={ImageIcon}
-                  title={search ? t('pages.icons.noMatching') : t('pages.icons.noIcons')}
-                  description={
-                    search
-                      ? t('pages.icons.noMatchingDescription')
-                      : canManage
-                        ? t('pages.icons.uploadHintAdmin')
-                        : t('pages.icons.uploadHintViewer')
-                  }
-                />
-              </div>
-            ) : (
-              <ScrollArea className="h-[520px]">
-                {usageError && !usage && <div className="px-4 pt-4"><LoadError error={usageError} /></div>}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 p-4">
-                  {icons.map((icon) => {
-                    const refs = usage?.[icon.iconId] ?? [];
-                    const isSelected = selected.has(icon.iconId);
-                    return (
-                      <div
-                        key={icon.iconId}
-                        onClick={() => toggleSelected(icon.iconId)}
-                        className={cn(
-                          'group relative flex flex-col items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors',
-                          isSelected
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border hover:border-primary/30 hover:bg-muted/20',
-                        )}
-                      >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted/30">
-                          <IconImage iconId={icon.iconId} size={32} />
-                        </div>
-                        <span className="text-[11px] font-mono-data text-foreground truncate max-w-full">
-                          #{icon.iconId}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground font-mono-data">
-                          {formatBytes(icon.size)}
-                        </span>
-
-                        {refs.length > 0 && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Badge
-                                variant="secondary"
-                                className="absolute top-1.5 left-1.5 text-[9px] px-1 py-0"
-                              >
-                                {t('pages.icons.inUse')}
-                              </Badge>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-xs">{describeUsage(refs, t)}</TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {canManage && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteTargets([icon]);
-                            }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
+            <HeightArea settingKey="iconsHeight" flush>
+              {isLoading ? (
+                <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
+              ) : error ? (
+                <div className="flex flex-col items-center justify-center min-h-(--area-height) gap-3 px-8 py-12">
+                  <AlertTriangle className="h-8 w-8 text-amber-400" />
+                  <p className="text-sm font-medium text-foreground">{t('pages.icons.unavailableTitle')}</p>
+                  <p className="text-xs text-muted-foreground text-center max-w-md">
+                    {iconError(error)}
+                  </p>
                 </div>
-              </ScrollArea>
-            )}
+              ) : icons.length === 0 ? (
+                <div className="flex items-center justify-center min-h-(--area-height)">
+                  <EmptyState
+                    icon={ImageIcon}
+                    title={search ? t('pages.icons.noMatching') : t('pages.icons.noIcons')}
+                    description={
+                      search
+                        ? t('pages.icons.noMatchingDescription')
+                        : canManage
+                          ? t('pages.icons.uploadHintAdmin')
+                          : t('pages.icons.uploadHintViewer')
+                    }
+                  />
+                </div>
+              ) : (
+                <>
+                  {usageError && !usage && <div className="px-4 pt-4"><LoadError error={usageError} /></div>}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 p-4">
+                    {icons.map((icon) => {
+                      const refs = usage?.[icon.iconId] ?? [];
+                      const isSelected = selected.has(icon.iconId);
+                      return (
+                        <div
+                          key={icon.iconId}
+                          onClick={() => toggleSelected(icon.iconId)}
+                          className={cn(
+                            'group relative flex flex-col items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors',
+                            isSelected
+                              ? 'border-primary bg-primary/5'
+                              : 'border-border hover:border-primary/30 hover:bg-muted/20',
+                          )}
+                        >
+                          <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted/30">
+                            <IconImage iconId={icon.iconId} size={32} />
+                          </div>
+                          <span className="text-[11px] font-mono-data text-foreground truncate max-w-full">
+                            #{icon.iconId}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono-data">
+                            {formatBytes(icon.size)}
+                          </span>
+
+                          {refs.length > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Badge
+                                  variant="secondary"
+                                  className="absolute top-1.5 left-1.5 text-[9px] px-1 py-0"
+                                >
+                                  {t('pages.icons.inUse')}
+                                </Badge>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">{describeUsage(refs, t)}</TooltipContent>
+                            </Tooltip>
+                          )}
+
+                          {canManage && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTargets([icon]);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </HeightArea>
           </CardContent>
         </Card>
 

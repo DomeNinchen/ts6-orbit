@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { TransferPanel } from '@/components/files/TransferPanel';
 import { UploadConflictDialog } from '@/components/files/UploadConflictDialog';
@@ -303,8 +303,11 @@ export default function Files() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('pages.files.title')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-xl font-semibold">{t('pages.files.title')}</h1>
+          <HeightSelect settingKey="filesHeight" />
+        </div>
         {selectedCid && (
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => setShowMkdir(true)}>
@@ -326,7 +329,7 @@ export default function Files() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[500px]">
+            <HeightArea settingKey="filesHeight" flush>
               <div className="p-2 space-y-0.5">
                 {channels.map((ch) => (
                   <button
@@ -346,7 +349,7 @@ export default function Files() {
                   <p className="text-xs text-muted-foreground text-center py-4">{t('pages.files.noChannels')}</p>
                 )}
               </div>
-            </ScrollArea>
+            </HeightArea>
           </CardContent>
         </Card>
 
@@ -413,145 +416,145 @@ export default function Files() {
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            {!selectedCid ? (
-              <div className="flex items-center justify-center h-[400px]">
-                <p className="text-sm text-muted-foreground">{t('pages.files.selectChannelHint')}</p>
-              </div>
-            ) : loadingFiles ? (
-              <div className="flex items-center justify-center h-[400px]">
-                <PageLoader />
-              </div>
-            ) : filesError ? (
-              <div className="flex flex-col items-center justify-center h-[400px] gap-3 px-8">
-                <AlertTriangle className="h-8 w-8 text-amber-400" />
-                <p className="text-sm font-medium text-foreground">{t('pages.files.unavailableTitle')}</p>
-                <p className="text-xs text-muted-foreground text-center max-w-md">
-                  {fileErrorMessage(filesError, t)}
-                </p>
-                {typeof (filesError as any)?.response?.data?.code === 'number' && (
-                  <p className="text-[10px] text-muted-foreground/60 mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>
-                )}
-              </div>
-            ) : (
-              <ScrollArea className="h-[460px]">
-                {/* File table header */}
-                <div className="grid grid-cols-12 gap-2 px-4 py-2 text-[10px] text-muted-foreground uppercase tracking-wider border-b border-border">
-                  <div className="col-span-5">{t('pages.files.colName')}</div>
-                  <div className="col-span-2 text-right">{t('pages.files.colSize')}</div>
-                  <div className="col-span-3">{t('pages.files.colModified')}</div>
-                  <div className="col-span-2"></div>
+            <HeightArea settingKey="filesHeight" flush>
+              {!selectedCid ? (
+                <div className="flex items-center justify-center min-h-(--area-height) py-12">
+                  <p className="text-sm text-muted-foreground">{t('pages.files.selectChannelHint')}</p>
                 </div>
+              ) : loadingFiles ? (
+                <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
+              ) : filesError ? (
+                <div className="flex flex-col items-center justify-center min-h-(--area-height) gap-3 px-8 py-12">
+                  <AlertTriangle className="h-8 w-8 text-amber-400" />
+                  <p className="text-sm font-medium text-foreground">{t('pages.files.unavailableTitle')}</p>
+                  <p className="text-xs text-muted-foreground text-center max-w-md">
+                    {fileErrorMessage(filesError, t)}
+                  </p>
+                  {typeof (filesError as any)?.response?.data?.code === 'number' && (
+                    <p className="text-[10px] text-muted-foreground/60 mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* File table header */}
+                  <div className="grid grid-cols-12 gap-2 px-4 py-2 text-[10px] text-muted-foreground uppercase tracking-wider border-b border-border">
+                    <div className="col-span-5">{t('pages.files.colName')}</div>
+                    <div className="col-span-2 text-right">{t('pages.files.colSize')}</div>
+                    <div className="col-span-3">{t('pages.files.colModified')}</div>
+                    <div className="col-span-2"></div>
+                  </div>
 
-                {bannerError && !banner && <div className="px-4 py-2"><LoadError error={bannerError} /></div>}
-                {files.length === 0 ? (
-                  <div className="flex items-center justify-center h-[350px]">
-                    <EmptyState icon={FolderOpen} title={t('pages.files.emptyDirectory')} description={t('pages.files.emptyDirectoryDescription')} />
-                  </div>
-                ) : (
-                  <div className="@container divide-y divide-border/50">
-                    {files.map((file) => (
-                      <div
-                        key={file.name}
-                        className={cn(
-                          'grid grid-cols-12 gap-2 px-4 py-2 text-sm items-center group hover:bg-muted/20 transition-colors',
-                          (file.isDirectory || canPreview(file)) && 'cursor-pointer',
-                        )}
-                        onClick={() => navigateTo(file)}
-                      >
-                        <div className="col-span-5 flex items-center gap-2 truncate">
-                          {file.isDirectory ? (
-                            <Folder className="h-4 w-4 text-primary/70 shrink-0" />
-                          ) : (
-                            <File className="h-4 w-4 text-muted-foreground shrink-0" />
-                          )}
-                          <span className="truncate">{file.name}</span>
-                          {holdsBanner(file) && (
-                            <Badge
-                              variant="secondary"
-                              className="text-[10px] shrink-0 px-1 lg:px-2"
-                              title={file.isDirectory ? t('pages.files.banner.badgeFolder') : t('pages.files.banner.badge')}
-                            >
-                              <Wallpaper className="h-3 w-3 lg:hidden" />
-                              <span className="sr-only lg:not-sr-only">
-                                {file.isDirectory ? t('pages.files.banner.badgeFolder') : t('pages.files.banner.badge')}
-                              </span>
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="col-span-2 text-right text-xs text-muted-foreground font-mono-data">
-                          {file.isDirectory ? '-' : formatBytes(file.size)}
-                        </div>
-                        <div className="col-span-3 text-xs text-muted-foreground font-mono-data">
-                          {formatDate(file.modified)}
-                        </div>
-                        {/* Hover alone would hide them from keyboard and touch users; without a mouse, or in a list too narrow for them, they get a line of their own */}
+                  {bannerError && !banner && <div className="px-4 py-2"><LoadError error={bannerError} /></div>}
+                  {files.length === 0 ? (
+                    <div className="flex items-center justify-center min-h-[calc(var(--area-height)-2.25rem)]">
+                      <EmptyState icon={FolderOpen} title={t('pages.files.emptyDirectory')} description={t('pages.files.emptyDirectoryDescription')} />
+                    </div>
+                  ) : (
+                    <div className="@container divide-y divide-border/50">
+                      {files.map((file) => (
                         <div
+                          key={file.name}
                           className={cn(
-                            'col-span-2 @max-2xl:col-span-12 [@media(hover:none)]:col-span-12 flex justify-end gap-0.5 transition-opacity',
-                            'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 @max-2xl:opacity-100 [@media(hover:none)]:opacity-100',
-                            downloading(file) && 'opacity-100',
+                            'grid grid-cols-12 gap-2 px-4 py-2 text-sm items-center group hover:bg-muted/20 transition-colors',
+                            (file.isDirectory || canPreview(file)) && 'cursor-pointer',
                           )}
+                          onClick={() => navigateTo(file)}
                         >
-                          {canSetBanner && banner && !file.isDirectory && isPreviewableImageName(file.name) && !holdsBanner(file) && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); makeBanner(file); }}
-                              disabled={bannerMutation.isPending}
-                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                              title={t('pages.files.banner.make')}
-                            >
-                              <Wallpaper className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          {canSetBanner && !file.isDirectory && holdsBanner(file) && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); removeBannerMutation.mutate(file); }}
-                              disabled={removeBannerMutation.isPending}
-                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                              title={t('pages.files.banner.remove')}
-                            >
-                              <ImageOff className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          {canPreview(file) && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); setPreviewName(file.name); }}
-                              className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                              title={t('pages.files.preview.title')}
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); downloadMutation.mutate(file); }}
-                            disabled={downloadMutation.isPending}
-                            className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                            title={file.isDirectory ? t('pages.files.downloadFolder') : t('pages.files.download')}
+                          <div className="col-span-5 flex items-center gap-2 truncate">
+                            {file.isDirectory ? (
+                              <Folder className="h-4 w-4 text-primary/70 shrink-0" />
+                            ) : (
+                              <File className="h-4 w-4 text-muted-foreground shrink-0" />
+                            )}
+                            <span className="truncate">{file.name}</span>
+                            {holdsBanner(file) && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] shrink-0 px-1 lg:px-2"
+                                title={file.isDirectory ? t('pages.files.banner.badgeFolder') : t('pages.files.banner.badge')}
+                              >
+                                <Wallpaper className="h-3 w-3 lg:hidden" />
+                                <span className="sr-only lg:not-sr-only">
+                                  {file.isDirectory ? t('pages.files.banner.badgeFolder') : t('pages.files.banner.badge')}
+                                </span>
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="col-span-2 text-right text-xs text-muted-foreground font-mono-data">
+                            {file.isDirectory ? '-' : formatBytes(file.size)}
+                          </div>
+                          <div className="col-span-3 text-xs text-muted-foreground font-mono-data">
+                            {formatDate(file.modified)}
+                          </div>
+                          {/* Hover alone would hide them from keyboard and touch users; without a mouse, or in a list too narrow for them, they get a line of their own */}
+                          <div
+                            className={cn(
+                              'col-span-2 @max-2xl:col-span-12 [@media(hover:none)]:col-span-12 flex justify-end gap-0.5 transition-opacity',
+                              'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 @max-2xl:opacity-100 [@media(hover:none)]:opacity-100',
+                              downloading(file) && 'opacity-100',
+                            )}
                           >
-                            {downloading(file) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                          </button>
-                          {!file.isDirectory && (
+                            {canSetBanner && banner && !file.isDirectory && isPreviewableImageName(file.name) && !holdsBanner(file) && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); makeBanner(file); }}
+                                disabled={bannerMutation.isPending}
+                                className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                title={t('pages.files.banner.make')}
+                              >
+                                <Wallpaper className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {canSetBanner && !file.isDirectory && holdsBanner(file) && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); removeBannerMutation.mutate(file); }}
+                                disabled={removeBannerMutation.isPending}
+                                className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                title={t('pages.files.banner.remove')}
+                              >
+                                <ImageOff className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {canPreview(file) && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); setPreviewName(file.name); }}
+                                className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                title={t('pages.files.preview.title')}
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             <button
-                              onClick={(e) => { e.stopPropagation(); setMoveTarget(file); setMoveTargetCid(''); }}
+                              onClick={(e) => { e.stopPropagation(); downloadMutation.mutate(file); }}
+                              disabled={downloadMutation.isPending}
                               className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                              title={t('pages.files.moveToAnotherChannel')}
+                              title={file.isDirectory ? t('pages.files.downloadFolder') : t('pages.files.download')}
                             >
-                              <FolderInput className="h-3.5 w-3.5" />
+                              {downloading(file) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                             </button>
-                          )}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setDeleteTarget(file); }}
-                            className="p-1 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                            title={t('common.delete')}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            {!file.isDirectory && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); setMoveTarget(file); setMoveTargetCid(''); }}
+                                className="p-1 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                title={t('pages.files.moveToAnotherChannel')}
+                              >
+                                <FolderInput className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setDeleteTarget(file); }}
+                              className="p-1 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                              title={t('common.delete')}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            )}
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </HeightArea>
           </CardContent>
         </Card>
       </div>

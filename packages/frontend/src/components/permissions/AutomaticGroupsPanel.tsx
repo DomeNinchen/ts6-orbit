@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { HeightArea } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -124,7 +125,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <ScrollArea className="h-[500px]">
+          <HeightArea settingKey="permissionsHeight" flush>
             <div className="p-2 space-y-0.5">
               {visible.map((p) => {
                 const on = selected.has(p.permsid);
@@ -147,7 +148,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                 <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noPermissionsMatchSearch')}</p>
               )}
             </div>
-          </ScrollArea>
+          </HeightArea>
         </CardContent>
       </Card>
 

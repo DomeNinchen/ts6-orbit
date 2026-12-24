@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoveVertical } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,6 +18,10 @@ const DEFAULTS: Record<AreaHeightKey, AreaHeight> = {
   onlineGroupsHeight: 'auto',
   botFlowsHeight: 'auto',
   supportQueueHeight: 'auto',
+  filesHeight: 500,
+  iconsHeight: 520,
+  permissionsHeight: 500,
+  serverGroupsHeight: 500,
 };
 /** What stays free under a filling area: the bottom padding of its card and of the page (Lounge has the larger ones). */
 const BELOW = 48;
@@ -30,8 +34,11 @@ function useAreaHeight(settingKey: AreaHeightKey): AreaHeight {
  * The scrollable content of a card, in the height the user picked for it. "fill" reaches from where the
  * area starts to the bottom of the window; where less than the minimum is left there, the whole card is
  * as tall as the visible page instead, so scrolling to it fills the window.
+ *
+ * `flush` is for a card without side padding (`p-0`). A message in place of the content fills the area with
+ * `min-h-(--area-height)`.
  */
-export function HeightArea({ settingKey, className, children }: { settingKey: AreaHeightKey; className?: string; children: ReactNode }) {
+export function HeightArea({ settingKey, className, flush, children }: { settingKey: AreaHeightKey; className?: string; flush?: boolean; children: ReactNode }) {
   const height = useAreaHeight(settingKey);
   const ref = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(AREA_HEIGHT_MIN);
@@ -41,7 +48,8 @@ export function HeightArea({ settingKey, className, children }: { settingKey: Ar
     const main = area?.closest('main');
     const page = main?.firstElementChild;
     const card = area?.closest('.card-hero');
-    if (height !== 'fill' || !area || !main || !page || !card) return;
+    const header = card?.firstElementChild;
+    if (height !== 'fill' || !area || !main || !page || !card || !header) return;
     const measure = () => {
       const top = area.getBoundingClientRect().top;
       // Against the page, not the window: neither scrolling nor the page's fade-in may change the result.
@@ -50,17 +58,21 @@ export function HeightArea({ settingKey, className, children }: { settingKey: Ar
       setRoom(Math.floor(left >= AREA_HEIGHT_MIN ? left : Math.max(AREA_HEIGHT_MIN, whole)));
     };
     measure();
-    // The window (or a banner above the page), and anything on the page that moves the area.
+    // The window (or a banner above the page), and anything on the page that moves the area. The card's header on
+    // its own: next to a card that keeps the row's height, it changes without the page changing.
     const observer = new ResizeObserver(measure);
     observer.observe(main);
     observer.observe(page);
+    observer.observe(header);
     return () => observer.disconnect();
   }, [height]);
 
+  const px = height === 'fill' ? room : height;
+  const shown = px === 'auto' ? px : `${px}px`;
   return (
     // Reaches into the card's side padding, so the scrollbar does not cover the content.
-    <ScrollArea ref={ref} className="-mx-3" style={{ height: height === 'fill' ? room : height }}>
-      <div className={cn('px-3', className)}>{children}</div>
+    <ScrollArea ref={ref} className={flush ? undefined : '-mx-3'} style={{ height: shown, '--area-height': shown } as CSSProperties}>
+      <div className={cn(!flush && 'px-3', className)}>{children}</div>
     </ScrollArea>
   );
 }
@@ -71,7 +83,9 @@ export function HeightSelect({ settingKey }: { settingKey: AreaHeightKey }) {
   const height = useAreaHeight(settingKey);
   const save = useSaveUserSetting(settingKey);
   const [customPicked, setCustomPicked] = useState(false);
-  const custom = customPicked || (typeof height === 'number' && !PRESETS.includes(height));
+  const own = DEFAULTS[settingKey];
+  const presets = typeof own === 'number' ? [...new Set([...PRESETS, own])].sort((a, b) => a - b) : PRESETS;
+  const custom = customPicked || (typeof height === 'number' && !presets.includes(height));
 
   const store = (next: AreaHeight) => {
     if (next !== height) save.mutate(next, { onError: (err) => toast.error(t('components.areaHeight.saveFailed'), { description: errorReason(err, t) }) });
@@ -89,7 +103,7 @@ export function HeightSelect({ settingKey }: { settingKey: AreaHeightKey }) {
         <SelectContent>
           <SelectItem value="auto">{t('components.areaHeight.auto')}</SelectItem>
           <SelectItem value="fill">{t('components.areaHeight.fill')}</SelectItem>
-          {PRESETS.map((px) => <SelectItem key={px} value={String(px)}>{px} px</SelectItem>)}
+          {presets.map((px) => <SelectItem key={px} value={String(px)}>{px} px</SelectItem>)}
           <SelectItem value="custom">{t('components.areaHeight.custom')}</SelectItem>
         </SelectContent>
       </Select>

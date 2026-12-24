@@ -20,7 +20,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner, PageLoader } from '@/components/shared/LoadingSpinner';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -1201,20 +1202,25 @@ export default function Permissions() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('pages.permissions.title')}</h1>
-        <div className="flex items-center gap-2">
+      {/* One line from lg on, whatever buttons appear: a second one would push the list down under the
+          pointer at the first edit, and the next click would tick another permission. */}
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-xl font-semibold">{t('pages.permissions.title')}</h1>
+          {!whyMode && activeChangeCount === 0 && <HeightSelect settingKey="permissionsHeight" />}
+        </div>
+        <div className="flex min-w-0 items-center gap-2">
           {bulkMode && (
-            <Badge variant="secondary" className="font-mono-data">{t('pages.permissions.entitiesSelected', { count: selectedIds.size })}</Badge>
+            <Badge variant="secondary" className="shrink-0 font-mono-data">{t('pages.permissions.entitiesSelected', { count: selectedIds.size })}</Badge>
           )}
           {activeChangeCount > 0 && (
             <>
-              <Badge variant="secondary" className="font-mono-data">{t('pages.permissions.changesCount', { count: activeChangeCount })}</Badge>
+              <Badge variant="secondary" className="shrink-0 font-mono-data">{t('pages.permissions.changesCount', { count: activeChangeCount })}</Badge>
               {whyEditId && (whyPerClient ? ['actor', 'target'] as const : ['group'] as const).map((role) => (
-                <Button key={role} variant="outline" size="sm" disabled={changes.size > WHATIF_MAX_CHANGES}
-                  title={changes.size > WHATIF_MAX_CHANGES ? t('pages.permissions.why.whatif.missing.tooMany', { max: WHATIF_MAX_CHANGES }) : undefined}
+                <Button key={role} variant="outline" size="sm" className="min-w-0" disabled={changes.size > WHATIF_MAX_CHANGES}
+                  title={changes.size > WHATIF_MAX_CHANGES ? t('pages.permissions.why.whatif.missing.tooMany', { max: WHATIF_MAX_CHANGES }) : t(`pages.permissions.why.whatif.fromEditor.${role}`)}
                   onClick={() => openWhyWithChanges(role === 'group' ? undefined : role)}>
-                  <FlaskConical className="h-3.5 w-3.5 mr-1" /> {t(`pages.permissions.why.whatif.fromEditor.${role}`)}
+                  <FlaskConical className="h-3.5 w-3.5 mr-1" /> <span className="truncate">{t(`pages.permissions.why.whatif.fromEditor.${role}`)}</span>
                 </Button>
               ))}
               <Button variant="outline" size="sm" onClick={() => (compareMode ? setCompareChanges(new Map()) : setChanges(new Map()))}>
@@ -1346,7 +1352,7 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 <div className="p-2 space-y-0.5">
                   {overviewClients.map((cl) => (
                     <button
@@ -1369,7 +1375,7 @@ export default function Permissions() {
                     <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noClientsFound')}</p>
                   )}
                 </div>
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
 
@@ -1405,19 +1411,19 @@ export default function Permissions() {
               </p>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 {!ovClient || !ovChannel ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">
                       {!ovClient ? t('pages.permissions.selectClientHint') : t('pages.permissions.chooseChannelHint')}
                     </p>
                   </div>
                 ) : overviewFetching ? (
-                  <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                  <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
                 ) : overviewError && !overviewRaw ? (
                   <div className="p-3"><LoadError error={overviewError} /></div>
                 ) : overviewResolved.length === 0 ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.noPermissionsApply')}</p>
                   </div>
                 ) : (
@@ -1475,7 +1481,7 @@ export default function Permissions() {
                       })}
                   </div>
                 )}
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
         </div>
@@ -1498,7 +1504,7 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 <div className="p-2 space-y-0.5">
                   {allPerms
                     .filter((p) => {
@@ -1522,7 +1528,7 @@ export default function Permissions() {
                       </button>
                     ))}
                 </div>
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
 
@@ -1539,17 +1545,17 @@ export default function Permissions() {
               </p>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 {!findPermsid ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.selectPermissionHint')}</p>
                   </div>
                 ) : findFetching ? (
-                  <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                  <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
                 ) : findError && !findRaw ? (
                   <div className="p-3"><LoadError error={findError} /></div>
                 ) : findHits.length === 0 ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.notAssignedAnywhere')}</p>
                   </div>
                 ) : (
@@ -1602,7 +1608,7 @@ export default function Permissions() {
                     })}
                   </div>
                 )}
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
         </div>
@@ -1716,7 +1722,7 @@ export default function Permissions() {
                 )}
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="h-[500px]">
+                <HeightArea settingKey="permissionsHeight" flush>
                   <div className="p-2 space-y-0.5">
                     {entities.map((ent: any) => (
                       <div
@@ -1754,7 +1760,7 @@ export default function Permissions() {
                       <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noEntitiesFound')}</p>
                     )}
                   </div>
-                </ScrollArea>
+                </HeightArea>
               </CardContent>
             </>
           )}
@@ -1922,15 +1928,13 @@ export default function Permissions() {
             )}
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[500px]">
+            <HeightArea settingKey="permissionsHeight" flush>
               {!entityKey && !bulkMode ? (
-                <div className="flex items-center justify-center h-[400px]">
+                <div className="flex items-center justify-center min-h-(--area-height) py-12">
                   <p className="text-sm text-muted-foreground">{t('pages.permissions.selectEntityHint')}</p>
                 </div>
               ) : (bulkMode ? compareLoading : loadingPerms) ? (
-                <div className="flex items-center justify-center h-[400px]">
-                  <PageLoader />
-                </div>
+                <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
               ) : shownPermsError ? (
                 // Not the list: it would show every permission as not set.
                 <div className="p-3"><LoadError error={shownPermsError} /></div>
@@ -2260,7 +2264,7 @@ export default function Permissions() {
                     </div>
                   ))}
                   {categories.size === 0 && (
-                    <div className="flex items-center justify-center h-[300px]">
+                    <div className="flex items-center justify-center min-h-[calc(var(--area-height)-0.75rem)] py-12">
                       <p className="text-sm text-muted-foreground">
                         {compareMode
                           ? showDifferingOnly
@@ -2276,7 +2280,7 @@ export default function Permissions() {
                   )}
                 </div>
               )}
-            </ScrollArea>
+            </HeightArea>
           </CardContent>
         </Card>
       </div>
