@@ -514,7 +514,7 @@ export default function Console() {
                     <Radio className="h-3.5 w-3.5" /> {t('pages.console.events.toggle')}
                     {listening && (
                       <span
-                        className={cn('ml-1 h-1.5 w-1.5 rounded-full', listener.connection === 'live' ? 'animate-pulse bg-emerald-500' : 'bg-amber-500')}
+                        className={cn('ml-1 h-1.5 w-1.5 rounded-full', listener.connection === 'live' ? 'animate-pulse bg-emerald-700 dark:bg-emerald-500' : 'bg-amber-700 dark:bg-amber-500')}
                         aria-hidden
                       />
                     )}

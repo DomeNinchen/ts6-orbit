@@ -11,6 +11,8 @@
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
+  /* text-primary only: on a tint of the accent the text has to be darker than the solid buttons are. */
+  --text-color-primary: hsl(var(--primary-text));
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -157,7 +159,7 @@
      dark; the store adds/removes the `.dark` class to match, so there is no separate
      light/dark setting any more. `daylight` is the `:root` block, `command-deck` the
      `.dark` block - neither needs its own selector.
-  2. ACCENT (`data-accent`) - only the brand/interactive tokens (--primary,
+  2. ACCENT (`data-accent`) - only the brand/interactive tokens (--primary, --primary-text,
      --primary-foreground, --ring, --sidebar-accent-foreground, --chart-1).
 
   The two never write the same token, so every accent combines with every base theme.
@@ -177,6 +179,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 215 25% 10%;
     --primary: 186 72% 32%;
+    --primary-text: 186 72% 23%;
     --primary-foreground: 0 0% 100%;
     --secondary: 214 20% 92%;
     --secondary-foreground: 215 25% 15%;
@@ -280,6 +283,7 @@
     --popover: 227 39% 12%;
     --popover-foreground: 228 45% 94%;
     --primary: 252 100% 66%;
+    --primary-text: var(--primary); /* for every accent on a dark theme */
     --primary-foreground: 210 40% 98%;
     --secondary: 226 37% 16%;
     --secondary-foreground: 228 30% 88%;
@@ -521,10 +525,12 @@
   }
 
   /* ---------- Accents on light base themes ----------
-     Same hues as above, darkened so they stay readable against a light surface. */
+     Same hues as above, darkened so they stay readable against a light surface. --primary-text
+     reaches 4.5:1 even on a 20% tint of the accent (badges, selected rows). */
 
   :root:not(.dark)[data-accent='violet'] {
     --primary: 252 72% 54%;
+    --primary-text: 252 72% 50%;
     --primary-foreground: 0 0% 100%;
     --ring: 252 72% 54%;
     --sidebar-accent-foreground: 252 72% 46%;
@@ -532,6 +538,7 @@
   }
   :root:not(.dark)[data-accent='teal'] {
     --primary: 186 72% 32%;
+    --primary-text: 186 72% 23%;
     --primary-foreground: 0 0% 100%;
     --ring: 186 72% 32%;
     --sidebar-accent-foreground: 186 72% 27%;
@@ -541,6 +548,7 @@
      orange text on a light surface (4.5:1). */
   :root:not(.dark)[data-accent='red'] {
     --primary: 355 72% 46%;
+    --primary-text: 355 72% 35%;
     --primary-foreground: 0 0% 100%;
     --ring: 355 72% 46%;
     --sidebar-accent-foreground: 355 72% 40%;
@@ -551,6 +559,7 @@
   }
   :root:not(.dark)[data-accent='blue'] {
     --primary: 217 72% 46%;
+    --primary-text: 217 72% 37%;
     --primary-foreground: 0 0% 100%;
     --ring: 217 72% 46%;
     --sidebar-accent-foreground: 217 72% 40%;
@@ -560,6 +569,7 @@
      Light, darker and its own dark label stops clearing 4.5:1. */
   :root:not(.dark)[data-accent='yellow'] {
     --primary: 42 92% 36%;
+    --primary-text: 42 92% 22%;
     --primary-foreground: 45 60% 8%;
     --ring: 42 92% 36%;
     --sidebar-accent-foreground: 38 85% 30%;
@@ -567,6 +577,7 @@
   }
   :root:not(.dark)[data-accent='green'] {
     --primary: 142 62% 32%;
+    --primary-text: 142 62% 23%;
     --primary-foreground: 0 0% 100%;
     --ring: 142 62% 32%;
     --sidebar-accent-foreground: 142 62% 27%;
@@ -574,6 +585,7 @@
   }
   :root:not(.dark)[data-accent='orange'] {
     --primary: 25 88% 40%;
+    --primary-text: 25 88% 28%;
     --primary-foreground: 0 0% 100%;
     --ring: 25 88% 40%;
     --sidebar-accent-foreground: 25 88% 34%;
@@ -581,6 +593,7 @@
   }
   :root:not(.dark)[data-accent='pink'] {
     --primary: 330 74% 46%;
+    --primary-text: 330 74% 33%;
     --primary-foreground: 0 0% 100%;
     --ring: 330 74% 46%;
     --sidebar-accent-foreground: 330 74% 40%;
@@ -588,6 +601,7 @@
   }
   :root:not(.dark)[data-accent='cyan'] {
     --primary: 190 88% 32%;
+    --primary-text: 190 88% 22%;
     --primary-foreground: 0 0% 100%;
     --ring: 190 88% 32%;
     --sidebar-accent-foreground: 190 88% 27%;
@@ -595,6 +609,7 @@
   }
   :root:not(.dark)[data-accent='lime'] {
     --primary: 85 62% 31%;
+    --primary-text: 85 62% 22%;
     --primary-foreground: 0 0% 100%;
     --ring: 85 62% 31%;
     --sidebar-accent-foreground: 85 62% 26%;
@@ -610,6 +625,7 @@
   /* Same reason for the accent itself inside the sidebar (section headings, active icon and border,
      #579): Chalk takes the dark themes' lighter accent tones there. --color-primary, not --primary,
      because @theme resolves that one on :root. */
+  :root:not(.dark)[data-base-theme='chalk'] [data-sidebar] { --text-color-primary: var(--color-primary); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 66%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='teal'] [data-sidebar] { --color-primary: hsl(186 72% 42%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 50%); }

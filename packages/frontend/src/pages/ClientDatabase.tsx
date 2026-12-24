@@ -122,7 +122,7 @@ function StatusCell({ profile }: { profile: ClientDbProfile }) {
       )}
       {onlineIds.has(profile.cldbid) && (
         <Tooltip>
-          <TooltipTrigger asChild><span className="h-2 w-2 rounded-full bg-emerald-400" /></TooltipTrigger>
+          <TooltipTrigger asChild><span className="h-2 w-2 rounded-full bg-emerald-700 dark:bg-emerald-400" /></TooltipTrigger>
           <TooltipContent>{t('pages.clientDatabase.onlineNow')}</TooltipContent>
         </Tooltip>
       )}

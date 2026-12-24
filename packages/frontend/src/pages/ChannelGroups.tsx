@@ -28,6 +28,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
+import { OnlineDot } from '@/components/shared/OnlineDot';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
@@ -366,7 +367,7 @@ export default function ChannelGroups() {
                       )}
                     >
                       {showOffline && (
-                        <span className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', cl.online ? 'bg-emerald-500' : 'bg-zinc-500')} title={cl.online ? t('common.online') : t('common.offline')} />
+                        <OnlineDot online={cl.online} />
                       )}
                       <span className="truncate">{cl.name}</span>
                     </button>
