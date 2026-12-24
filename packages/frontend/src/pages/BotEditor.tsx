@@ -1412,13 +1412,13 @@ export default function BotEditor() {
               const isConditionTrue = edge.sourcePort === 'true';
               const isConditionFalse = edge.sourcePort === 'false';
               const isErrorEdge = edge.sourcePort === 'error';
-              const edgeColor = isConditionTrue ? '#22c55e' : isConditionFalse ? '#ef4444' : isErrorEdge ? '#f97316' : 'hsl(var(--primary))';
+              const edgeColor = isConditionTrue ? 'text-green-800 dark:text-[#22c55e]' : isConditionFalse ? 'text-red-800 dark:text-[#ef4444]' : isErrorEdge ? 'text-orange-800 dark:text-[#f97316]' : 'text-primary';
               const testTaken = testMarks?.taken(edge);
 
               return (
                 <g
                   key={edge.id}
-                  className="pointer-events-auto"
+                  className={cn('pointer-events-auto', edgeColor)}
                   onMouseEnter={() => setHoverEdge(edge.id)}
                   onMouseLeave={() => setHoverEdge((cur) => (cur === edge.id ? null : cur))}
                 >
@@ -1426,7 +1426,8 @@ export default function BotEditor() {
                     <path
                       d={path}
                       fill="none"
-                      stroke={edgeColor}
+                      className={cn((hovered || !testMarks || testTaken) && 'not-dark:[stroke-opacity:1]', hovered && !testTaken && 'not-dark:[stroke-width:3]')}
+                      stroke="currentColor"
                       strokeWidth={testTaken ? 3.5 : 2}
                       strokeOpacity={hovered || testTaken ? 0.9 : testMarks ? 0.15 : 0.5}
                     />
@@ -1439,7 +1440,7 @@ export default function BotEditor() {
                     />
                     {/* Arrow at target */}
                     <circle cx={tgt.x} cy={tgt.y} r={3}
-                      fill={edgeColor}
+                      fill="currentColor"
                       fillOpacity={0.8}
                     />
                   </g>
@@ -1452,9 +1453,9 @@ export default function BotEditor() {
                       cx={ghost.point.x}
                       cy={ghost.point.y}
                       r={5}
-                      className="cursor-pointer"
+                      className="cursor-pointer not-dark:[stroke-opacity:1]"
                       fill="transparent"
-                      stroke={edgeColor}
+                      stroke="currentColor"
                       strokeWidth={1.5}
                       strokeOpacity={0.8}
                       onMouseDown={(ev) => ev.stopPropagation()}
@@ -1473,8 +1474,8 @@ export default function BotEditor() {
                         cx={w.x}
                         cy={w.y}
                         r={active ? 6.5 : 5}
-                        className={active ? 'cursor-grabbing' : 'cursor-grab'}
-                        fill={edgeColor}
+                        className={cn('not-dark:[fill-opacity:1]', active ? 'cursor-grabbing' : 'cursor-grab')}
+                        fill="currentColor"
                         fillOpacity={0.9}
                         stroke="hsl(var(--background))"
                         strokeWidth={1.5}
@@ -1511,7 +1512,8 @@ export default function BotEditor() {
                 <path
                   d={`M ${src.x} ${src.y} C ${src.x + dx} ${src.y}, ${mousePos.x - dx} ${mousePos.y}, ${mousePos.x} ${mousePos.y}`}
                   fill="none"
-                  stroke="hsl(var(--primary))"
+                  className="text-primary not-dark:[stroke-opacity:1]"
+                  stroke="currentColor"
                   strokeWidth={2}
                   strokeDasharray="6 3"
                   strokeOpacity={0.7}
@@ -1576,7 +1578,7 @@ export default function BotEditor() {
                       data-node-id={node.id}
                       className={cn(
                         'absolute rounded-full border-2 border-card transition-colors z-30',
-                        connectFrom ? 'bg-primary hover:bg-primary scale-125' : 'bg-muted-foreground/50 hover:bg-primary',
+                        connectFrom ? 'bg-primary-text scale-125' : 'bg-foreground/70 dark:bg-muted-foreground/50 hover:bg-primary-text dark:hover:bg-primary',
                       )}
                       style={{
                         left: -HANDLE_R,
@@ -1608,19 +1610,19 @@ export default function BotEditor() {
                       <div
                         className={cn(
                           'rounded-full border-2 border-card cursor-crosshair transition-colors',
-                          isTrue ? 'bg-green-500 hover:bg-green-400' :
-                          isFalse ? 'bg-red-500 hover:bg-red-400' :
-                          isError ? 'bg-orange-500 hover:bg-orange-400' :
-                          'bg-primary/60 hover:bg-primary',
+                          isTrue ? 'bg-green-800 hover:bg-green-900 dark:bg-green-500 dark:hover:bg-green-400' :
+                          isFalse ? 'bg-red-800 hover:bg-red-900 dark:bg-red-500 dark:hover:bg-red-400' :
+                          isError ? 'bg-orange-800 hover:bg-orange-900 dark:bg-orange-500 dark:hover:bg-orange-400' :
+                          'bg-primary-text hover:bg-foreground dark:bg-primary/60 dark:hover:bg-primary',
                         )}
                         style={{ width: HANDLE_R * 2, height: HANDLE_R * 2 }}
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
                         title={t('pages.botEditor.outputPortTitle', { port })}
                       />
-                      {/* 950 or the plain text colour in the light themes: these labels stand on the grey canvas, not on the card. */}
+                      {/* Card colour behind the label in the light themes: the connection line runs right through it. */}
                       {outputs.length > 1 && (
                         <span className={cn(
-                          'text-[8px] font-mono-data ml-1 select-none pointer-events-none',
+                          'text-[8px] font-mono-data ml-1 select-none pointer-events-none not-dark:rounded-xs not-dark:bg-card not-dark:px-0.5 not-dark:ml-0.5',
                           isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-400' : isError ? 'text-orange-950 dark:text-orange-400' : 'text-foreground dark:text-muted-foreground',
                         )}>
                           {meta.portLabels?.[port] ?? port}
