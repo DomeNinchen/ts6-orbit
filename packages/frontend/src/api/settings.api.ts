@@ -63,11 +63,6 @@ export const settingsApi = {
   setMusicCacheSettings: (config: MusicCacheSettings): Promise<MusicCacheSettings> =>
     api.put('/settings/music-cache', config).then((r) => r.data),
 
-  getStreamDefaults: (): Promise<StreamDefaultsResponse> =>
-    api.get('/settings/stream-defaults').then((r) => r.data),
-
-  setStreamDefaults: (config: StreamDefaults): Promise<StreamDefaultsResponse> =>
-    api.put('/settings/stream-defaults', config).then((r) => r.data),
 
   getUserHistorySettings: (): Promise<UserHistorySettingsResponse> =>
     api.get('/settings/user-history').then((r) => r.data),

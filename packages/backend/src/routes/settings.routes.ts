@@ -22,7 +22,6 @@ import { getSupportRetentionDays, isValidSupportRetention, setSupportRetentionDa
 import { SUPPORT_RETENTION_MAX_DAYS, SUPPORT_RETENTION_MIN_DAYS, RAID_RETENTION_MAX_DAYS, RAID_RETENTION_MIN_DAYS } from '@ts6/common';
 import { getRaidRetentionDays, isValidRaidRetention, setRaidRetentionDays } from '../utils/raid-protection.js';
 import { TEMP_GROUP_RETENTION_MAX_DAYS, TEMP_GROUP_RETENTION_MIN_DAYS } from '@ts6/common';
-import { getStreamDefaults, setStreamDefaults, builtInStreamDefaults, BITRATE_PATTERN, IDLE_STOP_MAX_MINUTES, MAX_VIDEO_MAX_MINUTES, isValidMaxVideoMinutes, isValidLiveMaxMinutes } from '../utils/stream-defaults.js';
 import {
   getUserHistorySettings,
   setUserHistorySettings,
@@ -50,7 +49,6 @@ import { pruneAllFlowVersions } from '../utils/flow-versions.js';
 import {
   webhookSettings, saveWebhookSettings, isValidWebhookSetting, WEBHOOK_DEFAULTS, WEBHOOK_BOUNDS, WEBHOOK_LIMITS, type WebhookSettings,
 } from '../utils/webhook-settings.js';
-import { STREAM_PRESETS } from '../voice/streaming/types.js';
 import { forceCookieCheck } from '../utils/yt-cookie-check.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 
@@ -506,79 +504,6 @@ settingsRoutes.put('/music-cache', requireAdmin, async (req: Request, res: Respo
     const prisma = req.app.locals.prisma;
     await setKeepPlayedSongs(prisma, keepPlayedSongs);
     res.json({ keepPlayedSongs });
-  } catch (err) { next(err); }
-});
-
-// GET /api/settings/stream-defaults - what !stream uses when no preset is named
-settingsRoutes.get('/stream-defaults', requireAdmin, async (req: Request, res: Response, next) => {
-  try {
-    const prisma = req.app.locals.prisma;
-    res.json({
-      ...(await getStreamDefaults(prisma)),
-      builtIn: builtInStreamDefaults(),
-      presets: Object.entries(STREAM_PRESETS).map(([name, p]) => ({ name, ...p })),
-    });
-  } catch (err) { next(err); }
-});
-
-// PUT /api/settings/stream-defaults
-settingsRoutes.put('/stream-defaults', requireAdmin, async (req: Request, res: Response, next) => {
-  try {
-    const { preset, framerate, bitrate, volume } = req.body ?? {};
-    const prisma = req.app.locals.prisma;
-
-    if (typeof preset !== 'string' || !(preset in STREAM_PRESETS)) {
-      throw new AppError(400, `preset must be one of: ${Object.keys(STREAM_PRESETS).join(', ')}`);
-    }
-    if (!Number.isInteger(framerate) || framerate < 1 || framerate > 120) {
-      throw new AppError(400, 'framerate must be a whole number between 1 and 120');
-    }
-    // Checked for shape, not for sanity: what a machine can actually push is
-    // the admin's business, but a typo reaching ffmpeg as a bitrate argument
-    // makes the stream fail to start with nothing useful in the UI.
-    if (typeof bitrate !== 'string' || !BITRATE_PATTERN.test(bitrate.trim())) {
-      throw new AppError(400, 'bitrate must look like 6000k or 2M');
-    }
-
-    if (!Number.isInteger(volume) || volume < 0 || volume > 100) {
-      throw new AppError(400, 'volume must be a whole number between 0 and 100');
-    }
-
-    // Left out (a script that predates the field): keep what is stored rather
-    // than quietly switching the rule off.
-    const idleStopMinutes = req.body?.idleStopMinutes === undefined
-      ? (await getStreamDefaults(prisma)).idleStopMinutes
-      : req.body.idleStopMinutes;
-    if (!Number.isInteger(idleStopMinutes) || idleStopMinutes < 0 || idleStopMinutes > IDLE_STOP_MAX_MINUTES) {
-      throw new AppError(400, `idleStopMinutes must be a whole number between 0 (never) and ${IDLE_STOP_MAX_MINUTES}`);
-    }
-    const maxVideoMinutes = req.body?.maxVideoMinutes === undefined
-      ? (await getStreamDefaults(prisma)).maxVideoMinutes
-      : req.body.maxVideoMinutes;
-    if (!isValidMaxVideoMinutes(maxVideoMinutes)) {
-      throw new AppError(400, `maxVideoMinutes must be a whole number between 1 and ${MAX_VIDEO_MAX_MINUTES}`);
-    }
-
-    const current = await getStreamDefaults(prisma);
-    const liveAudioEnabled = req.body?.liveAudioEnabled ?? current.liveAudioEnabled;
-    if (typeof liveAudioEnabled !== 'boolean') throw new AppError(400, 'liveAudioEnabled must be true or false');
-    const liveVideoEnabled = req.body?.liveVideoEnabled ?? current.liveVideoEnabled;
-    if (typeof liveVideoEnabled !== 'boolean') throw new AppError(400, 'liveVideoEnabled must be true or false');
-    const liveMaxMinutes = req.body?.liveMaxMinutes ?? current.liveMaxMinutes;
-    if (!isValidLiveMaxMinutes(liveMaxMinutes)) {
-      throw new AppError(400, `liveMaxMinutes must be a whole number between 0 (no limit) and ${IDLE_STOP_MAX_MINUTES}`);
-    }
-
-    const saved = await setStreamDefaults(prisma, { preset, framerate, bitrate: bitrate.trim(), volume, idleStopMinutes, maxVideoMinutes, liveAudioEnabled, liveVideoEnabled, liveMaxMinutes });
-    console.log(`[Settings] Stream defaults set to ${saved.preset} @ ${saved.framerate}fps, ${saved.bitrate}, volume ${saved.volume}%, idle stop ${saved.idleStopMinutes === 0 ? 'off' : `${saved.idleStopMinutes} min`}, max video ${saved.maxVideoMinutes} min, live audio ${saved.liveAudioEnabled ? 'on' : 'off'}, live video ${saved.liveVideoEnabled ? 'on' : 'off'}, live limit ${saved.liveMaxMinutes === 0 ? 'none' : `${saved.liveMaxMinutes} min`}`);
-    // A stream that is already running with nobody watching follows the new
-    // value now, instead of at the next time someone leaves it.
-    req.app.locals.voiceBotManager?.reevaluateVideoIdleStops();
-    res.json({
-      ...saved,
-      builtIn: builtInStreamDefaults(),
-      presets: Object.entries(STREAM_PRESETS).map(([name, p]) => ({ name, ...p })),
-    });
   } catch (err) { next(err); }
 });
 

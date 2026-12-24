@@ -12,7 +12,8 @@ const ALL = 'all';
 export function ServerSelector() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid, setServer, setSid, setAllServers } = useServerStore();
-  const offersAll = canShowAllServers(useLocation().pathname);
+  const { pathname, search } = useLocation();
+  const offersAll = canShowAllServers(pathname, search);
   const all = useAllServers();
   const { data: servers } = useServers();
   const { data: virtualServers } = useVirtualServers();

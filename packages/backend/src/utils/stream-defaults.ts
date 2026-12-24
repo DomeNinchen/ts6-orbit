@@ -1,15 +1,6 @@
-import type { PrismaClient } from '../generated/prisma/client.js';
+import type { PrismaClient, StreamSettings } from '../generated/prisma/client.js';
+import { AppError } from '../middleware/error-handler.js';
 import { STREAM_PRESETS, DEFAULT_PRESET } from '../voice/streaming/types.js';
-
-const KEY_PRESET = 'stream_default_preset';
-const KEY_FRAMERATE = 'stream_default_framerate';
-const KEY_BITRATE = 'stream_default_bitrate';
-const KEY_VOLUME = 'stream_default_volume';
-const KEY_IDLE_STOP = 'stream_idle_stop_minutes';
-const KEY_MAX_VIDEO = 'stream_max_video_minutes';
-const KEY_LIVE_AUDIO = 'stream_live_audio_enabled';
-const KEY_LIVE_VIDEO = 'stream_live_video_enabled';
-const KEY_LIVE_MAX = 'stream_live_max_minutes';
 
 /** A day is more than any "nobody is watching" patience makes sense for; it also keeps setTimeout well inside its range. */
 export const IDLE_STOP_MAX_MINUTES = 1440;
@@ -53,8 +44,9 @@ export interface StreamDefaults {
  * values, because those are what you actually want to trade away when the
  * upstream is the bottleneck.
  *
- * Note this is deliberately global rather than per-bot: the limiting factor is
- * the machine's upstream bandwidth and CPU, which every bot on it shares.
+ * The values belong to the server connection (#596), not to a bot: how loud and how
+ * heavy a stream may be is a matter of the community there. All connections still
+ * share this machine's upstream and CPU.
  */
 /**
  * Volume is deliberately low. A video carries whatever loudness its creator
@@ -83,69 +75,60 @@ export function builtInStreamDefaults(): StreamDefaults {
   };
 }
 
-export async function getStreamDefaults(prisma: PrismaClient): Promise<StreamDefaults> {
-  const rows = await prisma.appSetting.findMany({
-    where: { key: { in: [KEY_PRESET, KEY_FRAMERATE, KEY_BITRATE, KEY_VOLUME, KEY_IDLE_STOP, KEY_MAX_VIDEO, KEY_LIVE_AUDIO, KEY_LIVE_VIDEO, KEY_LIVE_MAX] } },
-  });
-  const stored = new Map(rows.map((r) => [r.key, r.value]));
-  const fallback = builtInStreamDefaults();
-
+/** What the music bots of one server connection stream with: its own row, or the shipped values as long as it has none. */
+export async function getStreamDefaults(prisma: PrismaClient, serverConfigId: number): Promise<StreamDefaults> {
+  const row: StreamSettings | null = await prisma.streamSettings.findUnique({ where: { serverConfigId } });
+  const builtIn = builtInStreamDefaults();
+  if (!row) return builtIn;
+  const { serverConfigId: _id, ...stored } = row;
   // A stored preset that no longer exists (renamed or removed in an update)
   // falls back rather than reaching the sidecar as an unknown name.
-  const preset = stored.get(KEY_PRESET);
-  const framerate = Number(stored.get(KEY_FRAMERATE));
-  // 0 is a real choice here (mute), so this checks for a stored value rather
-  // than falling back on anything falsy the way the others can.
-  const storedVolume = stored.get(KEY_VOLUME);
-  const volume = storedVolume === undefined ? NaN : Number(storedVolume);
-  const storedIdleStop = stored.get(KEY_IDLE_STOP);
-  const idleStopMinutes = storedIdleStop === undefined ? NaN : Number(storedIdleStop);
-
-  return {
-    preset: preset && preset in STREAM_PRESETS ? preset : fallback.preset,
-    framerate: Number.isFinite(framerate) && framerate > 0 ? framerate : fallback.framerate,
-    bitrate: stored.get(KEY_BITRATE) || fallback.bitrate,
-    volume: Number.isFinite(volume) && volume >= 0 && volume <= 100 ? volume : fallback.volume,
-    idleStopMinutes:
-      Number.isInteger(idleStopMinutes) && idleStopMinutes >= 0 && idleStopMinutes <= IDLE_STOP_MAX_MINUTES
-        ? idleStopMinutes
-        : fallback.idleStopMinutes,
-    maxVideoMinutes: isValidMaxVideoMinutes(Number(stored.get(KEY_MAX_VIDEO)))
-      ? Number(stored.get(KEY_MAX_VIDEO))
-      : fallback.maxVideoMinutes,
-    liveAudioEnabled: stored.has(KEY_LIVE_AUDIO) ? stored.get(KEY_LIVE_AUDIO) === 'true' : fallback.liveAudioEnabled,
-    liveVideoEnabled: stored.has(KEY_LIVE_VIDEO) ? stored.get(KEY_LIVE_VIDEO) === 'true' : fallback.liveVideoEnabled,
-    liveMaxMinutes: isValidLiveMaxMinutes(Number(stored.get(KEY_LIVE_MAX))) ? Number(stored.get(KEY_LIVE_MAX)) : fallback.liveMaxMinutes,
-  };
-}
-
-export function isValidMaxVideoMinutes(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_VIDEO_MAX_MINUTES;
-}
-
-export function isValidLiveMaxMinutes(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= IDLE_STOP_MAX_MINUTES;
-}
-
-export async function setStreamDefaults(prisma: PrismaClient, values: StreamDefaults): Promise<StreamDefaults> {
-  const pairs: Array<[string, string]> = [
-    [KEY_PRESET, values.preset],
-    [KEY_FRAMERATE, String(values.framerate)],
-    [KEY_BITRATE, values.bitrate],
-    [KEY_VOLUME, String(values.volume)],
-    [KEY_IDLE_STOP, String(values.idleStopMinutes)],
-    [KEY_MAX_VIDEO, String(values.maxVideoMinutes)],
-    [KEY_LIVE_AUDIO, String(values.liveAudioEnabled)],
-    [KEY_LIVE_VIDEO, String(values.liveVideoEnabled)],
-    [KEY_LIVE_MAX, String(values.liveMaxMinutes)],
-  ];
-  await prisma.$transaction(
-    pairs.map(([key, value]) =>
-      prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } }),
-    ),
-  );
-  return values;
+  return stored.preset in STREAM_PRESETS ? stored : { ...stored, preset: builtIn.preset };
 }
 
 /** Bitrates are written the way ffmpeg wants them, e.g. `6000k` or `2M`. */
-export const BITRATE_PATTERN = /^\d{1,6}(k|K|m|M)?$/;
+const BITRATE_PATTERN = /^\d{1,6}(k|K|m|M)?$/;
+
+const wholeNumber = (min: number, max: number) => ({
+  ok: (v: unknown) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max,
+  must: `a whole number between ${min} and ${max}`,
+});
+const bool = { ok: (v: unknown) => typeof v === 'boolean', must: 'true or false' };
+
+const RULES: Record<keyof StreamDefaults, { ok: (v: unknown) => boolean; must: string }> = {
+  preset: { ok: (v) => typeof v === 'string' && Object.hasOwn(STREAM_PRESETS, v), must: `one of: ${Object.keys(STREAM_PRESETS).join(', ')}` },
+  framerate: wholeNumber(1, 120),
+  // Checked for shape, not for sanity: what a machine can actually push is
+  // the admin's business, but a typo reaching ffmpeg as a bitrate argument
+  // makes the stream fail to start with nothing useful in the UI.
+  bitrate: { ok: (v) => typeof v === 'string' && BITRATE_PATTERN.test(v), must: 'like 6000k or 2M' },
+  volume: wholeNumber(0, 100),
+  idleStopMinutes: wholeNumber(0, IDLE_STOP_MAX_MINUTES),
+  maxVideoMinutes: wholeNumber(1, MAX_VIDEO_MAX_MINUTES),
+  liveAudioEnabled: bool,
+  liveVideoEnabled: bool,
+  liveMaxMinutes: wholeNumber(0, IDLE_STOP_MAX_MINUTES),
+};
+
+/** The settings a request names, checked. What it leaves out stays as it is, so a change can go to several connections without levelling the rest. */
+export function parseStreamDefaults(body: unknown): Partial<StreamDefaults> {
+  const changes: Record<string, unknown> = {};
+  for (const [field, rule] of Object.entries(RULES)) {
+    let value = (body as Record<string, unknown> | undefined)?.[field];
+    if (value === undefined) continue;
+    if (typeof value === 'string') value = value.trim();
+    if (!rule.ok(value)) throw new AppError(400, `${field} must be ${rule.must}`);
+    changes[field] = value;
+  }
+  if (Object.keys(changes).length === 0) throw new AppError(400, `Nothing to change: name at least one of ${Object.keys(RULES).join(', ')}`);
+  return changes;
+}
+
+export async function setStreamDefaults(prisma: PrismaClient, serverConfigId: number, changes: Partial<StreamDefaults>): Promise<StreamDefaults> {
+  await prisma.streamSettings.upsert({
+    where: { serverConfigId },
+    create: { serverConfigId, ...builtInStreamDefaults(), ...changes },
+    update: changes,
+  });
+  return getStreamDefaults(prisma, serverConfigId);
+}
