@@ -61,65 +61,65 @@ interface NodeTypeDef {
 function getTriggerNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'trigger_event', label: l('trigger_event'), icon: Zap, color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_cron', label: l('trigger_cron'), icon: Clock, color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_webhook', label: l('trigger_webhook'), icon: Webhook, color: 'bg-violet-500/20 text-violet-400 border-violet-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_command', label: l('trigger_command'), icon: Terminal, color: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_support', label: l('trigger_support'), icon: Headset, color: 'bg-rose-500/20 text-rose-400 border-rose-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_recording', label: l('trigger_recording'), icon: CircleDot, color: 'bg-red-500/20 text-red-400 border-red-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_event', label: l('trigger_event'), icon: Zap, color: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border-emerald-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_cron', label: l('trigger_cron'), icon: Clock, color: 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_webhook', label: l('trigger_webhook'), icon: Webhook, color: 'bg-violet-500/20 text-violet-800 dark:text-violet-400 border-violet-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_command', label: l('trigger_command'), icon: Terminal, color: 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-400 border-cyan-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_support', label: l('trigger_support'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-400 border-rose-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_recording', label: l('trigger_recording'), icon: CircleDot, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: [], outputs: ['out'] } },
   ];
 }
 
 function getActionNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'action_message', label: l('action_message'), icon: MessageSquare, color: 'bg-blue-500/20 text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_poke', label: l('action_poke'), icon: Bell, color: 'bg-blue-500/20 text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_kick', label: l('action_kick'), icon: UserX, color: 'bg-red-500/20 text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_ban', label: l('action_ban'), icon: Ban, color: 'bg-red-500/20 text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_move', label: l('action_move'), icon: ArrowRightLeft, color: 'bg-orange-500/20 text-orange-400 border-orange-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_channelCreate', label: l('action_channelCreate'), icon: FolderPlus, color: 'bg-green-500/20 text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_channelEdit', label: l('action_channelEdit'), icon: PenLine, color: 'bg-green-500/20 text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_channelDelete', label: l('action_channelDelete'), icon: FolderMinus, color: 'bg-red-500/20 text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_groupAdd', label: l('action_groupAdd'), icon: Users, color: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_groupRemove', label: l('action_groupRemove'), icon: Users, color: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_webquery', label: l('action_webquery'), icon: Terminal, color: 'bg-sky-500/20 text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_webhook', label: l('action_webhook'), icon: Send, color: 'bg-sky-500/20 text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_httpRequest', label: l('action_httpRequest'), icon: Globe, color: 'bg-sky-500/20 text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_message', label: l('action_message'), icon: MessageSquare, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_poke', label: l('action_poke'), icon: Bell, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_kick', label: l('action_kick'), icon: UserX, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_ban', label: l('action_ban'), icon: Ban, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_move', label: l('action_move'), icon: ArrowRightLeft, color: 'bg-orange-500/20 text-orange-800 dark:text-orange-400 border-orange-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelCreate', label: l('action_channelCreate'), icon: FolderPlus, color: 'bg-green-500/20 text-green-800 dark:text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelEdit', label: l('action_channelEdit'), icon: PenLine, color: 'bg-green-500/20 text-green-800 dark:text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelDelete', label: l('action_channelDelete'), icon: FolderMinus, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_groupAdd', label: l('action_groupAdd'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_groupRemove', label: l('action_groupRemove'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_webquery', label: l('action_webquery'), icon: Terminal, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_webhook', label: l('action_webhook'), icon: Send, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_httpRequest', label: l('action_httpRequest'), icon: Globe, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
   ];
 }
 
 function getVoiceActionNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'action_voicePlay', label: l('action_voicePlay'), icon: Music, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceStop', label: l('action_voiceStop'), icon: Music, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceJoinChannel', label: l('action_voiceJoinChannel'), icon: LogIn, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceLeaveChannel', label: l('action_voiceLeaveChannel'), icon: LogOut, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceVolume', label: l('action_voiceVolume'), icon: Volume2, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voicePauseResume', label: l('action_voicePauseResume'), icon: Pause, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceSkip', label: l('action_voiceSkip'), icon: SkipForward, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceSeek', label: l('action_voiceSeek'), icon: Navigation, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceTts', label: l('action_voiceTts'), icon: Mic, color: 'bg-pink-500/20 text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voicePlay', label: l('action_voicePlay'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceStop', label: l('action_voiceStop'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceJoinChannel', label: l('action_voiceJoinChannel'), icon: LogIn, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceLeaveChannel', label: l('action_voiceLeaveChannel'), icon: LogOut, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceVolume', label: l('action_voiceVolume'), icon: Volume2, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voicePauseResume', label: l('action_voicePauseResume'), icon: Pause, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceSkip', label: l('action_voiceSkip'), icon: SkipForward, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceSeek', label: l('action_voiceSeek'), icon: Navigation, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceTts', label: l('action_voiceTts'), icon: Mic, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
   ];
 }
 
 function getSmartActionNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'action_afkMover', label: l('action_afkMover'), icon: Moon, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_idleKicker', label: l('action_idleKicker'), icon: Timer, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_pokeGroup', label: l('action_pokeGroup'), icon: Megaphone, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_rankCheck', label: l('action_rankCheck'), icon: Award, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_rankBonus', label: l('action_rankBonus'), icon: Gift, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_tempChannelCleanup', label: l('action_tempChannelCleanup'), icon: Trash2, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_exclusiveGroups', label: l('action_exclusiveGroups'), icon: Shield, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_serverName', label: l('action_serverName'), icon: PenLine, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_inactiveChannels', label: l('action_inactiveChannels'), icon: FolderMinus, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_inactiveClients', label: l('action_inactiveClients'), icon: UserX, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_channelPool', label: l('action_channelPool'), icon: FolderPlus, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_supportEnqueue', label: l('action_supportEnqueue'), icon: Headset, color: 'bg-rose-500/20 text-rose-400 border-rose-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_animatedChannel', label: l('action_animatedChannel'), icon: Sparkles, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: [], outputs: [] } },
+    { type: 'action_afkMover', label: l('action_afkMover'), icon: Moon, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_idleKicker', label: l('action_idleKicker'), icon: Timer, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_pokeGroup', label: l('action_pokeGroup'), icon: Megaphone, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_rankCheck', label: l('action_rankCheck'), icon: Award, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_rankBonus', label: l('action_rankBonus'), icon: Gift, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_tempChannelCleanup', label: l('action_tempChannelCleanup'), icon: Trash2, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_exclusiveGroups', label: l('action_exclusiveGroups'), icon: Shield, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_serverName', label: l('action_serverName'), icon: PenLine, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_inactiveChannels', label: l('action_inactiveChannels'), icon: FolderMinus, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_inactiveClients', label: l('action_inactiveClients'), icon: UserX, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelPool', label: l('action_channelPool'), icon: FolderPlus, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_supportEnqueue', label: l('action_supportEnqueue'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-400 border-rose-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_animatedChannel', label: l('action_animatedChannel'), icon: Sparkles, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: [], outputs: [] } },
   ];
 }
 
@@ -167,25 +167,25 @@ const TIMEZONES = ['Europe/Berlin', 'Europe/London', 'Europe/Paris', 'Europe/Mos
 function getLogicNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
-    { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
-    { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
-    { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'approval', label: l('approval'), icon: ShieldCheck, color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', handles: { inputs: ['in'], outputs: [...APPROVAL_OUTPUTS] } },
-    { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
-    { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'log', label: l('log'), icon: FileText, color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_generateCode', label: l('action_generateCode'), icon: Sparkles, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_countOnlineInGroups', label: l('action_countOnlineInGroups'), icon: Users, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_listMembership', label: l('action_listMembership'), icon: ListChecks, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
+    { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'approval', label: l('approval'), icon: ShieldCheck, color: 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-500/30', handles: { inputs: ['in'], outputs: [...APPROVAL_OUTPUTS] } },
+    { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-800 dark:text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
+    { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'log', label: l('log'), icon: FileText, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_generateCode', label: l('action_generateCode'), icon: Sparkles, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_countOnlineInGroups', label: l('action_countOnlineInGroups'), icon: Users, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_listMembership', label: l('action_listMembership'), icon: ListChecks, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
   ];
 }
 
 /** Subflows (#41): a subflow's Start and Exit nodes, and the Call node any flow can use. */
 function getSubflowNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
-  const color = 'bg-sky-500/20 text-sky-400 border-sky-500/30';
+  const color = 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30';
   return [
     { type: 'subflow_start', label: l('subflow_start'), icon: Play, color, handles: { inputs: [], outputs: ['out'] } },
     { type: 'subflow_exit', label: l('subflow_exit'), icon: Flag, color, handles: { inputs: ['in'], outputs: [] } },
@@ -1311,7 +1311,7 @@ export default function BotEditor() {
       </div>
 
       {isSubflow && (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-800 dark:text-sky-300">
           <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span className="font-medium">{t('pages.botEditor.subflow.strip', { version: bot?.version ?? 1 })}</span>
           <span className="text-muted-foreground">
@@ -1323,7 +1323,7 @@ export default function BotEditor() {
       )}
 
       {(!hasSsh || !hasWebQuery) && (
-        <div className="mb-2 space-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
+        <div className="mb-2 space-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-500">
           {!hasWebQuery && <p>{t('pages.botEditor.noWebQueryNotice')}</p>}
           {!hasSsh && <p>{t('pages.botEditor.noSshNotice')}</p>}
         </div>
@@ -1617,10 +1617,11 @@ export default function BotEditor() {
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
                         title={t('pages.botEditor.outputPortTitle', { port })}
                       />
+                      {/* 950 in the light themes: these labels stand on the grey canvas, not on the card. */}
                       {outputs.length > 1 && (
                         <span className={cn(
                           'text-[8px] font-mono-data ml-1 select-none pointer-events-none',
-                          isTrue ? 'text-green-400' : isFalse ? 'text-red-400' : isError ? 'text-orange-400' : 'text-muted-foreground',
+                          isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-400' : isError ? 'text-orange-950 dark:text-orange-400' : 'text-muted-foreground',
                         )}>
                           {meta.portLabels?.[port] ?? port}
                         </span>
@@ -1800,7 +1801,7 @@ export default function BotEditor() {
                         </pre>
                       </div>
                       {bot?.querySecretCalls > 0 && (
-                        <p role="status" className="flex gap-1 rounded border border-amber-500/30 bg-amber-500/10 p-1.5 text-[10px] text-amber-600 dark:text-amber-400">
+                        <p role="status" className="flex gap-1 rounded border border-amber-500/30 bg-amber-500/10 p-1.5 text-[10px] text-amber-800 dark:text-amber-400">
                           <AlertTriangle className="h-3 w-3 shrink-0 mt-px" aria-hidden />
                           {t('pages.botEditor.config.triggerWebhook.querySecretWarning', { count: bot.querySecretCalls, date: new Date(bot.querySecretLastAt).toLocaleString(i18n.language) })}
                         </p>
