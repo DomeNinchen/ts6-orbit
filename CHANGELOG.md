@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.14.0 · frontend 4.19.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.14.1 · frontend 4.19.1 · sidecar 4.0.0**
 
 ### New Features
 
@@ -111,6 +111,7 @@ Versions at the end of the month: **backend 4.14.0 · frontend 4.19.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed a second music bot's video stream breaking the one already running: its viewers suddenly saw the other video, or nothing. Only one video stream can run at a time, so the second start, from the web interface or with `!stream`, is now refused and names the bot that is streaming (a bot on a server you have no access to is mentioned without its name). The next stream can start as soon as the running one was stopped, failed, or its bot lost the connection. *backend 4.14.1, frontend 4.19.1* [#654](https://github.com/DomeNinchen/ts6-orbit/pull/654)
 - Fixed actions that did nothing and said nothing when they failed: deleting a ban, privilege key, temporary password, offline message, song, playlist, radio station, widget, music bot or server connection, creating a server or channel group, the playback and queue buttons of music bots, changing a bot's avatar or the language of the interface, and rechecking the YouTube cookies now show why it did not work. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)
 - Fixed lists that only said they could not be loaded; the change log, connection journal, backups, statistics history, client profile, temporary groups and several settings pages now add the reason. An offline message is only called possibly deleted when it really is gone. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)
 - Fixed copy buttons that did nothing, or claimed **Copied**, when the browser has no clipboard access (over plain http); on the pages **Tokens** and **Music Bots**, in the widget dialog, the update banner and the client details they now say so. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)
