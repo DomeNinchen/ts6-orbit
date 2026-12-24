@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
+import { useUserSettings } from '@/hooks/use-user-settings';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BackupStep, useBackupStep } from '@/components/shared/BackupStep';
 import { useRestoreLink } from '@/components/snapshot/use-restore-link';
@@ -87,8 +89,10 @@ export default function ServerGroups() {
   useEffect(() => {
     if (tempEntries) queryClient.invalidateQueries({ queryKey: ['server-group-members', selectedConfigId, selectedSid] });
   }, [tempEntries, queryClient, selectedConfigId, selectedSid]);
-  // ?sgid= from the global search selects that group, as a click on it would.
-  useAddressTarget('sgid', Array.isArray(data), (sgid) => {
+  // ?sgid= from the global search selects that group, as a click on it would. It waits for the
+  // user's settings: they set the list's height, and a later change would move the group out of view.
+  const { isFetched: settingsFetched } = useUserSettings();
+  useAddressTarget('sgid', settingsFetched && Array.isArray(data), (sgid) => {
     const group = (data as any[]).find((g) => String(g.sgid) === sgid);
     if (!group) return;
     setTab('groups');
@@ -262,7 +266,11 @@ export default function ServerGroups() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t('nav.items.serverGroups')}</h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-xl font-semibold">{t('nav.items.serverGroups')}</h1>
+          {/* Makes room for the bulk buttons, so ticking a group does not move the list. */}
+          {tab === 'groups' && checkedIds.size === 0 && <HeightSelect settingKey="serverGroupsHeight" />}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {checkedIds.size > 0 && (
             <>
@@ -312,7 +320,7 @@ export default function ServerGroups() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{t('pages.serverGroups.groupsHeading', { count: groups.length })}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[500px]">
+            <HeightArea settingKey="serverGroupsHeight" flush>
               <div className="p-2 space-y-0.5">
                 {groups.map((g: any) => (
                   <div
@@ -348,7 +356,7 @@ export default function ServerGroups() {
                   </div>
                 ))}
               </div>
-            </ScrollArea>
+            </HeightArea>
           </CardContent>
         </Card>
 
@@ -393,7 +401,7 @@ export default function ServerGroups() {
             {!selectedGroup ? (
               <p className="text-sm text-muted-foreground text-center py-12">{t('pages.serverGroups.selectGroupHint')}</p>
             ) : (
-              <ScrollArea className="h-[440px]">
+              <HeightArea settingKey="serverGroupsHeight">
                 <div className="space-y-1">
                   {Array.isArray(members) && members.length > 0 ? (
                     members.map((m: any, i: number) => {
@@ -448,7 +456,7 @@ export default function ServerGroups() {
                     <p className="text-sm text-muted-foreground text-center py-8">{t('pages.serverGroups.noMembers')}</p>
                   )}
                 </div>
-              </ScrollArea>
+              </HeightArea>
             )}
           </CardContent>
         </Card>

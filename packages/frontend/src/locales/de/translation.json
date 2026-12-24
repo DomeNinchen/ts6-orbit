@@ -4756,8 +4756,8 @@
           "temporary": "befristete Mitgliedschaft bis {{until}}",
           "fromEditor": {
             "group": "Warum? mit diesen Änderungen",
-            "actor": "Warum? mit diesen Änderungen (als handelnder Client)",
-            "target": "Warum? mit diesen Änderungen (als Ziel)",
+            "actor": "Warum? als handelnder Client",
+            "target": "Warum? als Ziel",
             "note": "Aus dem Editor übernommen. Die Änderungen sind dort noch nicht gespeichert."
           },
           "check": "Mit {{count}} geplanten Änderung(en) vergleichen",
