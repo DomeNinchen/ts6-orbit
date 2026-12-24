@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.15.0 · frontend 4.21.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.15.0 · frontend 4.21.2 · sidecar 4.1.0**
 
 ### New Features
 
@@ -115,6 +115,7 @@ Versions at the end of the month: **backend 4.15.0 · frontend 4.21.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed hints in input fields that are too long for their field: they stood still and trembled, then jumped to the other end. They now scroll calmly back and forth; if your system asks for less motion (in Windows: **Animation effects** switched off), they stay still and end with an ellipsis. The hint of **Ignore Groups** in the bot-flow template **Welcome Message** is also shorter. *frontend 4.21.2* [#662](https://github.com/DomeNinchen/ts6-orbit/pull/662), reported in [#649](https://github.com/DomeNinchen/ts6-orbit/issues/649)
 - Fixed the **Video** tab of the **Music Bots** page running off a phone screen: the picker for uploaded videos, the source field while a stream runs and queue entries with a long nickname now stay inside their card. The opened video list stays on the screen and shows long titles in full. *frontend 4.21.1* [#661](https://github.com/DomeNinchen/ts6-orbit/pull/661), reported in [#656](https://github.com/DomeNinchen/ts6-orbit/issues/656)
 - Fixed viewers of a video stream who were left waiting without a word when they could not join: the bot now turns them away and tells them why in a private message, and the preview in the web interface names the reason instead of "Request failed with status code 502". *backend 4.15.0, frontend 4.21.0* [#660](https://github.com/DomeNinchen/ts6-orbit/pull/660)
 - Fixed viewers of a video stream who got no picture and no reason once all UDP ports of the sidecar were in use; a viewer for whom no usable port is left is now refused, and the backend log names the port range (`ICE_UDP_PORT_MIN` to `ICE_UDP_PORT_MAX`). *sidecar 4.1.0* [#659](https://github.com/DomeNinchen/ts6-orbit/pull/659)
