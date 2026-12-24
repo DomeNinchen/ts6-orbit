@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LoadError, LoadingSpinner, PageLoader } from '@/components/shared/LoadingSpinner';
 import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { OnlineDot } from '@/components/shared/OnlineDot';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import {
@@ -1363,10 +1364,7 @@ export default function Permissions() {
                         ovClient === cl.id ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
                       )}
                     >
-                      <span
-                        className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', cl.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                        title={cl.online ? t('common.online') : t('common.offline')}
-                      />
+                      <OnlineDot online={cl.online} />
                       <span className="truncate flex-1">{cl.name}</span>
                       <span className="text-[10px] font-mono-data text-muted-foreground">#{cl.id}</span>
                     </button>
@@ -1659,10 +1657,7 @@ export default function Permissions() {
                         title={!ccChannel ? t('pages.permissions.chooseChannelFirst') : t('pages.permissions.addEntity', { name: ent.name })}
                       >
                         {showOffline && (
-                          <span
-                            className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', ent.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                            title={ent.online ? t('common.online') : t('common.offline')}
-                          />
+                          <OnlineDot online={ent.online} />
                         )}
                         <span className="truncate flex-1">{ent.name}</span>
                         <Plus className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -1743,10 +1738,7 @@ export default function Permissions() {
                         />
                         <span className="truncate flex items-center gap-1.5 flex-1">
                           {layer === 'client' && showOffline && (
-                            <span
-                              className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', ent.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                              title={ent.online ? t('common.online') : t('common.offline')}
-                            />
+                            <OnlineDot online={ent.online} />
                           )}
                           {ent.name}
                         </span>

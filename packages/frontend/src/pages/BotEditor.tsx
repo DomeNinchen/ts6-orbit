@@ -1617,11 +1617,11 @@ export default function BotEditor() {
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
                         title={t('pages.botEditor.outputPortTitle', { port })}
                       />
-                      {/* 950 in the light themes: these labels stand on the grey canvas, not on the card. */}
+                      {/* 950 or the plain text colour in the light themes: these labels stand on the grey canvas, not on the card. */}
                       {outputs.length > 1 && (
                         <span className={cn(
                           'text-[8px] font-mono-data ml-1 select-none pointer-events-none',
-                          isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-400' : isError ? 'text-orange-950 dark:text-orange-400' : 'text-muted-foreground',
+                          isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-400' : isError ? 'text-orange-950 dark:text-orange-400' : 'text-foreground dark:text-muted-foreground',
                         )}>
                           {meta.portLabels?.[port] ?? port}
                         </span>

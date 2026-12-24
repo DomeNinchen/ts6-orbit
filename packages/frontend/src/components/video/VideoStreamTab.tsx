@@ -423,7 +423,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
                     >
                       <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full ${
-                          viewer.iceState === 'connected' ? 'bg-green-500' : 'bg-yellow-500'
+                          viewer.iceState === 'connected' ? 'bg-green-700 dark:bg-green-500' : 'bg-yellow-700 dark:bg-yellow-500'
                         }`} />
                         <span className="text-sm">{t('components.videoStreamTab.clientHash', { id: viewer.clid })}</span>
                         <span className="text-xs text-muted-foreground">

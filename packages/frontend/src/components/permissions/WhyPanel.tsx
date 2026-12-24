@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { OnlineDot } from '@/components/shared/OnlineDot';
 import { errorReason } from '@/lib/ts-errors';
 import { downloadTextFile } from '@/lib/console/events';
 import { toast } from 'sonner';
@@ -102,8 +103,7 @@ function ClientField({ id, label, clients, loading, value, onChange }: {
               isSel(c.id) ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50')}
           >
             {multi && <Check className={cn('h-3 w-3 shrink-0', isSel(c.id) ? 'opacity-100' : 'opacity-0')} aria-hidden />}
-            <span className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', c.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-              title={c.online ? t('common.online') : t('common.offline')} />
+            <OnlineDot online={c.online} />
             <span className="truncate flex-1">{c.name}</span>
             <span className="text-[10px] font-mono-data text-muted-foreground">#{c.id}</span>
           </button>

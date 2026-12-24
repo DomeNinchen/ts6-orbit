@@ -261,7 +261,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                     {!sidebarCollapsed && (
                       <button
                         onClick={() => toggleSection(section.label)}
-                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary/80 hover:text-primary transition-colors"
+                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary/90 dark:text-primary/80 hover:text-primary transition-colors"
                       >
                         <span className="font-display">{section.label}</span>
                         <ChevronDown className={cn('h-3 w-3 transition-transform', isCollapsed && '-rotate-90')} />
