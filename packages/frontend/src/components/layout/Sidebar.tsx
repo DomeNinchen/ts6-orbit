@@ -83,7 +83,7 @@ function getNavSections(t: TFunction) {
         { to: '/bans', icon: Ban, label: t('nav.items.bans'), visible: may('bans.view'), ...needsWebQuery },
         { to: '/raid-protection', icon: ShieldAlert, label: t('nav.items.raidProtection'), visible: may('clients.kick'), ...needsWebQuery },
         { to: '/tokens', icon: KeyRound, label: t('nav.items.tokens'), visible: may('tokens.manage'), ...needsWebQuery },
-        // About who signs in to this app, not about the selected server, so it needs no WebQuery.
+        // Also about who signs in to this app, on any connection or none, so it needs no WebQuery.
         { to: '/connection-journal', icon: Fingerprint, label: t('nav.items.connectionJournal'), visible: adminOnly },
         // Changes made through this app, on any connection or none, so it needs no WebQuery either.
         { to: '/change-log', icon: History, label: t('nav.items.changeLog'), visible: adminOnly },

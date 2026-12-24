@@ -84,6 +84,12 @@ function text(raw: unknown, name: string): string | undefined {
   return raw;
 }
 
+/** ?server= is a connection, ?sid= one of its virtual servers. */
+function parseServer(req: Request): Pick<JournalFilters, 'serverConfigId' | 'virtualServerId'> {
+  const id = (raw: unknown, name: string) => (raw === undefined || raw === '' ? undefined : positiveInt(raw, name, 1, 1_000_000_000));
+  return { serverConfigId: id(req.query.server, 'server'), virtualServerId: id(req.query.sid, 'sid') };
+}
+
 function parseFilters(req: Request): JournalFilters {
   return {
     range: oneOf<JournalRange>(req.query.range, JOURNAL_RANGES, 'range') ?? 'all',
@@ -93,7 +99,7 @@ function parseFilters(req: Request): JournalFilters {
     q: text(req.query.q, 'q'),
     ip: text(req.query.ip, 'ip'),
     online: oneOf(req.query.online, ['1'] as const, 'online') === '1' ? true : undefined,
-    serverConfigId: req.query.server === undefined || req.query.server === '' ? undefined : positiveInt(req.query.server, 'server', 1, 1_000_000_000),
+    ...parseServer(req),
     country: countryCode(req.query.country),
   };
 }
@@ -144,7 +150,7 @@ connectionJournalRoutes.get('/by-ip', async (req: Request, res: Response, next) 
 
 // GET /api/connection-journal/countries - the countries in the journal, for the filter
 connectionJournalRoutes.get('/countries', async (req: Request, res: Response, next) => {
-  try { res.json(await listCountries(req.app.locals.prisma)); } catch (err) { next(err); }
+  try { res.json(await listCountries(req.app.locals.prisma, parseServer(req))); } catch (err) { next(err); }
 });
 
 // GET /api/connection-journal/ts-status - which TeamSpeak virtual servers are watched, and how

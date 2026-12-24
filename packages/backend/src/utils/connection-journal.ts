@@ -112,16 +112,24 @@ export interface JournalFilters {
   ip?: string;
   /** Only TeamSpeak sessions that have not ended. */
   online?: boolean;
-  /** Only TeamSpeak sessions on this server connection. */
+  /** Of the TeamSpeak sessions only those on this server connection. Web sign-ins belong to no server and stay in. */
   serverConfigId?: number;
+  /** With serverConfigId: only those on this virtual server of it. */
+  virtualServerId?: number;
   /** Only addresses in this country (ISO 3166-1 alpha-2). */
   country?: string;
 }
 
 const RANGE_MS: Record<Exclude<JournalRange, 'all'>, number> = { '24h': DAY_MS, '7d': 7 * DAY_MS, '30d': 30 * DAY_MS };
 
+/** The rows of one server, and every web sign-in: a failed login must not drop out of sight because a server is chosen (#596). */
+function serverScope(on: Pick<JournalFilters, 'serverConfigId' | 'virtualServerId'>): Prisma.ConnectionJournalEntryWhereInput {
+  if (on.serverConfigId === undefined) return {};
+  return { AND: [{ OR: [{ source: 'web' }, { serverConfigId: on.serverConfigId, virtualServerId: on.virtualServerId }] }] };
+}
+
 function buildWhere(filters: JournalFilters): Prisma.ConnectionJournalEntryWhereInput {
-  const where: Prisma.ConnectionJournalEntryWhereInput = {};
+  const where: Prisma.ConnectionJournalEntryWhereInput = serverScope(filters);
   // "Online now" is about who is there, however long ago they came: it ignores the period.
   if (filters.range !== 'all' && !filters.online) where.at = { gte: new Date(Date.now() - RANGE_MS[filters.range]) };
   if (filters.source) where.source = filters.source;
@@ -134,7 +142,6 @@ function buildWhere(filters: JournalFilters): Prisma.ConnectionJournalEntryWhere
     where.leftAt = null;
     where.leaveReason = null;
   }
-  if (filters.serverConfigId !== undefined) where.serverConfigId = filters.serverConfigId;
   if (filters.country) where.country = filters.country;
   if (filters.q) {
     where.OR = [
@@ -325,10 +332,10 @@ export async function listJournalByIp(
 }
 
 /** The countries that occur in the journal, most entries first - what the country filter offers. */
-export async function listCountries(prisma: PrismaClient): Promise<Array<{ country: string; count: number }>> {
+export async function listCountries(prisma: PrismaClient, on: Pick<JournalFilters, 'serverConfigId' | 'virtualServerId'> = {}): Promise<Array<{ country: string; count: number }>> {
   const groups = await prisma.connectionJournalEntry.groupBy({
     by: ['country'],
-    where: { country: { not: null } },
+    where: { ...serverScope(on), country: { not: null } },
     _count: { id: true },
   });
   return groups
