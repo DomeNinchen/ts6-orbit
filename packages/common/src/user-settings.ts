@@ -29,6 +29,7 @@ export interface UserSettings {
   channelTreeHeight?: AreaHeight;
   onlineGroupsHeight?: AreaHeight;
   botFlowsHeight?: AreaHeight;
+  musicBotsHeight?: AreaHeight;
   supportQueueHeight?: AreaHeight;
   filesHeight?: AreaHeight;
   iconsHeight?: AreaHeight;
@@ -50,7 +51,7 @@ export type OnlineGroupsSetting = Record<string, OnlineGroupChoice[]>;
 
 export const USER_SETTING_KEYS = [
   'dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups',
-  'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'supportQueueHeight',
+  'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'musicBotsHeight', 'supportQueueHeight',
   'filesHeight', 'iconsHeight', 'permissionsHeight', 'serverGroupsHeight',
 ] as const satisfies readonly (keyof UserSettings)[];
 export type UserSettingKey = (typeof USER_SETTING_KEYS)[number];
@@ -136,6 +137,7 @@ const PARSERS: { [K in UserSettingKey]: (raw: unknown) => UserSettings[K] | null
   channelTreeHeight: parseAreaHeight,
   onlineGroupsHeight: parseAreaHeight,
   botFlowsHeight: parseAreaHeight,
+  musicBotsHeight: parseAreaHeight,
   supportQueueHeight: parseAreaHeight,
   filesHeight: parseAreaHeight,
   iconsHeight: parseAreaHeight,

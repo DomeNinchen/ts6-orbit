@@ -3234,6 +3234,7 @@
         "width2": "2/3",
         "width3": "Ganz",
         "botFlowsHint": "Erscheint nur, wenn dieser Server Bot-Flows hat.",
+        "musicBotsHint": "Erscheint nur, wenn dieser Server Musik-Bots hat. Nur für Rollen, die Musik-Bots verwalten dürfen.",
         "supportQueueHint": "Erscheint nur, wenn auf diesem virtuellen Server eine Support-Warteschlange eingeschaltet ist.",
         "onlineGroupsHint": "Die verbundenen Mitglieder der Servergruppen, die du auswählst, mit ihrem Channel. Nur für Rollen, die Servergruppen sehen dürfen.",
         "saved": "Dashboard-Layout gespeichert",
@@ -5061,6 +5062,14 @@
       "tabPlaylists": "Playlists",
       "tabRadio": "Radio",
       "tabPermissions": "Berechtigungen",
+      "status": {
+        "stopped": "Gestoppt",
+        "starting": "Startet",
+        "connected": "Verbunden",
+        "playing": "Spielt",
+        "paused": "Pausiert",
+        "error": "Fehler"
+      },
       "shared": {
         "noneHereTitle": "Keine Musik-Bots auf diesem Server",
         "noneHereDescription": "Auf anderen Servern gibt es Musik-Bots: Wähle im Server-Wähler „Alle Server“, um sie zu sehen.",

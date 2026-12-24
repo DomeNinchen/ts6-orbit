@@ -13,7 +13,7 @@ test('channelTreeIdleMinutes takes whole minutes from 1 to 1440 only', () => {
 
 test('the area heights take auto, fill or whole pixels from 200 to 2000 only', () => {
   for (const key of [
-    'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'supportQueueHeight',
+    'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'musicBotsHeight', 'supportQueueHeight',
     'filesHeight', 'iconsHeight', 'permissionsHeight', 'serverGroupsHeight',
   ] as const) {
     for (const ok of ['auto', 'fill', 200, 450, 2000]) assert.equal(parseUserSetting(key, ok), ok);

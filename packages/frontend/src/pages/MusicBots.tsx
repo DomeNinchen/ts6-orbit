@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { musicRequestsApi } from '@/api/music-requests.api';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
@@ -180,8 +181,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
       <CardContent className="space-y-3">
         {/* Status badges */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline" className="text-[10px] capitalize">
-            {connection ? t(`pages.musicBots.botPlayerCard.connection.badge.${connection.phase}`) : bot.status}
+          <Badge variant="outline" className="text-[10px]">
+            {connection ? t(`pages.musicBots.botPlayerCard.connection.badge.${connection.phase}`) : t(`pages.musicBots.status.${bot.status}`)}
           </Badge>
           <Badge variant="outline" className="text-[10px]">{bot.nickname}</Badge>
           {bot.serverConfig && (
@@ -783,7 +784,7 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
 
 function BotsTab() {
   const { t } = useTranslation();
-  const { data } = useMusicBots();
+  const { data, isFetching } = useMusicBots();
   const { bots, elsewhere, isLoading, error } = useMusicBotsInScope();
   const newBot = useNewBotTarget();
   const { data: servers, error: serversError } = useServers();
@@ -858,6 +859,48 @@ function BotsTab() {
   const autoplayServerConfigId = editBot ? editBot.serverConfigId : (parseInt(form.serverConfigId) || null);
   const { data: autoplaySongs, error: autoplaySongsError } = useSongs(autoplayServerConfigId);
   const { data: autoplayStations, error: autoplayStationsError } = useRadioStations(autoplayServerConfigId);
+
+  const openEdit = (bot: MusicBotSummary) => {
+    setForm({
+      name: bot.name,
+      serverConfigId: String(bot.serverConfigId),
+      nickname: bot.nickname,
+      serverPassword: bot.serverPassword || '',
+      defaultChannel: bot.defaultChannel || '',
+      channelPassword: bot.channelPassword || '',
+      voicePort: bot.voicePort ?? 9987,
+      volume: bot.volume,
+      autoStart: bot.autoStart,
+      descriptionTemplate: bot.descriptionTemplate || '',
+      autoplayMode: bot.autoplayMode,
+      autoplaySongId: bot.autoplaySongId != null ? String(bot.autoplaySongId) : '',
+      autoplayRadioStationId: bot.autoplayRadioStationId != null ? String(bot.autoplayRadioStationId) : '',
+      // 0 is stored for "off"; the field then starts at 5 for when it is switched on
+      idlePauseEnabled: (bot.idlePauseMinutes ?? 0) > 0,
+      idlePauseMinutes: bot.idlePauseMinutes || 5,
+      voteSkipEnabled: bot.voteSkipEnabled,
+      voteSkipPercent: String(bot.voteSkipPercent),
+      voteSkipMinVotes: String(bot.voteSkipMinVotes),
+      voteSkipHint: bot.voteSkipHint,
+      fairQueue: bot.fairQueue ?? false,
+      normalizeLoudness: bot.normalizeLoudness ?? false,
+      loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
+      clientPlatform: bot.clientPlatform ?? 'Linux',
+      identity: '',
+    });
+    setAvatarFile(null);
+    setAvatarRemoved(false);
+    setEditBot(bot);
+  };
+  // ?edit= from the dashboard's tile, once: left in the address it would reopen the dialog with every tab change and reload.
+  // Looked up in the whole list: the address names one bot, whichever server the header shows. An unknown id opens nothing.
+  // A refetch under way is waited for: the form is filled once, and saving old values would undo newer ones.
+  const [, setParams] = useSearchParams();
+  useAddressTarget('edit', Array.isArray(data) && !isFetching, (id) => {
+    setParams((p) => { p.delete('edit'); return p; }, { replace: true });
+    const bot = (data as MusicBotSummary[]).find((b) => String(b.id) === id);
+    if (bot) openEdit(bot);
+  });
 
   if (isLoading) return <PageLoader />;
   if (error) return <LoadError error={error} />;
@@ -937,38 +980,7 @@ function BotsTab() {
             <BotPlayerCard
               key={bot.id}
               bot={bot}
-              onEdit={() => {
-                setForm({
-                  name: bot.name,
-                  serverConfigId: String(bot.serverConfigId),
-                  nickname: bot.nickname,
-                  serverPassword: bot.serverPassword || '',
-                  defaultChannel: bot.defaultChannel || '',
-                  channelPassword: bot.channelPassword || '',
-                  voicePort: bot.voicePort ?? 9987,
-                  volume: bot.volume,
-                  autoStart: bot.autoStart,
-                  descriptionTemplate: bot.descriptionTemplate || '',
-                  autoplayMode: bot.autoplayMode,
-                  autoplaySongId: bot.autoplaySongId != null ? String(bot.autoplaySongId) : '',
-                  autoplayRadioStationId: bot.autoplayRadioStationId != null ? String(bot.autoplayRadioStationId) : '',
-                  // 0 is stored for "off"; the field then starts at 5 for when it is switched on
-                  idlePauseEnabled: (bot.idlePauseMinutes ?? 0) > 0,
-                  idlePauseMinutes: bot.idlePauseMinutes || 5,
-                  voteSkipEnabled: bot.voteSkipEnabled,
-                  voteSkipPercent: String(bot.voteSkipPercent),
-                  voteSkipMinVotes: String(bot.voteSkipMinVotes),
-                  voteSkipHint: bot.voteSkipHint,
-                  fairQueue: bot.fairQueue ?? false,
-                  normalizeLoudness: bot.normalizeLoudness ?? false,
-                  loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
-                  clientPlatform: bot.clientPlatform ?? 'Linux',
-                  identity: '',
-                });
-                setAvatarFile(null);
-                setAvatarRemoved(false);
-                setEditBot(bot);
-              }}
+              onEdit={() => openEdit(bot)}
               onDuplicate={() => setDuplicateBot(bot)}
               onSaveTemplate={() => setTemplateBot(bot)}
               onDelete={() => setDeleteId(bot.id)}
@@ -2458,7 +2470,7 @@ function VideoTab() {
               <SelectContent>
                 {bots.map((b) => (
                   <SelectItem key={b.id} value={String(b.id)}>
-                    {botOption(b, all)} — {b.status}
+                    {botOption(b, all)} — {t(`pages.musicBots.status.${b.status}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
