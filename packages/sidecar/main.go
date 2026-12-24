@@ -1448,7 +1448,7 @@ func newAPI(sidecar *Sidecar) http.Handler {
 			sdp, err = stream.CreatePeer(req.ID)
 		}
 		if err != nil {
-			log.Printf("[API] CreatePeer error: %v", err)
+			log.Printf("[API] CreatePeer error: %s", logSafe(err.Error()))
 			status := 500
 			if errors.Is(err, errPortsFull) {
 				status = 503
@@ -1575,7 +1575,7 @@ func newAPI(sidecar *Sidecar) http.Handler {
 		}
 		stream, err := sidecar.find(req.Stream)
 		if err != nil {
-			log.Printf("[API] Setting the source failed: %v", err)
+			log.Printf("[API] Setting the source failed: %s", logSafe(err.Error()))
 			http.Error(w, err.Error(), 500)
 			return
 		}
