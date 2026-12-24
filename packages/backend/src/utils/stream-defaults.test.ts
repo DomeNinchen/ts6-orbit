@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { migrationNames } from '../db-migrate.js';
-import { builtInStreamDefaults, getStreamDefaults, parseStreamDefaults, setStreamDefaults } from './stream-defaults.js';
+import { builtInStreamDefaults, getStreamDefaults, getVideoStreamLimit, isValidVideoStreamLimit, parseStreamDefaults, setStreamDefaults, setVideoStreamLimit } from './stream-defaults.js';
 
 const MIGRATION = '20261224003556_stream_settings_per_connection';
 const sql = (name: string) => fs.readFileSync(path.join(path.resolve('prisma/migrations'), name, 'migration.sql'), 'utf8');
@@ -32,7 +32,7 @@ test('migration: every connection takes over the app-wide values, a key never sa
     stream_default_preset: '480p', stream_default_framerate: '24', stream_default_bitrate: '900k', stream_default_volume: '0', stream_idle_stop_minutes: '20',
     stream_max_video_minutes: '90', stream_live_audio_enabled: 'false', stream_live_video_enabled: 'true', stream_live_max_minutes: '45',
   }, async (prisma) => {
-    const all = { preset: '480p', framerate: 24, bitrate: '900k', volume: 0, idleStopMinutes: 20, maxVideoMinutes: 90, liveAudioEnabled: false, liveVideoEnabled: true, liveMaxMinutes: 45 };
+    const all = { preset: '480p', framerate: 24, bitrate: '900k', volume: 0, idleStopMinutes: 20, maxVideoMinutes: 90, liveAudioEnabled: false, liveVideoEnabled: true, liveMaxMinutes: 45, maxStreams: 0 };
     assert.deepEqual(await getStreamDefaults(prisma, 1), all);
     assert.deepEqual(await getStreamDefaults(prisma, 2), all);
   });
@@ -55,11 +55,22 @@ test('a change stays on its connection, leaves the other settings alone, and goe
   });
 });
 
+test('the limit for the whole manager is one until an admin changes it', async () => {
+  await migrated({}, async (prisma) => {
+    assert.equal(await getVideoStreamLimit(prisma), 1);
+    await setVideoStreamLimit(prisma, 3);
+    assert.equal(await getVideoStreamLimit(prisma), 3);
+    await prisma.appSetting.update({ where: { key: 'video_stream_limit' }, data: { value: '0' } });
+    assert.equal(await getVideoStreamLimit(prisma), 1);
+  });
+  assert.deepEqual([1, 20, 0, 21, 1.5, '2', null].map(isValidVideoStreamLimit), [true, true, false, false, false, false, false]);
+});
+
 test('parseStreamDefaults: only what is named, checked', () => {
   assert.deepEqual(parseStreamDefaults({ bitrate: ' 2M ', other: 1 }), { bitrate: '2M' });
   assert.deepEqual(parseStreamDefaults({ volume: 0, liveAudioEnabled: false }), { volume: 0, liveAudioEnabled: false });
   for (const bad of [
     undefined, {}, { other: 1 }, { preset: '4k' }, { preset: 'toString' }, { framerate: 0 }, { framerate: 121 }, { framerate: '60' }, { bitrate: 'fast' }, { volume: 101 },
-    { volume: null }, { idleStopMinutes: 1441 }, { maxVideoMinutes: 0 }, { maxVideoMinutes: 241 }, { liveAudioEnabled: 'true' }, { liveMaxMinutes: -1 },
+    { volume: null }, { idleStopMinutes: 1441 }, { maxVideoMinutes: 0 }, { maxVideoMinutes: 241 }, { liveAudioEnabled: 'true' }, { liveMaxMinutes: -1 }, { maxStreams: 21 },
   ]) assert.throws(() => parseStreamDefaults(bad), { statusCode: 400 }, JSON.stringify(bad));
 });

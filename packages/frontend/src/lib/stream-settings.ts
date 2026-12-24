@@ -1,7 +1,7 @@
 import type { StreamDefaults } from '../api/settings.api';
 
 export const STREAM_FIELDS = [
-  'preset', 'framerate', 'bitrate', 'volume', 'idleStopMinutes', 'maxVideoMinutes', 'liveAudioEnabled', 'liveVideoEnabled', 'liveMaxMinutes',
+  'preset', 'framerate', 'bitrate', 'volume', 'idleStopMinutes', 'maxVideoMinutes', 'liveAudioEnabled', 'liveVideoEnabled', 'liveMaxMinutes', 'maxStreams',
 ] as const satisfies readonly (keyof StreamDefaults)[];
 
 /** What is typed in the form: only the touched fields, '' for one that was emptied. */

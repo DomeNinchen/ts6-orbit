@@ -31,6 +31,25 @@ export interface StreamDefaults {
   liveVideoEnabled: boolean;
   /** Longest a live session may run before the bot ends it, in minutes; 0 = no limit. */
   liveMaxMinutes: number;
+  /** How many video streams may run at once on this connection; 0 = only the limit of the whole manager counts. */
+  maxStreams: number;
+}
+
+/** How many video streams may run at once in the whole manager: one unless an admin raises it. */
+export const DEFAULT_VIDEO_STREAM_LIMIT = 1;
+export const VIDEO_STREAM_LIMIT_MAX = 20;
+const KEY_STREAM_LIMIT = 'video_stream_limit';
+
+export const isValidVideoStreamLimit = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= VIDEO_STREAM_LIMIT_MAX;
+
+export async function getVideoStreamLimit(prisma: PrismaClient): Promise<number> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY_STREAM_LIMIT } });
+  const value = Number(row?.value);
+  return isValidVideoStreamLimit(value) ? value : DEFAULT_VIDEO_STREAM_LIMIT;
+}
+
+export async function setVideoStreamLimit(prisma: PrismaClient, limit: number): Promise<void> {
+  await prisma.appSetting.upsert({ where: { key: KEY_STREAM_LIMIT }, create: { key: KEY_STREAM_LIMIT, value: String(limit) }, update: { value: String(limit) } });
 }
 
 /**
@@ -72,6 +91,7 @@ export function builtInStreamDefaults(): StreamDefaults {
     // Off: a live video is a transcode that runs until someone stops it
     liveVideoEnabled: false,
     liveMaxMinutes: 0,
+    maxStreams: 0,
   };
 }
 
@@ -108,6 +128,7 @@ const RULES: Record<keyof StreamDefaults, { ok: (v: unknown) => boolean; must: s
   liveAudioEnabled: bool,
   liveVideoEnabled: bool,
   liveMaxMinutes: wholeNumber(0, IDLE_STOP_MAX_MINUTES),
+  maxStreams: wholeNumber(0, VIDEO_STREAM_LIMIT_MAX),
 };
 
 /** The settings a request names, checked. What it leaves out stays as it is, so a change can go to several connections without levelling the rest. */

@@ -32,7 +32,7 @@ Several bots per server, each with its own queue and volume, playing radio, YouT
 ![Music Bots](docs/musicbots.png)
 
 ### Video Streaming
-Streams YouTube, Twitch, Kick, a direct URL or a library video into a channel over WebRTC. One video stream can run at a time, across all bots and servers. YouTube and Twitch videos are limited to 15 minutes by default; an admin can raise that under Settings -> Streaming (up to 240 minutes). A channel that is live right now (Twitch, Kick, YouTube live) streams with picture and sound until it is stopped, skipped or goes offline; if the connection breaks, the stream is reopened by itself, and during a Twitch ad break viewers see a notice instead of a black picture. An admin switches live video on per server connection under Settings -> Streaming (off by default).
+Streams YouTube, Twitch, Kick, a direct URL or a library video into a channel over WebRTC. One video stream can run at a time by default; an admin can allow several at once under Settings -> Streaming, for the whole manager and per server connection (each one needs CPU power and upload bandwidth of its own). YouTube and Twitch videos are limited to 15 minutes by default; an admin can raise that under Settings -> Streaming (up to 240 minutes). A channel that is live right now (Twitch, Kick, YouTube live) streams with picture and sound until it is stopped, skipped or goes offline; if the connection breaks, the stream is reopened by itself, and during a Twitch ad break viewers see a notice instead of a black picture. An admin switches live video on per server connection under Settings -> Streaming (off by default).
 
 ![Video Streaming](docs/video-streaming.png)
 
@@ -71,7 +71,7 @@ All five permission layers, with a side-by-side comparison that highlights the d
 **Only for some features:**
 
 - **SSH ServerQuery** for bot flows that react to server events, live events in the Query console, and the Files and Icons pages. Everything else works over WebQuery alone.
-- **UDP `50000-50100` open on the host** for video streaming. This traffic cannot go through an HTTP reverse proxy. On a home server, also set `ICE_ANNOUNCE_IPS` to the host's LAN IP in `.env`, or the video stays black for viewers on that network.
+- **UDP `50000-50100` open on the host** for video streaming. Every viewer takes four or five of these ports, so the range is enough for about 20 viewers over all streams. This traffic cannot go through an HTTP reverse proxy. On a home server, also set `ICE_ANNOUNCE_IPS` to the host's LAN IP in `.env`, or the video stays black for viewers on that network.
 
 ## Quick Start (Docker)
 

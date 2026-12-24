@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { serversApi } from '@/api/servers.api';
-import type { StreamDefaults, StreamDefaultsResponse, StreamPreset } from '@/api/settings.api';
+import { settingsApi, type StreamDefaults, type StreamDefaultsResponse, type StreamPreset } from '@/api/settings.api';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useAllServers, useServers } from '@/hooks/use-servers';
 import { changedValues, commonValues, STREAM_FIELDS, type StreamDraft } from '@/lib/stream-settings';
+import { toastError } from '@/lib/toast-error';
 import { errorReason } from '@/lib/ts-errors';
 import { useServerStore } from '@/stores/server.store';
 
@@ -29,9 +30,10 @@ const LABELS: Record<keyof StreamDefaults, string> = {
   liveAudioEnabled: `${k}.liveAudioLabel`,
   liveVideoEnabled: `${k}.liveVideoLabel`,
   liveMaxMinutes: `${k}.liveMaxLabel`,
+  maxStreams: `${k}.maxStreamsLabel`,
 };
 
-type NumberField = 'framerate' | 'volume' | 'idleStopMinutes' | 'maxVideoMinutes' | 'liveMaxMinutes';
+type NumberField = 'framerate' | 'volume' | 'idleStopMinutes' | 'maxVideoMinutes' | 'liveMaxMinutes' | 'maxStreams';
 
 interface Connection { id: number; name: string }
 
@@ -173,6 +175,7 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
           {switchField('liveAudioEnabled', 'stream-live-audio', `${k}.liveAudioHint`)}
           {switchField('liveVideoEnabled', 'stream-live-video', `${k}.liveVideoHint`)}
           {numberField('liveMaxMinutes', 'stream-live-max', `${k}.liveMaxHint`, 0, 1440, 'max-w-[8rem]')}
+          {numberField('maxStreams', 'stream-max-streams', `${k}.maxStreamsHint`, 0, 20, 'max-w-[8rem]')}
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -190,6 +193,8 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
         </CardContent>
       </Card>
 
+      <ManagerLimitCard />
+
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
@@ -204,5 +209,53 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
         </ul>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** How many video streams may run at once: the one setting here that belongs to no server connection. */
+function ManagerLimitCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data, error } = useQuery({ queryKey: ['video-stream-limit'], queryFn: settingsApi.videoStreamLimit });
+  const [typed, setTyped] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: settingsApi.setVideoStreamLimit,
+    onSuccess: (saved) => {
+      qc.setQueryData(['video-stream-limit'], saved);
+      setTyped(null);
+      toast.success(t(`${k}.managerLimitSaved`));
+    },
+    onError: toastError,
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">{t(`${k}.managerLimitTitle`)}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {error && !data ? <LoadError error={error} /> : (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(Number(typed)); }}>
+            <div className="space-y-2">
+              <Label className="text-xs" htmlFor="stream-manager-limit">{t(`${k}.managerLimitLabel`)}</Label>
+              <Input
+                id="stream-manager-limit"
+                type="number"
+                min={1}
+                max={data?.max}
+                step={1}
+                required
+                className="max-w-[8rem]"
+                disabled={!data}
+                value={typed ?? data?.limit ?? ''}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">{t(`${k}.managerLimitHint`)}</p>
+            </div>
+            <Button type="submit" size="sm" disabled={!data || save.isPending || typed === null || Number(typed) === data.limit}>{t('common.save')}</Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

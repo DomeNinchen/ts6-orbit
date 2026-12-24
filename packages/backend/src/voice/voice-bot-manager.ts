@@ -11,7 +11,8 @@ import type { MusicCommandHandler } from './music-command-handler.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { UNDECRYPTABLE_HINT, decryptOrNull, encrypt } from '../utils/crypto.js';
-import { getStreamDefaults } from '../utils/stream-defaults.js';
+import { getStreamDefaults, getVideoStreamLimit } from '../utils/stream-defaults.js';
+import { SidecarClient } from './streaming/sidecar-client.js';
 import { LoudnessBackfill, LoudnessStore } from './audio/loudness.js';
 import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -141,6 +142,8 @@ export class VoiceBotManager extends EventEmitter {
     });
 
     console.log(`[VoiceBotManager] Loading ${dbBots.length} music bot(s)...`);
+    // Streams an earlier run left behind (a crash) would play on in the sidecar's container, unseen by anyone
+    if (process.env.SIDECAR_URL) new SidecarClient(process.env.SIDECAR_URL).closeAllStreams().catch(() => { /* not up yet, or older than 4.1.0 */ });
 
     for (const dbBot of dbBots) {
       let identity: IdentityData | undefined;
@@ -219,6 +222,10 @@ export class VoiceBotManager extends EventEmitter {
   private createBotInstance(config: VoiceBotConfig): VoiceBot {
     config.getOtherBotClientIds = () => this.otherBotClientIds(config.id);
     config.getLoudnessFilter = (item, targetLufs) => this.loudness.filterFor(item, targetLufs);
+    config.getVideoStreamLimits = async () => ({
+      total: await getVideoStreamLimit(this.prisma),
+      perServer: (await getStreamDefaults(this.prisma, config.serverConfigId)).maxStreams,
+    });
     config.getMaxVideoMinutes = async () => (await getStreamDefaults(this.prisma, config.serverConfigId)).maxVideoMinutes;
     config.getLiveSettings = async () => {
       const { liveAudioEnabled, liveVideoEnabled, liveMaxMinutes } = await getStreamDefaults(this.prisma, config.serverConfigId);

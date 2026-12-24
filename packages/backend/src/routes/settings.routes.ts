@@ -46,6 +46,7 @@ import {
 } from '../utils/bot-log-settings.js';
 import { pruneBotLogs, botLogStats } from '../utils/bot-log-retention.js';
 import { pruneAllFlowVersions } from '../utils/flow-versions.js';
+import { getVideoStreamLimit, isValidVideoStreamLimit, setVideoStreamLimit, VIDEO_STREAM_LIMIT_MAX } from '../utils/stream-defaults.js';
 import {
   webhookSettings, saveWebhookSettings, isValidWebhookSetting, WEBHOOK_DEFAULTS, WEBHOOK_BOUNDS, WEBHOOK_LIMITS, type WebhookSettings,
 } from '../utils/webhook-settings.js';
@@ -260,6 +261,22 @@ settingsRoutes.put('/raid-protection', requireAdmin, async (req: Request, res: R
     }
     await setRaidRetentionDays(req.app.locals.prisma, retentionDays);
     res.json({ retentionDays });
+  } catch (err) { next(err); }
+});
+
+// GET/PUT /api/settings/video-streams — how many video streams may run at once in the whole manager
+settingsRoutes.get('/video-streams', requireAdmin, async (req: Request, res: Response, next) => {
+  try {
+    res.json({ limit: await getVideoStreamLimit(req.app.locals.prisma), max: VIDEO_STREAM_LIMIT_MAX });
+  } catch (err) { next(err); }
+});
+
+settingsRoutes.put('/video-streams', requireAdmin, async (req: Request, res: Response, next) => {
+  try {
+    const { limit } = req.body ?? {};
+    if (!isValidVideoStreamLimit(limit)) throw new AppError(400, `limit must be a whole number from 1 to ${VIDEO_STREAM_LIMIT_MAX}`);
+    await setVideoStreamLimit(req.app.locals.prisma, limit);
+    res.json({ limit, max: VIDEO_STREAM_LIMIT_MAX });
   } catch (err) { next(err); }
 });
 

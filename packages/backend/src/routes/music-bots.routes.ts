@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
-import { botNotConnected, VideoStreamBusyError } from '../voice/voice-bot.js';
+import { botNotConnected, VideoStreamLimitError } from '../voice/voice-bot.js';
 import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
@@ -1136,9 +1136,10 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
     );
     res.json({ success: true, status: bot.videoStreamStatus });
   } catch (err) {
-    if (!(err instanceof VideoStreamBusyError)) return next(err);
-    const mayKnow = req.user!.role === 'admin' || await mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, err.holder).catch(() => false);
-    next(mayKnow ? err.named() : err);
+    if (!(err instanceof VideoStreamLimitError)) return next(err);
+    const mayKnow = await Promise.all(err.bots.map((b) => req.user!.role === 'admin'
+      || mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, { serverConfigId: b.serverConfigId, voicePort: b.serverPort }).catch(() => false)));
+    next(err.naming((b) => mayKnow[err.bots.indexOf(b)]));
   }
 });
 

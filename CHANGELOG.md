@@ -4,10 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.14.3 · frontend 4.20.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.15.0 · frontend 4.21.0 · sidecar 4.1.0**
 
 ### New Features
 
+- **Several video streams at the same time** — Several music bots can now stream a video side by side, each with its own picture, queue, viewers and preview; stopping or skipping one leaves the others alone. An admin sets how many may run at once under **Settings → Streaming**: one limit for the whole manager and, if wanted, one for each server connection. The default is still one, because every stream needs CPU power of its own. A start above the limit is refused and names the limit and the bots that are streaming. *backend 4.15.0, sidecar 4.1.0, frontend 4.21.0*
 - **Streaming sidecar carries several video streams** — The sidecar can now play several videos at the same time, each with its own picture, sound and viewers; starting, changing or ending one leaves the others alone. Its `GET /stats` lists every stream. A backend that does not use this yet keeps working with one stream as before. *sidecar 4.1.0* [#659](https://github.com/DomeNinchen/ts6-orbit/pull/659)
 - **Music Bots page follows the server selector** — The **Music Bots** page now shows the bots of the server chosen at the top, down to the virtual server (told by the bot's voice port), or those of every server you may use with **All servers**; it used to list all of them regardless of the selector. **Queue**, **Video**, **Library**, **Radio** and **Permissions** follow it too, and a new bot or a template goes to the chosen server; with **All servers** the dialog asks for it. The play dialog of a bot now opens with the library of the bot's own server. *frontend 4.20.0* [#655](https://github.com/DomeNinchen/ts6-orbit/pull/655), requested in [#653](https://github.com/DomeNinchen/ts6-orbit/issues/653)
 - **Stream settings per server connection** — Every server connection now has its own values under **Settings → Streaming**: quality, volume, the limits and the switches for live streams. The page shows the connection chosen at the top; with **All servers** it marks what differs and, after asking, saves only what you changed on every connection. A forbidden live stream links straight to the settings of the bot's connection. Whoever may manage a connection's music bots now starts streams with its values in the **Video** and **Library** tabs too; before, only admins did. The YouTube settings still apply to the whole instance. *backend 4.14.0, frontend 4.19.0* [#650](https://github.com/DomeNinchen/ts6-orbit/pull/650), requested in [#596](https://github.com/DomeNinchen/ts6-orbit/issues/596)
@@ -114,6 +115,7 @@ Versions at the end of the month: **backend 4.14.3 · frontend 4.20.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed viewers of a video stream who were left waiting without a word when they could not join: the bot now turns them away and tells them why in a private message, and the preview in the web interface names the reason instead of "Request failed with status code 502". *backend 4.15.0, frontend 4.21.0*
 - Fixed viewers of a video stream who got no picture and no reason once all UDP ports of the sidecar were in use; a viewer for whom no usable port is left is now refused, and the backend log names the port range (`ICE_UDP_PORT_MIN` to `ICE_UDP_PORT_MAX`). *sidecar 4.1.0* [#659](https://github.com/DomeNinchen/ts6-orbit/pull/659)
 - Fixed a subflow that now and then went on past its **Time limit** when a **Delay** inside it was longer than the time left; the **Call Subflow** node now always takes its error output then. *backend 4.14.3* [#658](https://github.com/DomeNinchen/ts6-orbit/pull/658)
 - Fixed pages, dialogs and dashboard tiles that showed an empty list, default values or an endless loading circle when their content could not be loaded; they now say **Could not be loaded** with the reason. This covers the pages under **Management**, **Security** and **Content**, **Statistics**, the settings and the dashboard; if the server list itself fails, the reason stands above every page. Without a network a page no longer waits forever. *frontend 4.19.2* [#652](https://github.com/DomeNinchen/ts6-orbit/pull/652)
@@ -163,6 +165,8 @@ Versions at the end of the month: **backend 4.14.3 · frontend 4.20.0 · sidecar
 
 **Streaming**
 
+- Several video streams at the same time need the backend and the sidecar of this version. If you update the sidecar on its own (`SIDECAR_URL` to another machine), update it too: with an older one a second stream is refused and the message says so.
+- Every viewer takes UDP ports of the sidecar's range (`50000-50100`): one, plus one per STUN server and per address in `ICE_ANNOUNCE_IPS`, so usually four or five, enough for 20 to 25 viewers over all streams. If you raise the limit and expect more viewers, widen the range: `ICE_UDP_PORT_MIN` and `ICE_UDP_PORT_MAX` under `environment` of the sidecar in the compose file (`.env` alone does not reach it), plus the ports published there and the firewall.
 - Every existing connection takes over the stream settings you have now, so `!stream` and admins stream as before. Whoever is not an admin but manages music bots now gets these values too, as does an API call that names no quality; until now their streams started from the web interface used 1080p, 60 fps and 6000k. A connection added later starts with the shipped values. The database update runs on its own when the backend starts. [#650](https://github.com/DomeNinchen/ts6-orbit/pull/650)
 - Update backend and frontend together: the stream settings moved from `/api/settings/stream-defaults` to `/api/servers/<id>/stream-settings`. [#650](https://github.com/DomeNinchen/ts6-orbit/pull/650)
 
