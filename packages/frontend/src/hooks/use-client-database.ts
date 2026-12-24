@@ -84,10 +84,10 @@ export function useClientDbDetails(cldbid: number | null) {
 
 /** The server's ban rules, prepared for matching profiles against them (shares the Bans page's query). */
 export function useClientDbBanIndex() {
-  const { data, isLoading } = useBans();
+  const { data, isLoading, error } = useBans();
   const rules = useMemo(() => (Array.isArray(data) ? data.map(toBan) : []), [data]);
   const index = useMemo(() => buildBanIndex(rules), [rules]);
-  return { rules, index, isLoading };
+  return { rules, index, isLoading, error: data ? null : error };
 }
 
 /** Database ids of the clients connected right now (the live list refreshes every few seconds). */

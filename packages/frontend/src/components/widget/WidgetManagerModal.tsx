@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { useWidgets, useCreateWidget, useUpdateWidget, useDeleteWidget, useRegenerateWidgetToken } from '@/hooks/use-widgets';
 import { useQuery } from '@tanstack/react-query';
 import { serversApi } from '@/api/servers.api';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilterEditor';
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
@@ -51,8 +52,8 @@ const THEME_OPTIONS = Object.entries(WIDGET_THEME_LABELS) as [WidgetTheme, strin
 
 export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const { t } = useTranslation();
-  const { data: widgets = [], isLoading } = useWidgets();
-  const { data: servers = [] } = useQuery<ServerConfig[]>({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { data: widgets, isLoading, error } = useWidgets();
+  const { data: servers = [], error: serversError } = useQuery<ServerConfig[]>({ queryKey: ['servers'], queryFn: serversApi.list });
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
@@ -228,13 +229,15 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
               {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
 
-              {widgets.length === 0 && !isLoading && (
+              {error && !widgets && <LoadError error={error} />}
+              {serversError && servers.length === 0 && <LoadError error={serversError} />}
+              {widgets?.length === 0 && (
                 <p className="text-sm text-muted-foreground py-8 text-center">
                   {t('components.widgetManager.noWidgets')}
                 </p>
               )}
 
-              {widgets.map((w) => (
+              {widgets?.map((w) => (
                 <div key={w.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className={cn('flex items-center gap-2', !w.enabled && 'opacity-50')}>

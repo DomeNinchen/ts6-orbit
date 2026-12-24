@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import i18n from '@/lib/i18n';
 import type { TFunction } from 'i18next';
@@ -101,8 +101,8 @@ export function SupportQueueSettingsDialog({ queueId, onClose, onSaved, onDelete
   const configQ = useQuery({ queryKey: ['support-queue-config', c, s, queueId], queryFn: () => supportQueueApi.config(c!, s!, queueId!), enabled: !!c && !!s && queueId !== null, staleTime: 0 });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const { data: channels } = useChannels();
-  const { data: groups } = useServerGroups();
+  const { data: channels, error: channelsError } = useChannels();
+  const { data: groups, error: groupsError } = useServerGroups();
   const [enabled, setEnabled] = useState(true);
   const [channelId, setChannelId] = useState(0);
   const [settings, setSettings] = useState<SupportQueueSettings | null>(null);
@@ -176,7 +176,7 @@ export function SupportQueueSettingsDialog({ queueId, onClose, onSaved, onDelete
           <DialogTitle>{t(isNew ? 'pages.support.settings.newTitle' : 'pages.support.settings.title')}</DialogTitle>
           <DialogDescription>{t('pages.support.settings.description')}</DialogDescription>
         </DialogHeader>
-        {!settings ? <PageLoader /> : (
+        {!settings ? (configQ.error ? <LoadError error={configQ.error} /> : <PageLoader />) : (
           <div className="space-y-4">
             {conflicts.length > 0 && (
               <div role="alert" className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
@@ -206,6 +206,8 @@ export function SupportQueueSettingsDialog({ queueId, onClose, onSaved, onDelete
               </Select>
               <p className="text-xs text-muted-foreground">{t('pages.support.settings.channelHint')}</p>
             </div>
+            {channelsError && !channels && <LoadError error={channelsError} />}
+            {groupsError && !groups && <LoadError error={groupsError} />}
             <IdPicker legend={t('pages.support.settings.groups')} options={groupOptions} value={settings.supporterGroupIds} onChange={(v) => set('supporterGroupIds', v)} />
             <IdPicker legend={t('pages.support.settings.vipGroups')} hint={t('pages.support.settings.vipGroupsHint')} options={groupOptions} value={settings.vipGroupIds} onChange={(v) => set('vipGroupIds', v)} />
             <IdPicker legend={t('pages.support.settings.afk')} options={channelOptions.filter((o) => o.id !== channelId)} value={settings.afkChannelIds} onChange={(v) => set('afkChannelIds', v)} />
@@ -261,7 +263,7 @@ export function SupportQueueSettingsDialog({ queueId, onClose, onSaved, onDelete
             </fieldset>
             <fieldset className="space-y-3 border-t border-border pt-4">
               <legend className="text-sm font-semibold">{t('pages.support.settings.historyTitle')}</legend>
-              <NumberRow id="sq-retention" label={t('pages.support.settings.retention')} hint={t('pages.support.settings.retentionHint')} min={SUPPORT_RETENTION_MIN_DAYS} max={SUPPORT_RETENTION_MAX_DAYS} value={retention ?? SUPPORT_RETENTION_DEFAULT_DAYS} onChange={setRetention} />
+              {retentionQ.error && !retentionQ.data ? <LoadError error={retentionQ.error} /> : <NumberRow id="sq-retention" label={t('pages.support.settings.retention')} hint={t('pages.support.settings.retentionHint')} min={SUPPORT_RETENTION_MIN_DAYS} max={SUPPORT_RETENTION_MAX_DAYS} value={retention ?? SUPPORT_RETENTION_DEFAULT_DAYS} onChange={setRetention} />}
             </fieldset>
             {(problem || missing || retentionProblem) && <p role="alert" className="text-sm text-destructive">{missing ?? problem ?? retentionProblem}</p>}
           </div>

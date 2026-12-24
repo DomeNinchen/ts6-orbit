@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { TELEGRAM_DEFAULT_API_BASE, type TelegramLinkInfo } from '@ts6/common';
 import { telegramApi } from '@/api/telegram.api';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -139,6 +139,7 @@ export function TelegramTab() {
           <CardTitle className="text-sm font-medium">{t(`${k}.linksTitle`)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
+          {links.error && !links.data && <LoadError error={links.error} />}
           {links.data && links.data.length === 0 && <p className="text-xs text-muted-foreground">{t(`${k}.noLinks`)}</p>}
           {links.data?.map((link) => (
             <div key={link.userId} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-xs">

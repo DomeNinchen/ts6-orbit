@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { complaintsApi } from '@/api/bans.api';
 import { useServerStore } from '@/stores/server.store';
 import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MessageSquareWarning } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
@@ -13,7 +13,7 @@ import { timeAgo } from '@/lib/utils';
 export default function Complaints() {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
-  const { data, isLoading } = useQuery({ queryKey: ['complaints', c, s], queryFn: () => complaintsApi.list(c!, s!), enabled: !!c && !!s });
+  const { data, isLoading, error } = useQuery({ queryKey: ['complaints', c, s], queryFn: () => complaintsApi.list(c!, s!), enabled: !!c && !!s });
 
   const complaints = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const columns: ColumnDef<DataTableFeatures, any>[] = useMemo(() => [
@@ -26,6 +26,7 @@ export default function Complaints() {
 
   if (!c || !s) return <EmptyState icon={MessageSquareWarning} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">

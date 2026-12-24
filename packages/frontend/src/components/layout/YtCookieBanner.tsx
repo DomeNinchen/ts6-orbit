@@ -9,8 +9,8 @@ export function YtCookieBanner() {
   const dismissedFor = useYtCookieBannerStore((s) => s.dismissedFor);
   const dismiss = useYtCookieBannerStore((s) => s.dismiss);
 
-  // valid === null means no cookie file is configured at all - not a problem
-  // to flag, the feature just isn't in use. Only a configured-but-broken
+  // valid === null means no cookie file is configured, or the check could not run - not a problem
+  // with the cookies to flag. Only a configured-but-broken
   // file (valid === false) is worth interrupting anyone about.
   if (!data || data.valid !== false || !data.checkedAt) return null;
   if (dismissedFor === data.checkedAt) return null;

@@ -1,8 +1,10 @@
+import type { CheckFailure } from '@ts6/common';
 import api from './client';
 
 export interface YtCookieCheckResult {
   valid: boolean | null;
   checkedAt: string | null;
+  failure: CheckFailure | null;
 }
 
 export const ytCookieCheckApi = {

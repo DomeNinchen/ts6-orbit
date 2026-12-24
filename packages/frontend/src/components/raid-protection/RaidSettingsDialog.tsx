@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 
 const POKE_MAX = 100;
 
@@ -27,7 +28,7 @@ const POKE_MAX = 100;
 export function RaidSettingsDialog({ config, onClose, onSaved }: { config: RaidProtectionConfig; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
-  const { data: groups } = useServerGroups();
+  const { data: groups, error: groupsError } = useServerGroups();
   const [enabled, setEnabled] = useState(config.enabled);
   const [settings, setSettings] = useState<RaidSettings>(config.settings);
   const [saving, setSaving] = useState(false);
@@ -179,6 +180,7 @@ export function RaidSettingsDialog({ config, onClose, onSaved }: { config: RaidP
 
           <fieldset className="space-y-3 border-t border-border pt-4">
             <legend className="text-sm font-semibold">{t('pages.raid.settings.exemptTitle')}</legend>
+            {groupsError && !groups && <LoadError error={groupsError} />}
             <IdPicker legend={t('pages.raid.settings.exemptGroups')} hint={t('pages.raid.settings.exemptGroupsHint')} options={groupOptions} value={settings.exemptGroupIds} onChange={(v) => set('exemptGroupIds', v)} />
             <NumberRow id="raid-known" label={t('pages.raid.settings.knownSessions')} hint={t('pages.raid.settings.knownSessionsHint')} min={RAID_LIMITS.knownSessions[0]} max={RAID_LIMITS.knownSessions[1]} value={settings.knownSessions} onChange={(v) => set('knownSessions', v)} />
             <NumberRow id="raid-grace" label={t('pages.raid.settings.graceMin')} hint={t('pages.raid.settings.graceMinHint')} min={RAID_LIMITS.graceMin[0]} max={RAID_LIMITS.graceMin[1]} value={settings.graceMin} onChange={(v) => set('graceMin', v)} />
@@ -215,7 +217,7 @@ export function RaidSettingsDialog({ config, onClose, onSaved }: { config: RaidP
 
           <fieldset className="space-y-3 border-t border-border pt-4">
             <legend className="text-sm font-semibold">{t('pages.raid.settings.historyTitle')}</legend>
-            <NumberRow id="raid-retention" label={t('pages.raid.settings.retention')} hint={t('pages.raid.settings.retentionHint')} min={RAID_RETENTION_MIN_DAYS} max={RAID_RETENTION_MAX_DAYS} value={retention ?? RAID_RETENTION_DEFAULT_DAYS} onChange={setRetention} />
+            {retentionQ.error && !retentionQ.data ? <LoadError error={retentionQ.error} /> : <NumberRow id="raid-retention" label={t('pages.raid.settings.retention')} hint={t('pages.raid.settings.retentionHint')} min={RAID_RETENTION_MIN_DAYS} max={RAID_RETENTION_MAX_DAYS} value={retention ?? RAID_RETENTION_DEFAULT_DAYS} onChange={setRetention} />}
           </fieldset>
 
           {(problem || noNotifyGroup || retentionProblem) && <p role="alert" className="text-sm text-destructive">{noNotifyGroup ?? problem ?? retentionProblem}</p>}

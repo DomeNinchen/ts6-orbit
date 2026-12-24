@@ -9,9 +9,19 @@ export interface ComponentVersionStatus {
   updateAvailable: boolean;
 }
 
+/** Why a check itself could not run, in the shape of an error answer of the API, so the interface words both the same way. */
+export interface CheckFailure {
+  error: string;
+  details?: string;
+  code?: string;
+}
+
 export interface UpdateCheckResult {
   backend: ComponentVersionStatus;
   sidecar: ComponentVersionStatus;
   frontendLatest: string | null;
+  /** When GitHub was last read; a failed check leaves it and the `latest` versions as they were. */
   checkedAt: string | null;
+  /** Set while the last check did not work. */
+  failure: CheckFailure | null;
 }

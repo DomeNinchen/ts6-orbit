@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { CheckFailure } from '@ts6/common';
 
 // TeamSpeak ServerQuery error codes worth surfacing with a specific message
 // instead of TeamSpeak's own few words. Sourced from the
@@ -42,6 +43,12 @@ const REASON_KEYS: Record<number | string, string> = {
   SOURCE_BOT_CHECK: 'errors.reason.sourceBotCheck',
   SOURCE_NOT_FOUND: 'errors.reason.sourceNotFound',
   SOURCE_FAILED: 'errors.reason.sourceFailed',
+  YTDLP_MISSING: 'errors.reason.ytDlpMissing',
+  COOKIE_FILE_INVALID: 'errors.reason.cookieFileInvalid',
+  GITHUB_UNREACHABLE: 'errors.reason.githubUnreachable',
+  GITHUB_TOKEN_REJECTED: 'errors.reason.githubTokenRejected',
+  GITHUB_RATE_LIMIT: 'errors.reason.githubRateLimit',
+  GITHUB_FAILED: 'errors.reason.githubFailed',
 };
 
 /** What really went wrong, for anything that failed: a request to this app's API, or something in the browser itself. */
@@ -74,6 +81,9 @@ export function errorReason(err: any, t: TFunction): string {
   const more = Array.isArray(details) ? details.join('; ') : details;
   return more ? `${error} (${more})` : error;
 }
+
+/** The same for a check that ran in the background and kept its reason. */
+export const checkFailureReason = (failure: CheckFailure, t: TFunction) => errorReason({ response: { data: failure } }, t);
 
 // TeamSpeak's answers to a change of a server group's members, measured on TS6
 const MEMBER_REASON_KEYS: Record<number, string> = {

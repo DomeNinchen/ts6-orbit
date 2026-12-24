@@ -6,6 +6,7 @@ import { FileUp, Loader2 } from 'lucide-react';
 import { IDENTITY_RAISE_MAX_LEVEL } from '@ts6/common';
 import { musicBotsApi } from '@/api/music.api';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,7 +65,7 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [target, setTarget] = useState('');
 
-  const { data: raise } = useQuery({
+  const { data: raise, error: raiseError } = useQuery({
     queryKey: ['music-bot-identity-raise', botId],
     queryFn: () => musicBotsApi.identityRaise(botId),
     // Poll only while a raise runs (this bot's or another's - the other one blocks the start button)
@@ -101,10 +102,12 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
 
   return (
     <div className="space-y-3">
-      <div className="text-xs">
-        <span className="text-muted-foreground">{t(`${KEY}.securityLevel`)}: </span>
-        <span className="font-mono">{raise ? level : '…'}</span>
-      </div>
+      {raiseError && !raise ? <LoadError error={raiseError} /> : (
+        <div className="text-xs">
+          <span className="text-muted-foreground">{t(`${KEY}.securityLevel`)}: </span>
+          <span className="font-mono">{raise ? level : '…'}</span>
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <Label className="text-xs" htmlFor="bot-identity-raise-target">{t(`${KEY}.raiseTitle`)}</Label>
@@ -125,7 +128,7 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
               onChange={(e) => setTarget(e.target.value)}
               placeholder={String(Math.min(level + 1, IDENTITY_RAISE_MAX_LEVEL))}
               className="w-24"
-              disabled={runningElsewhere || level >= IDENTITY_RAISE_MAX_LEVEL}
+              disabled={!raise || runningElsewhere || level >= IDENTITY_RAISE_MAX_LEVEL}
             />
             <Button type="button" variant="outline" size="sm" onClick={() => start.mutate()} disabled={!targetValid || runningElsewhere || start.isPending}>
               {t(`${KEY}.start`)}

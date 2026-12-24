@@ -4,6 +4,7 @@ import { useBandwidthHistory } from '@/hooks/use-dashboard';
 import { AXIS_TICK, isolatedDot } from '@/components/statistics/history-chart-parts';
 import { formatMillis, formatMillisTick, niceScale } from '@/lib/metric-format';
 import { cn } from '@/lib/utils';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { formatSampleTime, type BandwidthSample } from './BandwidthTile';
 
 const LINE = 'hsl(var(--chart-4))';
@@ -18,8 +19,9 @@ interface PingChartProps {
 /** The ping of the last 20 minutes. Hovering names every single measurement; one without an answer is a gap in the line. */
 export function PingChart({ axis = false, className }: PingChartProps) {
   const { t, i18n } = useTranslation();
-  const { data } = useBandwidthHistory();
+  const { data, error } = useBandwidthHistory();
   const rows = ((data ?? []) as BandwidthSample[]).map((s) => ({ t: s.timestamp, ping: s.ping == null || s.ping < 0 ? null : s.ping }));
+  if (error && !data) return axis ? <LoadError error={error} /> : null;
   if (rows.length < 2) return axis ? <p className="text-sm text-muted-foreground">{t('pages.dashboard.collectingData')}</p> : null;
 
   // At least 2 ms high, so a local server's 0-1 ms does not fill the whole height.

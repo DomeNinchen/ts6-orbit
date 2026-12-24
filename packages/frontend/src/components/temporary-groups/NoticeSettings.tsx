@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Textarea } from '@/components/ui/textarea';
 import { formatTempDate, tempGroupErrorMessage } from './TemporaryGroups';
 
@@ -61,7 +62,7 @@ export function NoticeSettingsCard() {
   const qc = useQueryClient();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const [open, setOpen] = useState(false);
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ['temporary-group-notices', c, s],
     queryFn: () => groupsApi.temporaryGroupNoticeSettings(c!, s!),
     enabled: !!c && !!s && open,
@@ -100,7 +101,7 @@ export function NoticeSettingsCard() {
         {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         <Bell className="h-4 w-4" /> {t('pages.temporaryGroups.notices.title')}
       </button>
-      {open && (!draft ? <div className="p-3"><Loader2 className="h-4 w-4 animate-spin" /></div> : (
+      {open && (!draft ? <div className="p-3">{error ? <LoadError error={error} /> : <Loader2 className="h-4 w-4 animate-spin" />}</div> : (
         <div className="space-y-3 border-t border-border p-3 text-sm">
           <p className="text-xs text-muted-foreground">{t('pages.temporaryGroups.notices.intro')}</p>
           <label className="flex items-center gap-2">

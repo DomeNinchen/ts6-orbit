@@ -4,7 +4,7 @@ import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { WidgetManagerModal } from '@/components/widget/WidgetManagerModal';
 import { LOUNGE_LEAD_TILES, TILE_WIDTH_CLASS, defaultLayout, isDefaultLayout, resolveLayout, tileDef, tilesFor } from '@/components/dashboard/tile-registry';
@@ -93,7 +93,7 @@ function ServerDashboard() {
   const [showOnlineFilter, setShowOnlineFilter] = useState(false);
 
   // The user's own tile layout. If it cannot be loaded the default is shown - the dashboard itself still works.
-  const { data: settings, isLoading: settingsLoading } = useUserSettings();
+  const { data: settings, isFetched: settingsFetched, error: settingsError } = useUserSettings();
   const saveLayout = useSaveUserSetting('dashboardLayout');
   const can = useAuthStore((s) => s.can);
   const defaults = tilesFor(defaultLayout(lounge), can);
@@ -142,12 +142,14 @@ function ServerDashboard() {
           icon={Wifi}
           title={t(error ? 'pages.dashboard.connectionFailedTitle' : 'pages.dashboard.stoppedTitle')}
           description={t(error ? 'pages.dashboard.connectionFailedDescription' : 'pages.dashboard.stoppedDescription')}
-        />
+        >
+          {!!error && <LoadError error={error} />}
+        </EmptyState>
       </div>
     );
   }
 
-  if (!data || !selectedSid || settingsLoading) return <PageLoader />;
+  if (!data || !selectedSid || !settingsFetched) return <PageLoader />;
 
   return (
     <div className="space-y-5 lounge:space-y-8">
@@ -180,7 +182,7 @@ function ServerDashboard() {
             </>
           ) : (
             <>
-              <Button size="sm" variant="outline" onClick={() => setDraft(layout)}>
+              <Button size="sm" variant="outline" onClick={() => setDraft(layout)} disabled={!settings}>
                 <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.tiles.customise')}
               </Button>
               {isAdmin && (
@@ -206,6 +208,8 @@ function ServerDashboard() {
           )}
         </div>
       </div>
+
+      {settingsError && !settings && <LoadError error={settingsError} />}
 
       {draft ? (
         <>

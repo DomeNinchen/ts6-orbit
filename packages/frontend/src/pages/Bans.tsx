@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDuration, timeAgo } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 export default function Bans() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
-  const { data, isLoading } = useBans();
+  const { data, isLoading, error } = useBans();
   const addBan = useAddBan();
   const deleteBan = useDeleteBan();
   const canManage = useAuthStore((s) => s.can('bans.manage'));
@@ -56,6 +56,7 @@ export default function Bans() {
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Ban} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleAdd = () => {
     const params: any = { time: parseInt(banDuration), banreason: banReason };

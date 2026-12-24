@@ -9,6 +9,7 @@ import { connectionJournalApi } from '@/api/connection-journal.api';
 import { formatBytes } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +25,7 @@ export function GeoIpCard() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const { data: status } = useQuery({
+  const { data: status, error } = useQuery({
     queryKey: ['connection-journal', 'geoip'],
     queryFn: connectionJournalApi.getGeoIp,
     // A download and the look-up of the older entries run on the server; follow them closely while they do.
@@ -77,7 +78,16 @@ export function GeoIpCard() {
     onError: failed(t('pages.connectionJournal.geoip.removeFailed')),
   });
 
-  if (!status) return null;
+  if (!status) {
+    return (
+      <Card className="card-hero">
+        <CardHeader>
+          <CardTitle className="text-sm font-medium">{t('pages.connectionJournal.geoip.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>{error && <LoadError error={error} />}</CardContent>
+      </Card>
+    );
+  }
 
   const busy = status.state !== 'idle';
   const percent = status.progress?.totalBytes ? Math.min(100, Math.round((status.progress.receivedBytes / status.progress.totalBytes) * 100)) : null;

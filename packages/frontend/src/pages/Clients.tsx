@@ -9,7 +9,7 @@ import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -29,10 +29,10 @@ export default function Clients() {
   const canDescribe = useAuthStore((s) => s.can('clients.manage'));
   const canAct = canMessage || canKick || canBan;
   const canBulk = canMove || canKick || canBan || canDescribe;
-  const { data, isLoading } = useClients();
+  const { data, isLoading, error } = useClients();
   // ?q= from the global search fills the table's search field.
   const [searchParams] = useSearchParams();
-  const { data: channelData } = useChannels();
+  const { data: channelData, error: channelsError } = useChannels();
   const kickClient = useKickClient();
   const banClient = useBanClient();
   const [selected, setSelected] = useState<any[]>([]);
@@ -131,6 +131,7 @@ export default function Clients() {
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Users} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -186,6 +187,7 @@ export default function Clients() {
         kind={dialog?.kind ?? null}
         targets={dialog?.targets ?? []}
         channels={channels}
+        channelsError={channelData ? null : channelsError}
         onClose={() => setDialog(null)}
         onDone={() => setSelected([])}
       />

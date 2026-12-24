@@ -24,16 +24,16 @@ export function useMusicBots() {
   });
 }
 
-/** The music bots of the server chosen in the header, or of all servers (#653). `elsewhere`: there are bots, but none here. */
+/** The music bots of the server chosen in the header, or of all servers (#653). `elsewhere`: there are bots, but none here. `error` only without a list. */
 export function useMusicBotsInScope() {
-  const { data, isLoading } = useMusicBots();
+  const { data, isLoading, error } = useMusicBots();
   const all = useAllServers();
   const { selectedConfigId, selectedSid } = useServerStore();
   const { data: virtualServers } = useVirtualServers();
   const allBots: MusicBotSummary[] = Array.isArray(data) ? data : [];
   const bots = all ? allBots
     : allBots.filter((b) => isMusicBotOnServer(b, selectedConfigId, selectedSid, Array.isArray(virtualServers) ? virtualServers : []));
-  return { bots, all, isLoading, elsewhere: bots.length === 0 && allBots.length > 0 };
+  return { bots, all, isLoading, loaded: !!data, error: data ? null : error, elsewhere: bots.length === 0 && allBots.length > 0 };
 }
 
 /** Where a new music bot goes: the chosen server, or with all servers the one picked in the dialog (`pick`), which starts at the last single one. */

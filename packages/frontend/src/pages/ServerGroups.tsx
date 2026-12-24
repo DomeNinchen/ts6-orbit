@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BackupStep, useBackupStep } from '@/components/shared/BackupStep';
 import { useRestoreLink } from '@/components/snapshot/use-restore-link';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,24 +42,24 @@ import { toastError } from '@/lib/toast-error';
 export default function ServerGroups() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
-  const { data, isLoading } = useServerGroups();
+  const { data, isLoading, error } = useServerGroups();
   const createGroup = useCreateServerGroup();
   const deleteGroup = useDeleteServerGroup();
   const addMember = useAddServerGroupMember();
   const removeMember = useRemoveServerGroupMember();
   const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
-  const { data: members } = useServerGroupMembers(selectedGroup);
+  const { data: members, error: membersError } = useServerGroupMembers(selectedGroup);
   const [showCreate, setShowCreate] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ sgid: number; name: string } | null>(null);
   const [newName, setNewName] = useState('');
   const [showAddMember, setShowAddMember] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
-  const { data: dbClients } = useClientDatabase();
+  const { data: dbClients, error: dbClientsError } = useClientDatabase();
   const [checkedIds, setCheckedIds] = useState<Set<number>>(new Set());
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const queryClient = useQueryClient();
   // Groups whose members non-admins may not kick, ban or move (admins mark them here).
-  const { data: protectedSgids } = useQuery({
+  const { data: protectedSgids, error: protectedError } = useQuery({
     queryKey: ['protected-server-groups', selectedConfigId, selectedSid],
     queryFn: () => groupsApi.protectedServerGroups(selectedConfigId!, selectedSid!),
     enabled: !!selectedConfigId && !!selectedSid,
@@ -254,6 +254,7 @@ export default function ServerGroups() {
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Shield} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const groups = Array.isArray(data) ? data : [];
   const selectedGroupName = groups.find((g: any) => Number(g.sgid) === Number(selectedGroup))?.name ?? `#${selectedGroup}`;
@@ -388,6 +389,7 @@ export default function ServerGroups() {
             </div>
           </CardHeader>
           <CardContent>
+            {isAdmin && protectedError && !protectedSgids && <LoadError error={protectedError} />}
             {!selectedGroup ? (
               <p className="text-sm text-muted-foreground text-center py-12">{t('pages.serverGroups.selectGroupHint')}</p>
             ) : (
@@ -440,6 +442,8 @@ export default function ServerGroups() {
                       </div>
                       );
                     })
+                  ) : membersError && !members ? (
+                    <LoadError error={membersError} />
                   ) : (
                     <p className="text-sm text-muted-foreground text-center py-8">{t('pages.serverGroups.noMembers')}</p>
                   )}
@@ -512,6 +516,8 @@ export default function ServerGroups() {
                     </Button>
                   </div>
                 ))
+              ) : dbClientsError && !dbClients ? (
+                <LoadError error={dbClientsError} />
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-8">{t('pages.serverGroups.noMatchingClients')}</p>
               )}

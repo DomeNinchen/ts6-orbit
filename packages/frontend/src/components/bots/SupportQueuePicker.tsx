@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { supportQueueApi } from '@/api/support-queue.api';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -32,6 +33,7 @@ export function SupportQueuePicker({ id, configId, sid, value, allowAny, onChang
           {value && !known && <SelectItem value={value}>#{value}</SelectItem>}
         </SelectContent>
       </Select>
+      {q.error && !q.data && <LoadError error={q.error} />}
       {q.isSuccess && queues.length === 0 && <p className="mt-1 text-[10px] text-amber-400">{t('pages.botEditor.config.support.noQueue')}</p>}
     </div>
   );

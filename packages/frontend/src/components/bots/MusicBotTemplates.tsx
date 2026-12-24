@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { LibraryEntryInfo } from './FlowLibrary';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -30,7 +31,7 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
-  const { data: entries } = useTemplates();
+  const { data: entries, error } = useTemplates();
   const own = (entries ?? []).filter((e) => me?.role === 'admin' || e.createdById === me?.id);
   const [name, setName] = useState(bot.name);
   const [description, setDescription] = useState('');
@@ -57,6 +58,7 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
             <Label htmlFor="music-tpl-name" className="text-xs">{t('common.name')}</Label>
             <Input id="music-tpl-name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
+          {error && !entries && <LoadError error={error} />}
           {own.length > 0 && (
             <div>
               <Label htmlFor="music-tpl-replace" className="text-xs">{t('components.flowLibrary.saveAs')}</Label>
@@ -84,11 +86,11 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
 }
 
 /** The library: deploy onto a connection and voice port the user may use, delete one's own (admin: any). */
-export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onClose: () => void }) {
+export function MusicTemplatesDialog({ servers, serversError, onClose }: { servers: any[]; serversError: Error | null; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
-  const { data: entries, isLoading } = useTemplates();
+  const { data: entries, isLoading, error } = useTemplates();
   const [deploying, setDeploying] = useState<LibraryTemplate | null>(null);
   const [toDelete, setToDelete] = useState<LibraryTemplate | null>(null);
   const target = useNewBotTarget();
@@ -131,6 +133,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
               <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, ...target.on(v) })}>
                 <SelectTrigger id="music-tpl-deploy-server"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  {serversError && <LoadError error={serversError} />}
                   {servers.map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -144,6 +147,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
         ) : (
           <div className="space-y-2">
             {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
+            {error && !entries && <LoadError error={error} />}
             {entries?.length === 0 && <p className="text-xs text-muted-foreground/70">{t('pages.musicBots.templates.empty')}</p>}
             <ul className="space-y-2">
               {entries?.map((e) => (

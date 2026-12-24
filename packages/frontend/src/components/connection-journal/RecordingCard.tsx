@@ -5,6 +5,7 @@ import { connectionJournalApi } from '@/api/connection-journal.api';
 import { serversApi } from '@/api/servers.api';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,8 +22,8 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
   const qc = useQueryClient();
   const all = useAllServers();
   const { selectedConfigId, selectedSid } = useServerStore();
-  const { data: servers } = useServers();
-  const { data: tsStatus } = useQuery({
+  const { data: servers, error } = useServers();
+  const { data: tsStatus, error: statusError } = useQuery({
     queryKey: ['connection-journal', 'ts-status'],
     queryFn: connectionJournalApi.getTsStatus,
     // The state of the watching changes without anybody touching this page (a connection dropping, a login refused).
@@ -71,7 +72,9 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
             </Button>
           </div>
         )}
+        {error && !servers && <LoadError error={error} />}
         {servers && connections.length === 0 && <p className="text-xs">{t('pages.settings.serverAccess.noConnections')}</p>}
+        {statusError && !tsStatus && <LoadError error={statusError} />}
         <ul className="space-y-1.5" data-testid="journal-watched">
           {connections.map((c) => (
             <li key={c.id} className="rounded-md border px-3 py-2 text-xs space-y-1" data-testid="journal-watched-row">

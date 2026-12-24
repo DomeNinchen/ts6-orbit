@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { DiffView } from '@/components/bots/FlowTemplateDialogs';
@@ -28,7 +28,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
   const [editing, setEditing] = useState<{ id: number; note: string } | null>(null);
   const [restoreOpen, setRestoreOpen] = useState<false | 'ask' | 'deletes'>(false);
 
-  const { data: versions, isLoading } = useQuery<FlowVersionSummary[]>({ queryKey: ['bot-versions', botId], queryFn: () => botsApi.versions(botId) });
+  const { data: versions, isLoading, error } = useQuery<FlowVersionSummary[]>({ queryKey: ['bot-versions', botId], queryFn: () => botsApi.versions(botId) });
   const newest = versions?.[0];
   // Older -> newer: the two picked, or the one picked and the newest.
   const pair = (() => {
@@ -86,6 +86,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
       <ScrollArea className="min-h-0 flex-1 border-b border-border">
         <div className="space-y-1 p-2 pt-0">
           {isLoading && <LoadingSpinner />}
+          {error && !versions && <LoadError error={error} />}
           {versions?.map((v, i) => (
             <div
               key={v.id}
@@ -137,6 +138,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
           {pair && (
             <>
               {(from.isLoading || to.isLoading) && <LoadingSpinner />}
+              {!diff && (from.error || to.error) && <LoadError error={from.error ?? to.error} />}
               {diff && (
                 <div className="text-xs">
                   <DiffView

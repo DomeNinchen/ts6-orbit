@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { useEntityList } from '@/lib/console/entities';
 import { describeFailure } from '@/lib/console/events';
 import type { EventConnection, useEventListener } from '@/lib/console/use-event-listener';
@@ -109,6 +110,7 @@ export function EventsPanel({
                   #{channel.id} {channel.name}
                 </SelectItem>
               ))}
+              {channels.error && !channels.data && <div className="px-3 py-2"><LoadError error={channels.error} /></div>}
             </SelectContent>
           </Select>
         </div>

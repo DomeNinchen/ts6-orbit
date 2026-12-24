@@ -1,3 +1,5 @@
+import type { CheckFailure } from '@ts6/common';
+import { toCheckFailure } from '../middleware/error-handler.js';
 import { checkCookiesValid, getYtCookieFile } from '../voice/audio/youtube.js';
 
 /**
@@ -10,20 +12,27 @@ import { checkCookiesValid, getYtCookieFile } from '../voice/audio/youtube.js';
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h, same cadence as update-check - a real yt-dlp/YouTube round trip, not free
 
 export interface YtCookieCheckResult {
-  /** null = no cookie file configured at all (not a problem to flag - the feature just isn't in use) */
+  /** null = no cookie file configured at all (not a problem to flag - the feature just isn't in use), or the check could not run (`failure`) */
   valid: boolean | null;
   checkedAt: string | null;
+  failure: CheckFailure | null;
 }
 
-let cached: YtCookieCheckResult = { valid: null, checkedAt: null };
+let cached: YtCookieCheckResult = { valid: null, checkedAt: null, failure: null };
 
 async function runCheck(): Promise<void> {
   if (!getYtCookieFile()) {
-    cached = { valid: null, checkedAt: new Date().toISOString() };
+    cached = { valid: null, checkedAt: new Date().toISOString(), failure: null };
     return;
   }
-  const valid = await checkCookiesValid();
-  cached = { valid, checkedAt: new Date().toISOString() };
+  let valid: boolean | null = null;
+  let failure: CheckFailure | null = null;
+  try {
+    valid = await checkCookiesValid();
+  } catch (err) {
+    failure = toCheckFailure(err);
+  }
+  cached = { valid, checkedAt: new Date().toISOString(), failure };
 }
 
 export function getCachedCookieCheck(): YtCookieCheckResult {

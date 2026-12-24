@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { VideoPlayer } from './VideoPlayer';
 import { LiveBadge, LiveThumbnail, useLiveEndNotice } from '@/components/shared/Live';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSongs } from '@/hooks/use-music-library';
 import {
@@ -82,7 +83,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
 
   const { data: videoLibrary } = useSongs(serverConfigId, 'video');
 
-  const { data: streamStatus } = useVideoStreamStatus(botId);
+  const { data: streamStatus, error: statusError } = useVideoStreamStatus(botId);
   const startStream = useStartVideoStream();
   const stopStream = useStopVideoStream();
   const setSource = useSetStreamSource();
@@ -158,7 +159,10 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
             </p>
           )}
 
-          {isBotConnected && (
+          {/* Without it nobody knows whether a stream runs: neither offer to start one nor say there is none. */}
+          {isBotConnected && !streamStatus && (statusError ? <LoadError error={statusError} /> : <LoadingSpinner />)}
+
+          {isBotConnected && streamStatus && (
             <>
               <div className="space-y-2">
                 <Label>{t('components.videoStreamTab.sourceUrl')}</Label>
@@ -362,7 +366,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
       )}
 
       {/* Live Preview */}
-      {isBotConnected && (
+      {isBotConnected && streamStatus && (
         <Card className="card-hero">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t('components.videoStreamTab.livePreview')}</CardTitle>
