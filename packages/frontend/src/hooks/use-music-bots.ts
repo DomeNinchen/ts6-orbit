@@ -5,6 +5,9 @@ import { toastError } from '../lib/toast-error';
 import { toast } from 'sonner';
 import i18n from '../lib/i18n';
 import { errorReason } from '../lib/ts-errors';
+import { isMusicBotOnServer } from '../lib/server-scope';
+import { useServerStore } from '../stores/server.store';
+import { useAllServers, useVirtualServers } from './use-servers';
 
 export function useMusicBots() {
   return useQuery({
@@ -19,6 +22,32 @@ export function useMusicBots() {
       return busy ? 3000 : 15000;
     },
   });
+}
+
+/** The music bots of the server chosen in the header, or of all servers (#653). `elsewhere`: there are bots, but none here. */
+export function useMusicBotsInScope() {
+  const { data, isLoading } = useMusicBots();
+  const all = useAllServers();
+  const { selectedConfigId, selectedSid } = useServerStore();
+  const { data: virtualServers } = useVirtualServers();
+  const allBots: MusicBotSummary[] = Array.isArray(data) ? data : [];
+  const bots = all ? allBots
+    : allBots.filter((b) => isMusicBotOnServer(b, selectedConfigId, selectedSid, Array.isArray(virtualServers) ? virtualServers : []));
+  return { bots, all, isLoading, elsewhere: bots.length === 0 && allBots.length > 0 };
+}
+
+/** Where a new music bot goes: the chosen server, or with all servers the one picked in the dialog (`pick`), which starts at the last single one. */
+export function useNewBotTarget() {
+  const pick = useAllServers();
+  const { selectedConfigId, selectedSid } = useServerStore();
+  const { data: virtualServers } = useVirtualServers();
+  const own = (Array.isArray(virtualServers) ? virtualServers : []).find((v: any) => Number(v.virtualserver_id) === Number(selectedSid));
+  /** The form fields for a connection; only the chosen one's voice port is known here. */
+  const on = (serverConfigId: string) => ({
+    serverConfigId,
+    voicePort: (serverConfigId === String(selectedConfigId) && Number(own?.virtualserver_port)) || 9987,
+  });
+  return { pick, on, start: on(String(selectedConfigId ?? '')) };
 }
 
 export function useMusicBot(id: number | null) {

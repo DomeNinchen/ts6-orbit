@@ -4,7 +4,7 @@ import { musicRequestsApi } from '@/api/music-requests.api';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
 import { musicBotsApi } from '@/api/music.api';
 import {
-  useMusicBots, useCreateMusicBot, useDuplicateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
+  useMusicBots, useMusicBotsInScope, useNewBotTarget, useCreateMusicBot, useDuplicateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
   useStartMusicBot, useStopMusicBot, useMusicBotState,
   usePlaySong, usePlayUrl, usePausePlayback, useResumePlayback, useStopPlayback,
   useSkipTrack, usePreviousTrack, useSeek, useSetVolume,
@@ -17,7 +17,7 @@ import {
 import { useSongs, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
 import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlayRadio, useRadioLibrary, useSaveLibraryStation, useDeleteLibraryStation, useSetRadioPresetHidden } from '@/hooks/use-radio-stations';
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
-import { useServers, serverCapabilities } from '@/hooks/use-servers';
+import { useAllServers, useServers, serverCapabilities } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -439,8 +439,46 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
 
 // ─── Play Song Dialog ─────────────────────────────────────────────────────────
 
-function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pendingUrl, onEnqueue, onLoadPlaylist }: {
+/** The bot a tab works on: the picked one while the header's server has it, else `first`. */
+function useChosenBot(bots: MusicBotSummary[], first: number | undefined) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const botId = bots.some((b) => b.id === picked) ? picked : null;
+  useEffect(() => {
+    if (botId === null && first !== undefined) setPicked(first);
+  }, [botId, first]);
+  return [botId, setPicked] as const;
+}
+
+/** With all servers a bot's name alone may not tell which server it is on. */
+const botOption = (bot: MusicBotSummary, all: boolean) => (all && bot.serverConfig ? `${bot.name} · ${bot.serverConfig.name}` : bot.name);
+
+/** The connection a tab works on: the header's, or with all servers the tab's own choice, which starts at the last single one. */
+function useTabServer() {
+  const { selectedConfigId } = useServerStore();
+  const all = useAllServers();
+  const [picked, setPicked] = useState<number | null>(null);
+  return { configId: (all && picked) || selectedConfigId, picker: all && <TabServerSelect configId={picked || selectedConfigId} onChange={setPicked} /> };
+}
+
+function TabServerSelect({ configId, onChange }: { configId: number | null; onChange: (configId: number) => void }) {
+  const { t } = useTranslation();
+  const { data: servers } = useServers();
+  return (
+    <Select value={String(configId || '')} onValueChange={(v) => onChange(parseInt(v))}>
+      <SelectTrigger className="w-48" aria-label={t('pages.musicBots.botsTab.serverLabel')}><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
+      <SelectContent>
+        {(Array.isArray(servers) ? servers : []).map((s: any) => (
+          <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pendingUrl, onEnqueue, onLoadPlaylist }: {
   botId: number | null;
+  /** The bot's connection: its library is shown first. */
+  botConfigId: number | undefined;
   onClose: () => void;
   onPlaySong: (songId: number) => void;
   onPlayUrl: (url: string) => void;
@@ -454,6 +492,9 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
   const { selectedConfigId } = useServerStore();
   const { data: servers } = useServers();
   const [serverId, setServerId] = useState<number | null>(selectedConfigId);
+  useEffect(() => {
+    if (botConfigId) setServerId(botConfigId);
+  }, [botId, botConfigId]);
   const configId = serverId || selectedConfigId;
   const { data: songs } = useSongs(configId, 'audio');
   const { data: playlists } = usePlaylists();
@@ -737,7 +778,9 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
 
 function BotsTab() {
   const { t } = useTranslation();
-  const { data, isLoading } = useMusicBots();
+  const { data } = useMusicBots();
+  const { bots, elsewhere, isLoading } = useMusicBotsInScope();
+  const newBot = useNewBotTarget();
   const { data: servers } = useServers();
   const { selectedConfigId } = useServerStore();
   const createBot = useCreateMusicBot();
@@ -771,7 +814,6 @@ function BotsTab() {
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform, identity: '',
   });
 
-  const bots = Array.isArray(data) ? data : [];
   // Whole numbers in the API's ranges; checked on the text so an emptied field is an error, not 0
   const inRange = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
   const voteSkipPercentValid = inRange(form.voteSkipPercent, 0, 100);
@@ -871,14 +913,18 @@ function BotsTab() {
           <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.musicBots.templates.button')}
           </Button>
-          <Button size="sm" onClick={() => { resetForm(); setShowCreate(true); }}>
+          <Button size="sm" onClick={() => { resetForm(); setForm((f) => ({ ...f, ...newBot.start })); setShowCreate(true); }}>
             <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.botsTab.newBot')}
           </Button>
         </div>
       </div>
 
       {bots.length === 0 ? (
-        <EmptyState icon={Music} title={t('pages.musicBots.botsTab.noBotsYetTitle')} description={t('pages.musicBots.botsTab.noBotsYetDescription')} />
+        <EmptyState
+          icon={Music}
+          title={t(elsewhere ? 'pages.musicBots.shared.noneHereTitle' : 'pages.musicBots.botsTab.noBotsYetTitle')}
+          description={t(elsewhere ? 'pages.musicBots.shared.noneHereDescription' : 'pages.musicBots.botsTab.noBotsYetDescription')}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {bots.map((bot: MusicBotSummary) => (
@@ -955,10 +1001,10 @@ function BotsTab() {
               <Label className="text-xs">{t('pages.musicBots.shared.name')}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('pages.musicBots.botsTab.namePlaceholder')} />
             </div>
-            {!editBot && (
+            {!editBot && newBot.pick && (
               <div>
                 <Label className="text-xs">{t('pages.musicBots.botsTab.serverLabel')}</Label>
-                <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, serverConfigId: v })}>
+                <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, ...newBot.on(v) })}>
                   <SelectTrigger><SelectValue placeholder={t('pages.musicBots.botsTab.selectServerPlaceholder')} /></SelectTrigger>
                   <SelectContent>
                     {serverList.map((s: any) => (
@@ -1262,6 +1308,7 @@ function BotsTab() {
       {/* Play Song Dialog */}
       <PlaySongDialog
         botId={showPlayDialog}
+        botConfigId={showPlayDialog ? connectionOf(showPlayDialog) : undefined}
         onClose={() => setShowPlayDialog(null)}
         onPlaySong={(songId) => {
           if (showPlayDialog) {
@@ -1318,10 +1365,7 @@ function BotsTab() {
 
 function LibraryTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data: servers } = useServers();
-  const [libServerId, setLibServerId] = useState<number | null>(selectedConfigId);
-  const configId = libServerId || selectedConfigId;
+  const { configId, picker } = useTabServer();
 
   const { data: songs, isLoading, isFetching } = useSongs(configId);
   const uploadSong = useUploadSong();
@@ -1333,17 +1377,9 @@ function LibraryTab() {
   const ytInfo = useYouTubeInfo();
   const ytBatchDownload = useYouTubeDownloadBatch();
 
-  const { data: bots } = useMusicBots();
-  const runningBots = (Array.isArray(bots) ? bots : []).filter(
-    (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
-  );
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
+  const { bots, all } = useMusicBotsInScope();
+  const runningBots = bots.filter((b) => b.status !== 'stopped' && b.status !== 'error');
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, (runningBots.find((b) => b.serverConfigId === configId) ?? runningBots[0])?.id);
 
   const playSong = usePlaySong();
   const enqueueSong = useEnqueue();
@@ -1415,7 +1451,6 @@ function LibraryTab() {
   const [selectedUrlIds, setSelectedUrlIds] = useState<Set<string>>(new Set());
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
 
-  const serverList = Array.isArray(servers) ? servers : [];
   const songList = (Array.isArray(songs) ? songs : []) as SongInfo[];
   const byType = typeFilter === 'all' ? songList : songList.filter((s) => s.mediaType === typeFilter);
   const filtered = filter
@@ -1540,14 +1575,7 @@ function LibraryTab() {
     <div className="space-y-4">
       {/* Server selector + actions */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Select value={String(configId)} onValueChange={(v) => setLibServerId(parseInt(v))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
-          <SelectContent>
-            {serverList.map((s: any) => (
-              <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {picker}
         <div className="flex items-center gap-1 rounded-md border p-0.5">
           {(['all', 'audio', 'video'] as const).map((typeKey) => (
             <Button
@@ -1571,12 +1599,12 @@ function LibraryTab() {
           value={selectedBotId ? String(selectedBotId) : ''}
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
-          <SelectTrigger className="w-auto min-w-44">
+          <SelectTrigger className="w-auto min-w-44 max-w-full">
             <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            {runningBots.map((b: MusicBotSummary) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {runningBots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -1897,14 +1925,14 @@ function LibraryTab() {
 
 function PlaylistsTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
+  const { configId, picker } = useTabServer();
   const { data, isLoading } = usePlaylists();
   const createPlaylist = useCreatePlaylist();
   const deletePlaylist = useDeletePlaylist();
   const addSong = useAddSongToPlaylist();
   const removeSong = useRemoveSongFromPlaylist();
 
-  const { data: songs } = useSongs(selectedConfigId, 'audio');
+  const { data: songs } = useSongs(configId, 'audio');
 
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
@@ -2030,6 +2058,7 @@ function PlaylistsTab() {
       <Dialog open={showAddSong} onOpenChange={setShowAddSong}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{t('pages.musicBots.playlistsTab.addSongsToPlaylistTitle')}</DialogTitle></DialogHeader>
+          {picker}
           <Input
             value={songFilter}
             onChange={(e) => setSongFilter(e.target.value)}
@@ -2087,22 +2116,16 @@ function PlaylistsTab() {
 
 function RadioTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data: servers } = useServers();
-  const [serverId, setServerId] = useState<number | null>(selectedConfigId);
-  const configId = serverId || selectedConfigId;
+  const { configId, picker } = useTabServer();
 
   const { data: stations, isLoading } = useRadioStations(configId);
   const createStation = useCreateRadioStation();
   const deleteStation = useDeleteRadioStation();
   const playRadio = usePlayRadio();
 
-  const { data: bots } = useMusicBots();
-  const runningBots = (Array.isArray(bots) ? bots : []).filter(
-    (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
-  );
-
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const { bots, all } = useMusicBotsInScope();
+  const runningBots = bots.filter((b) => b.status !== 'stopped' && b.status !== 'error');
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, (runningBots.find((b) => b.serverConfigId === configId) ?? runningBots[0])?.id);
   const [showAdd, setShowAdd] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', url: '', genre: '' });
@@ -2116,19 +2139,11 @@ function RadioTab() {
   const deleteLibraryStation = useDeleteLibraryStation();
   const setPresetHidden = useSetRadioPresetHidden();
 
-  const serverList = Array.isArray(servers) ? servers : [];
   const stationList = (Array.isArray(stations) ? stations : []) as RadioStationInfo[];
   const libraryList = Array.isArray(library) ? library : [];
   const visibleLibrary = libraryList.filter((e) => !e.hidden);
   const hiddenLibrary = libraryList.filter((e) => e.hidden);
   const onThisServer = new Set(stationList.map((s) => s.url));
-
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
 
   const openStationForm = (target: 'server' | number | null, entry?: RadioLibraryEntry) => {
     setFormTarget(target);
@@ -2183,28 +2198,20 @@ function RadioTab() {
     <div className="space-y-4">
       {/* Server + Bot selector */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Select value={String(configId)} onValueChange={(v) => setServerId(parseInt(v))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
-          <SelectContent>
-            {serverList.map((s: any) => (
-              <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Separator orientation="vertical" className="h-6" />
+        {picker}
+        {picker && <Separator orientation="vertical" className="h-6" />}
 
         <Label className="text-xs text-muted-foreground">{t('pages.musicBots.shared.playOn')}</Label>
         <Select
           value={selectedBotId ? String(selectedBotId) : ''}
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
-          <SelectTrigger className="w-auto min-w-48">
+          <SelectTrigger className="w-auto min-w-48 max-w-full">
             <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            {runningBots.map((b: MusicBotSummary) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {runningBots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -2413,24 +2420,19 @@ function RadioTab() {
 
 function VideoTab() {
   const { t } = useTranslation();
-  const { data } = useMusicBots();
-  const bots = Array.isArray(data) ? data : [];
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const { bots, all, elsewhere } = useMusicBotsInScope();
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, bots.find((b) => b.status !== 'stopped' && b.status !== 'error')?.id);
 
-  // Auto-select first running bot
-  const runningBots = bots.filter((b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error');
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
-
-  const selectedBot = bots.find((b: MusicBotSummary) => b.id === selectedBotId);
+  const selectedBot = bots.find((b) => b.id === selectedBotId);
 
   return (
     <div className="space-y-4">
       {bots.length === 0 ? (
-        <EmptyState icon={Video} title={t('pages.musicBots.videoTab.noBotsTitle')} description={t('pages.musicBots.videoTab.noBotsDescription')} />
+        <EmptyState
+          icon={Video}
+          title={t(elsewhere ? 'pages.musicBots.shared.noneHereTitle' : 'pages.musicBots.videoTab.noBotsTitle')}
+          description={t(elsewhere ? 'pages.musicBots.shared.noneHereDescription' : 'pages.musicBots.videoTab.noBotsDescription')}
+        />
       ) : (
         <>
           {/* Bot selector */}
@@ -2440,13 +2442,13 @@ function VideoTab() {
               value={selectedBotId ? String(selectedBotId) : ''}
               onValueChange={(v) => setSelectedBotId(parseInt(v))}
             >
-              <SelectTrigger className="w-64">
+              <SelectTrigger className="w-full min-w-0 max-w-64">
                 <SelectValue placeholder={t('pages.musicBots.videoTab.chooseBotPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
-                {bots.map((b: MusicBotSummary) => (
+                {bots.map((b) => (
                   <SelectItem key={b.id} value={String(b.id)}>
-                    {b.name} — {b.status}
+                    {botOption(b, all)} — {b.status}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2468,8 +2470,8 @@ function VideoTab() {
 
 function QueueTab() {
   const { t } = useTranslation();
-  const { data: bots } = useMusicBots();
-  const [selectedBot, setSelectedBot] = useState<number | null>(null);
+  const { bots, all, elsewhere } = useMusicBotsInScope();
+  const [selectedBot, setSelectedBot] = useChosenBot(bots, (bots.find((b) => b.status !== 'stopped') ?? bots[0])?.id);
   const { data: state } = useMusicBotState(selectedBot);
   const removeFromQueue = useRemoveFromQueue();
   const clearQueue = useClearQueue();
@@ -2477,17 +2479,8 @@ function QueueTab() {
   const moveQueueItem = useMoveQueueItem();
   useLiveEndNotice(selectedBot);
 
-  const botList = Array.isArray(bots) ? bots : [];
   const queue: any[] = state?.queue ?? [];
   const currentIndex: number = state?.currentIndex ?? -1;
-
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBot && botList.length > 0) {
-      const running = botList.find((b: any) => b.status !== 'stopped');
-      setSelectedBot(running?.id ?? botList[0]?.id ?? null);
-    }
-  }, [botList, selectedBot]);
 
   return (
     <div className="space-y-4">
@@ -2497,8 +2490,8 @@ function QueueTab() {
         <Select value={selectedBot ? String(selectedBot) : ''} onValueChange={(v) => setSelectedBot(parseInt(v))}>
           <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder={t('pages.musicBots.queueTab.selectBotPlaceholder')} /></SelectTrigger>
           <SelectContent>
-            {botList.map((b: any) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {bots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -2519,7 +2512,9 @@ function QueueTab() {
         )}
       </div>
 
-      {!selectedBot ? (
+      {elsewhere ? (
+        <EmptyState icon={Music} title={t('pages.musicBots.shared.noneHereTitle')} description={t('pages.musicBots.shared.noneHereDescription')} />
+      ) : !selectedBot ? (
         <EmptyState icon={Music} title={t('pages.musicBots.queueTab.selectBotHint')} />
       ) : queue.length === 0 ? (
         <EmptyState icon={ListMusic} title={t('pages.musicBots.queueTab.queueEmpty')} />
@@ -2616,10 +2611,8 @@ function QueueTab() {
 
 function PermissionsTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
   const { data: servers } = useServers();
-  const [serverId, setServerId] = useState<number | null>(selectedConfigId);
-  const configId = serverId || selectedConfigId;
+  const { configId, picker } = useTabServer();
   const serverList = Array.isArray(servers) ? servers : [];
   // A connection without an API key has no WebQuery: the server groups cannot be listed here, and the bot
   // cannot look up a sender's groups either, so there is nothing to assign (see the notice below).
@@ -2679,23 +2672,10 @@ function PermissionsTab() {
 
   if (!configId) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
 
-  const serverSelect = (
-    <div className="flex items-center gap-2">
-      <Select value={String(configId)} onValueChange={(v) => setServerId(Number(v))}>
-        <SelectTrigger className="h-8 w-56 text-xs"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {serverList.map((s: any) => (
-            <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-
   if (noWebQuery) {
     return (
       <div className="space-y-4">
-        {serverSelect}
+        {picker}
         <Card className="card-hero">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -2712,7 +2692,7 @@ function PermissionsTab() {
 
   return (
     <div className="space-y-4">
-      {serverSelect}
+      {picker}
 
       <Card className="card-hero">
         <CardHeader className="pb-2">
@@ -2827,6 +2807,10 @@ function PermissionsTab() {
 export default function MusicBots() {
   const { t } = useTranslation();
   const [tab, setTab] = useState('bots');
+  const all = useAllServers();
+  const { selectedConfigId } = useServerStore();
+  // These tabs belong to one connection: another one starts them afresh, so nothing picked or typed carries over.
+  const server = all ? 'all' : selectedConfigId;
   // ?bot= from the global search: the bots tab, scrolled to that bot's card.
   useAddressTarget('bot', true, (id) => {
     setTab('bots');
@@ -2855,10 +2839,10 @@ export default function MusicBots() {
         <TabsContent value="bots"><BotsTab /></TabsContent>
         <TabsContent value="queue"><QueueTab /></TabsContent>
         <TabsContent value="video"><VideoTab /></TabsContent>
-        <TabsContent value="library"><LibraryTab /></TabsContent>
+        <TabsContent value="library"><LibraryTab key={server} /></TabsContent>
         <TabsContent value="playlists"><PlaylistsTab /></TabsContent>
-        <TabsContent value="radio"><RadioTab /></TabsContent>
-        <TabsContent value="permissions"><PermissionsTab /></TabsContent>
+        <TabsContent value="radio"><RadioTab key={server} /></TabsContent>
+        <TabsContent value="permissions"><PermissionsTab key={server} /></TabsContent>
       </Tabs>
     </div>
   );

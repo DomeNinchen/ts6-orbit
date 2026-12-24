@@ -6,6 +6,7 @@ import { Loader2, Rocket, Trash2 } from 'lucide-react';
 import type { MusicBotSummary } from '@ts6/common';
 import { musicBotsApi } from '@/api/music.api';
 import type { LibraryTemplate } from '@/api/bots.api';
+import { useNewBotTarget } from '@/hooks/use-music-bots';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,6 +91,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
   const { data: entries, isLoading } = useTemplates();
   const [deploying, setDeploying] = useState<LibraryTemplate | null>(null);
   const [toDelete, setToDelete] = useState<LibraryTemplate | null>(null);
+  const target = useNewBotTarget();
   const [form, setForm] = useState({ name: '', serverConfigId: '', voicePort: 9987 });
 
   const deploy = useMutation({
@@ -107,7 +109,7 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
     onError: (err) => toast.error(t('components.flowLibrary.deleteFailed'), { description: errorReason(err, t) }),
   });
   const startDeploy = (e: LibraryTemplate) => {
-    setForm({ name: e.name, serverConfigId: servers[0] ? String(servers[0].id) : '', voicePort: 9987 });
+    setForm({ name: e.name, ...target.start });
     setDeploying(e);
   };
 
@@ -124,15 +126,15 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
               <Label htmlFor="music-tpl-deploy-name" className="text-xs">{t('pages.musicBots.shared.name')}</Label>
               <Input id="music-tpl-deploy-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
-            <div>
+            {target.pick && <div>
               <Label htmlFor="music-tpl-deploy-server" className="text-xs">{t('pages.musicBots.botsTab.serverLabel')}</Label>
-              <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, serverConfigId: v })}>
+              <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, ...target.on(v) })}>
                 <SelectTrigger id="music-tpl-deploy-server"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {servers.map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
+            </div>}
             <div>
               <Label htmlFor="music-tpl-deploy-port" className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
               <Input id="music-tpl-deploy-port" type="number" value={form.voicePort} onChange={(e) => setForm({ ...form, voicePort: Number.parseInt(e.target.value) || 9987 })} placeholder="9987" />
