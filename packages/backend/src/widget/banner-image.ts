@@ -28,6 +28,8 @@ export interface BannerFile { configId: number; sid: number; cid: number; path: 
 export type BannerSource = BannerFile | { url: string };
 interface BannerImage { data: Buffer; type: string; }
 interface CacheEntry { image: Promise<BannerImage | null>; bytes: number; }
+/** The banner is not to be shown; after any other error, which may pass, it is tried again sooner. */
+class BannerRefused extends Error {}
 
 const cache = new Map<string, CacheEntry>();
 const queues = new Map<number, Promise<unknown>>();
@@ -37,36 +39,44 @@ const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolv
 
 /**
  * The manager's query login reads every file, a visitor must not see more than a guest does in the
- * TeamSpeak client: nothing from a channel that needs more download power than a guest has. (Files
- * of password channels are left out before, see fetchWidgetData.) Otherwise anyone who may edit one
- * channel could publish the pictures of a locked one by naming them as a banner.
+ * TeamSpeak client: nothing from a channel that needs more download power than a guest has, unless
+ * the widget releases that channel (#637). (Files of password channels are left out before, see
+ * addBanners.) Otherwise anyone who may edit one channel could publish the pictures of a locked one
+ * by naming them as a banner.
  */
-async function guestMayDownload(app: Application, { configId, sid, cid }: BannerFile): Promise<boolean> {
+async function requireGuestPower(app: Application, { configId, sid, cid }: BannerFile): Promise<void> {
   const client = app.locals.connectionPool.getClient(configId);
   const permission = async (cmd: string, params: Record<string, string>, name: string): Promise<number> => {
     const rows = await client.execute(sid, cmd, { ...params, '-permsid': '' });
     return Number((Array.isArray(rows) ? rows : []).find((p: any) => p.permsid === name)?.permvalue ?? 0);
   };
   const needed = await permission('channelpermlist', { cid: String(cid) }, 'i_ft_needed_file_download_power');
-  if (needed === 0) return true;
+  if (needed === 0) return;
   const info = await client.execute(sid, 'serverinfo');
   const guestGroup = String((Array.isArray(info) ? info[0] : info).virtualserver_default_server_group);
   // shortcut: a guest = the default server group; power given or taken by the default channel group is not looked at.
-  return needed > 0 && await permission('servergrouppermlist', { sgid: guestGroup }, 'i_ft_file_download_power') >= needed;
+  const guest = await permission('servergrouppermlist', { sgid: guestGroup }, 'i_ft_file_download_power');
+  if (needed < 0) throw new BannerRefused(`the channel's needed download power is ${needed}, which no guest meets, and the widget does not release it`);
+  if (guest < needed) throw new BannerRefused(`the channel needs download power ${needed}, a guest has ${guest}, and the widget does not release it`);
 }
 
-async function load(app: Application, file: BannerFile): Promise<BannerImage | null> {
-  if (!await guestMayDownload(app, file)) return null;
-  const { ticket, host } = await initDownload({ app, ...file }, file.path);
-  if (ticket.size > BANNER_MAX_BYTES) return null;
-  const data = await ftDownloadBytes(host, ticket.port, ticket.ftkey, ticket.size, TRANSFER_TIMEOUT_MS);
+function asPicture(data: Buffer): BannerImage {
   const type = detectImageType(data);
-  return type ? { data, type } : null;
+  if (!type) throw new BannerRefused('the file is not a picture');
+  return { data, type };
+}
+
+async function load(app: Application, file: BannerFile, released: boolean): Promise<BannerImage> {
+  if (!released) await requireGuestPower(app, file);
+  const { ticket, host } = await initDownload({ app, ...file }, file.path);
+  if (ticket.size > BANNER_MAX_BYTES) throw new BannerRefused(`the file has ${ticket.size} bytes, the limit is ${BANNER_MAX_BYTES}`);
+  return asPicture(await ftDownloadBytes(host, ticket.port, ticket.ftkey, ticket.size, TRANSFER_TIMEOUT_MS));
 }
 
 /** Anyone who may edit a channel chooses this address, so it gets the rules for user-chosen URLs; https only at every hop, like the TeamSpeak client. */
-async function loadFromWeb(url: string): Promise<BannerImage | null> {
-  if (!(await validateUrl(url, { allowedProtocols: ['https:'] })).valid) return null;
+async function loadFromWeb(url: string): Promise<BannerImage> {
+  const { valid, error } = await validateUrl(url, { allowedProtocols: ['https:'] });
+  if (!valid) throw new BannerRefused(error);
   const res = await axios.get<ArrayBuffer>(url, {
     ...ssrfSafeAxiosOptions,
     beforeRedirect: (options) => {
@@ -79,35 +89,50 @@ async function loadFromWeb(url: string): Promise<BannerImage | null> {
     maxContentLength: BANNER_MAX_BYTES,
     headers: { Accept: 'image/*', 'User-Agent': 'ts6-orbit' },
   });
-  const data = Buffer.from(res.data);
-  const type = detectImageType(data);
-  return type ? { data, type } : null;
+  return asPicture(Buffer.from(res.data));
 }
 
-/** The picture of a banner, or null when there is none to show. Answers are kept for a while, a null too. */
-export function bannerImage(app: Application, source: BannerSource): Promise<BannerImage | null> {
-  const key = 'url' in source ? source.url : `${source.configId}:${source.sid}:${source.cid}:${source.path}`;
+function reasonOf(err: any): string {
+  if (axios.isCancel(err)) return `no answer within ${WEB_TIMEOUT_MS / 1000} s`;
+  const code = err instanceof FtInitError ? err.status : err instanceof TSApiError ? err.code : 0;
+  return code > 0 ? `TeamSpeak error ${code}: ${err.message}` : err.message || err.code || String(err);
+}
+
+/**
+ * The picture of a banner, or null when there is none to show, with the reason in the log. Answers are
+ * kept for a while, a null too, so each reason is logged once in that time. `released`: the asking
+ * widget releases the channel the file is stored in; part of the key, as the answers serve all widgets.
+ */
+export function bannerImage(app: Application, source: BannerSource, released: boolean): Promise<BannerImage | null> {
+  const key = 'url' in source ? source.url : `${source.configId}:${source.sid}:${source.cid}:${released}:${source.path}`;
   const known = cache.get(key);
   if (known) return known.image;
 
   let ttl = CACHE_TTL_MS;
   const attempt = async (file: BannerFile): Promise<BannerImage | null> => {
+    // Not logged for every banner: the line of the failure itself names the connection.
     if ((downUntil.get(file.configId) ?? 0) > Date.now()) { ttl = RETRY_MS; return null; }
     try {
-      return await load(app, file);
+      return await load(app, file, released);
     } catch (err) {
       // TeamSpeak's own refusal concerns this file only (deleted, renamed); anything else the connection.
-      if (!(err instanceof FtInitError || err instanceof TSApiError)) downUntil.set(file.configId, Date.now() + RETRY_MS);
-      ttl = RETRY_MS;
-      return null;
+      if (!(err instanceof FtInitError || err instanceof TSApiError || err instanceof BannerRefused)) downUntil.set(file.configId, Date.now() + RETRY_MS);
+      throw err;
     }
+  };
+  const failed = (err: unknown): null => {
+    if (!(err instanceof BannerRefused)) ttl = RETRY_MS;
+    // Of a web address only the host: the rest may carry a token.
+    const what = 'url' in source ? `picture from ${URL.parse(source.url)?.hostname ?? 'an unreadable address'}` : `${source.configId}/${source.sid}: ${source.path} of channel ${source.cid}`;
+    console.warn(`[Banner] ${what} is not shown: ${reasonOf(err)}`);
+    return null;
   };
   let loading: Promise<BannerImage | null>;
   if ('url' in source) {
     // Outside the queue: a slow web host must not hold up the files of the TeamSpeak server.
-    loading = loadFromWeb(source.url).catch(() => { ttl = RETRY_MS; return null; });
+    loading = loadFromWeb(source.url).catch(failed);
   } else {
-    loading = (queues.get(source.configId) ?? Promise.resolve()).then(() => attempt(source));
+    loading = (queues.get(source.configId) ?? Promise.resolve()).then(() => attempt(source)).catch(failed);
     queues.set(source.configId, loading.then(() => sleep(SPACING_MS)));
   }
 
