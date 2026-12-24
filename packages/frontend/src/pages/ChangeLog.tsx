@@ -25,6 +25,7 @@ import { PAGE_SIZE_OPTIONS } from '@/components/connection-journal/format';
 import { ChangeLogSettings } from '@/components/change-log/ChangeLogSettings';
 import { useServers } from '@/hooks/use-servers';
 import { useRoleSetup } from '@/hooks/use-roles';
+import { errorReason } from '@/lib/ts-errors';
 
 interface Filters {
   range: UiChangeRange;
@@ -86,7 +87,7 @@ export default function ChangeLog() {
     page,
     pageSize,
   };
-  const { data, isLoading, isError, isFetching } = useQuery({
+  const { data, isLoading, isError, error, isFetching } = useQuery({
     queryKey: ['change-log', 'list', query],
     queryFn: () => changeLogApi.list(query),
     placeholderData: keepPreviousData,
@@ -173,7 +174,7 @@ export default function ChangeLog() {
           {isLoading ? (
             <PageLoader />
           ) : isError || !data ? (
-            <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')}</p>
+            <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')} {errorReason(error, t)}</p>
           ) : (
             <div className="space-y-3" aria-busy={isFetching}>
               <div className="card-hero rounded-md border border-border overflow-x-auto lounge:rounded-none lounge:border-0 lounge:border-t-2 lounge:border-foreground/80 lounge:bg-transparent lounge:shadow-none">

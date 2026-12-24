@@ -1,8 +1,8 @@
 import { compareVersions } from '@ts6/common';
 import { Download, Copy, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useUpdateCheck } from '@/hooks/use-update-check';
+import { copy } from '@/lib/copy';
 import { useUpdateBannerStore, type UpdateComponent } from '@/stores/update-banner.store';
 
 // What an admin copies to update: pull the new code, rebuild and restart the stack.
@@ -64,10 +64,7 @@ export function UpdateBanner() {
           ))}
         </span>
         <button
-          onClick={() => {
-            navigator.clipboard.writeText(DEPLOY_COMMAND);
-            toast.success(t('common.copied'));
-          }}
+          onClick={() => copy(DEPLOY_COMMAND)}
           className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-0.5 font-mono-data hover:bg-muted"
           title={t('components.updateBanner.copyDeployCommand')}
         >

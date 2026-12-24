@@ -20,6 +20,7 @@ import { describeUserAgent, PAGE_SIZE_OPTIONS } from './format';
 import { toQuery, type JournalFilterState } from './filters';
 import { Pager, SortHeader, type SortOrder } from './table-parts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { errorReason } from '@/lib/ts-errors';
 
 export function JournalList({
   filters, onFilterIp, onBan,
@@ -37,7 +38,7 @@ export function JournalList({
   const [pageSize, setPageSize] = useState<number>(50);
 
   const query = toQuery(filters, page, pageSize);
-  const { data, isLoading, isError, isFetching } = useQuery({
+  const { data, isLoading, isError, error, isFetching } = useQuery({
     queryKey: ['connection-journal', 'list', query, sort, order],
     queryFn: () => connectionJournalApi.list({ ...query, sort, order }),
     placeholderData: keepPreviousData,
@@ -63,7 +64,7 @@ export function JournalList({
   };
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
 
   const header = (column: JournalSortColumn, labelKey: string) => (
     <SortHeader column={column} label={t(labelKey)} sort={sort} order={order} onSort={onSort} />

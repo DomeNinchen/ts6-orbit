@@ -33,6 +33,7 @@ import type { VideoQueueItem } from '@/api/music.api';
 import type { SongInfo } from '@ts6/common';
 import { fileBasename } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
+import { toastError } from '@/lib/toast-error';
 
 // Mirrors the server's own preset table, used until the real one arrives (and
 // for anyone who can't read the settings endpoint, which is admin-only).
@@ -120,7 +121,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
     if (!sourceUrl.trim()) return;
     queueVideo.mutate(
       { botId, source: sourceUrl.trim(), title: sourceUrl.trim() },
-      { onSuccess: () => setSourceUrl('') },
+      { onSuccess: () => setSourceUrl(''), onError: toastError },
     );
   };
 

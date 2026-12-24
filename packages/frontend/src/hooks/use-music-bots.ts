@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MusicBotSummary } from '@ts6/common';
 import { musicBotsApi } from '../api/music.api';
+import { toastError } from '../lib/toast-error';
+import { toast } from 'sonner';
+import i18n from '../lib/i18n';
+import { errorReason } from '../lib/ts-errors';
 
 export function useMusicBots() {
   return useQuery({
@@ -56,6 +60,7 @@ export function useDeleteMusicBot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => musicBotsApi.delete(id),
+    onError: toastError,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['music-bots'] }),
   });
 }
@@ -74,6 +79,7 @@ export function useStopMusicBot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => musicBotsApi.stop(id),
+    onError: toastError,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['music-bots'] }),
   });
 }
@@ -86,11 +92,16 @@ export function useDescriptionPlaceholders() {
   });
 }
 
+// Said by the hooks, not by the caller: the dialog is closed by then, and the page may be left before the answer comes
+const avatarFailed = (err: unknown) => { toast.error(i18n.t('pages.musicBots.botsTab.avatarFailed'), { description: errorReason(err, i18n.t) }); };
+
 export function useUploadBotAvatar() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, file }: { id: number; file: File }) => musicBotsApi.uploadAvatar(id, file),
-    onSuccess: (_, { id }) => {
+    onError: avatarFailed,
+    onSuccess: (r: { warning?: string }, { id }) => {
+      if (r?.warning) toast.warning(r.warning);
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       qc.invalidateQueries({ queryKey: ['music-bot', id] });
     },
@@ -101,6 +112,7 @@ export function useDeleteBotAvatar() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => musicBotsApi.deleteAvatar(id),
+    onError: avatarFailed,
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       qc.invalidateQueries({ queryKey: ['music-bot', id] });
@@ -152,6 +164,7 @@ export function usePausePlayback() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.pause(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -160,6 +173,7 @@ export function useResumePlayback() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.resume(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -168,6 +182,7 @@ export function useStopPlayback() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.stopPlayback(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -176,6 +191,7 @@ export function useSkipTrack() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.skip(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -184,6 +200,7 @@ export function usePreviousTrack() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.previous(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -192,6 +209,7 @@ export function useSeek() {
   return useMutation({
     mutationFn: ({ botId, seconds }: { botId: number; seconds: number }) =>
       musicBotsApi.seek(botId, seconds),
+    onError: toastError,
   });
 }
 
@@ -200,6 +218,7 @@ export function useSetVolume() {
   return useMutation({
     mutationFn: ({ botId, volume }: { botId: number; volume: number }) =>
       musicBotsApi.volume(botId, volume),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -227,6 +246,7 @@ export function useRemoveFromQueue() {
   return useMutation({
     mutationFn: ({ botId, index }: { botId: number; index: number }) =>
       musicBotsApi.removeFromQueue(botId, index),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -235,6 +255,7 @@ export function useClearQueue() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.clearQueue(botId),
+    onError: toastError,
     onSuccess: (_, botId) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -244,6 +265,7 @@ export function useSetShuffle() {
   return useMutation({
     mutationFn: ({ botId, enabled }: { botId: number; enabled: boolean }) =>
       musicBotsApi.shuffle(botId, enabled),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -253,6 +275,7 @@ export function useSetRepeat() {
   return useMutation({
     mutationFn: ({ botId, mode }: { botId: number; mode: string }) =>
       musicBotsApi.repeat(botId, mode),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -262,6 +285,7 @@ export function usePlayFromQueue() {
   return useMutation({
     mutationFn: ({ botId, index }: { botId: number; index: number }) =>
       musicBotsApi.playFromQueue(botId, index),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -271,6 +295,7 @@ export function useMoveQueueItem() {
   return useMutation({
     mutationFn: ({ botId, from, to }: { botId: number; from: number; to: number }) =>
       musicBotsApi.moveQueueItem(botId, from, to),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['music-bot-state', botId] }),
   });
 }
@@ -343,6 +368,7 @@ export function useDequeueVideo() {
   return useMutation({
     mutationFn: ({ botId, itemId }: { botId: number; itemId: string }) =>
       musicBotsApi.dequeueStreamVideo(botId, itemId),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['video-stream-status', botId] }),
   });
 }
@@ -351,6 +377,7 @@ export function useSkipVideo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (botId: number) => musicBotsApi.skipStreamVideo(botId),
+    onError: toastError,
     onSuccess: (_, botId) => {
       qc.invalidateQueries({ queryKey: ['video-stream-status', botId] });
       qc.invalidateQueries({ queryKey: ['music-bot-state', botId] });
@@ -363,6 +390,7 @@ export function useKickVideoViewer() {
   return useMutation({
     mutationFn: ({ botId, clid }: { botId: number; clid: number }) =>
       musicBotsApi.kickViewer(botId, clid),
+    onError: toastError,
     onSuccess: (_, { botId }) => qc.invalidateQueries({ queryKey: ['video-stream-status', botId] }),
   });
 }

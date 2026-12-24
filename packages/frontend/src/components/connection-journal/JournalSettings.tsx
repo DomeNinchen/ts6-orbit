@@ -20,7 +20,7 @@ import { RecordingCard } from './RecordingCard';
 export function JournalSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['connection-journal', 'settings'],
     queryFn: connectionJournalApi.getSettings,
   });
@@ -74,7 +74,7 @@ export function JournalSettings() {
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
 
   return (
     <div className="max-w-xl space-y-4">

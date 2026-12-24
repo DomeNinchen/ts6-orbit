@@ -21,6 +21,8 @@ import { errorReason } from '@/lib/ts-errors';
 import { KeyRound, Trash2, Copy, Clock, Plus, Dices } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
+import { toastError } from '@/lib/toast-error';
 
 const DURATION_UNIT_SECONDS: Record<string, number> = { minutes: 60, hours: 3600, days: 86400 };
 
@@ -30,7 +32,7 @@ export default function Tokens() {
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({ queryKey: ['tokens', c, s], queryFn: () => tokensApi.list(c!, s!), enabled: !!c && !!s });
-  const deleteToken = useMutation({ mutationFn: (token: string) => tokensApi.delete(c!, s!, token), onSuccess: () => qc.invalidateQueries({ queryKey: ['tokens'] }) });
+  const deleteToken = useMutation({ mutationFn: (token: string) => tokensApi.delete(c!, s!, token), onSuccess: () => qc.invalidateQueries({ queryKey: ['tokens'] }), onError: toastError });
 
   const { data: tempData, isLoading: loadingTemp } = useQuery({
     queryKey: ['temp-passwords', c, s],
@@ -67,10 +69,11 @@ export default function Tokens() {
       tokenid2: tokenType === '1' ? Number(tokenChannelId) : 0,
       tokendescription: tokenDesc,
     }),
-    onSuccess: (res: any) => {
+    onSuccess: async (res: any) => {
       const token = Array.isArray(res) ? res[0]?.token : res?.token;
-      if (token) navigator.clipboard.writeText(token);
-      toast.success(token ? t('pages.tokens.createdAndCopied') : t('pages.tokens.created'));
+      // No clipboard on plain http: the token is in the list either way
+      const copied = !!token && !!navigator.clipboard && await navigator.clipboard.writeText(token).then(() => true, () => false);
+      toast.success(copied ? t('pages.tokens.createdAndCopied') : t('pages.tokens.created'));
       qc.invalidateQueries({ queryKey: ['tokens'] });
       setShowCreateToken(false);
       setTokenGroupId(''); setTokenChannelId(''); setTokenDesc('');
@@ -103,6 +106,7 @@ export default function Tokens() {
   const deleteTemp = useMutation({
     mutationFn: (password: string) => tempPasswordsApi.delete(c!, s!, password),
     onSuccess: () => { toast.success(t('pages.tokens.tempDeleted')); qc.invalidateQueries({ queryKey: ['temp-passwords'] }); },
+    onError: toastError,
   });
 
   const tokens = useMemo(() => (Array.isArray(data) ? data : []), [data]);
@@ -127,7 +131,7 @@ export default function Tokens() {
     { accessorKey: 'token', header: t('pages.tokens.token'), cell: ({ getValue }) => (
       <div className="flex items-center gap-1">
         <span className="font-mono-data text-xs truncate max-w-[200px]">{getValue() as string}</span>
-        <button onClick={() => { navigator.clipboard.writeText(getValue() as string); toast.success(t('common.copied')); }} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
+        <button onClick={() => copy(getValue() as string)} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
       </div>
     )},
     { accessorKey: 'token_type', header: t('common.type'), cell: ({ getValue }) => <span className="text-xs">{(getValue() as number) === 0 ? t('pages.tokens.serverGroup') : t('pages.tokens.channelGroup')}</span> },
@@ -145,7 +149,7 @@ export default function Tokens() {
     { accessorKey: 'pw_clear', header: t('common.password'), cell: ({ getValue }) => (
       <div className="flex items-center gap-1">
         <span className="font-mono-data text-xs">{getValue() as string}</span>
-        <button onClick={() => { navigator.clipboard.writeText(getValue() as string); toast.success(t('common.copied')); }} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
+        <button onClick={() => copy(getValue() as string)} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
       </div>
     )},
     { accessorKey: 'desc', header: t('common.description'), cell: ({ getValue }) => <span className="text-xs">{(getValue() as string) || '-'}</span> },

@@ -358,6 +358,7 @@
       "deleted": "Message deleted",
       "sent": "Message sent",
       "sendFailed": "Failed to send message",
+      "markReadFailed": "The message could not be marked as read",
       "message": "Message",
       "noContent": "No content",
       "loadFailed": "The message could not be loaded (it may have been deleted in the meantime)",
@@ -752,7 +753,6 @@
         "noDataYet": "No measurements yet",
         "noDataYetHint": "The backend stores one data point every {{interval}} while the connection is reachable. The chart appears as soon as the first one is saved.",
         "loadFailed": "Could not load the history",
-        "loadFailedHint": "Check that the connection is enabled and the backend is running.",
         "settings": {
           "title": "Recording",
           "description": "How often user count, bandwidth and ping are recorded and how long they are kept. Applies to every connection that has recording turned on (Settings → Connections).",
@@ -2076,9 +2076,7 @@
         "banRule": "Ban rule #{{id}}",
         "banUntil": "until {{date}}",
         "banName": "Name",
-        "unavailable": "Not available (TeamSpeak refused access).",
-        "uidCopied": "Unique ID copied",
-        "copyFailed": "Could not copy"
+        "unavailable": "Not available (TeamSpeak refused access)."
       },
       "ban": {
         "banBy": "Create a ban rule for each",
@@ -5115,8 +5113,7 @@
         "bbcodeUrlLabel": "BBCode URL (for channel description)",
         "jsonUrlLabel": "JSON URL (for websites/integrations)",
         "tokenLabel": "Token",
-        "copy": "Copy",
-        "copied": "Copied!"
+        "copy": "Copy"
       },
       "playSongDialog": {
         "title": "Play Music",
@@ -5173,6 +5170,7 @@
         "botCreated": "Music bot created",
         "createFailed": "Failed to create bot",
         "botUpdated": "Bot updated",
+        "avatarFailed": "The avatar could not be changed",
         "updateFailed": "Failed to update bot",
         "editBotTitle": "Edit Music Bot",
         "newBotTitle": "New Music Bot",
@@ -7385,6 +7383,7 @@
       "songFileGone": "The file of this song no longer exists on the server."
     },
     "ts": {
+      "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",
       "duplicateEntry": "TeamSpeak already has an entry with this name or password",
       "invalidGroup": "Invalid group - it may have been deleted",
       "permAlreadySet": "TeamSpeak already has this entry (duplicate entry)",

@@ -390,7 +390,7 @@ function RetentionField() {
 export function TemporaryGroupsPanel({ groups }: { groups: Array<{ sgid: number | string; name: string }> }) {
   const { t } = useTranslation();
   const [scope, setScope] = useState<'open' | 'history'>('open');
-  const { data, isLoading, isError } = useTemporaryGroups(scope);
+  const { data, isLoading, isError, error } = useTemporaryGroups(scope);
   const [changing, setChanging] = useState<TemporaryGroupEntry | null>(null);
   const end = useTempEndActions();
   const isAdmin = useAuthStore((s) => s.isAdmin());
@@ -414,7 +414,7 @@ export function TemporaryGroupsPanel({ groups }: { groups: Array<{ sgid: number 
         <p className="text-xs text-muted-foreground">{t('pages.temporaryGroups.accuracyHint')}</p>
       </div>
       {isLoading ? <PageLoader /> : isError ? (
-        <p className="text-sm text-destructive">{t('pages.temporaryGroups.loadFailed')}</p>
+        <p className="text-sm text-destructive">{t('pages.temporaryGroups.loadFailed')} {errorReason(error, t)}</p>
       ) : (
         <div className="card-hero rounded-md border border-border overflow-x-auto">
           <table className="w-full text-sm">

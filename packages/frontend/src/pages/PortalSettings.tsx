@@ -98,7 +98,7 @@ function GroupSelectionSettings({ configId, sid, rights, onChange }: {
         <p className="text-muted-foreground">{t('pages.portalSettings.groupSelection.hint')}</p>
       </div>
       {checkQ.isLoading ? <p className="text-muted-foreground">{t('common.loading')}</p>
-        : checkQ.isError ? <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.checkFailed')}</p>
+        : checkQ.isError ? <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.checkFailed')} {errorReason(checkQ.error, t)}</p>
           : (
             <ul className="space-y-2" aria-label={t('pages.portalSettings.groupSelection.title')}>
               {known.map((g) => {

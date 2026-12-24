@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { radioStationsApi, radioLibraryApi, musicBotsApi } from '../api/music.api';
 import type { RadioLibraryEntry } from '@ts6/common';
+import { toastError } from '../lib/toast-error';
 
 export function useRadioStations(configId: number | null) {
   return useQuery({
@@ -28,6 +29,7 @@ export function useDeleteRadioStation() {
   return useMutation({
     mutationFn: ({ configId, id }: { configId: number; id: number }) =>
       radioStationsApi.delete(configId, id),
+    onError: toastError,
     onSuccess: (_, { configId }) => qc.invalidateQueries({ queryKey: ['radio-stations', configId] }),
   });
 }
@@ -38,9 +40,9 @@ export function useRadioLibrary(enabled: boolean) {
   return useQuery<RadioLibraryEntry[]>({ queryKey: ['radio-library'], queryFn: radioLibraryApi.list, enabled });
 }
 
-function useLibraryMutation<T>(fn: (v: T) => Promise<unknown>) {
+function useLibraryMutation<T>(fn: (v: T) => Promise<unknown>, onError?: (err: unknown) => void) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: ['radio-library'] }) });
+  return useMutation({ mutationFn: fn, onError, onSuccess: () => qc.invalidateQueries({ queryKey: ['radio-library'] }) });
 }
 
 /** Creates an own station, or edits it when an id is given. */
@@ -50,11 +52,11 @@ export function useSaveLibraryStation() {
 }
 
 export function useDeleteLibraryStation() {
-  return useLibraryMutation((id: number) => radioLibraryApi.delete(id));
+  return useLibraryMutation((id: number) => radioLibraryApi.delete(id), toastError);
 }
 
 export function useSetRadioPresetHidden() {
-  return useLibraryMutation(({ url, hidden }: { url: string; hidden: boolean }) => radioLibraryApi.setHidden(url, hidden));
+  return useLibraryMutation(({ url, hidden }: { url: string; hidden: boolean }) => radioLibraryApi.setHidden(url, hidden), toastError);
 }
 
 export function usePlayRadio() {

@@ -47,6 +47,8 @@ import {
 import { MusicTemplatesDialog, SaveMusicTemplateDialog } from '@/components/bots/MusicBotTemplates';
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
+import { toastError } from '@/lib/toast-error';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
 import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
 import { formatBytes, fileBasename } from '@/lib/utils';
@@ -155,8 +157,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
           <div className="flex shrink-0 items-center gap-1">
             <Button variant="ghost" size="icon" className="h-7 w-7" title={t('pages.musicBots.botPlayerCard.playerWidget')}
               onClick={() => {
-                musicBotsApi.playerWidgetToken(bot.id).then(setWidgetData);
                 setShowWidget(true);
+                musicBotsApi.playerWidgetToken(bot.id).then(setWidgetData, (err) => { setShowWidget(false); toastError(err); });
               }}
             >
               <Link className="h-3.5 w-3.5" />
@@ -411,7 +413,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                 <div className="flex gap-1.5 mt-1">
                   <Input readOnly className="h-7 text-[11px] font-mono-data" value={widgetData.bbcodeUrl} />
                   <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
-                    onClick={() => { navigator.clipboard.writeText(widgetData.bbcodeUrl); toast.success(t('pages.musicBots.botPlayerCard.copied')); }}
+                    onClick={() => copy(widgetData.bbcodeUrl)}
                   >{t('pages.musicBots.botPlayerCard.copy')}</Button>
                 </div>
               </div>
@@ -420,7 +422,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                 <div className="flex gap-1.5 mt-1">
                   <Input readOnly className="h-7 text-[11px] font-mono-data" value={widgetData.jsonUrl} />
                   <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
-                    onClick={() => { navigator.clipboard.writeText(widgetData.jsonUrl); toast.success(t('pages.musicBots.botPlayerCard.copied')); }}
+                    onClick={() => copy(widgetData.jsonUrl)}
                   >{t('pages.musicBots.botPlayerCard.copy')}</Button>
                 </div>
               </div>
@@ -824,11 +826,7 @@ function BotsTab() {
     }, {
       onSuccess: (result: { id: number }) => {
         toast.success(t('pages.musicBots.botsTab.botCreated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: result.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-          });
-        }
+        if (avatarFile) uploadAvatar.mutate({ id: result.id, file: avatarFile });
         setShowCreate(false);
         resetForm();
       },
@@ -846,11 +844,7 @@ function BotsTab() {
     }}, {
       onSuccess: () => {
         toast.success(t('pages.musicBots.botsTab.botUpdated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: editBot.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-          });
-        }
+        if (avatarFile) uploadAvatar.mutate({ id: editBot.id, file: avatarFile });
         else if (avatarRemoved) deleteAvatar.mutate(editBot.id);
         setEditBot(null);
       },
