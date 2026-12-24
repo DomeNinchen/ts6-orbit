@@ -54,7 +54,6 @@ import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@
 import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { errorReason } from '@/lib/ts-errors';
-import { settingsApi } from '@/api/settings.api';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -747,6 +746,7 @@ function BotsTab() {
   const playSong = usePlaySong();
   const playUrl = usePlayUrl();
   const liveErrorToast = useLiveErrorToast();
+  const connectionOf = (botId: number) => ((data ?? []) as MusicBotSummary[]).find((b) => b.id === botId)?.serverConfigId;
   const enqueueSong = useEnqueue();
   const loadPlaylist = useLoadPlaylist();
   const uploadAvatar = useUploadBotAvatar();
@@ -1275,7 +1275,7 @@ function BotsTab() {
           if (showPlayDialog) {
             playUrl.mutate({ botId: showPlayDialog, url, mode: 'now' }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playingUrl')); setShowPlayDialog(null); },
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
+              onError: (err) => { if (!liveErrorToast(err, connectionOf(showPlayDialog))) toast.error(t('pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1288,7 +1288,7 @@ function BotsTab() {
               onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
               ),
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.queueUrlFailed'), { description: errorReason(err, t) }); },
+              onError: (err) => { if (!liveErrorToast(err, connectionOf(showPlayDialog))) toast.error(t('pages.musicBots.botsTab.queueUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1349,13 +1349,6 @@ function LibraryTab() {
   const enqueueSong = useEnqueue();
   const { data: streamStatus } = useVideoStreamStatus(selectedBotId);
   const isStreaming = streamStatus?.streaming ?? false;
-  // Same admin-configured quality defaults the Video tab's own Start button uses.
-  const { data: streamDefaults } = useQuery({
-    queryKey: ['stream-defaults'],
-    queryFn: settingsApi.getStreamDefaults,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
   const startStream = useStartVideoStream();
   const setStreamSource = useSetStreamSource();
   const queueVideo = useQueueVideo();
@@ -1393,9 +1386,6 @@ function LibraryTab() {
       startStream.mutate({
         botId: selectedBotId,
         source,
-        preset: streamDefaults?.preset,
-        framerate: streamDefaults?.framerate,
-        bitrate: streamDefaults?.bitrate,
       }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.streamingTitle', { title: song.title })),
         onError: (err) => toast.error(t('pages.musicBots.libraryTab.startStreamFailed'), { description: errorReason(err, t) }),
@@ -2464,7 +2454,7 @@ function VideoTab() {
           </div>
 
           {selectedBot ? (
-            <VideoStreamTab botId={selectedBot.id} botStatus={selectedBot.status} serverConfigId={selectedBot.serverConfigId} />
+            <VideoStreamTab key={selectedBot.serverConfigId} botId={selectedBot.id} botStatus={selectedBot.status} serverConfigId={selectedBot.serverConfigId} />
           ) : (
             <p className="text-sm text-muted-foreground">{t('pages.musicBots.videoTab.selectBotHint')}</p>
           )}

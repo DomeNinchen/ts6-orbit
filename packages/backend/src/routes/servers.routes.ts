@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { requireRole } from '../middleware/rbac.js';
+import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { requireServerAccess } from '../middleware/server-access.js';
 import { AppError } from '../middleware/error-handler.js';
 import { WebQueryClient } from '../ts-client/webquery-client.js';
@@ -8,6 +8,8 @@ import type { ServerLifecycle } from '../ts-client/server-lifecycle.js';
 import { widgetDataCache } from './widget-public.routes.js';
 import { encrypt, decryptOrNull, REENTER_ON_CONNECTION, UNDECRYPTABLE_HINT } from '../utils/crypto.js';
 import { diagnoseConnection } from '../utils/connection-diagnosis.js';
+import { builtInStreamDefaults, getStreamDefaults, parseStreamDefaults, setStreamDefaults, type StreamDefaults } from '../utils/stream-defaults.js';
+import { STREAM_PRESETS } from '../voice/streaming/types.js';
 import type { BotEngine } from '../bot-engine/engine.js';
 import type { DiagnosisRequest } from '@ts6/common';
 
@@ -190,6 +192,37 @@ serverRoutes.delete('/:configId', requireRole('admin'), async (req: Request, res
     for (const { token } of widgets) widgetDataCache.delete(token);
 
     res.status(204).send();
+  } catch (err) { next(err); }
+});
+
+/** What the forms need besides the values: what the app ships with, and the presets there are. */
+const streamSettingsResponse = (values: StreamDefaults) => ({
+  ...values,
+  builtIn: builtInStreamDefaults(),
+  presets: Object.entries(STREAM_PRESETS).map(([name, p]) => ({ name, ...p })),
+});
+
+// What the music bots of this connection stream with. Whoever runs its music bots may read it: the
+// Video tab starts from these values. Changing them stays with the admin.
+serverRoutes.get('/:configId/stream-settings', requireServerAccess(), requirePermission('music.manage'), async (req: Request, res: Response, next) => {
+  try {
+    res.json(streamSettingsResponse(await getStreamDefaults(req.app.locals.prisma, parseInt(String(req.params.configId)))));
+  } catch (err) { next(err); }
+});
+
+// Changes only the settings it names, so one change can go to every connection and leave what differs alone.
+serverRoutes.put('/:configId/stream-settings', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const id = parseInt(String(req.params.configId));
+    const changes = parseStreamDefaults(req.body);
+    if (!(await prisma.tsServerConfig.findUnique({ where: { id }, select: { id: true } }))) throw new AppError(404, 'Server config not found');
+    const saved = await setStreamDefaults(prisma, id, changes);
+    console.log(`[Settings] Streaming on connection ${id}: ${Object.entries(changes).map(([k, v]) => `${k}=${v}`).join(', ')}`);
+    // A stream that is already running with nobody watching follows the new
+    // value now, instead of at the next time someone leaves it.
+    req.app.locals.voiceBotManager?.reevaluateVideoIdleStops();
+    res.json(streamSettingsResponse(saved));
   } catch (err) { next(err); }
 });
 

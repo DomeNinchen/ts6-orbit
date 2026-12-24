@@ -219,9 +219,9 @@ export class VoiceBotManager extends EventEmitter {
   private createBotInstance(config: VoiceBotConfig): VoiceBot {
     config.getOtherBotClientIds = () => this.otherBotClientIds(config.id);
     config.getLoudnessFilter = (item, targetLufs) => this.loudness.filterFor(item, targetLufs);
-    config.getMaxVideoMinutes = async () => (await getStreamDefaults(this.prisma)).maxVideoMinutes;
+    config.getMaxVideoMinutes = async () => (await getStreamDefaults(this.prisma, config.serverConfigId)).maxVideoMinutes;
     config.getLiveSettings = async () => {
-      const { liveAudioEnabled, liveVideoEnabled, liveMaxMinutes } = await getStreamDefaults(this.prisma);
+      const { liveAudioEnabled, liveVideoEnabled, liveMaxMinutes } = await getStreamDefaults(this.prisma, config.serverConfigId);
       return { liveAudioEnabled, liveVideoEnabled, liveMaxMinutes };
     };
     // Every event of this bot goes to the users who may see this bot: admins, and the music roles granted its server connection.
@@ -866,7 +866,7 @@ export class VoiceBotManager extends EventEmitter {
     }
     if (!this.videoEmptySince.has(botId)) this.videoEmptySince.set(botId, Date.now());
 
-    const { idleStopMinutes } = await getStreamDefaults(this.prisma);
+    const { idleStopMinutes } = await getStreamDefaults(this.prisma, bot.currentConfig.serverConfigId);
 
     // Whatever happened while the setting was being read ran its own evaluation
     // and has cleaned up after itself; this one must not set a timer for a

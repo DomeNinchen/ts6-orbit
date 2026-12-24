@@ -181,7 +181,7 @@ export interface DownloadedStream {
  */
 export function missingDownloadError(ytDlpStdout: string, maxDurationSec: number): Error {
   if (ytDlpStdout.includes('does not pass filter')) {
-    return new AppError(400, `The video is longer than ${Math.round(maxDurationSec / 60)} minutes, the limit for a stream (an admin can raise it under Settings -> Streaming)`, undefined, 'VIDEO_TOO_LONG');
+    return new AppError(400, `The video is longer than ${Math.round(maxDurationSec / 60)} minutes, the limit for a stream (an admin can raise it for this server connection under Settings -> Streaming)`, undefined, 'VIDEO_TOO_LONG');
   }
   return new AppError(502, `yt-dlp finished without a video file: ${withoutAddresses(ytDlpStdout.trim().slice(-500))}`);
 }
@@ -267,7 +267,7 @@ export async function downloadVideoForStream(
           const found = await resolveLive(url, liveVideoFormat(maxHeight)).catch(() => null);
           if (found?.isLive) {
             if (!opts.allowLive) {
-              reject(new AppError(400, 'Live streams as video are switched off - an admin can allow them under Settings -> Streaming', undefined, 'LIVE_VIDEO_DISABLED'));
+              reject(new AppError(400, 'Live streams as video are switched off - an admin can allow them for this server connection under Settings -> Streaming', undefined, 'LIVE_VIDEO_DISABLED'));
             } else {
               resolve(found);
             }

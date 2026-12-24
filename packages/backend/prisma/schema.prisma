@@ -385,6 +385,23 @@ model TsServerConfig {
   metricSamples       ServerMetricSample[]
   userSamples         ServerUserSample[]
   metricRollups       ServerMetricRollup[]
+  streamSettings      StreamSettings?
+}
+
+// What the music bots of a connection stream with (Settings -> Streaming, #596). A connection
+// without a row uses the shipped values, see utils/stream-defaults.ts for what each one means.
+model StreamSettings {
+  serverConfigId   Int     @id
+  serverConfig     TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  preset           String
+  framerate        Int
+  bitrate          String
+  volume           Int
+  idleStopMinutes  Int
+  maxVideoMinutes  Int
+  liveAudioEnabled Boolean
+  liveVideoEnabled Boolean
+  liveMaxMinutes   Int
 }
 
 model BotFlow {
@@ -595,7 +612,7 @@ model MusicBot {
   volume          Int       @default(50)
   identityData    String?
   autoStart       Boolean   @default(false)
-  // Superseded by the global "stream defaults" app settings (see
+  // Superseded by the stream settings of the connection (see
   // utils/stream-defaults.ts). Kept so no existing deployment loses a
   // column on the next `prisma db push`, but nothing reads it any more.
   streamPreset    String    @default("720p")

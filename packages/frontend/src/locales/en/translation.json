@@ -2747,7 +2747,13 @@
         "restoreShippedValues": "Restore shipped values",
         "unsavedChanges": "Unsaved changes",
         "streamDefaultsSaved": "Stream defaults saved",
-        "streamDefaultsSaveFailed": "Failed to save stream defaults"
+        "streamDefaultsSaveFailed": "Failed to save stream defaults",
+        "appliesTo": "For the music bots of this connection: {{names}}. Pick another one, or all servers, at the top of the page.",
+        "appliesToAll": "For the music bots of every connection: {{names}}. A field they do not agree on says \"differs\". Saving only sets what you changed here.",
+        "differs": "differs",
+        "loadFailed": "The stream defaults could not be loaded.",
+        "saveAllTitle": "Save on every connection?",
+        "saveAllDescription": "These settings get the same value on: {{names}}. Everything else stays as it is on each connection."
       },
       "network": {
         "title": "Visitor address",
@@ -5659,8 +5665,8 @@
       "thumbnailAlt": "Preview of the live stream",
       "replayHint": "Starts the channel again - it has to be live right now",
       "errors": {
-        "disabled": "Live streams are switched off. An admin can allow them under Settings → Streaming.",
-        "videoDisabled": "Live streams as video are switched off. An admin can allow them under Settings → Streaming.",
+        "disabled": "Live streams are switched off. An admin can allow them for this server connection under Settings → Streaming.",
+        "videoDisabled": "Live streams as video are switched off. An admin can allow them for this server connection under Settings → Streaming.",
         "offline": "The channel is not live right now."
       },
       "ended": {

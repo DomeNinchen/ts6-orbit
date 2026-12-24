@@ -1123,10 +1123,17 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { source, preset, framerate, bitrate, volume } = req.body;
     if (!source) throw new AppError(400, 'source is required');
-    // Volume has no control in the interface: it comes from the stream
-    // defaults unless an API caller states one outright.
-    const defaults = await getStreamDefaults(req.app.locals.prisma);
-    await bot.startVideoStream(source, preset, framerate, bitrate, undefined, volume ?? defaults.volume);
+    // What the caller leaves out comes from the connection's streaming settings. A named preset brings its own
+    // frame rate and bitrate, as with !stream; the volume has no control in the interface.
+    const defaults = await getStreamDefaults(req.app.locals.prisma, bot.currentConfig.serverConfigId);
+    await bot.startVideoStream(
+      source,
+      preset ?? defaults.preset,
+      framerate ?? (preset ? undefined : defaults.framerate),
+      bitrate ?? (preset ? undefined : defaults.bitrate),
+      undefined,
+      volume ?? defaults.volume,
+    );
     res.json({ success: true, status: bot.videoStreamStatus });
   } catch (err) { next(err); }
 });

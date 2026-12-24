@@ -2747,7 +2747,13 @@
         "restoreShippedValues": "Ausgelieferte Werte wiederherstellen",
         "unsavedChanges": "Ungespeicherte Änderungen",
         "streamDefaultsSaved": "Stream-Standardwerte gespeichert",
-        "streamDefaultsSaveFailed": "Stream-Standardwerte konnten nicht gespeichert werden"
+        "streamDefaultsSaveFailed": "Stream-Standardwerte konnten nicht gespeichert werden",
+        "appliesTo": "Für die Musikbots dieser Verbindung: {{names}}. Oben auf der Seite lässt sich eine andere oder \"Alle Server\" wählen.",
+        "appliesToAll": "Für die Musikbots aller Verbindungen: {{names}}. Wo sie sich unterscheiden, steht \"verschieden\". Speichern setzt nur, was du hier geändert hast.",
+        "differs": "verschieden",
+        "loadFailed": "Die Stream-Standardwerte konnten nicht geladen werden.",
+        "saveAllTitle": "Auf allen Verbindungen speichern?",
+        "saveAllDescription": "Diese Einstellungen bekommen denselben Wert auf: {{names}}. Alles andere bleibt auf jeder Verbindung, wie es ist."
       },
       "network": {
         "title": "Besucheradresse",
@@ -5659,8 +5665,8 @@
       "thumbnailAlt": "Vorschau des Live-Streams",
       "replayHint": "Startet den Kanal erneut - er muss gerade live sein",
       "errors": {
-        "disabled": "Live-Streams sind ausgeschaltet. Ein Admin kann sie unter Einstellungen → Streaming erlauben.",
-        "videoDisabled": "Live-Streams als Video sind ausgeschaltet. Ein Admin kann sie unter Einstellungen → Streaming erlauben.",
+        "disabled": "Live-Streams sind ausgeschaltet. Ein Admin kann sie für diese Server-Verbindung unter Einstellungen → Streaming erlauben.",
+        "videoDisabled": "Live-Streams als Video sind ausgeschaltet. Ein Admin kann sie für diese Server-Verbindung unter Einstellungen → Streaming erlauben.",
         "offline": "Der Kanal ist gerade nicht live."
       },
       "ended": {

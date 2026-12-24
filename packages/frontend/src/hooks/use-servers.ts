@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { serversApi } from '../api/servers.api';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useServerStore } from '../stores/server.store';
 import { canShowAllServers } from '../lib/server-scope';
 
@@ -13,9 +13,9 @@ export interface ServerRef {
 
 /** Whether this page shows all servers right now: chosen in the header, and the page is one that can. */
 export function useAllServers(): boolean {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const allServers = useServerStore((s) => s.allServers);
-  return allServers && canShowAllServers(pathname);
+  return allServers && canShowAllServers(pathname, search);
 }
 
 export function useServers() {
@@ -23,6 +23,18 @@ export function useServers() {
     queryKey: ['servers'],
     queryFn: serversApi.list,
   });
+}
+
+/** Opens Settings -> Streaming on this connection, whatever the header shows: the settings belong to the connection (#596). */
+export function useOpenStreamSettings() {
+  const navigate = useNavigate();
+  return (configId: number) => {
+    // Read on the click: a toast keeps this function while the header may move on to another connection.
+    const { selectedConfigId, setServer, setAllServers } = useServerStore.getState();
+    setAllServers(false);
+    if (configId !== selectedConfigId) setServer(configId);
+    navigate('/settings?tab=streaming');
+  };
 }
 
 /** Names the server something belongs to: connection name + virtual server (#589); the id only when the name is not in the list. */

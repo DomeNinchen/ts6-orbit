@@ -721,7 +721,7 @@ export class MusicCommandHandler {
       // Naming a preset picks its resolution AND its frame rate and bitrate;
       // leaving it off uses whatever the admin configured under
       // Settings -> Streaming, which is the case this is tuned for.
-      const defaults = await getStreamDefaults(this.prisma);
+      const defaults = await getStreamDefaults(this.prisma, bot.currentConfig.serverConfigId);
       await bot.startVideoStream(
         source,
         preset ?? defaults.preset,
