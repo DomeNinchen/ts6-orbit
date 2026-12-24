@@ -103,6 +103,28 @@ test('the time limit ends a slow subflow on the error output, without waiting ou
   assert.deepEqual(messages, ["error Subflow 'Sub 10': Time limit of the subflow call reached"]);
 });
 
+test('the time limit counts as reached in its very millisecond, where a Delay cut to it ends when its timer fires 1 ms early', async (t) => {
+  let now = 1_000_000;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(globalThis, 'setTimeout', ((done: () => void, ms: number) => { now += ms - 1; setImmediate(done); }) as any);
+  const slow = {
+    nodes: [n('start', 'subflow_start'), n('wait', 'delay', { delay: 5000 }), n('done', 'subflow_exit', { name: 'Done' })],
+    edges: [e('start', 'wait'), e('wait', 'done')],
+  };
+  const { run } = rig({ 10: { flowData: slow } });
+  assert.deepEqual((await run(caller({ timeoutSeconds: 1 }, ['done']))).messages, ["error Subflow 'Sub 10': Time limit of the subflow call reached"]);
+  assert.equal(now, 1_001_000);
+
+  // The limit holds for a nested call too: its error output leads to no further node of the outer subflow.
+  const outer = {
+    nodes: [n('start', 'subflow_start'), n('call', 'subflow_call', { subflowId: 11 }), n('done', 'subflow_exit', { name: 'Done' })],
+    edges: [e('start', 'call'), e('call', 'done', 'error')],
+  };
+  const nested = rig({ 10: { flowData: outer }, 11: { flowData: slow } });
+  assert.deepEqual((await nested.run(caller({ timeoutSeconds: 1 }, ['done']))).messages, ["error Subflow 'Sub 10': Time limit of the subflow call reached"]);
+  assert.equal(now, 1_002_000);
+});
+
 test('subflows nest at most SUBFLOW_MAX_DEPTH (5) deep', async () => {
   // 10 -> 11 -> 12 -> 13 -> 14 is depth 5 and fine; 15 would be the sixth.
   const chainTo = (next: number | null) => (next === null
