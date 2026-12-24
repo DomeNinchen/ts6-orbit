@@ -814,8 +814,6 @@ function BotsTab() {
 
   if (isLoading) return <PageLoader />;
 
-  const avatarFailed = (err: unknown) => toast.error(t('pages.musicBots.botsTab.avatarFailed'), { description: errorReason(err, t) });
-
   const handleCreate = () => {
     const configId = parseInt(form.serverConfigId);
     if (!configId) { toast.error(t('pages.musicBots.botsTab.selectServerError')); return; }
@@ -828,12 +826,7 @@ function BotsTab() {
     }, {
       onSuccess: (result: { id: number }) => {
         toast.success(t('pages.musicBots.botsTab.botCreated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: result.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-            onError: avatarFailed,
-          });
-        }
+        if (avatarFile) uploadAvatar.mutate({ id: result.id, file: avatarFile });
         setShowCreate(false);
         resetForm();
       },
@@ -851,13 +844,8 @@ function BotsTab() {
     }}, {
       onSuccess: () => {
         toast.success(t('pages.musicBots.botsTab.botUpdated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: editBot.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-            onError: avatarFailed,
-          });
-        }
-        else if (avatarRemoved) deleteAvatar.mutate(editBot.id, { onError: avatarFailed });
+        if (avatarFile) uploadAvatar.mutate({ id: editBot.id, file: avatarFile });
+        else if (avatarRemoved) deleteAvatar.mutate(editBot.id);
         setEditBot(null);
       },
       onError: (err) => toast.error(t('pages.musicBots.botsTab.updateFailed'), { description: errorReason(err, t) }),

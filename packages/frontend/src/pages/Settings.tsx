@@ -1326,7 +1326,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   configId: number; ticked: Set<number>; wasAll: boolean; onToggle: (sid: number) => void; onInitAll: (sids: number[]) => void;
 }) {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId) });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId) });
   const listed = useMemo(() => (Array.isArray(data) ? data : []).map((v: any) => ({
     sid: Number(v.virtualserver_id), name: String(v.virtualserver_name ?? ''), port: v.virtualserver_port,
   })), [data]);
@@ -1341,7 +1341,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   if (isLoading) return <p className="text-[11px] text-muted-foreground pl-3">{t('common.loading')}</p>;
   return (
     <div className="pl-3 space-y-1">
-      {isError && <p className="text-[11px] text-destructive">{t('pages.settings.serverAccess.listFailed')}</p>}
+      {isError && <p className="text-[11px] text-destructive">{t('pages.settings.serverAccess.listFailed')} {errorReason(error, t)}</p>}
       {rows.map((v) => (
         <label key={v.sid} className="flex items-center gap-2 text-xs cursor-pointer">
           <Checkbox checked={ticked.has(v.sid)} onCheckedChange={() => onToggle(v.sid)} data-testid={`access-sid-${configId}-${v.sid}`} />

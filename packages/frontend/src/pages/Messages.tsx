@@ -133,7 +133,7 @@ export default function Messages() {
                 ? <span className="text-muted-foreground">{t('common.loading')}</span>
                 : opened
                   ? (opened.message || t('pages.messages.noContent'))
-                  : <span className="text-destructive">{openedQuery.isError ? errorReason(openedQuery.error, t) : t('pages.messages.loadFailed')}</span>}
+                  : <span className="text-destructive">{openedQuery.isSuccess ? t('pages.messages.loadFailed') : errorReason(openedQuery.error, t)}</span>}
             </div>
           </div>
           <DialogFooter>

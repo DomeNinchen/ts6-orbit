@@ -2,6 +2,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MusicBotSummary } from '@ts6/common';
 import { musicBotsApi } from '../api/music.api';
 import { toastError } from '../lib/toast-error';
+import { toast } from 'sonner';
+import i18n from '../lib/i18n';
+import { errorReason } from '../lib/ts-errors';
 
 export function useMusicBots() {
   return useQuery({
@@ -89,11 +92,16 @@ export function useDescriptionPlaceholders() {
   });
 }
 
+// Said by the hooks, not by the caller: the dialog is closed by then, and the page may be left before the answer comes
+const avatarFailed = (err: unknown) => { toast.error(i18n.t('pages.musicBots.botsTab.avatarFailed'), { description: errorReason(err, i18n.t) }); };
+
 export function useUploadBotAvatar() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, file }: { id: number; file: File }) => musicBotsApi.uploadAvatar(id, file),
-    onSuccess: (_, { id }) => {
+    onError: avatarFailed,
+    onSuccess: (r: { warning?: string }, { id }) => {
+      if (r?.warning) toast.warning(r.warning);
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       qc.invalidateQueries({ queryKey: ['music-bot', id] });
     },
@@ -104,6 +112,7 @@ export function useDeleteBotAvatar() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => musicBotsApi.deleteAvatar(id),
+    onError: avatarFailed,
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       qc.invalidateQueries({ queryKey: ['music-bot', id] });
