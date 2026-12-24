@@ -97,9 +97,9 @@ export function BandwidthTile({ className }: TileProps) {
             <span className="font-mono-data text-primary">{formatBytes(data.bandwidth.incoming)}/s</span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <ArrowUpFromLine className="h-3.5 w-3.5 text-violet-400" />
+            <ArrowUpFromLine className="h-3.5 w-3.5 text-violet-700 dark:text-violet-400" />
             <span className="text-muted-foreground">{t('pages.dashboard.out')}</span>
-            <span className="font-mono-data text-violet-400">{formatBytes(data.bandwidth.outgoing)}/s</span>
+            <span className="font-mono-data text-violet-800 dark:text-violet-400">{formatBytes(data.bandwidth.outgoing)}/s</span>
           </div>
         </div>
       </CardContent>

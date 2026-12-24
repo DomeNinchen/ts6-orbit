@@ -34,7 +34,7 @@ export function SupportQueuePicker({ id, configId, sid, value, allowAny, onChang
         </SelectContent>
       </Select>
       {q.error && !q.data && <LoadError error={q.error} />}
-      {q.isSuccess && queues.length === 0 && <p className="mt-1 text-[10px] text-amber-400">{t('pages.botEditor.config.support.noQueue')}</p>}
+      {q.isSuccess && queues.length === 0 && <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-400">{t('pages.botEditor.config.support.noQueue')}</p>}
     </div>
   );
 }

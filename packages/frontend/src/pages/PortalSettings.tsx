@@ -116,7 +116,7 @@ function GroupSelectionSettings({ configId, sid, rights, onChange }: {
                       {g.blocked && <p className="text-muted-foreground">{t(`pages.portalSettings.groupSelection.blocked.${g.blocked}`)}</p>}
                       {!g.blocked && g.tooPowerful && <p className="text-destructive">{t('pages.portalSettings.groupSelection.tooPowerful')}</p>}
                       {!g.blocked && g.rights.length > 0 && (
-                        <p className="break-words text-amber-600 dark:text-amber-400">
+                        <p className="break-words text-amber-800 dark:text-amber-400">
                           {t('pages.portalSettings.groupSelection.rights', { count: g.rights.length, list: g.rights.slice(0, 3).join(', ') + (g.rights.length > 3 ? ', …' : '') })}
                         </p>
                       )}

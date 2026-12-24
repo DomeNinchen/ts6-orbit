@@ -46,7 +46,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
         <Link to="/bans" className="underline hover:text-foreground">{t('pages.connectionJournal.bans.tsBansLink')}</Link>
       </p>
       {data.disabled && (
-        <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-400" data-testid="bans-disabled">
+        <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400" data-testid="bans-disabled">
           {t('pages.connectionJournal.ban.disabled')}
         </p>
       )}

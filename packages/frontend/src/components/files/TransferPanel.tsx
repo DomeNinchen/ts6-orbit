@@ -16,7 +16,7 @@ function StatusIcon({ status }: { status: UploadStatus }) {
   const className = 'h-4 w-4 shrink-0';
   switch (status) {
     case 'done':
-      return <Check className={cn(className, 'text-emerald-400')} />;
+      return <Check className={cn(className, 'text-emerald-700 dark:text-emerald-400')} />;
     case 'error':
       return <AlertTriangle className={cn(className, 'text-destructive')} />;
     case 'skipped':
@@ -26,7 +26,7 @@ function StatusIcon({ status }: { status: UploadStatus }) {
     case 'queued':
       return <Clock className={cn(className, 'text-muted-foreground')} />;
     case 'conflict':
-      return <AlertTriangle className={cn(className, 'text-amber-400')} />;
+      return <AlertTriangle className={cn(className, 'text-amber-700 dark:text-amber-400')} />;
     default:
       return <Loader2 className={cn(className, 'text-primary animate-spin')} />;
   }

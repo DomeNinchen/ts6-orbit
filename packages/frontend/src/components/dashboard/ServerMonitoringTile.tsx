@@ -41,7 +41,7 @@ export function ServerMonitoringTile({ className }: TileProps) {
         </div>
         <div className="grid border-t border-border @xs:grid-cols-2 @2xl:grid-cols-[auto_fit-content(16rem)_minmax(0,1fr)] lounge:[&>:first-child>*]:pl-0 lounge:@max-xs:[&>*>*]:pl-0">
           <div className="flex border-border @xs:border-r">
-            <StatCell icon={Clock} label={t('pages.dashboard.uptime')} value={formatUptime(data.uptime)} accentColor="text-emerald-400" />
+            <StatCell icon={Clock} label={t('pages.dashboard.uptime')} value={formatUptime(data.uptime)} accentColor="text-emerald-800 dark:text-emerald-400" />
           </div>
           <div className="flex border-t border-border @xs:border-t-0 @2xl:border-r">
             <PingCell ping={data.ping} target={data.pingTarget} />

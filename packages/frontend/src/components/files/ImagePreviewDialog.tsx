@@ -116,7 +116,7 @@ export function ImagePreviewDialog({
         <div className="relative flex h-[60vh] items-center justify-center overflow-hidden rounded-md border border-border bg-muted/30">
           {failed ? (
             <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
-              <AlertTriangle className="h-8 w-8 text-amber-400" />
+              <AlertTriangle className="h-8 w-8 text-amber-700 dark:text-amber-400" />
               <p className="text-sm text-muted-foreground">{previewErrorMessage(error, t)}</p>
               <Button size="sm" variant="outline" onClick={() => refetch()}>{t('pages.files.preview.retry')}</Button>
             </div>

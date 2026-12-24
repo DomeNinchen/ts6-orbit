@@ -271,7 +271,7 @@ function WhatIfEditor({ changes, onChange, serverGroups, channelGroups, channels
               <li key={i} className="flex flex-wrap items-center gap-2 rounded-sm bg-muted/30 px-2 py-1 text-xs">
                 <span className="text-muted-foreground font-mono-data">{i + 1}.</span>
                 <span className="flex-1 min-w-[10rem]">{describe(c)}</span>
-                {until && <span className="inline-flex items-center gap-1 text-[11px] text-amber-500"><Clock className="h-3 w-3" aria-hidden />{t('pages.permissions.why.whatif.temporary', { until })}</span>}
+                {until && <span className="inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-500"><Clock className="h-3 w-3" aria-hidden />{t('pages.permissions.why.whatif.temporary', { until })}</span>}
                 <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label={t('pages.permissions.why.whatif.removeChange', { n: i + 1 })}
                   onClick={() => onChange(changes.filter((_, j) => j !== i))}>
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -597,7 +597,7 @@ export function WhyPanel({ prefill, configId, sid, clients, clientsLoading, chan
         const rows = explain.data.many;
         const planned = explain.data.asked.changes.length > 0;
         const verdictOf = (d: One, side: 'before' | 'after') => ('plain' in d ? d.plain.verdict : d.whatif[side].verdict);
-        const tone = (v: string) => (v === 'allowed' ? 'text-emerald-500' : v === 'denied' ? 'text-destructive' : 'text-amber-500');
+        const tone = (v: string) => (v === 'allowed' ? 'text-emerald-800 dark:text-emerald-500' : v === 'denied' ? 'text-destructive' : 'text-amber-800 dark:text-amber-500');
         const cell = (v: string) => <span className={cn('font-medium', tone(v))}>{t(`pages.permissions.why.verdict.${v}`)}</span>;
         const open = rows.find((r) => r.actor === detail && r.data);
         return (
@@ -724,7 +724,7 @@ function Result({ result, heading, preview, nameOf, channelName, groupName, desc
   const { t } = useTranslation();
   const { context: ctx } = result;
   const { actor, target, scopeCid, scopeText, value, checkText, noteText } = explainTexts(result, t, nameOf, channelName, groupName);
-  const tone = result.verdict === 'allowed' ? 'text-emerald-500' : result.verdict === 'denied' ? 'text-destructive' : 'text-amber-500';
+  const tone = result.verdict === 'allowed' ? 'text-emerald-800 dark:text-emerald-500' : result.verdict === 'denied' ? 'text-destructive' : 'text-amber-800 dark:text-amber-500';
   const Icon = result.verdict === 'allowed' ? Check : result.verdict === 'denied' ? X : Ban;
 
   const fixFor = (c: PermissionCheck<ExplainRow>): { text: string; hit: SourceInfo['hit'] } | null => {
@@ -760,7 +760,7 @@ function Result({ result, heading, preview, nameOf, channelName, groupName, desc
             <Badge variant="secondary" className="text-[9px] h-4 px-1.5">{src.tierLabel}</Badge>
             <span>{src.name}</span>
             {row!.permnegated ? <sup className="text-destructive text-[9px]">N</sup> : null}
-            {row!.permskip ? <sup className="text-amber-400 text-[9px]">S</sup> : null}
+            {row!.permskip ? <sup className="text-amber-800 dark:text-amber-400 text-[9px]">S</sup> : null}
           </button>
         ) : groupSgid !== undefined ? (
           <button type="button" onClick={() => onJump({ layer: 'server-group', key: String(groupSgid) }, '')} className="hover:text-foreground hover:underline underline-offset-2"
@@ -810,7 +810,7 @@ function Result({ result, heading, preview, nameOf, channelName, groupName, desc
           return (
             <div key={i} className={cn('rounded-md border p-3 space-y-2', c.ok ? 'border-border/50' : 'border-destructive/40')}>
               <div className="flex items-start gap-2">
-                {c.ok ? <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" aria-label={t('pages.permissions.why.checkOk')} />
+                {c.ok ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-500 shrink-0 mt-0.5" aria-label={t('pages.permissions.why.checkOk')} />
                   : <X className="h-4 w-4 text-destructive shrink-0 mt-0.5" aria-label={t('pages.permissions.why.checkFailed')} />}
                 <p className="text-xs">{checkText(c)}</p>
               </div>
@@ -829,7 +829,7 @@ function Result({ result, heading, preview, nameOf, channelName, groupName, desc
               </div>
               {fix && (
                 <div className="pl-6 flex flex-wrap items-center gap-2 text-xs">
-                  <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0" aria-hidden />
+                  <Lightbulb className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden />
                   <span className="flex-1 min-w-[12rem]">{fix.text}</span>
                   <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onJump(fix.hit, c.have.permission)}>
                     {t('pages.permissions.why.openInEditor')}

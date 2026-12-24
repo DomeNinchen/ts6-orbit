@@ -135,7 +135,7 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
             </Button>
           </div>
         )}
-        {runningElsewhere && <p className="text-[11px] text-amber-500">{t(`${KEY}.busyOther`)}</p>}
+        {runningElsewhere && <p className="text-[11px] text-amber-800 dark:text-amber-500">{t(`${KEY}.busyOther`)}</p>}
         {!runningHere && raise?.lastOutcome && <p className="text-[11px] text-muted-foreground">{t(`${KEY}.outcome.${raise.lastOutcome}`)}</p>}
         <p className="text-[11px] text-muted-foreground">{t(`${KEY}.raiseHint`, { max: IDENTITY_RAISE_MAX_LEVEL })}</p>
       </div>

@@ -228,7 +228,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
             <div className="flex items-center gap-2 min-w-0">
               {state.nowPlaying.source === 'live' && state.nowPlaying.thumbnail
                 ? <LiveThumbnail botId={bot.id} kind="audio" version={state.nowPlaying.liveInfoAt} className="h-9" />
-                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-500 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-700 dark:text-red-500 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium truncate">{state.nowPlaying.title}</p>
                 {state.nowPlaying.artist && (
@@ -764,8 +764,8 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
             <Label className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
             <Input type="number" value={voicePort} onChange={(e) => setVoicePort(parseInt(e.target.value) || 9987)} placeholder="9987" />
           </div>
-          {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
-          {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
+          {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
+          {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
           {duplicate.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.musicBots.botsTab.duplicate.working')}</p>}
         </div>
         <DialogFooter>
@@ -1000,7 +1000,7 @@ function BotsTab() {
           <DialogHeader><DialogTitle>{editBot ? t('pages.musicBots.botsTab.editBotTitle') : t('pages.musicBots.botsTab.newBotTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-              <p className="text-xs text-amber-500">
+              <p className="text-xs text-amber-800 dark:text-amber-500">
                 {t('pages.musicBots.botsTab.avatarBugNoticePrefix')}{' '}
                 <a href="https://github.com/teamspeak/teamspeak6-server/issues/122" target="_blank" rel="noreferrer" className="underline">{t('pages.musicBots.botsTab.reportedUpstream')}</a>.
               </p>
@@ -1084,7 +1084,7 @@ function BotsTab() {
                 </div>
                 {editBot.uid
                   ? <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.uidHint')}</p>
-                  : <p className="text-[11px] text-amber-500 mt-1">{t('pages.musicBots.botsTab.uidMissing')}</p>}
+                  : <p className="text-[11px] text-amber-800 dark:text-amber-500 mt-1">{t('pages.musicBots.botsTab.uidMissing')}</p>}
                 {editBot.uid && (
                   <div className="mt-3">
                     <BotIdentityPanel botId={editBot.id} onReplaced={(uid) => setEditBot({ ...editBot, uid })} />
@@ -1283,7 +1283,7 @@ function BotsTab() {
                 className="text-sm"
               />
               {descriptionUnavailable && (
-                <p className="text-[11px] text-amber-500 mt-1">{t('pages.musicBots.botsTab.descriptionNeedsWebQuery')}</p>
+                <p className="text-[11px] text-amber-800 dark:text-amber-500 mt-1">{t('pages.musicBots.botsTab.descriptionNeedsWebQuery')}</p>
               )}
               {Array.isArray(placeholders) && placeholders.length > 0 && (
                 <div className="mt-1.5 space-y-0.5">
@@ -1817,7 +1817,7 @@ function LibraryTab() {
 
       {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-          <p className="text-xs text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
+          <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
         </div>
       )}
 
@@ -2250,7 +2250,7 @@ function RadioTab() {
 
       {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-          <p className="text-xs text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
+          <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
         </div>
       )}
 

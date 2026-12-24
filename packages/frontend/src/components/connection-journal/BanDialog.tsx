@@ -142,7 +142,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
             </p>
           )}
           {check?.disabled && (
-            <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-400" data-testid="ban-disabled">
+            <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400" data-testid="ban-disabled">
               {t('pages.connectionJournal.ban.disabled')}
             </p>
           )}
@@ -219,7 +219,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
           {needsConfirm && !refused && (
             <label className="flex items-start gap-2.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 cursor-pointer" data-testid="ban-confirm-admin">
               <Checkbox className="mt-0.5" checked={confirmAdmin} onCheckedChange={(v) => setConfirmAdmin(!!v)} data-testid="ban-confirm-admin-box" />
-              <span className="text-xs text-amber-400">
+              <span className="text-xs text-amber-800 dark:text-amber-400">
                 {t('pages.connectionJournal.ban.adminWarning', { names: check!.adminAccounts.join(', ') })}
               </span>
             </label>

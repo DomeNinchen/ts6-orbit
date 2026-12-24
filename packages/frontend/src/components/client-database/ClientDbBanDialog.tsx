@@ -93,9 +93,9 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
                     <span className="block text-sm font-medium">{t(`pages.clientDatabase.ban.targets.${target}.label`)}</span>
                     <span className="block text-xs text-muted-foreground">{t(`pages.clientDatabase.ban.targets.${target}.hint`)}</span>
                     {!isOffered ? (
-                      <span className="block text-xs text-amber-400">{t('pages.clientDatabase.ban.nothingToBan')}</span>
+                      <span className="block text-xs text-amber-800 dark:text-amber-400">{t('pages.clientDatabase.ban.nothingToBan')}</span>
                     ) : missing > 0 && picked[target] ? (
-                      <span className="block text-xs text-amber-400">{t('pages.clientDatabase.ban.someMissing', { count: missing })}</span>
+                      <span className="block text-xs text-amber-800 dark:text-amber-400">{t('pages.clientDatabase.ban.someMissing', { count: missing })}</span>
                     ) : null}
                   </span>
                 </label>

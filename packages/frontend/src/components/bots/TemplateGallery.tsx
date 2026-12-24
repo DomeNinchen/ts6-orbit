@@ -174,7 +174,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
                 {target}
 
                 {reconfigure && (
-                  <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">{t('components.templateGallery.rebuildWarning')}</p>
+                  <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-500">{t('components.templateGallery.rebuildWarning')}</p>
                 )}
 
                 {selected.variablesHint && selected.variablesHint.length > 0 && (

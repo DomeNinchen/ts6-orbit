@@ -66,7 +66,7 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
         {!preview && !error && <p className="text-sm text-muted-foreground">{t('pages.snapshotCompare.restore.checking')}</p>}
         {phase === 'done' && result && (result.backup
           ? <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.backupTaken', { name: result.backup })}</p>
-          : <p className="text-xs text-amber-500">{t('pages.snapshotCompare.restore.noBackup')}</p>)}
+          : <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.noBackup')}</p>)}
         <ul className="space-y-1 text-sm" data-testid={phase === 'done' ? 'reset-result' : 'reset-preview'}>
           {lines.map((o, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2 border-b border-border/50 py-1" data-testid="reset-line">

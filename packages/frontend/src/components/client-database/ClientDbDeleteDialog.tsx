@@ -72,7 +72,7 @@ export function ClientDbDeleteDialog({ profiles, onlineIds, onClose, onDone }: C
           <p>{t('pages.clientDatabase.delete.consequences', { count: deletable.length || profiles.length })}</p>
           <p className="text-muted-foreground">{t('pages.clientDatabase.delete.newProfile')}</p>
           {connected > 0 && (
-            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-400">
+            <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-400">
               {t('pages.clientDatabase.delete.connectedSkipped', { count: connected })}
             </p>
           )}

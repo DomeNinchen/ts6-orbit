@@ -154,7 +154,7 @@ export function AuditLogPanel({ configId }: AuditLogPanelProps) {
                       {entry.durationMs !== null ? `${entry.durationMs} ms` : '–'}
                     </td>
                     <td className="px-3 py-1.5 text-muted-foreground">
-                      {entry.loggedToTeamSpeak ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : entry.mutating ? '–' : ''}
+                      {entry.loggedToTeamSpeak ? <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" /> : entry.mutating ? '–' : ''}
                     </td>
                   </tr>
                 ))}

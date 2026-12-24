@@ -158,7 +158,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
           <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {t('pages.permissions.automatic.title')}
           </CardTitle>
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-300">
+          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
             <span>{t('pages.permissions.automatic.explanation')}</span>
           </div>

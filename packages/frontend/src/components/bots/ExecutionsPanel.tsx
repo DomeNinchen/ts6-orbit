@@ -37,12 +37,12 @@ const POLL_MS = 5000;
 
 const STATUS_ICON: Record<string, { icon: typeof CheckCircle2; className: string }> = {
   running: { icon: Loader2, className: 'text-primary animate-spin' },
-  waiting: { icon: Hourglass, className: 'text-sky-400' },
-  awaiting_approval: { icon: ClipboardCheck, className: 'text-amber-400' },
-  completed: { icon: CheckCircle2, className: 'text-emerald-400' },
+  waiting: { icon: Hourglass, className: 'text-sky-700 dark:text-sky-400' },
+  awaiting_approval: { icon: ClipboardCheck, className: 'text-amber-700 dark:text-amber-400' },
+  completed: { icon: CheckCircle2, className: 'text-emerald-700 dark:text-emerald-400' },
   failed: { icon: XCircle, className: 'text-destructive' },
-  dropped: { icon: AlertTriangle, className: 'text-amber-400' },
-  interrupted: { icon: CircleSlash, className: 'text-orange-400' },
+  dropped: { icon: AlertTriangle, className: 'text-amber-700 dark:text-amber-400' },
+  interrupted: { icon: CircleSlash, className: 'text-orange-700 dark:text-orange-400' },
   cancelled: { icon: Ban, className: 'text-muted-foreground' },
 };
 
@@ -135,7 +135,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
                   {/* A completed row carries a note only when a Debounce merged it into a later run. */}
                   {e.error && (e.status === 'failed' || e.status === 'interrupted' || e.status === 'cancelled' || e.status === 'completed') && (
                     <span
-                      className={cn('block truncate text-[10px]', e.status === 'failed' ? 'text-destructive' : e.status === 'interrupted' ? 'text-orange-400' : 'text-muted-foreground')}
+                      className={cn('block truncate text-[10px]', e.status === 'failed' ? 'text-destructive' : e.status === 'interrupted' ? 'text-orange-800 dark:text-orange-400' : 'text-muted-foreground')}
                       title={e.error}
                     >
                       {e.error}

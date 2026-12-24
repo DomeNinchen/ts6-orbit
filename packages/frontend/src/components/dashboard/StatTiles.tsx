@@ -87,7 +87,7 @@ export function ChannelsTile({ className }: TileProps) {
   return (
     <Card className={cn('card-hero', className)}>
       <CardContent className="p-0 flex h-full">
-        <StatCell icon={Hash} label={t('pages.dashboard.channels')} value={data.channelCount} accentColor="text-violet-400" />
+        <StatCell icon={Hash} label={t('pages.dashboard.channels')} value={data.channelCount} accentColor="text-violet-800 dark:text-violet-400" />
       </CardContent>
     </Card>
   );
@@ -100,7 +100,7 @@ export function UptimeTile({ className }: TileProps) {
   return (
     <Card className={cn('card-hero', className)}>
       <CardContent className="p-0 flex h-full">
-        <StatCell icon={Clock} label={t('pages.dashboard.uptime')} value={formatUptime(data.uptime)} accentColor="text-emerald-400" />
+        <StatCell icon={Clock} label={t('pages.dashboard.uptime')} value={formatUptime(data.uptime)} accentColor="text-emerald-800 dark:text-emerald-400" />
       </CardContent>
     </Card>
   );
@@ -115,7 +115,7 @@ export function PingCell({ ping, target, chart }: { ping: number; target: string
       label={t('pages.dashboard.ping')}
       value={ping < 0 ? t('pages.dashboard.timeout') : `${ping}ms`}
       sub={target ? `→ ${target}` : undefined}
-      accentColor={ping < 0 ? 'text-destructive' : 'text-amber-400'}
+      accentColor={ping < 0 ? 'text-destructive' : 'text-amber-800 dark:text-amber-400'}
       chart={chart}
     />
   );

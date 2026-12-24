@@ -70,7 +70,7 @@ function EffectLine({ effect, t }: { effect: FlowTestEffect; t: TFunction }) {
       const names = effect.names ? Object.values(effect.names).join(', ') : '';
       return (
         <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
-          <p className="font-medium text-amber-300">{t('pages.botEditor.test.effect.write', { command })}{names && ` · ${names}`}</p>
+          <p className="font-medium text-amber-800 dark:text-amber-300">{t('pages.botEditor.test.effect.write', { command })}{names && ` · ${names}`}</p>
           <p className="break-all font-mono-data text-[10px] text-muted-foreground">{effect.command} {paramText(effect.params)}</p>
         </div>
       );
@@ -80,26 +80,26 @@ function EffectLine({ effect, t }: { effect: FlowTestEffect; t: TFunction }) {
     case 'http':
       return (
         <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
-          <p className="break-all font-medium text-amber-300">{t('pages.botEditor.test.effect.http', { method: effect.method, url: effect.url })}</p>
+          <p className="break-all font-medium text-amber-800 dark:text-amber-300">{t('pages.botEditor.test.effect.http', { method: effect.method, url: effect.url })}</p>
           {Object.keys(effect.headers).length > 0 && <p className="break-all font-mono-data text-[10px] text-muted-foreground">{paramText(effect.headers)}</p>}
           {effect.body && <p className="whitespace-pre-wrap break-all font-mono-data text-[10px] text-muted-foreground">{effect.body}</p>}
           {effect.blocked && <p className="text-destructive">{t('pages.botEditor.test.effect.blocked', { reason: effect.blocked })}</p>}
           {effect.mock && !effect.blocked && (
-            <p className="text-sky-300">{t(`pages.botEditor.test.effect.mock.${effect.mock.kind}`, { status: effect.mock.status })}</p>
+            <p className="text-sky-800 dark:text-sky-300">{t(`pages.botEditor.test.effect.mock.${effect.mock.kind}`, { status: effect.mock.status })}</p>
           )}
         </div>
       );
     case 'voice':
       return (
         <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
-          <p className="font-medium text-amber-300">{t('pages.botEditor.test.effect.voice', { action: effect.action })}</p>
+          <p className="font-medium text-amber-800 dark:text-amber-300">{t('pages.botEditor.test.effect.voice', { action: effect.action })}</p>
           <p className="break-all font-mono-data text-[10px] text-muted-foreground">{paramText(effect.params)}</p>
         </div>
       );
     case 'rankTime':
       return (
         <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
-          <p className="font-medium text-amber-300">{t('pages.botEditor.test.effect.rankTime', { cldbid: effect.cldbid, hours: (effect.hours > 0 ? '+' : '') + effect.hours.toLocaleString() })}</p>
+          <p className="font-medium text-amber-800 dark:text-amber-300">{t('pages.botEditor.test.effect.rankTime', { cldbid: effect.cldbid, hours: (effect.hours > 0 ? '+' : '') + effect.hours.toLocaleString() })}</p>
           {effect.reason && <p className="break-all text-[10px] text-muted-foreground">{effect.reason}</p>}
         </div>
       );
@@ -108,7 +108,7 @@ function EffectLine({ effect, t }: { effect: FlowTestEffect; t: TFunction }) {
     case 'delay':
       return <p className="text-muted-foreground">{t('pages.botEditor.test.effect.delay', { seconds: effect.ms / 1000 })}</p>;
     case 'note':
-      return <p className="text-sky-300">{t(`pages.botEditor.test.note.${effect.code}`)}</p>;
+      return <p className="text-sky-800 dark:text-sky-300">{t(`pages.botEditor.test.note.${effect.code}`)}</p>;
   }
 }
 
@@ -306,7 +306,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
                     <datalist id="flow-test-fields">
                       {[...(fields?.main ?? []), ...(fields?.more ?? [])].map((f) => <option key={f} value={f} />)}
                     </datalist>
-                    {type === 'event' && !fields && <p className="text-[11px] text-amber-400">{t('pages.botEditor.test.fieldsUnknown')}</p>}
+                    {type === 'event' && !fields && <p className="text-[11px] text-amber-800 dark:text-amber-400">{t('pages.botEditor.test.fieldsUnknown')}</p>}
                     {fields?.changes && <p className="text-[11px] text-muted-foreground">{t('pages.botEditor.test.fieldsChanges')}</p>}
                     {!!fields?.more.length && <p className="text-[11px] text-muted-foreground">{t('pages.botEditor.test.fieldsMore', { count: fields.more.length })}</p>}
                   </div>
@@ -346,7 +346,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
                 )}
               </div>
               {Object.keys(forced).length > 0 && (
-                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-sky-300">
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-sky-800 dark:text-sky-300">
                   {t('pages.botEditor.test.forcedActive', { count: Object.keys(forced).length })}
                   <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => { setForced({}); run.mutate({}); }}>
                     {t('pages.botEditor.test.forcedReset')}
@@ -374,7 +374,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
     <div className="space-y-3 border-t border-border pt-3" aria-live="polite">
       <div className={cn('flex items-start gap-1.5 rounded-md border px-2 py-1.5',
         report.status === 'completed' ? 'border-emerald-500/30 bg-emerald-500/10' : report.status === 'failed' ? 'border-destructive/40 bg-destructive/10' : 'border-border bg-muted/30')}>
-        {report.status === 'completed' ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+        {report.status === 'completed' ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
           : report.status === 'failed' ? <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
             : <CircleSlash className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
         <div className="min-w-0 space-y-0.5">
@@ -395,7 +395,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
           <p className="font-display text-xs font-semibold tracking-wide">{t('pages.botEditor.test.filters')}</p>
           <ul className="space-y-0.5">
             {report.filters.map((f) => (
-              <li key={f.key} className={cn('flex items-start gap-1.5 text-[11px]', f.ok ? 'text-emerald-400' : 'text-destructive')}>
+              <li key={f.key} className={cn('flex items-start gap-1.5 text-[11px]', f.ok ? 'text-emerald-800 dark:text-emerald-400' : 'text-destructive')}>
                 {f.ok ? <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0" aria-hidden /> : <XCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />}
                 <span className="break-all">
                   <span className="sr-only">{f.ok ? t('pages.botEditor.test.filterOk') : t('pages.botEditor.test.filterFail')}: </span>
@@ -427,7 +427,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                     >
                       <span className="font-mono-data text-[10px] text-muted-foreground">{i + 1}</span>
                       {problem === 'error' && <XCircle className="h-3 w-3 shrink-0 text-destructive" aria-hidden />}
-                      {problem === 'warning' && <AlertTriangle className="h-3 w-3 shrink-0 text-amber-400" aria-hidden />}
+                      {problem === 'warning' && <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />}
                       <span className="min-w-0 flex-1 truncate font-medium">{s.label || s.nodeId}</span>
                       {s.subflow && (
                         <span className={cn(badgeVariants({ variant: 'outline' }), 'max-w-[40%] truncate px-1 py-0 text-[9px]')} title={t('pages.botEditor.test.inSubflow', { name: s.subflow })}>
@@ -443,7 +443,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                             : s.branch.startsWith('case_') ? t('pages.botEditor.test.branch.case', { n: s.branch.slice(5) }) : t(`pages.botEditor.test.branch.${s.branch}`)}
                         </span>
                       )}
-                      {s.forced && <span className={cn(badgeVariants({ variant: 'outline' }), 'border-sky-500/50 px-1 py-0 text-[9px] text-sky-300')}>{t('pages.botEditor.test.forced')}</span>}
+                      {s.forced && <span className={cn(badgeVariants({ variant: 'outline' }), 'border-sky-500/50 px-1 py-0 text-[9px] text-sky-800 dark:text-sky-300')}>{t('pages.botEditor.test.forced')}</span>}
                     </button>
                     {(s.nodeType === 'condition' || s.nodeType === 'switch' || s.error || s.placeholders.length > 0 || s.effects.length > 0 || s.logs.some((l) => s.nodeType === 'log' || s.nodeType === 'subflowExit' || l.level !== 'info')) && (
                       <div className="space-y-1 px-2 pb-1.5">
@@ -489,7 +489,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                         })()}
                         {s.error && <p className="break-words text-[11px] text-destructive">{t('pages.botEditor.test.actionError', { error: s.error })}</p>}
                         {s.placeholders.map((p, j) => (
-                          <p key={j} className={cn('break-all font-mono-data text-[10px]', p.empty ? 'text-amber-400' : 'text-muted-foreground')}>
+                          <p key={j} className={cn('break-all font-mono-data text-[10px]', p.empty ? 'text-amber-800 dark:text-amber-400' : 'text-muted-foreground')}>
                             {p.empty ? t('pages.botEditor.test.emptyPlaceholder', { expression: `{{${p.expression}}}` }) : `{{${p.expression}}} = ${p.value}`}
                           </p>
                         ))}
@@ -499,7 +499,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                           </div>
                         )}
                         {s.logs.filter((l) => s.nodeType === 'log' || s.nodeType === 'subflowExit' || l.level !== 'info').map((l, j) => (
-                          <p key={j} className={cn('break-words text-[11px]', l.level === 'error' ? 'text-destructive' : l.level === 'warn' ? 'text-amber-400' : '')}>{l.message}</p>
+                          <p key={j} className={cn('break-words text-[11px]', l.level === 'error' ? 'text-destructive' : l.level === 'warn' ? 'text-amber-800 dark:text-amber-400' : '')}>{l.message}</p>
                         ))}
                       </div>
                     )}

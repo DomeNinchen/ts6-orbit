@@ -58,9 +58,9 @@ export function UploadGroupRow({ resolved, maxUploadBytes, onAdjust, onRemove }:
           {nothingLeft ? (
             <AlertTriangle className="h-4 w-4 text-destructive" />
           ) : problems.length > 0 || keepsNonAscii ? (
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
           ) : (
-            <Check className="h-4 w-4 text-emerald-400" />
+            <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           )}
         </div>
 
@@ -106,7 +106,7 @@ export function UploadGroupRow({ resolved, maxUploadBytes, onAdjust, onRemove }:
             </div>
           )}
           {keepsNonAscii && !nothingLeft && (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-amber-800 dark:text-amber-400">
               {group.folder ? t('pages.files.uploadDialog.keepWarningFolder') : t('pages.files.uploadDialog.keepWarning')}
             </p>
           )}

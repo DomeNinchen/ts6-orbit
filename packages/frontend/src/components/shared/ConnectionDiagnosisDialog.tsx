@@ -41,7 +41,7 @@ export function diagnosisReport(name: string, d: ConnectionDiagnosis, t: TFuncti
 }
 
 const ICON = {
-  ok: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden />,
+  ok: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-500" aria-hidden />,
   failed: <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />,
   skipped: <MinusCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />,
 };

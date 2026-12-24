@@ -252,7 +252,7 @@ export default function Icons() {
                 <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
               ) : error ? (
                 <div className="flex flex-col items-center justify-center min-h-(--area-height) gap-3 px-8 py-12">
-                  <AlertTriangle className="h-8 w-8 text-amber-400" />
+                  <AlertTriangle className="h-8 w-8 text-amber-700 dark:text-amber-400" />
                   <p className="text-sm font-medium text-foreground">{t('pages.icons.unavailableTitle')}</p>
                   <p className="text-xs text-muted-foreground text-center max-w-md">
                     {iconError(error)}
