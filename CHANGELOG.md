@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.14.2 · frontend 4.20.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.14.2 · frontend 4.20.0 · sidecar 4.0.1**
 
 ### New Features
 
@@ -75,6 +75,7 @@ Versions at the end of the month: **backend 4.14.2 · frontend 4.20.0 · sidecar
 
 ### Improvements
 
+- **Video streams need far less CPU** — The video encoder now uses at most two threads instead of one per CPU thread. The extra ones mostly waited for each other: on a machine with 12 CPU threads a single 1080p stream at 60 fps kept 10 of them busy and still reached only 42 fps; now it takes about 1.6 for the full 60 fps, with a slightly better picture. A `VIDEO_ENCODE_THREADS` you set yourself for the sidecar still applies. *sidecar 4.0.1* [#657](https://github.com/DomeNinchen/ts6-orbit/pull/657)
 - **File buttons without a mouse** — The buttons of a file or folder under **Files** (banner, preview, download, move, delete) only appeared while the mouse pointed at the row, but on a phone they could be tapped without being seen. They now also show while one of them has keyboard focus, and always on touch screens, on a line of their own so they no longer cover size and date. *frontend 4.17.0* [#643](https://github.com/DomeNinchen/ts6-orbit/pull/643)
 - **Server Monitoring tile at a third of the row** — The dashboard tile **Server Monitoring** now offers the width **1/3** under **Customise**, like every other tile, with all its values and the ping chart. In a very narrow panel uptime and ping stand below each other instead of side by side. Saved layouts and the standard layout stay as they are. *frontend 4.16.1* [#642](https://github.com/DomeNinchen/ts6-orbit/pull/642), requested in [#629](https://github.com/DomeNinchen/ts6-orbit/issues/629)
 - **Activity status in the "Online by group" dashboard tile** — Every member in the tile now shows the same status icons as the channel tree: active (green circle), away (moon, with the away message as tooltip) or idle (clock, dimmed), plus a small icon for a muted microphone or muted speakers. Idle uses the time set for the channel tree, 5 minutes unless changed. *backend 4.1.0, frontend 4.4.0* [#615](https://github.com/DomeNinchen/ts6-orbit/pull/615), requested in [#609](https://github.com/DomeNinchen/ts6-orbit/issues/609)
