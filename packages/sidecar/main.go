@@ -9,6 +9,7 @@ import (
 	"github.com/pion/logging"
 	"github.com/pion/rtcp"
 	"github.com/pion/rtp"
+	"github.com/pion/transport/v5/stdnet"
 	"github.com/pion/webrtc/v4"
 	"io"
 	"log"
@@ -52,17 +53,21 @@ func getStunServers() []string {
 // regular 200 ms check interval 50 keeps a pair alive for ~10 s.
 var iceMaxBindingRequests uint16 = 50
 
-// applyAnnounceIPs adds ICE_ANNOUNCE_IPS as extra host candidates. Inside a
-// container the sidecar only sees its bridge IP, and STUN only finds the
-// router's public IP - neither reaches a viewer on the same LAN as the host,
-// so the host's own address has to be given by hand.
-func applyAnnounceIPs(se *webrtc.SettingEngine) error {
-	ips := []string{}
+func announcedIPs() (ips []string) {
 	for _, ip := range strings.Split(os.Getenv("ICE_ANNOUNCE_IPS"), ",") {
 		if ip = strings.TrimSpace(ip); ip != "" {
 			ips = append(ips, ip)
 		}
 	}
+	return ips
+}
+
+// applyAnnounceIPs adds ICE_ANNOUNCE_IPS as extra host candidates. Inside a
+// container the sidecar only sees its bridge IP, and STUN only finds the
+// router's public IP - neither reaches a viewer on the same LAN as the host,
+// so the host's own address has to be given by hand.
+func applyAnnounceIPs(se *webrtc.SettingEngine) error {
+	ips := announcedIPs()
 	if len(ips) == 0 {
 		return nil
 	}
@@ -766,6 +771,11 @@ func (s *Stream) CreatePeer(id string) (sdp string, err error) {
 				return ld.SDP, nil
 			}
 		}
+		// Closed before the new one is made, which may need just these ports
+		existing.deactivate()
+		close(existing.stopSR)
+		existing.PC.Close()
+		delete(s.peers, id)
 	}
 
 	inflight := &createInFlight{done: make(chan struct{})}
@@ -837,9 +847,12 @@ func (s *Stream) CreatePeer(id string) (sdp string, err error) {
 	if err := se.SetEphemeralUDPPortRange(portMin, portMax); err != nil {
 		return "", fmt.Errorf("set ICE UDP port range: %w", err)
 	}
-	if err := checkFreePorts(int(portMin), int(portMax), 1+len(iceServers)); err != nil {
-		return "", err
+	std, err := stdnet.NewNet()
+	if err != nil {
+		return "", fmt.Errorf("list the network addresses: %w", err)
 	}
+	ports := &viewerNet{Net: std, portMin: int(portMin), portMax: int(portMax)}
+	se.SetNet(ports)
 	if err := applyAnnounceIPs(&se); err != nil {
 		return "", err
 	}
@@ -952,17 +965,16 @@ func (s *Stream) CreatePeer(id string) (sdp string, err error) {
 
 	gatherComplete := webrtc.GatheringCompletePromise(pc)
 	<-gatherComplete
+	if ports.missing.Load() && !reachableFromOutside(pc.LocalDescription().SDP) {
+		pc.Close()
+		return "", fmt.Errorf("%w: every port of %d-%d is taken (ICE_UDP_PORT_MIN, ICE_UDP_PORT_MAX)", errPortsFull, portMin, portMax)
+	}
 
 	s.peersLock.Lock()
 	if s.closed { // ended while the addresses were being gathered
 		s.peersLock.Unlock()
 		pc.Close()
 		return "", errStreamClosed
-	}
-	if old, exists := s.peers[id]; exists {
-		old.deactivate()
-		close(old.stopSR)
-		old.PC.Close()
 	}
 	s.peers[id] = peer
 	s.peersLock.Unlock()
@@ -1431,7 +1443,7 @@ func newAPI(sidecar *Sidecar) http.Handler {
 		debugf("[API] Peer create requested: %s", req.ID)
 
 		var sdp string
-		stream, err := sidecar.open(req.Stream)
+		stream, err := sidecar.find(req.Stream)
 		if err == nil {
 			sdp, err = stream.CreatePeer(req.ID)
 		}
@@ -1561,9 +1573,9 @@ func newAPI(sidecar *Sidecar) http.Handler {
 		if req.Volume != nil {
 			volume = *req.Volume
 		}
-		stream, err := sidecar.open(req.Stream)
+		stream, err := sidecar.find(req.Stream)
 		if err != nil {
-			log.Printf("[API] Opening the stream failed: %v", err)
+			log.Printf("[API] Setting the source failed: %v", err)
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -1584,6 +1596,23 @@ func newAPI(sidecar *Sidecar) http.Handler {
 		}
 		if stream, err := sidecar.find(req.Stream); err == nil {
 			stream.StopSource()
+		}
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	})
+
+	// POST /stream/open - every named stream starts with this and ends with /stream/close (4.1.0+).
+	mux.HandleFunc("POST /stream/open", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Stream string `json:"stream"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		if _, err := sidecar.open(req.Stream); err != nil {
+			log.Printf("[API] Opening a stream failed: %v", err)
+			http.Error(w, err.Error(), 500)
+			return
 		}
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
@@ -1618,7 +1647,7 @@ func newAPI(sidecar *Sidecar) http.Handler {
 			// Another value than before means the sidecar was restarted and its streams are gone (4.1.0+)
 			"startedAt": sidecar.startedAt,
 		}
-		if stream, err := sidecar.find(""); err == nil {
+		if stream, err := sidecar.find(""); err == nil { // read by old backends
 			health["videoPort"], health["audioPort"] = stream.videoPort, stream.audioPort
 		}
 		json.NewEncoder(w).Encode(health)

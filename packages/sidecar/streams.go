@@ -4,8 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
+	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"time"
+
+	"github.com/pion/transport/v5"
+	"github.com/pion/transport/v5/stdnet"
 )
 
 var errStreamClosed = errors.New("the stream was ended")
@@ -26,14 +33,11 @@ func NewSidecar() *Sidecar {
 	return &Sidecar{streams: make(map[string]*Stream), startedAt: time.Now().UnixMilli()}
 }
 
-// open returns the stream with this name and creates it first if there is none: a viewer may
-// join before the first source is set, and after a sidecar restart the backend just goes on.
+// open starts a stream under this name; one that still runs under it is ended first.
 func (s *Sidecar) open(id string) (*Stream, error) {
+	s.close(id)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if stream, exists := s.streams[id]; exists {
-		return stream, nil
-	}
 	stream := NewStream(id)
 	if err := stream.StartRTP(); err != nil {
 		stream.Stop()
@@ -43,13 +47,19 @@ func (s *Sidecar) open(id string) (*Stream, error) {
 	return stream, nil
 }
 
+// find returns a running stream. A named one is there from /stream/open to /stream/close only, so a
+// viewer who joins too late cannot bring it back; the default one is for backends that do neither.
 func (s *Sidecar) find(id string) (*Stream, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if stream, exists := s.streams[id]; exists {
+	stream, exists := s.streams[id]
+	s.mu.Unlock()
+	if exists {
 		return stream, nil
 	}
-	return nil, fmt.Errorf("stream %q not found", id)
+	if id == "" {
+		return s.open(id)
+	}
+	return nil, fmt.Errorf("stream %q is not open", id)
 }
 
 func (s *Sidecar) close(id string) {
@@ -115,20 +125,49 @@ func (s *Stream) peerName(id string) string {
 	return logSafe(s.id + "/" + id)
 }
 
-// checkFreePorts fails when a viewer would not get its full set of UDP ports: one for the
-// machine's own address and one per STUN server. pion only logs that and hands out an offer
-// with few or no addresses, which leaves the viewer at "Connecting..." without any reason.
-func checkFreePorts(portMin, portMax, need int) error {
-	need = min(need, portMax-portMin+1)
-	free := 0
-	for port := portMin; port <= portMax && free < need; port++ {
-		if conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: port}); err == nil {
-			conn.Close()
-			free++
+// viewerNet opens the UDP ports of one viewer: one per address of this machine, per announced
+// address and per STUN server. When the range has no free port left, pion only logs it; missing
+// tells CreatePeer.
+type viewerNet struct {
+	*stdnet.Net
+	portMin, portMax int
+	missing          atomic.Bool
+}
+
+// ListenUDP opens the asked port or, if that is taken, another one of the range: what pion would do
+// itself, except that here it shows when none is left.
+func (n *viewerNet) ListenUDP(network string, addr *net.UDPAddr) (transport.UDPConn, error) {
+	if addr == nil || addr.Port < n.portMin || addr.Port > n.portMax {
+		return n.Net.ListenUDP(network, addr)
+	}
+	size := n.portMax - n.portMin + 1
+	for i := range size {
+		try := *addr
+		try.Port = n.portMin + (addr.Port-n.portMin+i)%size
+		if conn, err := n.Net.ListenUDP(network, &try); !errors.Is(err, syscall.EADDRINUSE) {
+			return conn, err
 		}
 	}
-	if free < need {
-		return fmt.Errorf("%w: a viewer needs %d and only %d of %d-%d are free (ICE_UDP_PORT_MIN, ICE_UDP_PORT_MAX)", errPortsFull, need, free, portMin, portMax)
+	n.missing.Store(true)
+	return nil, fmt.Errorf("no free port in %d-%d: %w", n.portMin, n.portMax, syscall.EADDRNOTAVAIL) // the one error pion does not retry
+}
+
+// reachableFromOutside tells whether an offer has an address that works beyond this machine. The one
+// of a Docker network alone leaves the viewer at "Connecting..." without any reason.
+func reachableFromOutside(sdp string) bool {
+	if ips := announcedIPs(); len(ips) > 0 { // viewers in the same network can use only these
+		return !slices.ContainsFunc(ips, func(ip string) bool { return !strings.Contains(sdp, " "+ip+" ") })
 	}
-	return nil
+	for _, line := range strings.Split(sdp, "\n") {
+		// a=candidate:<foundation> <component> <protocol> <priority> <address> <port> typ <type> ...
+		f := strings.Fields(line)
+		if !strings.HasPrefix(line, "a=candidate:") || len(f) < 8 {
+			continue
+		}
+		ip := net.ParseIP(f[4])
+		if f[7] == "srflx" || (ip.IsGlobalUnicast() && !ip.IsPrivate()) {
+			return true
+		}
+	}
+	return false
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/pion/rtp"
+	"github.com/pion/stun/v4"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -171,6 +173,9 @@ func TestStreamsStayApart(t *testing.T) {
 	streams := map[string]byte{"": 'A', "1": 'B', "2": 'C'}
 	marks := map[string]<-chan byte{}
 	for stream, mark := range streams {
+		if stream != "" {
+			a.post("/stream/open", map[string]any{"stream": stream})
+		}
 		marks[stream] = a.watch(stream, "310")
 		a.feed(stream, mark)
 	}
@@ -197,8 +202,14 @@ func TestStreamsStayApart(t *testing.T) {
 	if gone := a.get("/stats?stream=1"); gone["peerCount"] != 0.0 || gone["videoPackets"] != 0.0 || gone["sourceEnded"] != false {
 		t.Fatalf("stats of an ended stream: %v", gone)
 	}
-	if status, _ := a.post("/peer/answer", map[string]any{"stream": "1", "id": "310", "sdp": "x"}); status != 500 {
-		t.Fatalf("answer for an ended stream: status %d, want 500", status)
+	// A viewer who joins too late must not bring the stream back
+	for _, path := range []string{"/peer/create", "/peer/answer", "/source"} {
+		if status, text := a.post(path, map[string]any{"stream": "1", "id": "310"}); status != 500 || !strings.Contains(text, "not open") {
+			t.Fatalf("%s for an ended stream: %d %s", path, status, text)
+		}
+	}
+	if named := a.get("/stats")["streams"].(map[string]any); len(named) != 1 {
+		t.Fatalf("/stats lists %v, want stream 2 only", named)
 	}
 }
 
@@ -228,6 +239,8 @@ func TestEachStreamHasItsOwnEncoder(t *testing.T) {
 		}
 	}
 
+	a.post("/stream/open", map[string]any{"stream": "1"})
+	a.post("/stream/open", map[string]any{"stream": "2"})
 	a.post("/source", map[string]any{"source": "old.mp4"})
 	a.post("/source", map[string]any{"stream": "1", "source": "one.mp4"})
 	a.post("/source", map[string]any{"stream": "2", "source": "two.mp4"})
@@ -241,8 +254,12 @@ func TestEachStreamHasItsOwnEncoder(t *testing.T) {
 	want("stopped", "next.mp4", "two.mp4")
 	a.post("/source/stop", map[string]any{"stream": "2"})
 	want("stopped", "next.mp4", "stopped")
+	a.post("/stream/open", map[string]any{"stream": "1"}) // opened anew: nothing of the old one is left
+	want("stopped", "stopped", "stopped")
 	a.post("/stream/close", map[string]any{"all": true})
-	want("no stream", "no stream", "no stream")
+	if n := len(a.sidecar.streams); n != 0 {
+		t.Fatalf("%d streams left", n)
+	}
 	// ... and the old way still works afterwards
 	a.post("/source", map[string]any{"source": "old.mp4"})
 	want("old.mp4", "no stream", "no stream")
@@ -283,38 +300,118 @@ func TestEndedStreamLeavesNothingBehind(t *testing.T) {
 	}
 }
 
-// Without the check the viewer got an offer without addresses and status 200.
+// Once all ports were taken, a viewer got status 200 and an offer nobody outside could connect to.
 func TestFullPortRangeIsAnError(t *testing.T) {
+	stunServer := localSTUN(t)
 	a := newTestAPI(t)
-	first := freeRange(t, 4)
+	t.Setenv("STUN_SERVERS", strings.Repeat(stunServer+",", 2)+stunServer)
+	const size, viewers = 12, 40
+	first := freeRange(t, size)
 	t.Setenv("ICE_UDP_PORT_MIN", strconv.Itoa(first))
-	t.Setenv("ICE_UDP_PORT_MAX", strconv.Itoa(first+3))
-	// A viewer needs two here: its own address and one STUN server
-	var held []*net.UDPConn
-	for i := 0; i < 3; i++ {
-		conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: first + i})
-		if err != nil {
-			t.Fatal(err)
+	t.Setenv("ICE_UDP_PORT_MAX", strconv.Itoa(first+size-1))
+	a.post("/stream/open", map[string]any{"stream": "1"})
+	join := func(id int) (int, string) {
+		return a.post("/peer/create", map[string]any{"stream": "1", "id": strconv.Itoa(id)})
+	}
+	leave := func(id int) { a.post("/peer/close", map[string]any{"stream": "1", "id": strconv.Itoa(id)}) }
+
+	// Far more than fit, all at the same moment: each gets a usable address or the reason why not
+	type answer struct {
+		status int
+		text   string
+	}
+	answers := make(chan answer, viewers)
+	for id := range viewers {
+		go func() {
+			status, text := join(id)
+			answers <- answer{status, text}
+		}()
+	}
+	accepted := 0
+	for range viewers {
+		switch got := <-answers; {
+		case got.status == 200 && strings.Contains(got.text, "typ srflx"):
+			accepted++
+		case got.status != 503 || !strings.Contains(got.text, fmt.Sprintf("every port of %d-%d is taken", first, first+size-1)):
+			t.Errorf("status %d: %.300s", got.status, got.text)
 		}
-		held = append(held, conn)
 	}
-	status, text := a.post("/peer/create", map[string]any{"stream": "1", "id": "1"})
-	if status != 503 || !strings.Contains(text, "needs 2 and only 1 of "+strconv.Itoa(first)) {
-		t.Fatalf("full range: %d %s", status, text)
+	// One of the three STUN ports is enough, so a viewer who gets no more is not turned away
+	if accepted < 2 || accepted > size {
+		t.Fatalf("%d of %d viewers accepted on %d ports", accepted, viewers, size)
 	}
-	for _, conn := range held {
-		conn.Close()
+	// All ports come back, from those who leave and those who were refused
+	for id := range viewers {
+		leave(id)
 	}
-	if status, text = a.post("/peer/create", map[string]any{"stream": "1", "id": "1"}); status != 200 || !strings.Contains(text, "candidate:") {
-		t.Fatalf("free range: %d %s", status, text)
+	if status, text := join(viewers); status != 200 || strings.Count(text, "typ srflx") == 0 {
+		t.Fatalf("after all have left: %d %s", status, text)
 	}
+}
+
+func TestReachableFromOutside(t *testing.T) {
+	candidate := func(ip, kind string) string {
+		return "v=0\r\na=candidate:1 1 udp 1 " + ip + " 50000 typ " + kind + "\r\n"
+	}
+	for sdp, want := range map[string]bool{
+		"v=0\r\n":                         false,
+		candidate("172.18.0.2", "host"):   false,
+		candidate("172.18.0.2", "srflx"):  true,
+		candidate("192.168.1.10", "host"): false,
+		candidate("203.0.113.5", "host"):  true,
+		candidate("fe80::1", "host"):      false,
+		candidate("2001:db8::1", "host"):  true,
+	} {
+		if got := reachableFromOutside(sdp); got != want {
+			t.Errorf("%q: %v, want %v", sdp, got, want)
+		}
+	}
+	t.Setenv("ICE_ANNOUNCE_IPS", "192.168.1.10, 192.168.1.11")
+	announced := candidate("172.18.0.2", "srflx") + candidate("192.168.1.10", "host")
+	if reachableFromOutside(announced) || !reachableFromOutside(announced+candidate("192.168.1.11", "host")) {
+		t.Error("every announced address has to be in the offer")
+	}
+}
+
+// localSTUN answers binding requests like a public STUN server.
+func localSTUN(t *testing.T) string {
+	t.Helper()
+	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	go func() {
+		buf := make([]byte, 1500)
+		for {
+			n, from, err := conn.ReadFromUDP(buf)
+			if err != nil {
+				return
+			}
+			msg := &stun.Message{Raw: append([]byte{}, buf[:n]...)}
+			if msg.Decode() != nil {
+				continue
+			}
+			if res, err := stun.Build(msg, stun.BindingSuccess, &stun.XORMappedAddress{IP: from.IP, Port: from.Port}); err == nil {
+				conn.WriteToUDP(res.Raw, from)
+			}
+		}
+	}()
+	return "stun:" + conn.LocalAddr().String()
 }
 
 // freeRange finds n free UDP ports in a row.
 func freeRange(t *testing.T, n int) int {
 	t.Helper()
 	for first := 40000; first < 60000; first += n {
-		if checkFreePorts(first, first+n-1, n) == nil {
+		free := 0
+		for port := first; port < first+n; port++ {
+			if conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: port}); err == nil {
+				conn.Close()
+				free++
+			}
+		}
+		if free == n {
 			return first
 		}
 	}
