@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { findBanMatches, type BanIndex, type ClientDbProfile } from '@ts6/common';
 import { Ban as BanIcon, Copy, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,13 +52,6 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
   const unavailable = <span className="text-sm text-muted-foreground">{t('pages.clientDatabase.detail.unavailable')}</span>;
   const none = <span className="text-sm text-muted-foreground">{t('common.none')}</span>;
 
-  const copyUid = (uid: string) => {
-    navigator.clipboard?.writeText(uid).then(
-      () => toast.success(t('pages.clientDatabase.detail.uidCopied')),
-      () => toast.error(t('pages.clientDatabase.detail.copyFailed')),
-    );
-  };
-
   const profile = data?.profile;
 
   return (
@@ -87,7 +80,7 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
                   <span className="inline-flex items-start gap-1">
                     <span className="font-mono-data text-xs break-all">{profile.uid || '-'}</span>
                     {profile.uid && (
-                      <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0" onClick={() => copyUid(profile.uid)} aria-label={t('common.copy')}>
+                      <Button variant="ghost" size="icon" className="h-5 w-5 shrink-0" onClick={() => copy(profile.uid)} aria-label={t('common.copy')}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     )}

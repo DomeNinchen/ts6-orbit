@@ -13,6 +13,7 @@ import { PAGE_SIZE_OPTIONS } from './format';
 import { toQuery, type JournalFilterState } from './filters';
 import { Pager, SortHeader, type SortOrder } from './table-parts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { errorReason } from '@/lib/ts-errors';
 
 /** The journal with one line per address: how often it came, how often it failed, how many accounts it tried. */
 export function JournalByIp({
@@ -31,7 +32,7 @@ export function JournalByIp({
   const [pageSize, setPageSize] = useState<number>(50);
 
   const query = toQuery(filters, page, pageSize);
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['connection-journal', 'by-ip', query, sort, order],
     queryFn: () => connectionJournalApi.byIp({ ...query, sort, order }),
     placeholderData: keepPreviousData,
@@ -53,7 +54,7 @@ export function JournalByIp({
   };
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
 
   return (
     <div className="space-y-3">

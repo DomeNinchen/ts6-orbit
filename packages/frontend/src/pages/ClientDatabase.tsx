@@ -506,7 +506,7 @@ export default function ClientDatabase() {
               {groupMode && groupsQuery.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
             </label>
             {groupMode && groupsQuery.isError && (
-              <span className="text-xs text-destructive">{t('pages.clientDatabase.groupMode.loadFailed')}</span>
+              <span className="text-xs text-destructive">{t('pages.clientDatabase.groupMode.loadFailed')}: {errorReason(groupsQuery.error, t)}</span>
             )}
             <ClientDbColumnsMenu serverKey={serverKey} groups={assignableGroups} groupMode={groupMode} />
             <Button size="sm" variant="outline" onClick={() => setShowExport(true)}>

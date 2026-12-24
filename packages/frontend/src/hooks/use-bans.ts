@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bansApi } from '../api/bans.api';
 import { useServerStore } from '../stores/server.store';
+import { toastError } from '../lib/toast-error';
 
 export function useBans() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
@@ -25,6 +26,7 @@ export function useDeleteBan() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   return useMutation({
     mutationFn: (banid: number) => bansApi.delete(c!, s!, banid),
+    onError: toastError,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bans'] }),
   });
 }

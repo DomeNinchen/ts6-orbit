@@ -18,6 +18,7 @@ import { MetricHistoryChart } from '@/components/statistics/MetricHistoryChart';
 import { formatMillis, formatRate } from '@/lib/metric-format';
 import { formatDateTime, formatSeconds, type HistoryTimeZone } from '@/lib/user-history-time';
 import { formatBytes, timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 const DASH = '–';
 
@@ -202,7 +203,7 @@ const METRIC_ICON: Record<MetricKind, LucideIcon> = { bandwidth: Activity, ping:
 /** The History tab's body while the bandwidth or ping switch is on: the headline figures and the chart. */
 export function MetricHistoryPanel({ server, metric, range, tz }: { server: ServerRef; metric: MetricKind; range: UserHistoryRange; tz: HistoryTimeZone }) {
   const { t, i18n } = useTranslation();
-  const { data, isLoading, isError } = useMetricHistory(server, metric, range);
+  const { data, isLoading, isError, error } = useMetricHistory(server, metric, range);
   const Icon = METRIC_ICON[metric];
 
   if (isLoading) return <PageLoader />;
@@ -211,7 +212,7 @@ export function MetricHistoryPanel({ server, metric, range, tz }: { server: Serv
       <EmptyState
         icon={LineChart}
         title={t('pages.serverStats.history.loadFailed')}
-        description={t('pages.serverStats.history.loadFailedHint')}
+        description={errorReason(error, t)}
       />
     );
   }

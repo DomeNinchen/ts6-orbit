@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import { authApi } from '@/api/auth.api';
 import { useAuthStore } from '@/stores/auth.store';
+import { toastError } from '@/lib/toast-error';
 import type { SupportedLanguage } from '@/lib/i18n';
 
 /** Keeps i18next in sync with the logged-in user's stored language preference.
@@ -28,6 +29,7 @@ export function useLanguagePreference() {
 
   const mutation = useMutation({
     mutationFn: (language: SupportedLanguage) => authApi.updateLanguage(language),
+    onError: toastError,
     onSuccess: (data, language) => {
       updateUser({ language: data.language ?? language });
       i18n.changeLanguage(language);

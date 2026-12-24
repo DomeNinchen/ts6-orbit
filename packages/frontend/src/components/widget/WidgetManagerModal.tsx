@@ -19,6 +19,7 @@ import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilte
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
+import { copy } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
@@ -47,10 +48,6 @@ interface Props {
 type ViewState = 'list' | 'create' | 'edit' | 'embed';
 
 const THEME_OPTIONS = Object.entries(WIDGET_THEME_LABELS) as [WidgetTheme, string][];
-
-function copyText(text: string) {
-  navigator.clipboard.writeText(text);
-}
 
 export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const { t } = useTranslation();
@@ -196,15 +193,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const handleToggle = (id: number, enabled: boolean) =>
     updateWidget.mutate({ id, data: { enabled } }, { onError: (err) => toast.error(t('components.widgetManager.errors.saveFailed'), { description: saveErrorText(err, t) }) });
 
-  const handleDelete = async (id: number) => {
-    await deleteWidget.mutateAsync(id);
-  };
-
-  const handleRegenerate = async (w: WidgetConfig) => {
-    const updated = await regenerateToken.mutateAsync(w.id);
+  const handleRegenerate = (w: WidgetConfig) => regenerateToken.mutate(w.id, {
     // The answer carries the new token; the cached list still holds the old one until it refetches.
-    if (embedTarget?.id === w.id) setEmbedTarget(updated);
-  };
+    onSuccess: (updated) => { if (embedTarget?.id === w.id) setEmbedTarget(updated); },
+  });
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
@@ -275,7 +267,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openEdit(w)}>
                       <Pencil className="h-3 w-3 mr-1" /> {t('common.edit')}
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => handleDelete(w.id)}>
+                    <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => deleteWidget.mutate(w.id)}>
                       <Trash2 className="h-3 w-3 mr-1" /> {t('common.delete')}
                     </Button>
                     <Switch
@@ -484,7 +476,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                   {[`${origin}/widget/${embedTarget.token}`, ...(embedTarget.publicPath ? [`${origin}/s/${embedTarget.publicPath}`] : [])].map((url) => (
                     <div key={url} className="flex items-center gap-2">
                       <code className="flex-1 bg-muted rounded-md p-2 text-xs font-mono break-all">{url}</code>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t('common.copy')} onClick={() => copyText(url)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t('common.copy')} onClick={() => copy(url)}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -509,7 +501,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     <Button
                       size="icon" variant="ghost"
                       className="absolute top-1 right-1 h-7 w-7"
-                      onClick={() => copyText(`<iframe src="${origin}${pageUrl(embedTarget)}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`)}
+                      onClick={() => copy(`<iframe src="${origin}${pageUrl(embedTarget)}" width="420" height="600" frameborder="0" scrolling="auto" style="border-radius:8px;border:none;"></iframe>`)}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </Button>
@@ -523,7 +515,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                       <code className="flex-1 bg-muted rounded-md p-2 text-xs font-mono break-all">
                         {`${origin}/api/widget/${embedTarget.token}/image.svg`}
                       </code>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(`${origin}/api/widget/${embedTarget.token}/image.svg`)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copy(`${origin}/api/widget/${embedTarget.token}/image.svg`)}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -534,7 +526,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                       <code className="flex-1 bg-muted rounded-md p-2 text-xs font-mono break-all">
                         {`${origin}/api/widget/${embedTarget.token}/image.png`}
                       </code>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(`${origin}/api/widget/${embedTarget.token}/image.png`)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copy(`${origin}/api/widget/${embedTarget.token}/image.png`)}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -545,7 +537,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                       <code className="flex-1 bg-muted rounded-md p-2 text-xs font-mono break-all">
                         {`<img src="${origin}/api/widget/${embedTarget.token}/image.png" alt="TeamSpeak Server" />`}
                       </code>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(`<img src="${origin}/api/widget/${embedTarget.token}/image.png" alt="TeamSpeak Server" />`)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copy(`<img src="${origin}/api/widget/${embedTarget.token}/image.png" alt="TeamSpeak Server" />`)}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -561,7 +553,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     <Button
                       size="icon" variant="ghost"
                       className="absolute top-1 right-1 h-7 w-7"
-                      onClick={() => copyText(`[img]${origin}/api/widget/${embedTarget.token}/image.png[/img]`)}
+                      onClick={() => copy(`[img]${origin}/api/widget/${embedTarget.token}/image.png[/img]`)}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </Button>

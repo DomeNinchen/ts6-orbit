@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ytCookieCheckApi } from '../api/yt-cookie-check.api';
+import { toastError } from '../lib/toast-error';
 
 export function useYtCookieCheck() {
   return useQuery({
@@ -14,6 +15,7 @@ export function useRecheckYtCookies() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ytCookieCheckApi.recheck,
+    onError: toastError,
     onSuccess: (data) => qc.setQueryData(['yt-cookie-check'], data),
   });
 }

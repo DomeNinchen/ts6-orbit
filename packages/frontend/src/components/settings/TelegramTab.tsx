@@ -24,7 +24,7 @@ const k = 'pages.settings.telegram';
 export function TelegramTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['telegram-settings'],
     queryFn: telegramApi.settings,
     // The status changes on its own while the bot connects.
@@ -68,7 +68,7 @@ export function TelegramTab() {
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t(`${k}.loadFailed`)}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t(`${k}.loadFailed`)} {errorReason(error, t)}</p>;
 
   const { status, settings } = data;
   const stateVariant = status.state === 'running' ? 'default' : status.state === 'error' ? 'destructive' : 'secondary';

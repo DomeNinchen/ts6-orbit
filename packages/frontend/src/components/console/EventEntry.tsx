@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { explainValue } from '@/lib/console/explain';
 import { eventToLine, primaryCategory, summarizeEvent } from '@/lib/console/events';
 import { cn } from '@/lib/utils';
-import { ExplainPanel, copy, type SelectedCell } from './ResultView';
+import { copy } from '@/lib/copy';
+import { ExplainPanel, type SelectedCell } from './ResultView';
 
 interface EventEntryProps {
   event: ConsoleEvent;

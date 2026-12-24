@@ -314,7 +314,7 @@ export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { b
           <DialogDescription>{t(library ? 'components.flowLibrary.saveHint' : 'components.flowTemplates.exportHint')}</DialogDescription>
         </DialogHeader>
         {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
-        {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}</p>}
+        {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}: {errorReason(error, t)}</p>}
         {data && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -385,7 +385,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   const [secretMap, setSecretMap] = useState<Record<string, string>>({});
   const [tested, setTested] = useState(false);
   const [updates, setUpdates] = useState<FlowTemplateUpdate[] | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewError, setPreviewError] = useState<unknown>(null);
   const [basisId, setBasisId] = useState<number | null>(null);
   const [appliedBasis, setAppliedBasis] = useState<number | null>(null);
   useEffect(() => {
@@ -401,13 +401,13 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   // Flows on this server from an earlier version of this template (the import is then an update, still as a copy).
   useEffect(() => {
     setUpdates(null);
-    setPreviewFailed(false);
+    setPreviewError(null);
     setAppliedBasis(null);
     if (!template || text === null || serverConfigId === null) return;
     let live = true;
     botsApi.previewImport({ file: text, serverConfigId, virtualServerId: sid })
       .then((r) => { if (live) { setUpdates(r.updates); setBasisId(r.updates[0]?.flowId ?? null); } })
-      .catch(() => { if (live) { setUpdates([]); setPreviewFailed(true); } });
+      .catch((err) => { if (live) { setUpdates([]); setPreviewError(err); } });
     return () => { live = false; };
   }, [template, text, serverConfigId, sid]);
   const basis = updates?.find((u) => u.flowId === basisId) ?? null;
@@ -533,7 +533,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
                 </div>
                 <CapabilityList capabilities={capabilities} />
                 {basis && updates && <UpdatePanel updates={updates} basis={basis} onBasis={setBasisId} version={template.version} />}
-                {previewFailed && <p className="text-xs text-warning">{t('components.flowTemplates.updateCheckFailed')}</p>}
+                {previewError != null && <p className="text-xs text-warning">{t('components.flowTemplates.updateCheckFailed')} {errorReason(previewError, t)}</p>}
                 <p className="text-xs text-muted-foreground">{t('components.flowTemplates.importDisabledNote')}</p>
                 <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />
               </div>
@@ -636,7 +636,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
-  const { data, isLoading, isError } = useQuery({ queryKey: ['bot-export', bot.id], queryFn: () => botsApi.exportTemplate(bot.id), gcTime: 0 });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['bot-export', bot.id], queryFn: () => botsApi.exportTemplate(bot.id), gcTime: 0 });
   const template = data?.template ?? null;
   const [name, setName] = useState(t('components.flowTemplates.duplicate.copyName', { name: bot.name }));
   const [configId, setConfigId] = useState(bot.serverConfigId);
@@ -694,7 +694,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
           <DialogDescription>{t('components.flowTemplates.duplicate.hint')}</DialogDescription>
         </DialogHeader>
         {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
-        {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}</p>}
+        {isError && <p className="text-sm text-destructive">{t('components.flowTemplates.exportFailed')}: {errorReason(error, t)}</p>}
         {template && !result && (
           <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
             <div>

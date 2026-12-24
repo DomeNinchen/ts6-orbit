@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { musicLibraryApi } from '../api/music.api';
+import { toastError } from '../lib/toast-error';
 
 export function useSongs(configId: number | null, mediaType?: 'audio' | 'video') {
   return useQuery({
@@ -23,6 +24,7 @@ export function useDeleteSong() {
   return useMutation({
     mutationFn: ({ configId, songId }: { configId: number; songId: number }) =>
       musicLibraryApi.deleteSong(configId, songId),
+    onError: toastError,
     onSuccess: (_, { configId }) => qc.invalidateQueries({ queryKey: ['songs', configId] }),
   });
 }
