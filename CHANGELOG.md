@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.18.0 · frontend 4.24.3 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.18.0 · frontend 4.24.4 · sidecar 4.1.0**
 
 ### New Features
 
@@ -119,6 +119,7 @@ Versions at the end of the month: **backend 4.18.0 · frontend 4.24.3 · sidecar
 
 ### Bug Fixes
 
+- Fixed the round inputs and outputs and the connection lines of the flow editor being hard to see on the grey canvas in the light themes: they are now dark enough with all ten accents, and the labels next to the outputs have a light background, so a line no longer runs through the text. In the theme Chalk the headings and the active icon of the dark sidebar are lighter with seven accents. The dark themes keep their colours; only their sidebar headings light up again when the mouse is over them. *frontend 4.24.4*
 - Fixed text in the accent colour being hard to read in the light themes, for example badges such as **Enabled**, selected rows, links and the headings of the sidebar: it is now dark enough with all ten accents, while buttons keep their colour. The labels on the outputs in the flow editor and the small status dots (for example online/offline on the Permissions page) are darker as well, and an offline client is now a ring instead of a grey dot. The dark themes look as before. *frontend 4.24.3* [#668](https://github.com/DomeNinchen/ts6-orbit/pull/668)
 - Fixed pale status text and icons in the light themes, such as warnings, hints, the numbers on the dashboard, the nodes of the flow editor and the status symbols in the channel tree: they are now dark enough to read, in all four light themes and in both designs. Red text and red badges are darker as well; delete buttons and the dark themes look as before. *frontend 4.24.2* [#667](https://github.com/DomeNinchen/ts6-orbit/pull/667)
 - Fixed green and amber status badges (such as **Online**, **Success** or **Away**) being almost unreadable in the light themes: their text is now dark enough to read, in all four light themes and in both designs. The dark themes look as before. *frontend 4.24.1* [#666](https://github.com/DomeNinchen/ts6-orbit/pull/666)
