@@ -717,17 +717,34 @@
   outline-offset: 2px;
 }
 
-/* An input placeholder wider than its field scrolls back and forth (components/ui/input.tsx sets the vars). */
-@keyframes placeholder-marquee {
-  0%, 15% { text-indent: 0; }
-  85%, 100% { text-indent: calc(-1 * var(--ph-shift)); }
+/* An input placeholder wider than its field scrolls back and forth (components/ui/input.tsx sets the vars).
+   Chromium keeps drawing the text at one end while a text-indent runs, so a transform moves it there, behind a clip that stays put.
+   Firefox applies none of the ::placeholder rules and keeps the text-indent of the input. */
+@property --ph-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
-input[data-ph-overflow]:placeholder-shown:not(:focus) {
-  animation: placeholder-marquee var(--ph-duration, 4s) ease-in-out 1s infinite alternate;
+@keyframes placeholder-marquee {
+  0%, 15% { --ph-progress: 0; }
+  85%, 100% { --ph-progress: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  input[data-ph-overflow]:placeholder-shown:not(:focus) {
+    animation: placeholder-marquee var(--ph-duration) steps(var(--ph-steps)) 1s infinite alternate;
+    --ph-x: calc(var(--ph-progress) * var(--ph-shift) + 0.01px); /* a letter exactly on a half pixel would tip to and fro */
+    text-indent: calc(-1 * var(--ph-x));
+  }
+  input[data-ph-overflow]:placeholder-shown:not(:focus)::placeholder {
+    text-indent: 0;
+    overflow: visible;
+    contain: layout; /* Safari: no scrollbar in the box around the field */
+    transform: translateX(calc(-1 * var(--ph-x)));
+    clip-path: inset(0 calc(-1 * var(--ph-x)) 0 var(--ph-x));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   input[data-ph-overflow]:placeholder-shown {
-    animation: none;
     text-overflow: ellipsis;
   }
 }

@@ -18,11 +18,16 @@ function usePlaceholderMarquee(el: React.RefObject<HTMLInputElement | null>, pla
       measureCtx ??= document.createElement('canvas').getContext('2d');
       if (!measureCtx) return;
       measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const room = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // not from clientWidth: Firefox and newer Chrome already leave the padding of an input out of it
+      const edges = [cs.borderLeftWidth, cs.borderRightWidth, cs.paddingLeft, cs.paddingRight];
+      const room = input.offsetWidth - edges.reduce((sum, edge) => sum + parseFloat(edge), 0);
       const shift = Math.ceil(measureCtx.measureText(placeholder).width - room);
       if (shift > 1) {
+        // one step is one device pixel: letters are snapped to that grid one by one, so any other step shakes them
+        const steps = Math.ceil(shift * devicePixelRatio);
         input.dataset.phOverflow = '';
-        input.style.setProperty('--ph-shift', `${shift}px`);
+        input.style.setProperty('--ph-shift', `${steps / devicePixelRatio}px`);
+        input.style.setProperty('--ph-steps', `${steps}`);
         input.style.setProperty('--ph-duration', `${Math.max(3, shift / 20)}s`);
       } else {
         delete input.dataset.phOverflow;
