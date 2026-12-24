@@ -1225,15 +1225,15 @@ func (s *Sidecar) StartFFmpeg(source string, audioSource string, width int, heig
 		"-c:v", "libvpx",
 		// Lower = better quality per bit, more CPU per frame. 6 was the
 		// fastest/lowest-quality setting, chosen back when encoding ran on
-		// a single core; now that -threads/-row-mt spread it across all of
-		// them, there's headroom to trade some of that back for quality.
+		// a single core; the second encoder thread leaves headroom to trade
+		// some of that back for quality.
 		"-cpu-used", envOrDefault("VIDEO_CPU_USED", "4"),
 		"-deadline", "realtime",
-		// libvpx doesn't auto-scale across cores like most ffmpeg encoders --
-		// without these it was effectively encoding on one core regardless of
-		// how many were available, a likely contributor to residual
-		// micro-stutter under CPU load.
-		"-threads", strconv.Itoa(envIntOrDefault("VIDEO_ENCODE_THREADS", runtime.NumCPU())),
+		// Two threads, not one per CPU: libvpx's VP8 threads busy-wait for each
+		// other, so more of them burn CPU instead of encoding faster. Measured with
+		// 1080p60 on 12 CPUs: 12 threads took 10 CPUs and reached 42 fps, two
+		// took 1.6 CPUs for the full 60 fps and a better picture (#651).
+		"-threads", strconv.Itoa(envIntOrDefault("VIDEO_ENCODE_THREADS", min(runtime.NumCPU(), 2))),
 		"-row-mt", "1",
 		"-lag-in-frames", "0",
 		"-error-resilient", "1",

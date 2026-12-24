@@ -58,8 +58,8 @@ services:
     environment:
       # libvpx speed: lower = better quality per bit, more CPU.
       - VIDEO_CPU_USED=4
-      # Encoder threads; default is all CPU cores. Lower it on a busy host.
-      # - VIDEO_ENCODE_THREADS=2
+      # Encoder threads. More of them cost a lot of CPU and are rarely faster.
+      - VIDEO_ENCODE_THREADS=2
       - VIDEO_BITRATE=1500k
       - AUDIO_BITRATE=128k
       # UDP range for WebRTC media. On br0 there is no port mapping, but your
