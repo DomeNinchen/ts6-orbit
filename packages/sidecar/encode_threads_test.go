@@ -24,7 +24,7 @@ func TestEncoderThreads(t *testing.T) {
 		"5": "5", // an admin's own value still wins
 	} {
 		t.Setenv("VIDEO_ENCODE_THREADS", env)
-		s := NewSidecar()
+		s := NewStream("")
 		s.StartFFmpeg("clip.mp4", "", 0, 0, 0, "", false, 100, "")
 		s.ffmpegLock.Lock()
 		if s.ffmpeg == nil {

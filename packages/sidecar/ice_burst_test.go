@@ -78,7 +78,7 @@ func withoutCandidates(sdp string) string {
 // after the sidecar's first checks were already dropped by the router.
 func connectsBehindNAT(t *testing.T, within time.Duration) bool {
 	t.Setenv("STUN_SERVERS", "stun:127.0.0.1:1")
-	s := NewSidecar()
+	s := NewStream("")
 	offer, err := s.CreatePeer("burst-test")
 	if err != nil {
 		t.Fatal(err)
