@@ -70,7 +70,8 @@ export class SidecarProcess extends EventEmitter {
       }
     });
 
-    this.process.on('close', (code) => {
+    // 'exit', not 'close': an ffmpeg that outlives a killed sidecar keeps the pipes open, and 'close' never comes
+    this.process.on('exit', (code) => {
       console.log(`[Sidecar] Exited (code=${code})`);
       this.process = null;
       this.emit('exited', code);
@@ -96,12 +97,11 @@ export class SidecarProcess extends EventEmitter {
         resolve();
       }, 3000);
 
-      proc.once('close', () => {
+      proc.removeAllListeners('exit');
+      proc.once('exit', () => {
         clearTimeout(timeout);
         resolve();
       });
-
-      proc.removeAllListeners('close');
       try { proc.kill('SIGTERM'); } catch { /* ignore */ }
     });
   }

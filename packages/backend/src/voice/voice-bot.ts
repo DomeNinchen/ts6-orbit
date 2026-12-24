@@ -23,6 +23,23 @@ import { resolveLive, liveVideoFormat, resolveLiveAudio, liveRetryDelayMs, LIVE_
 export const botNotConnected = () => new AppError(400, 'Bot is not connected', undefined, 'BOT_NOT_CONNECTED');
 const noVideoStream = () => new AppError(409, 'No active video stream', undefined, 'NO_VIDEO_STREAM');
 
+/**
+ * The bot whose video stream uses the sidecar, from the start request until everything is torn down.
+ * There is one sidecar with one source, so a second bot would replace the first one's picture.
+ */
+let videoStreamer: VoiceBot | null = null;
+
+/** Another bot holds the sidecar. It is named only to those who may know it: `holder` lets a caller decide. */
+export class VideoStreamBusyError extends AppError {
+  readonly holder: { serverConfigId: number; voicePort: number };
+  constructor(private readonly config: VoiceBotConfig, named: boolean) {
+    // The message reaches the TeamSpeak chat, where the nickname is what people see; `details` the web interface
+    super(409, `${named ? `The music bot "${config.nickname}"` : 'A music bot on another server'} is already streaming a video, and only one video stream can run at a time`,
+      named ? config.name : undefined, named ? 'VIDEO_STREAM_BUSY' : 'VIDEO_STREAM_BUSY_ELSEWHERE');
+    this.holder = { serverConfigId: config.serverConfigId, voicePort: config.serverPort };
+  }
+  named(): VideoStreamBusyError { return new VideoStreamBusyError(this.config, true); }
+}
 
 /** How often a bot checks whether it has been alone long enough to pause. */
 const IDLE_CHECK_INTERVAL_MS = 5000;
@@ -243,6 +260,7 @@ export class VoiceBot extends EventEmitter {
   private sidecarProc: SidecarProcess | null = null;
   private sidecarHttp: SidecarClient | null = null;
   private _videoStreaming: boolean = false;
+  private _videoEnding: Promise<void> | null = null;
   private _activeStreamId: string | null = null;
   private _videoSource: string | null = null;
   private _videoQueue: VideoQueueItem[] = [];
@@ -302,6 +320,12 @@ export class VoiceBot extends EventEmitter {
       }
       this._status = 'stopped';
       this._nowPlaying = null;
+      if (this._videoStreaming) {
+        // TeamSpeak ended the stream with the connection, so there is nobody left to send anything to
+        this.signaling?.dispose();
+        this.signaling = null;
+        this.stopVideoStream().catch((err) => console.error(`[VoiceBot ${this.config.id}] Ending the video stream failed: ${err.message}`));
+      }
       this.emit('statusChange', this._status);
       this.emit('disconnected');
     });
@@ -1547,12 +1571,16 @@ export class VoiceBot extends EventEmitter {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
       throw botNotConnected();
     }
-    if (this._videoStreaming) {
+    if (videoStreamer === this) {
       throw new AppError(409, 'Video stream already active', undefined, 'VIDEO_STREAM_ACTIVE');
     }
+    if (videoStreamer) {
+      // Whoever operates this bot may know the other bots on the same virtual server
+      const other = videoStreamer.config;
+      throw new VideoStreamBusyError(other, other.serverConfigId === this.config.serverConfigId && other.serverPort === this.config.serverPort);
+    }
+    videoStreamer = this; // no await since the check above, so of two simultaneous starts only one gets here
 
-    const sidecarBinary = this.config.sidecarBinaryPath || process.env.SIDECAR_BINARY_PATH || 'sidecar';
-    const sidecarPort = this.config.sidecarPort || 9800;
     this._videoPreset = preset ?? DEFAULT_PRESET;
     const presetConfig = STREAM_PRESETS[this._videoPreset] || STREAM_PRESETS[DEFAULT_PRESET];
     const effectiveFramerate = framerate && framerate > 0
@@ -1569,6 +1597,53 @@ export class VoiceBot extends EventEmitter {
     // server, not of the picture quality.
     this._videoVolume = volume ?? 100;
 
+    const stream = await this.openVideoStream(presetConfig).catch(async (err) => {
+      await this.endVideoStream().catch(() => { /* report the original failure */ });
+      throw err;
+    });
+    this._activeStreamId = stream.id;
+    this._videoStreaming = true;
+    this._videoSource = source;
+    this._videoStartedAt = Date.now();
+
+    // Pre-download YouTube/streaming URLs via yt-dlp, then start ffmpeg on the
+    // local file (see streaming/video-download.ts for why: real HD quality +
+    // no live googlevideo CDN flakiness during playback).
+    //
+    // The TS6 stream and the sidecar are already running by this point, so a
+    // source that turns out to be unplayable has to be cleaned up rather than
+    // left behind: otherwise the bot keeps reporting an active stream with
+    // nothing in it, and every later attempt is refused with "Video stream
+    // already active" until someone thinks to send !stopstream.
+    try {
+      const resolved = await this.resolveStreamSource(source, presetConfig.height);
+      await this.sidecarHttp!.setSource(
+        resolved.path,
+        presetConfig.width,
+        presetConfig.height,
+        effectiveFramerate,
+        effectiveBitrate,
+        resolved.loop,
+        this._videoVolume,
+        resolved.audioPath,
+      );
+    } catch (err) {
+      if (this._activeStreamId === stream.id) await this.stopVideoStream().catch(() => { /* report the original failure */ });
+      throw err;
+    }
+
+    console.log(`[VoiceBot ${this.config.id}] Video stream started: ${stream.id}, source: ${source}`);
+    this._videoNowPlaying = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      source,
+      title: title ?? source,
+    };
+    this.emit('videoStreamStarted', { streamId: stream.id, source, preset: this._videoPreset });
+    this.emit('statusChange', this._status);
+  }
+
+  /** Brings up the sidecar and the TeamSpeak stream, up to the server's confirmation. */
+  private async openVideoStream(presetConfig: { width: number; height: number }): Promise<ActiveStream> {
     // Check if sidecar URL is set (Docker mode — sidecar runs as separate container)
     const sidecarUrl = process.env.SIDECAR_URL;
 
@@ -1577,24 +1652,19 @@ export class VoiceBot extends EventEmitter {
       this.sidecarHttp = new SidecarClient(sidecarUrl);
     } else {
       // Local mode: spawn sidecar binary
+      const sidecarPort = this.config.sidecarPort || 9800;
       const sidecarConfig: SidecarConfig = {
-        binaryPath: sidecarBinary,
+        binaryPath: this.config.sidecarBinaryPath || process.env.SIDECAR_BINARY_PATH || 'sidecar',
         port: sidecarPort,
-        videoBitrate: effectiveBitrate,
+        videoBitrate: this._videoBitrate,
         videoResolution: { width: presetConfig.width, height: presetConfig.height },
-        videoFramerate: effectiveFramerate,
+        videoFramerate: this._videoFramerate,
       };
 
       this.sidecarProc = new SidecarProcess(sidecarConfig);
       this.sidecarProc.on('exited', (code: number | null) => {
         console.log(`[VoiceBot ${this.config.id}] Sidecar exited (code=${code})`);
-        if (this._videoStreaming) {
-          this._videoStreaming = false;
-          this._activeStreamId = null;
-          this._viewers.clear();
-          this.emit('videoStreamStopped');
-          this.emit('statusChange', this._status);
-        }
+        this.stopVideoStream().catch((err) => console.error(`[VoiceBot ${this.config.id}] Ending the video stream failed: ${err.message}`));
       });
       try {
         this.sidecarProc.start();
@@ -1641,46 +1711,7 @@ export class VoiceBot extends EventEmitter {
       audio: true,
     });
 
-    const stream = await streamPromise;
-    this._activeStreamId = stream.id;
-    this._videoStreaming = true;
-    this._videoSource = source;
-    this._videoStartedAt = Date.now();
-
-    // Pre-download YouTube/streaming URLs via yt-dlp, then start ffmpeg on the
-    // local file (see streaming/video-download.ts for why: real HD quality +
-    // no live googlevideo CDN flakiness during playback).
-    //
-    // The TS6 stream and the sidecar are already running by this point, so a
-    // source that turns out to be unplayable has to be cleaned up rather than
-    // left behind: otherwise the bot keeps reporting an active stream with
-    // nothing in it, and every later attempt is refused with "Video stream
-    // already active" until someone thinks to send !stopstream.
-    try {
-      const resolved = await this.resolveStreamSource(source, presetConfig.height);
-      await this.sidecarHttp.setSource(
-        resolved.path,
-        presetConfig.width,
-        presetConfig.height,
-        effectiveFramerate,
-        effectiveBitrate,
-        resolved.loop,
-        this._videoVolume,
-        resolved.audioPath,
-      );
-    } catch (err) {
-      await this.stopVideoStream().catch(() => { /* report the original failure */ });
-      throw err;
-    }
-
-    console.log(`[VoiceBot ${this.config.id}] Video stream started: ${stream.id}, source: ${source}`);
-    this._videoNowPlaying = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      source,
-      title: title ?? source,
-    };
-    this.emit('videoStreamStarted', { streamId: stream.id, source, preset: this._videoPreset });
-    this.emit('statusChange', this._status);
+    return streamPromise;
   }
 
   /** Remove this bot's own pre-downloaded video temp file, if any. */
@@ -1772,6 +1803,7 @@ export class VoiceBot extends EventEmitter {
    * ending the stream.
    */
   private async advanceVideoQueue(): Promise<VideoQueueItem | null> {
+    const streamId = this._activeStreamId;
     while (this._videoQueue.length > 0) {
       const next = this._videoQueue.shift()!;
       this.emit('videoQueueChanged', this.videoQueue);
@@ -1782,6 +1814,7 @@ export class VoiceBot extends EventEmitter {
         this.emit('videoQueueAdvanced', next);
         return next;
       } catch (err: any) {
+        if (this._videoEnding || this._activeStreamId !== streamId) return null;
         console.error(`[VoiceBot ${this.config.id}] Skipping unplayable queue entry "${next.title}": ${err.message}`);
         this.emit('videoQueueEntryFailed', { item: next, error: err.message });
       }
@@ -1805,10 +1838,16 @@ export class VoiceBot extends EventEmitter {
    * prior looping behavior.
    */
   private async resolveStreamSource(source: string, maxHeight: number): Promise<{ path: string; loop: boolean; audioPath?: string }> {
+    const streamId = this._activeStreamId;
     const maxMinutes = (await this.config.getMaxVideoMinutes?.()) ?? DEFAULT_MAX_VIDEO_MINUTES;
     const liveSettings = await this.config.getLiveSettings?.();
     const { path: filePath, durationSec, live, audioPath } = await downloadVideoForStream(source, maxHeight, maxMinutes * 60, { allowLive: liveSettings?.liveVideoEnabled ?? false });
     const isDownloadedTemp = filePath.includes('.stream-') && filePath.endsWith('.mp4');
+    if (this._videoEnding || this._activeStreamId !== streamId) {
+      // Stopped during the download: the sidecar may belong to another bot by now
+      if (isDownloadedTemp) safeUnlinkStreamTemp(filePath);
+      throw new AppError(409, 'The video stream was stopped while the video was still loading', undefined, 'VIDEO_STREAM_STOPPED');
+    }
 
     this.clearVideoEndTimer();
     this.stopVideoLiveWatch();
@@ -1956,7 +1995,15 @@ export class VoiceBot extends EventEmitter {
   /** Stop video streaming */
   async stopVideoStream(): Promise<void> {
     if (!this._videoStreaming) return;
+    await this.endVideoStream();
+  }
 
+  /** One teardown at a time: a second caller waits for the first instead of ending whatever starts after it. */
+  private endVideoStream(): Promise<void> {
+    return this._videoEnding ??= this.tearDownVideoStream().finally(() => { this._videoEnding = null; });
+  }
+
+  private async tearDownVideoStream(): Promise<void> {
     this.clearVideoEndTimer();
     this.stopVideoLiveWatch();
 
@@ -1978,20 +2025,21 @@ export class VoiceBot extends EventEmitter {
     if (this.signaling && this._activeStreamId) {
       console.log(`[VoiceBot ${this.config.id}] Sending stopstream: ${this._activeStreamId}`);
       this.signaling.sendStreamStop(this._activeStreamId);
+      // Wait for the stopstream command to be sent and ACKed over UDP
+      await new Promise((r) => setTimeout(r, 1000));
     }
-
-    // Wait for the stopstream command to be sent and ACKed over UDP
-    await new Promise((r) => setTimeout(r, 1000));
 
     // Stop sidecar process (only in local mode)
     if (this.sidecarProc) {
       await this.sidecarProc.stop();
       this.sidecarProc = null;
     }
+    this.sidecarHttp = null;
 
     this._activeStreamId = null;
     this._videoSource = null;
     this._videoStreaming = false;
+    videoStreamer = null;
     this._videoStartedAt = null;
     // Stopping is an explicit "that's enough" - anything still queued was
     // meant for this stream, not for whatever someone starts next.
