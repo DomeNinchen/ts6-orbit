@@ -37,6 +37,7 @@ import { groupsApi } from '@/api/groups.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { toastError } from '@/lib/toast-error';
 
 export default function ServerGroups() {
   const { t } = useTranslation();
@@ -528,7 +529,7 @@ export default function ServerGroups() {
           <div><Label className="text-xs">{t('pages.serverGroups.groupNameLabel')}</Label><Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('pages.serverGroups.newGroupPlaceholder')} autoFocus /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
-            <Button onClick={() => { createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.serverGroups.groupCreated')); setShowCreate(false); setNewName(''); } }); }}>{t('common.create')}</Button>
+            <Button onClick={() => { createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.serverGroups.groupCreated')); setShowCreate(false); setNewName(''); }, onError: toastError }); }}>{t('common.create')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

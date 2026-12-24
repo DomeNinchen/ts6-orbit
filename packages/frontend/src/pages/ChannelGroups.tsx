@@ -30,6 +30,7 @@ import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import { toastError } from '@/lib/toast-error';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -494,7 +495,7 @@ export default function ChannelGroups() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
             <Button
-              onClick={() => createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.channelGroups.groupCreated')); setShowCreate(false); setNewName(''); } })}
+              onClick={() => createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.channelGroups.groupCreated')); setShowCreate(false); setNewName(''); }, onError: toastError })}
               disabled={!newName.trim() || createGroup.isPending}
             >
               {t('common.create')}

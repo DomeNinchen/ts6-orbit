@@ -38,7 +38,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 export default function Backups() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['backups'], queryFn: backupsApi.overview });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['backups'], queryFn: backupsApi.overview });
   const [toDelete, setToDelete] = useState<BackupEntry | null>(null);
   const [checked, setChecked] = useState<{ entry: BackupEntry; result: BackupCheckResult } | null>(null);
   const [restoreFor, setRestoreFor] = useState<BackupEntry | null>(null);
@@ -89,7 +89,7 @@ export default function Backups() {
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.backups.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.backups.loadFailed')} {errorReason(error, t)}</p>;
 
   const busy = (m: { isPending: boolean; variables?: BackupEntry }, entry: BackupEntry) => m.isPending && m.variables?.name === entry.name;
   const last = data.lastRestore && Date.now() - Date.parse(data.lastRestore.at) < RESTORE_NOTICE_MS ? data.lastRestore : null;

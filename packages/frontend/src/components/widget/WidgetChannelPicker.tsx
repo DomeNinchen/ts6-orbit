@@ -6,6 +6,7 @@ import type { WidgetChannelOption } from '@ts6/common';
 import { widgetApi } from '@/api/widget.api';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { errorReason } from '@/lib/ts-errors';
 
 interface Props {
   serverConfigId: number;
@@ -21,7 +22,7 @@ interface Props {
  */
 export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, onChange }: Props) {
   const { t } = useTranslation();
-  const { data: channels = [], isLoading, isError } = useQuery({
+  const { data: channels = [], isLoading, isError, error } = useQuery({
     queryKey: ['widget-channels', serverConfigId, virtualServerId],
     queryFn: () => widgetApi.channels(serverConfigId, virtualServerId),
     enabled: serverConfigId > 0 && virtualServerId > 0,
@@ -59,7 +60,7 @@ export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, on
   };
 
   if (isLoading) return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>;
-  if (isError) return <p className="text-sm text-destructive">{t('components.widgetManager.channelsLoadFailed')}</p>;
+  if (isError) return <p className="text-sm text-destructive">{t('components.widgetManager.channelsLoadFailed')} {errorReason(error, t)}</p>;
 
   return (
     <div className="space-y-2">

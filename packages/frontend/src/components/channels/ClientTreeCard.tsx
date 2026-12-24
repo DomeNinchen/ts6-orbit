@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRightLeft, Ban, Copy, Info, LogOut, MessageSquare, Shield, UserRound, Zap } from 'lucide-react';
 import { isBuiltinIconId } from '@ts6/common';
-import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
 import { useAuthStore } from '@/stores/auth.store';
 import { useClientDbDetails } from '@/hooks/use-client-database';
 import { formatBytes } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { formatDateTime } from '@/components/client-database/format';
 import { IconImage } from '@/components/icons/IconImage';
 import { Button } from '@/components/ui/button';
 import { clientGroups, type TreeClient, type TreeGroup } from './ClientTreeEntry';
+import { errorReason } from '@/lib/ts-errors';
 
 export type TreeActionKind = 'message' | 'poke' | 'move' | 'info' | 'groups' | 'profile' | 'kick' | 'ban';
 
@@ -59,9 +60,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Profile data from the client database: asked for only with clients.database, only while the card is open. */
 function ProfileRows({ cldbid }: { cldbid: number }) {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useClientDbDetails(cldbid);
+  const { data, isLoading, isError, error } = useClientDbDetails(cldbid);
   if (isLoading) return <p className="text-muted-foreground">{t('common.loading')}</p>;
-  if (isError || !data) return <p className="text-muted-foreground">{t('pages.clientDatabase.detail.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-muted-foreground">{t('pages.clientDatabase.detail.loadFailed')}: {errorReason(error, t)}</p>;
   const p = data.profile;
   return (
     <>
@@ -83,10 +84,6 @@ export function ClientTreeCard({ client, onAction }: { client: TreeClient; onAct
   const memberOf = clientGroups(client, groups);
   const idleMinutes = Math.floor(client.idleMs / 60000);
 
-  const copyUid = () => navigator.clipboard?.writeText(client.uid).then(
-    () => toast.success(t('pages.clientDatabase.detail.uidCopied')),
-    () => toast.error(t('pages.clientDatabase.detail.copyFailed')),
-  );
 
   return (
     <div className="space-y-3 text-xs">
@@ -104,7 +101,7 @@ export function ClientTreeCard({ client, onAction }: { client: TreeClient; onAct
           <span className="inline-flex items-start gap-1">
             <span className="font-mono-data break-all">{client.uid || '-'}</span>
             {client.uid && (
-              <button type="button" onClick={copyUid} aria-label={t('common.copy')} className="shrink-0 rounded-xs p-0.5 hover:bg-muted">
+              <button type="button" onClick={() => copy(client.uid)} aria-label={t('common.copy')} className="shrink-0 rounded-xs p-0.5 hover:bg-muted">
                 <Copy className="h-3 w-3" />
               </button>
             )}

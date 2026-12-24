@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { playlistsApi } from '../api/music.api';
+import { toastError } from '../lib/toast-error';
 
 export function usePlaylists(musicBotId?: number) {
   return useQuery({
@@ -39,6 +40,7 @@ export function useDeletePlaylist() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => playlistsApi.delete(id),
+    onError: toastError,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['playlists'] }),
   });
 }
@@ -48,6 +50,7 @@ export function useAddSongToPlaylist() {
   return useMutation({
     mutationFn: ({ playlistId, songId }: { playlistId: number; songId: number }) =>
       playlistsApi.addSong(playlistId, songId),
+    onError: toastError,
     onSuccess: (_, { playlistId }) => qc.invalidateQueries({ queryKey: ['playlist', playlistId] }),
   });
 }
@@ -57,6 +60,7 @@ export function useRemoveSongFromPlaylist() {
   return useMutation({
     mutationFn: ({ playlistId, songId }: { playlistId: number; songId: number }) =>
       playlistsApi.removeSong(playlistId, songId),
+    onError: toastError,
     onSuccess: (_, { playlistId }) => qc.invalidateQueries({ queryKey: ['playlist', playlistId] }),
   });
 }

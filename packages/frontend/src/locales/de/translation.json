@@ -358,6 +358,7 @@
       "deleted": "Nachricht gelöscht",
       "sent": "Nachricht gesendet",
       "sendFailed": "Nachricht konnte nicht gesendet werden",
+      "markReadFailed": "Die Nachricht konnte nicht als gelesen markiert werden",
       "message": "Nachricht",
       "noContent": "Kein Inhalt",
       "loadFailed": "Die Nachricht konnte nicht geladen werden (vielleicht wurde sie inzwischen gelöscht)",
@@ -752,7 +753,6 @@
         "noDataYet": "Noch keine Messwerte",
         "noDataYetHint": "Das Backend speichert alle {{interval}} einen Messpunkt, solange die Verbindung erreichbar ist. Das Diagramm erscheint, sobald der erste gespeichert ist.",
         "loadFailed": "Der Verlauf konnte nicht geladen werden",
-        "loadFailedHint": "Prüfe, ob die Verbindung aktiviert ist und das Backend läuft.",
         "settings": {
           "title": "Aufzeichnung",
           "description": "Wie oft Nutzerzahl, Bandbreite und Ping aufgezeichnet und wie lange sie aufbewahrt werden. Gilt für jede Verbindung, bei der die Aufzeichnung eingeschaltet ist (Einstellungen → Verbindungen).",
@@ -2068,9 +2068,7 @@
         "banRule": "Sperre #{{id}}",
         "banUntil": "bis {{date}}",
         "banName": "Name",
-        "unavailable": "Nicht verfügbar (TeamSpeak hat den Zugriff verweigert).",
-        "uidCopied": "Eindeutige ID kopiert",
-        "copyFailed": "Kopieren nicht möglich"
+        "unavailable": "Nicht verfügbar (TeamSpeak hat den Zugriff verweigert)."
       },
       "ban": {
         "banBy": "Für jedes davon eine Sperre anlegen",
@@ -5107,8 +5105,7 @@
         "bbcodeUrlLabel": "BBCode-URL (für Channel-Beschreibung)",
         "jsonUrlLabel": "JSON-URL (für Websites/Integrationen)",
         "tokenLabel": "Token",
-        "copy": "Kopieren",
-        "copied": "Kopiert!"
+        "copy": "Kopieren"
       },
       "playSongDialog": {
         "title": "Musik abspielen",
@@ -5165,6 +5162,7 @@
         "botCreated": "Musik-Bot erstellt",
         "createFailed": "Bot konnte nicht erstellt werden",
         "botUpdated": "Bot aktualisiert",
+        "avatarFailed": "Der Avatar konnte nicht geändert werden",
         "updateFailed": "Bot konnte nicht aktualisiert werden",
         "editBotTitle": "Musik-Bot bearbeiten",
         "newBotTitle": "Neuer Musik-Bot",
@@ -7377,6 +7375,7 @@
       "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr."
     },
     "ts": {
+      "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",
       "duplicateEntry": "TeamSpeak hat bereits einen Eintrag mit diesem Namen oder Passwort",
       "invalidGroup": "Ungültige Gruppe - sie wurde möglicherweise gelöscht",
       "permAlreadySet": "TeamSpeak hat diesen Eintrag bereits (duplicate entry)",

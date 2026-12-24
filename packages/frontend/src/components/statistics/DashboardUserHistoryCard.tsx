@@ -10,6 +10,7 @@ import { UserHistoryChart } from '@/components/statistics/UserHistoryChart';
 import { readStoredTimeZone } from '@/lib/user-history-time';
 import { cn } from '@/lib/utils';
 import type { TileProps } from '@/components/dashboard/tile-types';
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * The dashboard's view of the recorded user count: the last 24 hours, drawn
@@ -23,7 +24,7 @@ import type { TileProps } from '@/components/dashboard/tile-types';
 export function DashboardUserHistoryCard({ className }: TileProps) {
   const { t } = useTranslation();
   const isAdmin = useAuthStore((s) => s.isAdmin());
-  const { data, isLoading, isError } = useDashboardUserHistory();
+  const { data, isLoading, isError, error } = useDashboardUserHistory();
   // The clock the viewer chose on the History tab; the card has no switch of its own.
   const tz = useMemo(readStoredTimeZone, []);
 
@@ -34,7 +35,7 @@ export function DashboardUserHistoryCard({ className }: TileProps) {
   if (isLoading) {
     body = <LoadingSpinner className="py-8" />;
   } else if (isError || !data) {
-    body = <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.dashboard.userHistory.loadFailed')}</p>;
+    body = <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.dashboard.userHistory.loadFailed')} {errorReason(error, t)}</p>;
   } else if (data.firstSampleAt === null) {
     body = (
       <p className="py-8 text-center text-sm text-muted-foreground">

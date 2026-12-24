@@ -19,7 +19,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
   const qc = useQueryClient();
   const [lifting, setLifting] = useState<WebIpBanDto | null>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['connection-journal', 'bans'],
     queryFn: connectionJournalApi.bans,
     // The counters move while somebody keeps knocking.
@@ -37,7 +37,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
 
   return (
     <div className="space-y-3">

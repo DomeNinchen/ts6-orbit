@@ -40,6 +40,7 @@ import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
 import { errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { toastError } from '@/lib/toast-error';
 
 export default function Settings() {
   const { t } = useTranslation();
@@ -638,7 +639,7 @@ function ConnectionsTab() {
   const { data: servers, isLoading } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const createServer = useMutation({ mutationFn: (data: any) => serversApi.create(data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
   const updateServer = useMutation({ mutationFn: ({ id, data }: any) => serversApi.update(id, data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
-  const deleteServer = useMutation({ mutationFn: (id: number) => serversApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
+  const deleteServer = useMutation({ mutationFn: (id: number) => serversApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }), onError: toastError });
   const [diagnosis, setDiagnosis] = useState<{ name: string; run: () => Promise<ConnectionDiagnosis> } | null>(null);
 
   const [showAdd, setShowAdd] = useState(false);
@@ -2241,7 +2242,7 @@ function UpdateStatusTab() {
                     ? t('pages.settings.updateStatus.updateAvailable')
                     : t('pages.settings.updateStatus.allUpToDate');
                 },
-                error: t('pages.settings.updateStatus.checkFailed'),
+                error: (err) => ({ message: t('pages.settings.updateStatus.checkFailed'), description: errorReason(err, t) }),
               });
             }}
           >

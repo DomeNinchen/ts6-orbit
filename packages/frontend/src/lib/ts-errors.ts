@@ -8,6 +8,7 @@ import type { TFunction } from 'i18next';
 // server actually returned, not an authoritative table. The texts must hold for
 // every command that can answer with the code. Below them, the backend's own codes.
 const REASON_KEYS: Record<number | string, string> = {
+  3: 'errors.ts.nothingChanged', // comes with the message "ok"
   1282: 'errors.ts.duplicateEntry',
   2560: 'errors.ts.invalidGroup',
   2561: 'errors.ts.permAlreadySet',

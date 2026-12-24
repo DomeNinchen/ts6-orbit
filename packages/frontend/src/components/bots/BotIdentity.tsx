@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { errorReason } from '@/lib/ts-errors';
+import { toastError } from '@/lib/toast-error';
 
 const KEY = 'pages.musicBots.botsTab.identity';
 
@@ -91,7 +92,7 @@ export function BotIdentityPanel({ botId, onReplaced }: { botId: number; onRepla
     onSuccess: refresh,
     onError: (err) => toast.error(t(`${KEY}.startFailed`), { description: errorText(err) }),
   });
-  const cancel = useMutation({ mutationFn: () => musicBotsApi.cancelIdentityRaise(botId), onSuccess: refresh });
+  const cancel = useMutation({ mutationFn: () => musicBotsApi.cancelIdentityRaise(botId), onSuccess: refresh, onError: toastError });
 
   const level = raise?.level ?? 0;
   const runningHere = raise?.runningBotId === botId;

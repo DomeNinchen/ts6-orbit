@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 export function ChangeLogSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['change-log', 'settings'], queryFn: changeLogApi.getSettings });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['change-log', 'settings'], queryFn: changeLogApi.getSettings });
 
   const [enabled, setEnabled] = useState(true);
   const [recordIp, setRecordIp] = useState(true);
@@ -69,7 +69,7 @@ export function ChangeLogSettings() {
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')} {errorReason(error, t)}</p>;
 
   const toggle = (id: string, label: string, hint: string, checked: boolean, onChange: (v: boolean) => void) => (
     <div className="flex items-center justify-between gap-4">

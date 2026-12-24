@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.12.4 · frontend 4.17.5 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.12.4 · frontend 4.17.6 · sidecar 4.0.0**
 
 ### New Features
 
@@ -109,6 +109,9 @@ Versions at the end of the month: **backend 4.12.4 · frontend 4.17.5 · sidecar
 
 ### Bug Fixes
 
+- Fixed actions that did nothing and said nothing when they failed: deleting a ban, privilege key, temporary password, offline message, song, playlist, radio station, widget, music bot or server connection, creating a server or channel group, the playback and queue buttons of music bots, changing a bot's avatar, and the update and YouTube cookie checks now show why it did not work. *frontend 4.17.6*
+- Fixed lists that only said they could not be loaded; the change log, connection journal, backups, statistics history, client profile, temporary groups and several settings pages now add the reason. An offline message is only called possibly deleted when it really is gone. *frontend 4.17.6*
+- Fixed copy buttons that did nothing, or claimed **Copied**, when the browser has no clipboard access (over plain http); on the pages **Tokens** and **Music Bots**, in the widget dialog, the update banner and the client details they now say so. *frontend 4.17.6*
 - Fixed error messages across the interface that only said that something failed ("Failed to add ban", "TeamSpeak API Error"): they now add the reason, for example which permission the query login lacks, what TeamSpeak answered, that your role does not allow it, that the entry is already gone, or that the manager or TeamSpeak could not be reached or did not answer in time. Where the cause is only in the backend's log, the message says so. *backend 4.12.4, frontend 4.17.5* [#647](https://github.com/DomeNinchen/ts6-orbit/pull/647)
 - Fixed music bots, the YouTube library and video streams answering with "Internal server error" when a video is unavailable, a page has no media, a song's file is gone, the bot is not connected or the streaming sidecar does not answer; they now name the cause, for videos in yt-dlp's own words. *backend 4.12.4, frontend 4.17.5* [#647](https://github.com/DomeNinchen/ts6-orbit/pull/647)
 - Fixed messages that named a wrong reason: YouTube's bot check was reported as a video for subscribers only, a host name that does not exist as an address that is not allowed, a network error while setting up two-factor authentication as an invalid code, and TeamSpeak's flood protection as a ban without saying that it lifts by itself. *backend 4.12.4, frontend 4.17.5* [#647](https://github.com/DomeNinchen/ts6-orbit/pull/647)

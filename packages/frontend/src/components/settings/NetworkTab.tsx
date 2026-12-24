@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 type ChainEntry = ClientIpDiagnostics['chain'][number];
 
@@ -18,7 +19,7 @@ type ChainEntry = ClientIpDiagnostics['chain'][number];
  */
 export function NetworkTab() {
   const { t } = useTranslation();
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
     queryKey: ['client-ip'],
     queryFn: settingsApi.getClientIp,
     // The answer is about this very request, not something that goes stale in a useful way.
@@ -30,7 +31,7 @@ export function NetworkTab() {
   if (isError || !data) {
     return (
       <div className="max-w-2xl">
-        <p className="text-sm text-destructive">{t('pages.settings.network.loadFailed')}</p>
+        <p className="text-sm text-destructive">{t('pages.settings.network.loadFailed')} {errorReason(error, t)}</p>
       </div>
     );
   }
