@@ -17,6 +17,7 @@ const DEFAULTS: Record<AreaHeightKey, AreaHeight> = {
   channelTreeHeight: 600,
   onlineGroupsHeight: 'auto',
   botFlowsHeight: 'auto',
+  musicBotsHeight: 'auto',
   supportQueueHeight: 'auto',
   filesHeight: 500,
   iconsHeight: 520,

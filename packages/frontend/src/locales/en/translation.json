@@ -3234,6 +3234,7 @@
         "width2": "2/3",
         "width3": "Full",
         "botFlowsHint": "Only appears when this server has bot flows.",
+        "musicBotsHint": "Only appears when this server has music bots. Only for roles that may manage music bots.",
         "supportQueueHint": "Only appears when this virtual server has a support queue switched on.",
         "onlineGroupsHint": "The connected members of the server groups you pick, with their channel. Only for roles that may see server groups.",
         "saved": "Dashboard layout saved",
@@ -5061,6 +5062,14 @@
       "tabPlaylists": "Playlists",
       "tabRadio": "Radio",
       "tabPermissions": "Permissions",
+      "status": {
+        "stopped": "Stopped",
+        "starting": "Starting",
+        "connected": "Connected",
+        "playing": "Playing",
+        "paused": "Paused",
+        "error": "Error"
+      },
       "shared": {
         "noneHereTitle": "No music bots on this server",
         "noneHereDescription": "There are music bots on other servers: choose \"All servers\" in the server selector to see them.",

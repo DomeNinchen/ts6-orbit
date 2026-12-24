@@ -5,6 +5,7 @@ import { OnlineUsersTile, ChannelsTile, UptimeTile, PingTile } from './StatTiles
 import { BandwidthTile } from './BandwidthTile';
 import { CapacityTile } from './CapacityTile';
 import { BotFlowsTile } from './BotFlowsTile';
+import { MusicBotsTile } from './MusicBotsTile';
 import { SupportQueueTile } from './SupportQueueTile';
 import { OnlineGroupsTile } from './OnlineGroupsTile';
 import { ServerMonitoringTile } from './ServerMonitoringTile';
@@ -31,6 +32,7 @@ const DASHBOARD_TILES: Record<string, TileDef> = {
   bandwidth: { component: BandwidthTile, labelKey: 'pages.dashboard.bandwidth' },
   capacity: { component: CapacityTile, labelKey: 'pages.dashboard.serverCapacity' },
   botFlows: { component: BotFlowsTile, labelKey: 'pages.dashboard.botFlows', hintKey: 'pages.dashboard.tiles.botFlowsHint' },
+  musicBots: { component: MusicBotsTile, labelKey: 'nav.items.musicBots', hintKey: 'pages.dashboard.tiles.musicBotsHint', permission: 'music.manage' },
   supportQueue: { component: SupportQueueTile, labelKey: 'pages.dashboard.supportQueue.title', hintKey: 'pages.dashboard.tiles.supportQueueHint', permission: 'server.view' },
   onlineGroups: { component: OnlineGroupsTile, labelKey: 'pages.dashboard.onlineGroups.title', hintKey: 'pages.dashboard.tiles.onlineGroupsHint', permission: 'groups.view' },
 };
@@ -69,6 +71,7 @@ export const defaultLayout = (lounge: boolean): DashboardTileSetting[] => [
   { id: 'bandwidth', width: 2 },
   { id: 'capacity', width: 1 },
   { id: 'botFlows', width: 3 },
+  { id: 'musicBots', width: 3 },
   { id: 'supportQueue', width: 2 },
   { id: 'onlineGroups', width: 1 },
 ];
