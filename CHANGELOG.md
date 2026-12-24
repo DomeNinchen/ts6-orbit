@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.14.2 · frontend 4.20.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.14.3 · frontend 4.20.0 · sidecar 4.1.0**
 
 ### New Features
 
@@ -115,6 +115,7 @@ Versions at the end of the month: **backend 4.14.2 · frontend 4.20.0 · sidecar
 ### Bug Fixes
 
 - Fixed viewers of a video stream who got no picture and no reason once all UDP ports of the sidecar were in use (every viewer takes one port plus one per STUN server, four with the shipped settings); the sidecar now refuses the viewer and names the port range (`ICE_UDP_PORT_MIN` to `ICE_UDP_PORT_MAX`), in the backend log and in the browser preview. *sidecar 4.1.0*
+- Fixed a subflow that now and then went on past its **Time limit** when a **Delay** inside it was longer than the time left; the **Call Subflow** node now always takes its error output then. *backend 4.14.3* [#658](https://github.com/DomeNinchen/ts6-orbit/pull/658)
 - Fixed pages, dialogs and dashboard tiles that showed an empty list, default values or an endless loading circle when their content could not be loaded; they now say **Could not be loaded** with the reason. This covers the pages under **Management**, **Security** and **Content**, **Statistics**, the settings and the dashboard; if the server list itself fails, the reason stands above every page. Without a network a page no longer waits forever. *frontend 4.19.2* [#652](https://github.com/DomeNinchen/ts6-orbit/pull/652)
 - Fixed the update check reporting everything as up to date although GitHub could not be reached; **Settings → Update Status** and **Recheck Now** now say that the check did not work and why. *backend 4.14.2, frontend 4.19.2* [#652](https://github.com/DomeNinchen/ts6-orbit/pull/652)
 - Fixed the YouTube cookie check reporting that YouTube had rejected the cookies although the check could not run, for example without a network or with a file that is not a cookie file; it now says that the cookies could not be checked and why, and the warning about expired cookies only appears when YouTube really rejected them. *backend 4.14.2, frontend 4.19.2* [#652](https://github.com/DomeNinchen/ts6-orbit/pull/652)

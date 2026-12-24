@@ -366,7 +366,7 @@ export class FlowRunner {
       if (ctx.nodeVisits > MAX_NODE_VISITS) {
         throw new NodeVisitLimit(`Max node visits (${MAX_NODE_VISITS}) exceeded — possible infinite loop`);
       }
-      if (ctx.deadline !== undefined && Date.now() > ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
+      if (ctx.deadline !== undefined && Date.now() >= ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
       await this.checkRuntime(ctx);
       await this.processNode(node, flowDef, ctx, client, visitNode, tail);
     };
@@ -434,7 +434,7 @@ export class FlowRunner {
     // A 'waiting' row stays so through the shutdown and goes on after the next start.
     if (this.stopping) throw new Error('The backend is shutting down');
     await this.checkRuntime(ctx);
-    if (ctx.deadline !== undefined && Date.now() > ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
+    if (ctx.deadline !== undefined && Date.now() >= ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
 
     const current = this.getFlow(ctx.rootFlowId);
     if (!current) return this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
