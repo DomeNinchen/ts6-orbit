@@ -26,7 +26,7 @@ import { TelegramTab } from '@/components/settings/TelegramTab';
 import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
-import { compareVersions, type ConnectionDiagnosis } from '@ts6/common';
+import { compareVersions, type CheckFailure, type ConnectionDiagnosis } from '@ts6/common';
 import { ConnectionDiagnosisDialog } from '@/components/shared/ConnectionDiagnosisDialog';
 import { useUpdateCheck, useRecheckUpdate } from '@/hooks/use-update-check';
 import { useYtCookieCheck, useRecheckYtCookies } from '@/hooks/use-yt-cookie-check';
@@ -37,7 +37,7 @@ import { useLanguagePreference } from '@/hooks/use-language';
 import i18n, { SUPPORTED_LANGUAGES, nativeLanguageName } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
-import { errorReason } from '@/lib/ts-errors';
+import { checkFailureReason, errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { toastError } from '@/lib/toast-error';
@@ -1446,12 +1446,16 @@ function YouTubeTab() {
     onError: (err) => toast.error(t('pages.settings.youtube.settingSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  const cookiesStored = (result: { valid: boolean | null; failure?: CheckFailure | null }, stored: string, rejected: string) => {
+    if (result.valid === false) toast.error(t(`pages.settings.youtube.${rejected}`));
+    else if (result.failure) toast.warning(t(`pages.settings.youtube.${stored}`), { description: `${t('pages.settings.youtube.checkFailed')} ${checkFailureReason(result.failure, t)}` });
+    else toast.success(t(`pages.settings.youtube.${stored}`));
+  };
+
   const uploadFile = useMutation({
     mutationFn: (file: File) => settingsApi.uploadYtCookieFile(file),
     onSuccess: (result) => {
-      toast[result.valid === false ? 'error' : 'success'](
-        result.valid === false ? t('pages.settings.youtube.uploadedButRejected') : t('pages.settings.youtube.cookieFileUploaded'),
-      );
+      cookiesStored(result, 'cookieFileUploaded', 'uploadedButRejected');
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
@@ -1461,9 +1465,7 @@ function YouTubeTab() {
   const uploadText = useMutation({
     mutationFn: (text: string) => settingsApi.uploadYtCookieText(text),
     onSuccess: (result) => {
-      toast[result.valid === false ? 'error' : 'success'](
-        result.valid === false ? t('pages.settings.youtube.savedButRejected') : t('pages.settings.youtube.cookiesSaved'),
-      );
+      cookiesStored(result, 'cookiesSaved', 'savedButRejected');
       setCookieText('');
       setPasteMode(false);
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
@@ -1527,6 +1529,9 @@ function YouTubeTab() {
               </Button>
             )}
           </div>
+          {status?.active && cookieCheck?.failure && (
+            <p className="text-xs text-destructive">{t('pages.settings.youtube.checkFailed')} {checkFailureReason(cookieCheck.failure, t)}</p>
+          )}
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
@@ -2240,7 +2245,7 @@ function UpdateStatusTab() {
                   const frontendBehind = !!(result.frontendLatest && compareVersions(result.frontendLatest, __APP_VERSION__) > 0);
                   return result.backend.updateAvailable || result.sidecar.updateAvailable || frontendBehind
                     ? t('pages.settings.updateStatus.updateAvailable')
-                    : t('pages.settings.updateStatus.allUpToDate');
+                    : t(result.sidecar.current === null ? 'pages.settings.updateStatus.upToDateSidecarUnknown' : 'pages.settings.updateStatus.allUpToDate');
                 },
                 error: (err) => ({ message: t('pages.settings.updateStatus.checkFailed'), description: errorReason(err, t) }),
               });
@@ -2283,6 +2288,7 @@ function UpdateStatusTab() {
           <p className="text-[11px] text-muted-foreground pt-3">
             {data.checkedAt ? t('pages.settings.updateStatus.lastChecked', { date: new Date(data.checkedAt).toLocaleString(i18n.language) }) : t('pages.settings.updateStatus.notCheckedYet')}
           </p>
+          {data.failure && <p className="text-[11px] text-destructive">{t('pages.settings.updateStatus.lastCheckFailed')} {checkFailureReason(data.failure, t)}</p>}
           <p className="text-[11px] text-muted-foreground">
             <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`} target="_blank" rel="noreferrer" className="underline">{t('pages.settings.updateStatus.thirdPartyNotices')}</a>
           </p>

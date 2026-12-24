@@ -8,7 +8,12 @@ export const queryClient = new QueryClient({
       retry: 1,
       refetchOnWindowFocus: false,
       staleTime: 30_000,
+      // Without a network the browser would hold a request back forever, neither loading nor failed: let it
+      // fail with a reason (the manager may also run on this very machine) and ask again on reconnect.
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
+    mutations: { networkMode: 'always' },
   },
 });
 

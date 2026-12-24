@@ -3,7 +3,7 @@ import path from 'path';
 import { compareVersions, type ComponentVersionStatus, type UpdateCheckResult } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { getGithubToken } from './github-token.js';
-import { AppError } from '../middleware/error-handler.js';
+import { AppError, toCheckFailure } from '../middleware/error-handler.js';
 
 /**
  * Periodically compares this deployment's independently-versioned components
@@ -37,6 +37,7 @@ let cached: UpdateCheckResult = {
   sidecar: { current: null, latest: null, updateAvailable: false },
   frontendLatest: null,
   checkedAt: null,
+  failure: null,
 };
 
 async function fetchWithTimeout(url: string, timeoutMs: number, extraHeaders: Record<string, string> = {}): Promise<Response> {
@@ -62,36 +63,28 @@ function readOwnVersion(): string | null {
   }
 }
 
-/** Reads a `"version": "x.y.z"` field out of a package.json on GitHub's main branch. */
-async function fetchLatestPackageJsonVersion(repoPath: string, token: string | null): Promise<string | null> {
-  try {
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-    const res = await fetchWithTimeout(`https://api.github.com/repos/${REPO}/contents/${repoPath}?ref=main`, GITHUB_FETCH_TIMEOUT_MS, headers);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { content?: string };
-    if (!body.content) return null;
-    const decoded = Buffer.from(body.content, 'base64').toString('utf-8');
-    const parsed = JSON.parse(decoded);
-    return typeof parsed.version === 'string' ? parsed.version : null;
-  } catch {
-    return null;
-  }
-}
-
+const PACKAGE_VERSION = /"version"\s*:\s*"([^"]+)"/;
 /** The sidecar is a plain Go binary with no package.json - its version lives in a small dedicated const instead (see packages/sidecar/version.go). */
-async function fetchLatestSidecarVersion(token: string | null): Promise<string | null> {
+const SIDECAR_VERSION = /Version\s*=\s*"([^"]+)"/;
+
+/** Reads a version out of a file on GitHub's main branch; throws with the reason when that does not work. */
+export async function fetchLatestVersion(repoPath: string, pattern: RegExp, token: string | null): Promise<string> {
+  let res: Response;
   try {
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-    const res = await fetchWithTimeout(`https://api.github.com/repos/${REPO}/contents/packages/sidecar/version.go?ref=main`, GITHUB_FETCH_TIMEOUT_MS, headers);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { content?: string };
-    if (!body.content) return null;
-    const decoded = Buffer.from(body.content, 'base64').toString('utf-8');
-    const match = decoded.match(/Version\s*=\s*"([^"]+)"/);
-    return match ? match[1] : null;
-  } catch {
-    return null;
+    res = await fetchWithTimeout(`https://api.github.com/repos/${REPO}/contents/${repoPath}?ref=main`, GITHUB_FETCH_TIMEOUT_MS, headers);
+  } catch (err: any) {
+    throw new AppError(502, 'GitHub could not be reached', err?.name === 'AbortError' ? 'timeout' : (err?.cause?.code ?? err?.message), 'GITHUB_UNREACHABLE');
   }
+  if (res.status === 401) throw new AppError(502, 'GitHub rejected the saved token', undefined, 'GITHUB_TOKEN_REJECTED');
+  if (res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')) {
+    throw new AppError(502, "GitHub's request limit for this address is used up", undefined, 'GITHUB_RATE_LIMIT');
+  }
+  if (!res.ok) throw new AppError(502, 'GitHub did not deliver the versions', `HTTP ${res.status}`, 'GITHUB_FAILED');
+  const body = (await res.json().catch(() => null)) as { content?: string } | null;
+  const version = pattern.exec(Buffer.from(body?.content ?? '', 'base64').toString('utf-8'))?.[1];
+  if (!version) throw new AppError(502, 'GitHub did not deliver the versions', `no version in ${repoPath}`, 'GITHUB_FAILED');
+  return version;
 }
 
 /** Asks the sidecar what it's actually running right now, rather than assuming it matches whatever backend/frontend were last rebuilt with. */
@@ -118,18 +111,28 @@ function toStatus(current: string | null, latest: string | null): ComponentVersi
 
 async function runCheck(): Promise<void> {
   const token = prismaRef ? await getGithubToken(prismaRef) : null;
-  const [latestBackend, latestFrontend, latestSidecar, runningSidecar] = await Promise.all([
-    fetchLatestPackageJsonVersion('packages/backend/package.json', token),
-    fetchLatestPackageJsonVersion('packages/frontend/package.json', token),
-    fetchLatestSidecarVersion(token),
+  // What GitHub said last stays when it cannot be read now: a known update does not vanish with the network
+  let latest = { backend: cached.backend.latest, frontend: cached.frontendLatest, sidecar: cached.sidecar.latest };
+  let { checkedAt } = cached;
+  let failure: UpdateCheckResult['failure'] = null;
+  const [runningSidecar] = await Promise.all([
     fetchRunningSidecarVersion(),
+    Promise.all([
+      fetchLatestVersion('packages/backend/package.json', PACKAGE_VERSION, token),
+      fetchLatestVersion('packages/frontend/package.json', PACKAGE_VERSION, token),
+      fetchLatestVersion('packages/sidecar/version.go', SIDECAR_VERSION, token),
+    ]).then(([backend, frontend, sidecar]) => {
+      latest = { backend, frontend, sidecar };
+      checkedAt = new Date().toISOString();
+    }, (err) => { failure = toCheckFailure(err); }),
   ]);
 
   cached = {
-    backend: toStatus(readOwnVersion(), latestBackend),
-    sidecar: toStatus(runningSidecar, latestSidecar),
-    frontendLatest: latestFrontend,
-    checkedAt: new Date().toISOString(),
+    backend: toStatus(readOwnVersion(), latest.backend),
+    sidecar: toStatus(runningSidecar, latest.sidecar),
+    frontendLatest: latest.frontend,
+    checkedAt,
+    failure,
   };
 }
 
@@ -139,7 +142,7 @@ export function getCachedUpdateCheck(): UpdateCheckResult {
 
 let inFlight: Promise<void> | null = null;
 
-/** On-demand recheck (e.g. a "Recheck now" button in Settings) - reuses an already-running check instead of firing a second one in parallel. */
+/** On-demand recheck (e.g. a "Recheck now" button in Settings) - reuses an already-running check instead of firing a second one in parallel. Throws when GitHub could not be read. */
 export async function forceUpdateCheck(): Promise<UpdateCheckResult> {
   const hasToken = !!(prismaRef && (await getGithubToken(prismaRef)));
   if (!hasToken) {
@@ -155,6 +158,7 @@ export async function forceUpdateCheck(): Promise<UpdateCheckResult> {
     inFlight = runCheck().finally(() => { inFlight = null; });
   }
   await inFlight;
+  if (cached.failure) throw new AppError(502, cached.failure.error, cached.failure.details, cached.failure.code);
   return cached;
 }
 

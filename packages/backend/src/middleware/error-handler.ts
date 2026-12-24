@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
+import type { CheckFailure } from '@ts6/common';
 
 export class AppError extends Error {
   constructor(
@@ -12,6 +13,12 @@ export class AppError extends Error {
     super(message);
     this.name = 'AppError';
   }
+}
+
+/** The reason of a failed background check, as errorHandler would answer it, for a result that is read later. */
+export function toCheckFailure(thrown: unknown): CheckFailure {
+  const err = withKnownReason(thrown as Error);
+  return err instanceof AppError ? { error: err.message, details: err.details, code: err.code } : { error: 'Internal server error' };
 }
 
 /**

@@ -14,6 +14,6 @@ export function useRecheckUpdate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: updateCheckApi.recheck,
-    onSuccess: (data) => qc.setQueryData(['update-check'], data),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['update-check'] }), // a failed check has news too: its reason
   });
 }

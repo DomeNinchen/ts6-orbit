@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
+import { errorReason } from '@/lib/ts-errors';
 
 export function LoadingSpinner({ className, text }: { className?: string; text?: string }) {
   return (
@@ -9,6 +10,12 @@ export function LoadingSpinner({ className, text }: { className?: string; text?:
       {text && <p className="text-sm text-muted-foreground">{text}</p>}
     </div>
   );
+}
+
+/** In place of a list, card or form whose content could not be loaded: an empty one would claim there is nothing. */
+export function LoadError({ error }: { error: unknown }) {
+  const { t } = useTranslation();
+  return <p role="alert" className="text-sm text-destructive">{t('common.loadFailed')} {errorReason(error, t)}</p>;
 }
 
 export function PageLoader() {
