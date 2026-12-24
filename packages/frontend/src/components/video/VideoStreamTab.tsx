@@ -166,7 +166,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
             <>
               <div className="space-y-2">
                 <Label>{t('components.videoStreamTab.sourceUrl')}</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                   <Input
                     placeholder={t('components.videoStreamTab.sourceUrlPlaceholder')}
                     value={sourceUrl}
@@ -200,7 +200,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
                   {t('components.videoStreamTab.sourceHint')}
                 </p>
                 {videoLibrary && videoLibrary.length > 0 && (
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                     <Label className="text-xs text-muted-foreground shrink-0">{t('components.videoStreamTab.pickFromLibrary')}</Label>
                     <Select
                       value=""
@@ -210,7 +210,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
                       <SelectTrigger className="h-8 text-xs">
                         <SelectValue placeholder={t('components.videoStreamTab.chooseUploadedVideo')} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="max-w-(--radix-select-content-available-width) wrap-anywhere">
                         {(videoLibrary as SongInfo[]).map((song) => (
                           <SelectItem key={song.id} value={fileBasename(song.filePath)}>{song.title}</SelectItem>
                         ))}
@@ -340,13 +340,13 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
             ) : (
               <ul className="space-y-1">
                 {queue.map((item, i) => (
-                  <li key={item.id} className="flex items-center gap-2 text-sm">
+                  <li key={item.id} className="flex flex-wrap items-center gap-x-2 text-sm sm:flex-nowrap">
                     <span className="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                       {i + 2}.
                     </span>
                     <span className="flex-1 truncate" title={item.title}>{item.title}</span>
                     {item.requestedBy && (
-                      <span className="shrink-0 text-xs text-muted-foreground">{item.requestedBy}</span>
+                      <span className="order-last w-full wrap-anywhere pl-7 text-xs text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{item.requestedBy}</span>
                     )}
                     <Button
                       size="sm"
