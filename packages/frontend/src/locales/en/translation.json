@@ -6646,7 +6646,7 @@
             },
             "ignoreGroupIds": {
               "label": "Ignore Groups (comma-separated, optional)",
-              "placeholder": "e.g. Music Bot / Team server group IDs - these clients never get a welcome message"
+              "placeholder": "e.g. 5,8 - these never get the message"
             },
             "countExcludeGroupIds": {
               "label": "Groups not counted in {{temp.onlineCount}} (comma-separated, optional)",
