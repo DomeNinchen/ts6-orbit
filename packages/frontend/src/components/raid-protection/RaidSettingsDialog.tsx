@@ -11,7 +11,7 @@ import { raidProtectionApi } from '@/api/raid-protection.api';
 import { settingsApi } from '@/api/settings.api';
 import { useServerStore } from '@/stores/server.store';
 import { useServerGroups } from '@/hooks/use-groups';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { IdPicker, NumberRow, SwitchRow, TextRow, type Option } from '@/components/support-queue/SupportQueueSettingsDialog';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,7 @@ export function RaidSettingsDialog({ config, onClose, onSaved }: { config: RaidP
       onSaved();
       onClose();
     } catch (err) {
-      toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t));
+      toast.error(errorReason(err, t));
     } finally {
       setSaving(false);
     }

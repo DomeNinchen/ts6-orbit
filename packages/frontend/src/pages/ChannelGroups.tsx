@@ -26,7 +26,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -71,7 +71,7 @@ export default function ChannelGroups() {
     setBulkDeleting(false);
     setShowBulkDelete(false);
     reportBulk(t('pages.channelGroups.deleteSelected'), t('pages.channelGroups.bulkDeleteSuccess', { count: results.length }),
-      settledOutcomes(targets, results, (err) => tsErrorMessage(err, t('components.bulkResult.unknownError'), t)),
+      settledOutcomes(targets, results, (err) => errorReason(err, t)),
       restoreLink(results.map((r) => (r.status === 'fulfilled' ? r.value : undefined)), targets.map((g) => `channelGroup:${g.id}`)));
     setCheckedIds(new Set());
   };
@@ -110,8 +110,8 @@ export default function ChannelGroups() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t('pages.channelGroups.exportedCount', { count: exported.length }));
-    } catch {
-      toast.error(t('pages.channelGroups.exportFailed'));
+    } catch (err) {
+      toast.error(t('pages.channelGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
     }
@@ -153,7 +153,7 @@ export default function ChannelGroups() {
           const created = await createGroup.mutateAsync(g.name);
           cgid = Number(created?.[0]?.cgid ?? created?.cgid);
         } catch (err) {
-          skipped.push(`"${g.name}" (${tsErrorMessage(err, t('pages.channelGroups.createFailedFallback'), t)})`);
+          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
           continue;
         }
         imported++;
@@ -208,7 +208,7 @@ export default function ChannelGroups() {
       toast.success(t('pages.channelGroups.channelGroupUpdated'));
       qc.invalidateQueries({ queryKey: ['channel-groups-by-client'] });
     },
-    onError: () => toast.error(t('pages.channelGroups.channelGroupUpdateFailed')),
+    onError: (err) => toast.error(t('pages.channelGroups.channelGroupUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   // Bulk-assign: put several of this client's channels on the same group at
@@ -225,7 +225,7 @@ export default function ChannelGroups() {
       setBulkCgid('');
       qc.invalidateQueries({ queryKey: ['channel-groups-by-client'] });
     },
-    onError: () => toast.error(t('pages.channelGroups.channelGroupsUpdateFailed')),
+    onError: (err) => toast.error(t('pages.channelGroups.channelGroupsUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   const clientCandidates = useMemo(() => {

@@ -15,6 +15,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { DiffView } from '@/components/bots/FlowTemplateDialogs';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * The flow's saved versions (#48) as a side panel of the editor: pick one to see what changed from it
@@ -45,7 +46,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
   const saveNote = useMutation({
     mutationFn: ({ id, note }: { id: number; note: string }) => botsApi.setVersionNote(botId, id, note),
     onSuccess: () => { setEditing(null); qc.invalidateQueries({ queryKey: ['bot-versions', botId] }); },
-    onError: () => toast.error(t('pages.botEditor.versions.noteFailed')),
+    onError: (err) => toast.error(t('pages.botEditor.versions.noteFailed'), { description: errorReason(err, t) }),
   });
 
   const restore = useMutation({
@@ -66,7 +67,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
       setRestoreOpen(false);
       if (code === 'SUBFLOW_CYCLE') return void toast.error(t('pages.botEditor.subflow.cycle'));
       if (code === 'SUBFLOW_NOT_FOUND') return void toast.error(t('pages.botEditor.subflow.notFound'));
-      toast.error(secretErrorMessage(t, err) ?? t('pages.botEditor.versions.restoreFailed'));
+      toast.error(t('pages.botEditor.versions.restoreFailed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) });
     },
   });
 

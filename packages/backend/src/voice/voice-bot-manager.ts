@@ -381,7 +381,7 @@ export class VoiceBotManager extends EventEmitter {
 
     // Get server config for host
     const serverConfig = await this.prisma.tsServerConfig.findUnique({ where: { id: data.serverConfigId } });
-    if (!serverConfig) throw new Error('Server config not found');
+    if (!serverConfig) throw new AppError(404, 'Server config not found');
 
     const dbBot = await this.prisma.musicBot.create({
       data: {
@@ -469,7 +469,7 @@ export class VoiceBotManager extends EventEmitter {
    * groups and permissions are not carried over - that is the admin's business.
    */
   async replaceIdentity(id: number, identity: IdentityData): Promise<void> {
-    if (!this.bots.get(id)) throw new Error(`Music bot ${id} not found`);
+    if (!this.bots.get(id)) throw new AppError(404, `Music bot ${id} not found`);
     if (this.identityRaise?.botId === id) throw new IdentityRaiseError('The security level of this bot is being raised; cancel that first', 409);
     await this.saveIdentity(id, identity);
     this.lastRaiseOutcome.delete(id);
@@ -662,22 +662,22 @@ export class VoiceBotManager extends EventEmitter {
 
   async startBot(id: number): Promise<void> {
     const bot = this.bots.get(id);
-    if (!bot && this.unreadableIdentity.has(id)) throw new Error(`This bot's TeamSpeak identity ${UNDECRYPTABLE_HINT}. Start the backend with the key it was stored with.`);
-    if (!bot) throw new Error(`Music bot ${id} not found`);
+    if (!bot && this.unreadableIdentity.has(id)) throw new AppError(409, `This bot's TeamSpeak identity ${UNDECRYPTABLE_HINT}. Start the backend with the key it was stored with.`);
+    if (!bot) throw new AppError(404, `Music bot ${id} not found`);
     this.clearReconnect(id);
     await bot.start();
   }
 
   async restartBot(id: number): Promise<void> {
     const bot = this.bots.get(id);
-    if (!bot) throw new Error(`Music bot ${id} not found`);
+    if (!bot) throw new AppError(404, `Music bot ${id} not found`);
     this.clearReconnect(id);
     await bot.restart();
   }
 
   async stopBot(id: number): Promise<void> {
     const bot = this.bots.get(id);
-    if (!bot) throw new Error(`Music bot ${id} not found`);
+    if (!bot) throw new AppError(404, `Music bot ${id} not found`);
     this.clearReconnect(id);
     await bot.stop();
   }

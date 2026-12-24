@@ -22,7 +22,7 @@ export function StatCell({ icon: Icon, label, value, sub, accentColor = 'text-fo
     <div className="flex w-full items-center justify-between gap-3 p-5">
       <div className="min-w-0 flex-1">
         <p className="font-display text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-        <p className={`text-lg font-bold font-mono-data leading-tight ${accentColor}`}>{value}</p>
+        <p className={`break-words text-lg font-bold font-mono-data leading-tight ${accentColor}`}>{value}</p>
         {sub && <p className="break-words text-[11px] text-muted-foreground">{sub}</p>}
         {chart && <div className="mt-1.5">{chart}</div>}
       </div>

@@ -483,7 +483,7 @@ export class SshQueryClient extends EventEmitter {
       if (isDebugEnabled('query')) {
         console.log(`[SSH Query ${this.options.host}:${this.options.port}] ← error id=${errorId} msg=${parsed.msg || 'Unknown error'}`);
       }
-      cmd.reject(new Error(`TS error ${errorId}: ${parsed.msg || 'Unknown error'}`));
+      cmd.reject(Object.assign(new Error(`TS error ${errorId}: ${[parsed.msg || 'Unknown error', parsed.extra_msg].filter(Boolean).join(' - ')}`), { failedPermid: parsed.failed_permid }));
     }
 
     this.processQueue();
@@ -527,7 +527,8 @@ export class SshQueryClient extends EventEmitter {
     }
   }
 
-  private scheduleReconnect(): void {
+  /** Next attempt after a growing delay; for the owner of a client whose first connect() failed. */
+  scheduleReconnect(): void {
     if (this.destroyed || this.fatalError || this.reconnecting) return;
     this.reconnecting = true;
 

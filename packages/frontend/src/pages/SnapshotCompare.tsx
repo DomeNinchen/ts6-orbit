@@ -18,13 +18,10 @@ import { ArrowLeft, GitCompare, RotateCcw, Search, Undo2, Upload } from 'lucide-
 import { Checkbox } from '@/components/ui/checkbox';
 import { RestoreGroupsDialog, type RestoreTarget } from '@/components/snapshot/RestoreGroupsDialog';
 import { ResetDialog } from '@/components/snapshot/ResetDialog';
+import { errorReason } from '@/lib/ts-errors';
 
 const PAGE_SIZE = 25;
 const KINDS: SnapshotObjectKind[] = ['serverGroup', 'channelGroup', 'channel'];
-
-function errorText(err: any, fallback: string): string {
-  return err?.response?.data?.details || err?.response?.data?.error || fallback;
-}
 
 type SideType = 'backup' | 'file' | 'live';
 interface Side {
@@ -180,7 +177,7 @@ export default function SnapshotCompare() {
       </Card>
 
       {compare.isError && (
-        <p className="text-sm text-destructive" role="alert" data-testid="snapshot-compare-error">{errorText(compare.error, t('pages.snapshotCompare.failed'))}</p>
+        <p className="text-sm text-destructive" role="alert" data-testid="snapshot-compare-error">{errorReason(compare.error, t)}</p>
       )}
 
       {result && (

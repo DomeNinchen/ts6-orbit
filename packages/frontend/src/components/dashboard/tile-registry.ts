@@ -18,13 +18,11 @@ interface TileDef {
   hintKey?: string;
   /** Without it the tile is neither shown nor offered in the customise mode. */
   permission?: UserPermission;
-  /** The narrowest width the customise mode offers; any when not set. */
-  minWidth?: DashboardTileWidth;
 }
 
 /** The dashboard's building blocks, by their stable id - the id is what a user's stored layout refers to. */
 const DASHBOARD_TILES: Record<string, TileDef> = {
-  serverMonitoring: { component: ServerMonitoringTile, labelKey: 'pages.dashboard.serverMonitoring', minWidth: 2 },
+  serverMonitoring: { component: ServerMonitoringTile, labelKey: 'pages.dashboard.serverMonitoring' },
   onlineUsers: { component: OnlineUsersTile, labelKey: 'pages.dashboard.onlineUsers' },
   channels: { component: ChannelsTile, labelKey: 'pages.dashboard.channels' },
   uptime: { component: UptimeTile, labelKey: 'pages.dashboard.uptime' },

@@ -19,7 +19,7 @@ import {
 import { portalAdminApi } from '@/api/portal.api';
 import { useServerStore } from '@/stores/server.store';
 import { useServerGroups } from '@/hooks/use-groups';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -158,7 +158,7 @@ export default function PortalSettings() {
   const [unlink, setUnlink] = useState<PortalLinkEntry | null>(null);
   useEffect(() => { if (settingsQ.data) setDraft(settingsQ.data); }, [settingsQ.data]);
 
-  const onError = (err: unknown) => toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t));
+  const onError = (err: unknown) => toast.error(errorReason(err, t));
   const save = useMutation({
     mutationFn: (body: Settings) => portalAdminApi.save(c!, s!, body),
     onSuccess: (saved) => { qc.setQueryData(['portal-settings', c, s], saved); toast.success(t('pages.portalSettings.saved')); },

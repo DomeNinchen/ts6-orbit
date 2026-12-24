@@ -43,7 +43,7 @@ import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Copy, X, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 
 interface ChannelNode {
@@ -155,16 +155,16 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
   const handleDragEnd = () => setDraggedCid(null);
 
   return (
-    <div>
+    <>
       <div
         data-search-target={`channel-${node.cid}`}
         className={cn(
-          'flex items-center gap-1 py-1 px-2 rounded-xs hover:bg-muted/30 transition-colors group text-sm',
+          'col-span-full grid grid-cols-subgrid items-center py-1 px-2 rounded-xs hover:bg-muted/30 transition-colors group text-sm',
           canEdit && 'cursor-grab active:cursor-grabbing',
           dropOver && 'bg-primary/10 ring-1 ring-primary/40',
           draggedCid === node.cid && 'opacity-40',
         )}
-        style={{ paddingLeft: `${depth * 16 + 4}px` }}
+        style={{ paddingLeft: `calc(var(--indent) * ${depth} + 4px)` }}
         draggable={canEdit}
         onDragStart={canEdit ? handleDragStart : undefined}
         onDragOver={handleDragOver}
@@ -172,36 +172,48 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
         onDrop={handleDrop}
         onDragEnd={handleDragEnd}
       >
-        {canEdit && (
-          <Checkbox
-            checked={selected.has(node.cid)}
-            onCheckedChange={() => onToggleSelect(node.cid)}
-            onClick={(e) => e.stopPropagation()}
-            aria-label={t('pages.channels.selectChannel')}
-          />
-        )}
+        <div className="flex items-center gap-1 min-w-0">
+          {canEdit && (
+            <Checkbox
+              checked={selected.has(node.cid)}
+              onCheckedChange={() => onToggleSelect(node.cid)}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={t('pages.channels.selectChannel')}
+            />
+          )}
 
-        {hasContent ? (
-          <button onClick={() => setExpanded(!expanded)} className="p-0.5 hover:bg-muted rounded-xs">
-            {expanded ? <ChevronDown className="h-3 w-3 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 text-muted-foreground" />}
-          </button>
-        ) : (
-          <span className="w-4" />
-        )}
+          {hasContent ? (
+            <button onClick={() => setExpanded(!expanded)} className="p-0.5 hover:bg-muted rounded-xs">
+              {expanded ? <ChevronDown className="h-3 w-3 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+            </button>
+          ) : (
+            <span className="w-4" />
+          )}
 
-        {spacer.isSpacer ? (
-          // The raw name stays reachable as a tooltip, since the spacer look hides its [spacer] part.
-          <span className="flex-1 min-w-0 flex items-center" title={node.channel_name}>
-            <SpacerLabel type={spacer.spacerType} text={spacer.spacerText} />
-          </span>
-        ) : (
-          <>
-            <Hash className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-            <span className="truncate flex-1">{node.channel_name}</span>
-          </>
-        )}
+          {spacer.isSpacer ? (
+            // The raw name stays reachable as a tooltip, since the spacer look hides its [spacer] part.
+            <span className="flex-1 min-w-0 flex items-center" title={node.channel_name}>
+              <SpacerLabel type={spacer.spacerType} text={spacer.spacerText} />
+            </span>
+          ) : (
+            <>
+              <Hash className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+              <span className="truncate flex-1">{node.channel_name}</span>
+            </>
+          )}
+        </div>
 
-        <span className="text-[10px] font-mono-data text-muted-foreground/50 shrink-0">#{node.cid}</span>
+        <span className="text-right text-[10px] font-mono-data text-muted-foreground/50">#{node.cid}</span>
+
+        <div className="flex items-center gap-1.5">
+          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-400/60" />}
+          {(node.total_clients > 0 || clients.length > 0) && (
+            <span className="ml-auto flex items-center gap-0.5 text-[10px] text-muted-foreground font-mono-data">
+              <Users className="h-3 w-3" />
+              {clients.length || node.total_clients}
+            </span>
+          )}
+        </div>
 
         {canEdit && (
           // Hover only hid them from keyboard and touch users: focus and hover-less screens show them too
@@ -234,16 +246,6 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
             )}
           </div>
         )}
-
-        <div className="flex items-center gap-1.5 ml-1">
-          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-400/60" />}
-          {(node.total_clients > 0 || clients.length > 0) && (
-            <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground font-mono-data">
-              <Users className="h-3 w-3" />
-              {clients.length || node.total_clients}
-            </span>
-          )}
-        </div>
       </div>
 
       {expanded && (
@@ -273,7 +275,7 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
           ))}
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -370,7 +372,7 @@ export default function Channels() {
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Hash} title={t('pages.noServerSelected')} />;
   if (channelsLoading) return <PageLoader />;
 
-  const errorText = (err: unknown) => tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  const errorText = (err: unknown) => errorReason(err, t);
 
   const handleCreate = async () => {
     const names = newNames.split('\n').map((n) => n.trim()).filter(Boolean);
@@ -492,7 +494,7 @@ export default function Channels() {
       setDuplicateSource(null);
       setDuplicateName('');
     } catch (err: any) {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.channels.duplicateFailed'));
+      toast.error(t('pages.channels.duplicateFailed'), { description: errorReason(err, t) });
     } finally {
       setDuplicatePending(false);
     }
@@ -505,7 +507,7 @@ export default function Channels() {
         toast.success(t('pages.channels.channelDeleted'), restoreLink([res], [`channel:${deleteTarget.cid}`]));
         setDeleteTarget(null);
       },
-      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(t('pages.channels.channelDeleteFailed')); },
+      onError: (err) => { if (!deleteBackup.caught(err, runDelete)) toast.error(t('pages.channels.channelDeleteFailed'), { description: errorReason(err, t) }); },
     });
   };
   const handleDelete = () => void deleteBackup.guard(runDelete);
@@ -523,7 +525,7 @@ export default function Channels() {
   const handleDrop = (draggedCid: number, targetCid: number) => {
     moveChannel.mutate({ cid: draggedCid, data: { cpid: targetCid } }, {
       onSuccess: () => toast.success(t('pages.channels.channelMoved')),
-      onError: () => toast.error(t('pages.channels.channelMoveFailed')),
+      onError: (err) => toast.error(t('pages.channels.channelMoveFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -578,7 +580,7 @@ export default function Channels() {
             <HeightSelect settingKey="channelTreeHeight" />
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               {t('pages.channels.idleAfter')}
-              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
+              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: (err) => toast.error(t('pages.channels.idleAfterSaveFailed'), { description: errorReason(err, t) }) })}>
                 <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
@@ -592,7 +594,8 @@ export default function Channels() {
         </CardHeader>
         <CardContent>
           <HeightArea settingKey="channelTreeHeight">
-            <div className="space-y-0">
+            {/* Columns of every row: name, channel number, lock and user count, buttons. As wide as their widest cell, so they line up. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-1 [--indent:8px] sm:gap-x-2 sm:[--indent:16px]">
               {tree.map((node) => (
                 <ChannelTreeNode
                   key={node.cid}

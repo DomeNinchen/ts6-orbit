@@ -51,6 +51,7 @@ import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotCo
 import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
 import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
+import { errorReason } from '@/lib/ts-errors';
 import { settingsApi } from '@/api/settings.api';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
@@ -382,10 +383,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                   // Say WHY: the backend passes on the server's own words, and a
                   // code for the kind of refusal. "Failed to start bot" alone helps nobody.
                   const data = err?.response?.data;
-                  const description = [botFailureKindText(t, data?.code), data?.error ?? err?.message]
-                    .filter(Boolean)
-                    .join(' ');
-                  toast.error(t('pages.musicBots.botPlayerCard.startFailed'), { description: description || undefined });
+                  const description = [botFailureKindText(t, data?.code), errorReason(err, t)].filter(Boolean).join(' ');
+                  toast.error(t('pages.musicBots.botPlayerCard.startFailed'), { description });
                 },
               })}
               disabled={startBot.isPending}
@@ -689,7 +688,7 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
 
   const submit = () => duplicate.mutate({ id: bot.id, data: { name: name.trim(), serverConfigId: parseInt(serverConfigId), voicePort } }, {
     onSuccess: () => { toast.success(t('pages.musicBots.botsTab.duplicate.done', { name: name.trim() })); onClose(); },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.musicBots.botsTab.duplicate.failed')),
+    onError: (err: any) => toast.error(t('pages.musicBots.botsTab.duplicate.failed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -834,7 +833,7 @@ function BotsTab() {
         resetForm();
       },
       // An unreadable identity is refused with a reason the user can act on
-      onError: (err: any) => toast.error(isInvalidIdentityError(err) ? t('pages.musicBots.botsTab.identity.invalid') : t('pages.musicBots.botsTab.createFailed')),
+      onError: (err: any) => toast.error(t('pages.musicBots.botsTab.createFailed'), { description: isInvalidIdentityError(err) ? t('pages.musicBots.botsTab.identity.invalid') : errorReason(err, t) }),
     });
   };
 
@@ -855,7 +854,7 @@ function BotsTab() {
         else if (avatarRemoved) deleteAvatar.mutate(editBot.id);
         setEditBot(null);
       },
-      onError: () => toast.error(t('pages.musicBots.botsTab.updateFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.botsTab.updateFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1274,7 +1273,7 @@ function BotsTab() {
           if (showPlayDialog) {
             playSong.mutate({ botId: showPlayDialog, songId }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playing')); setShowPlayDialog(null); },
-              onError: () => toast.error(t('pages.musicBots.botsTab.playSongFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.playSongFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1282,7 +1281,7 @@ function BotsTab() {
           if (showPlayDialog) {
             playUrl.mutate({ botId: showPlayDialog, url, mode: 'now' }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playingUrl')); setShowPlayDialog(null); },
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.playUrlFailed')); },
+              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1295,7 +1294,7 @@ function BotsTab() {
               onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
               ),
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.queueUrlFailed')); },
+              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.queueUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1304,7 +1303,7 @@ function BotsTab() {
             enqueueSong.mutate({ botId: showPlayDialog, songId }, {
               // An idle bot starts the track straight away instead of queueing it
               onSuccess: (res) => toast.success(res?.queued === false ? t('pages.musicBots.botsTab.playing') : t('pages.musicBots.botsTab.addedToQueue')),
-              onError: () => toast.error(t('pages.musicBots.botsTab.enqueueFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.enqueueFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1312,7 +1311,7 @@ function BotsTab() {
           if (showPlayDialog) {
             loadPlaylist.mutate({ botId: showPlayDialog, playlistId, clearFirst: true }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playlistLoaded')); setShowPlayDialog(null); },
-              onError: () => toast.error(t('pages.musicBots.botsTab.loadPlaylistFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.loadPlaylistFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1371,7 +1370,7 @@ function LibraryTab() {
     if (!selectedBotId) return;
     playSong.mutate({ botId: selectedBotId, songId: song.id }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.playingTitle', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.botsTab.playSongFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.botsTab.playSongFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1381,7 +1380,7 @@ function LibraryTab() {
       onSuccess: (res) => toast.success(res?.queued === false
         ? t('pages.musicBots.libraryTab.playingTitle', { title: song.title })
         : t('pages.musicBots.libraryTab.addedToQueueTitle', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.addToQueueFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.addToQueueFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1394,7 +1393,7 @@ function LibraryTab() {
     if (isStreaming) {
       setStreamSource.mutate({ botId: selectedBotId, source }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.switchedStreamTo', { title: song.title })),
-        onError: () => toast.error(t('pages.musicBots.libraryTab.switchStreamFailed')),
+        onError: (err) => toast.error(t('pages.musicBots.libraryTab.switchStreamFailed'), { description: errorReason(err, t) }),
       });
     } else {
       startStream.mutate({
@@ -1405,7 +1404,7 @@ function LibraryTab() {
         bitrate: streamDefaults?.bitrate,
       }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.streamingTitle', { title: song.title })),
-        onError: () => toast.error(t('pages.musicBots.libraryTab.startStreamFailed')),
+        onError: (err) => toast.error(t('pages.musicBots.libraryTab.startStreamFailed'), { description: errorReason(err, t) }),
       });
     }
   };
@@ -1414,7 +1413,7 @@ function LibraryTab() {
     if (!selectedBotId) return;
     queueVideo.mutate({ botId: selectedBotId, source: fileBasename(song.filePath), title: song.title }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.addedToStreamQueue', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.addToStreamQueueFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.addToStreamQueueFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1472,7 +1471,7 @@ function LibraryTab() {
       formData.append('mediaType', mediaType);
       uploadSong.mutate({ configId, formData }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.uploadedFile', { name: file.name })),
-        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name })),
+        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name }), { description: errorReason(err, t) }),
       });
     });
     e.target.value = '';
@@ -1485,7 +1484,7 @@ function LibraryTab() {
         setYtResults(Array.isArray(data) ? data : data?.results || []);
         setShowYt(true);
       },
-      onError: () => toast.error(t('pages.musicBots.libraryTab.youtubeSearchFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.youtubeSearchFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1493,7 +1492,7 @@ function LibraryTab() {
     if (!configId) return;
     ytDownload.mutate({ configId, url }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.downloadStarted')),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.downloadFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.downloadFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1514,7 +1513,7 @@ function LibraryTab() {
           setSelectedUrlIds(new Set(data.items.map((i: any) => i.id)));
         }
       },
-      onError: () => toast.error(t('pages.musicBots.libraryTab.loadUrlInfoFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.loadUrlInfoFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1527,11 +1526,11 @@ function LibraryTab() {
       onSuccess: (data: any) => {
         setBatchProgress(null);
         toast.success(t('pages.musicBots.libraryTab.downloadedCount', { done: data.downloaded, total: data.total }));
-        if (data.errors?.length) toast.error(t('pages.musicBots.libraryTab.failedCount', { count: data.errors.length }));
+        if (data.errors?.length) toast.error(t('pages.musicBots.libraryTab.failedCount', { count: data.errors.length }), { description: data.errors.slice(0, 3).join(' · ') });
         setUrlInfo(null);
         setYtUrl('');
       },
-      onError: () => { setBatchProgress(null); toast.error(t('pages.musicBots.libraryTab.batchDownloadFailed')); },
+      onError: (err) => { setBatchProgress(null); toast.error(t('pages.musicBots.libraryTab.batchDownloadFailed'), { description: errorReason(err, t) }); },
     });
   };
 
@@ -1622,7 +1621,7 @@ function LibraryTab() {
                 if (result.healed > 0) parts.push(t('pages.musicBots.libraryTab.fixedTitles', { count: result.healed }));
                 toast.success(parts.length > 0 ? parts.join(', ') : t('pages.musicBots.libraryTab.noNewFilesFound'));
               },
-              onError: () => toast.error(t('pages.musicBots.libraryTab.scanFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.libraryTab.scanFailed'), { description: errorReason(err, t) }),
             });
           }}
           title={t('pages.musicBots.libraryTab.scanHint')}
@@ -1940,7 +1939,7 @@ function PlaylistsTab() {
   const handleCreate = () => {
     createPlaylist.mutate({ name: newName }, {
       onSuccess: () => { toast.success(t('pages.musicBots.playlistsTab.playlistCreated')); setShowCreate(false); setNewName(''); },
-      onError: () => toast.error(t('pages.musicBots.playlistsTab.createPlaylistFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.playlistsTab.createPlaylistFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -2160,13 +2159,13 @@ function RadioTab() {
     if (formTarget !== 'server') {
       saveLibraryStation.mutate({ id: formTarget, data }, {
         ...done,
-        onError: (err: any) => toast.error(err?.response?.status === 409 ? t('pages.musicBots.radioTab.libraryUrlTaken') : t('pages.musicBots.radioTab.addStationFailed')),
+        onError: (err: any) => toast.error(t('pages.musicBots.radioTab.addStationFailed'), { description: err?.response?.status === 409 ? t('pages.musicBots.radioTab.libraryUrlTaken') : errorReason(err, t) }),
       });
       return;
     }
     createStation.mutate({ configId, data }, {
       ...done,
-      onError: () => toast.error(t('pages.musicBots.radioTab.addStationFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.addStationFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -2177,7 +2176,7 @@ function RadioTab() {
       data: { name: preset.name, url: preset.url, genre: preset.genre ?? undefined },
     }, {
       onSuccess: () => toast.success(t('pages.musicBots.radioTab.addedName', { name: preset.name })),
-      onError: () => toast.error(t('pages.musicBots.radioTab.addFailedName', { name: preset.name })),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.addFailedName', { name: preset.name }), { description: errorReason(err, t) }),
     });
   };
 
@@ -2188,7 +2187,7 @@ function RadioTab() {
     }
     playRadio.mutate({ botId: selectedBotId, stationId }, {
       onSuccess: () => toast.success(t('pages.musicBots.radioTab.playingRadio')),
-      onError: () => toast.error(t('pages.musicBots.radioTab.playRadioFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.playRadioFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -2684,14 +2683,14 @@ function PermissionsTab() {
       : setCommandPerm.mutateAsync({ command: editingCommand, allowedGroupIds: ids.join(',') });
     mutation.then(
       () => { toast.success(t('pages.musicBots.permissionsTab.permissionUpdated')); setEditingCommand(null); },
-      () => toast.error(t('pages.musicBots.permissionsTab.permissionUpdateFailed')),
+      (err) => toast.error(t('pages.musicBots.permissionsTab.permissionUpdateFailed'), { description: errorReason(err, t) }),
     );
   };
 
   const toggleAdminGroup = (sgid: string) => {
     const next = new Set(adminGroupIds);
     next.has(sgid) ? next.delete(sgid) : next.add(sgid);
-    setAdminGroups.mutate([...next], { onError: () => toast.error(t('pages.musicBots.permissionsTab.adminGroupsUpdateFailed')) });
+    setAdminGroups.mutate([...next], { onError: (err) => toast.error(t('pages.musicBots.permissionsTab.adminGroupsUpdateFailed'), { description: errorReason(err, t) }) });
   };
 
   if (!configId) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useAllServers, useServers } from '@/hooks/use-servers';
+import { errorReason } from '@/lib/ts-errors';
 import { useServerStore } from '@/stores/server.store';
 
 interface Connection { id: number; name: string; enabled: boolean; recordConnectionJournal: boolean }
@@ -38,7 +39,7 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
       reportBulk(
         t('pages.connectionJournal.settings.watchedTitle'),
         t(on ? 'pages.connectionJournal.settings.recordingOn' : 'pages.connectionJournal.settings.recordingOff', { names: targets.map((c) => c.name).join(', ') }),
-        settledOutcomes(targets, results, (err: any) => err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
+        settledOutcomes(targets, results, (err) => errorReason(err, t)),
       );
       void qc.invalidateQueries({ queryKey: ['servers'] });
       // Only the watch state: the settings form above would lose what is typed there and not saved yet.

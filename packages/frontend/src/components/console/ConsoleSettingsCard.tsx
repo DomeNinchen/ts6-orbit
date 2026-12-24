@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
 
 /** How long the audit trail is kept, and whether the console keeps clear of TeamSpeak's query flood limit. */
 export function ConsoleSettingsCard() {
@@ -26,7 +27,7 @@ export function ConsoleSettingsCard() {
       setDraft(null);
       toast.success(t('pages.console.settings.saved'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.console.settings.saveFailed')),
+    onError: (err: any) => toast.error(t('pages.console.settings.saveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data) return <LoadingSpinner />;

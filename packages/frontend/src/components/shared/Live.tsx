@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import type { TFunction } from 'i18next';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { useAuthStore } from '@/stores/auth.store';
 import { useMusicBotState } from '@/hooks/use-music-bots';
 import api from '@/api/client';
@@ -37,18 +38,6 @@ export function LiveBadge({ pulse = false, className }: { pulse?: boolean; class
   );
 }
 
-const LIVE_ERROR_KEYS: Record<string, string> = {
-  LIVE_DISABLED: 'components.live.errors.disabled',
-  LIVE_VIDEO_DISABLED: 'components.live.errors.videoDisabled',
-  LIVE_OFFLINE: 'components.live.errors.offline',
-};
-
-/** A translated text for the backend's live error codes; null for anything else. */
-export function liveErrorText(err: any, t: TFunction): string | null {
-  const key = LIVE_ERROR_KEYS[err?.response?.data?.code as string];
-  return key ? t(key) : null;
-}
-
 /**
  * Shows a live error as a toast: switched-off live streams get a button to Settings -> Streaming for admins.
  * Returns false for any other error, so the caller keeps its own message.
@@ -58,11 +47,10 @@ export function useLiveErrorToast() {
   const navigate = useNavigate();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   return (err: any): boolean => {
-    const text = liveErrorText(err, t);
-    if (!text) return false;
     const code = err?.response?.data?.code;
+    if (!['LIVE_DISABLED', 'LIVE_VIDEO_DISABLED', 'LIVE_OFFLINE'].includes(code)) return false;
     const toSettings = isAdmin && (code === 'LIVE_DISABLED' || code === 'LIVE_VIDEO_DISABLED');
-    toast.error(text, toSettings
+    toast.error(errorReason(err, t), toSettings
       ? { action: { label: t('components.live.openSettings'), onClick: () => navigate('/settings?tab=streaming') } }
       : undefined);
     return true;

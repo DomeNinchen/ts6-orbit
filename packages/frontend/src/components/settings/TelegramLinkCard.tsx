@@ -7,6 +7,7 @@ import { telegramApi } from '@/api/telegram.api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegramLink';
 
@@ -24,7 +25,7 @@ export function TelegramLinkCard() {
   const createCode = useMutation({
     mutationFn: telegramApi.createCode,
     onSuccess: setCode,
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.codeFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.codeFailed`), { description: errorReason(err, t) }),
   });
   const unlink = useMutation({
     mutationFn: telegramApi.unlink,
@@ -33,7 +34,7 @@ export function TelegramLinkCard() {
       void qc.invalidateQueries({ queryKey: ['telegram-me'] });
       toast.success(t(`${k}.unlinked`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.unlinkFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.unlinkFailed`), { description: errorReason(err, t) }),
   });
 
   if (!data || (!data.link && !(data.available && data.mayUse))) return null;

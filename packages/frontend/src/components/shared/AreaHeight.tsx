@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 const PRESETS = [300, 450, 600, 800];
 const DEFAULTS: Record<AreaHeightKey, AreaHeight> = {
@@ -73,7 +74,7 @@ export function HeightSelect({ settingKey }: { settingKey: AreaHeightKey }) {
   const custom = customPicked || (typeof height === 'number' && !PRESETS.includes(height));
 
   const store = (next: AreaHeight) => {
-    if (next !== height) save.mutate(next, { onError: () => toast.error(t('components.areaHeight.saveFailed')) });
+    if (next !== height) save.mutate(next, { onError: (err) => toast.error(t('components.areaHeight.saveFailed'), { description: errorReason(err, t) }) });
   };
   const pick = (value: string) => {
     setCustomPicked(value === 'custom');

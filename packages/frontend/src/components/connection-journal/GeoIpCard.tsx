@@ -7,6 +7,7 @@ import { Download, Trash2, Upload } from 'lucide-react';
 import { GEOIP_EDITIONS, type GeoIpEdition } from '@ts6/common';
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { formatBytes } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,8 @@ export function GeoIpCard() {
   }, [working]);
   const failed = (message: string) => (err: any) => {
     const code = err?.response?.data?.code as string | undefined;
-    toast.error(code ? t(`pages.connectionJournal.geoip.errors.${code}`, { detail: err.response.data.error ?? '' }) : message);
+    const key = `pages.connectionJournal.geoip.errors.${code}`;
+    toast.error(message, { description: code && i18n.exists(key) ? t(key, { detail: err.response.data.error ?? '' }) : errorReason(err, t) });
   };
 
   const settings = useMutation({

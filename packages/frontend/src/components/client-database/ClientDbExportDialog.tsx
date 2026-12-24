@@ -11,6 +11,7 @@ import {
   buildExportFile, defaultDelimiter, downloadExport, exportFilename, formatExportDate,
   type CsvDelimiter, type ExportColumn, type ExportDateFormat, type ExportEncoding, type ExportFormat,
 } from '@/lib/client-database-export';
+import { errorReason } from '@/lib/ts-errors';
 
 type ExportScope = 'selected' | 'visible' | 'loaded' | 'database';
 
@@ -75,8 +76,8 @@ export function ClientDbExportDialog({
       downloadExport(file, exportFilename(sid, format));
       toast.success(t('pages.clientDatabase.export.done', { count: rows.length }));
       onClose();
-    } catch {
-      toast.error(t('pages.clientDatabase.export.failed'));
+    } catch (err) {
+      toast.error(t('pages.clientDatabase.export.failed'), { description: errorReason(err, t) });
     } finally {
       setBusy(false);
       setProgress(null);

@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { secretErrorMessage } from './BotSecretsCard';
 
 interface EditorNode { id: string; type: string; label: string; config: Record<string, any> }
@@ -184,7 +185,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
       }
       setNotice(t('pages.botEditor.test.fromLastDone', { id: last.id }));
     },
-    onError: (err: any) => setNotice(t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) || err?.response?.data?.error || err.message })),
+    onError: (err: any) => setNotice(t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) ?? errorReason(err, t) })),
   });
 
   const run = useMutation({
@@ -203,7 +204,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
     onSuccess: show,
     onError: (err: any) => {
       show(null);
-      setNotice(err instanceof SyntaxError ? t('pages.botEditor.test.invalidJson') : t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) || err?.response?.data?.error || err.message }));
+      setNotice(err instanceof SyntaxError ? t('pages.botEditor.test.invalidJson') : t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) ?? errorReason(err, t) }));
     },
   });
 

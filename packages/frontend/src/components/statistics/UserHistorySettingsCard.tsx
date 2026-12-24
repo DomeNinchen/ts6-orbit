@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatBytes } from '@/lib/utils';
 import { formatSeconds } from '@/lib/user-history-time';
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * Measured, not guessed: at every interval a virtual server gets one row in
@@ -51,7 +52,7 @@ export function UserHistorySettingsCard() {
     },
     onError: (err: any) => {
       setConfirmShorter(false);
-      toast.error(err?.response?.data?.error || t('pages.serverStats.history.settings.saveFailed'));
+      toast.error(t('pages.serverStats.history.settings.saveFailed'), { description: errorReason(err, t) });
     },
   });
 

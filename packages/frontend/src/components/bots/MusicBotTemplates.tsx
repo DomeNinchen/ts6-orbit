@@ -15,11 +15,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LibraryEntryInfo } from './FlowLibrary';
+import { errorReason } from '@/lib/ts-errors';
 
 // Music bot templates (#556): a bot's settings, avatar and autoplay station saved for the whole instance and
 // deployed like a copy onto another server (new identity, no passwords, default channel or playlists).
-
-const errorText = (err: any, fallback: string) => err?.response?.data?.error || fallback;
 
 function useTemplates(enabled = true) {
   return useQuery({ queryKey: ['music-bot-templates'], queryFn: musicBotsApi.templates, enabled });
@@ -42,7 +41,7 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
       qc.invalidateQueries({ queryKey: ['music-bot-templates'] });
       onClose();
     },
-    onError: (err) => toast.error(errorText(err, t('components.flowLibrary.saveFailed'))),
+    onError: (err) => toast.error(t('components.flowLibrary.saveFailed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -100,12 +99,12 @@ export function MusicTemplatesDialog({ servers, onClose }: { servers: any[]; onC
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       setDeploying(null);
     },
-    onError: (err) => toast.error(errorText(err, t('pages.musicBots.templates.deployFailed'))),
+    onError: (err) => toast.error(t('pages.musicBots.templates.deployFailed'), { description: errorReason(err, t) }),
   });
   const remove = useMutation({
     mutationFn: (e: LibraryTemplate) => musicBotsApi.deleteTemplate(e.id),
     onSuccess: () => { toast.success(t('components.flowLibrary.deleted')); setToDelete(null); qc.invalidateQueries({ queryKey: ['music-bot-templates'] }); },
-    onError: (err) => toast.error(errorText(err, t('components.flowLibrary.deleteFailed'))),
+    onError: (err) => toast.error(t('components.flowLibrary.deleteFailed'), { description: errorReason(err, t) }),
   });
   const startDeploy = (e: LibraryTemplate) => {
     setForm({ name: e.name, serverConfigId: servers[0] ? String(servers[0].id) : '', voicePort: 9987 });

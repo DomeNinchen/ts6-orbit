@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { SnapshotCompareSource, SnapshotPermValue, SnapshotResetChoice, SnapshotResetOutcome, SnapshotRestoreResult } from '@ts6/common';
 import { serversApi } from '@/api/servers.api';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { errorReason } from '@/lib/ts-errors';
 
-function errorOf(err: any, fallback: string): { text: string; backupFailed: boolean } {
-  const data = err?.response?.data;
-  return { text: data?.details ? `${data.error}: ${data.details}` : data?.error || fallback, backupFailed: data?.code === 'BACKUP_FAILED' };
-}
+const errorOf = (err: any, t: TFunction) => ({ text: errorReason(err, t), backupFailed: err?.response?.data?.code === 'BACKUP_FAILED' });
 
 /**
  * Sets the ticked permissions and fields of groups and channels that still exist back to the snapshot
@@ -31,7 +30,7 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
   useEffect(() => {
     serversApi.restoreSnapshotGroups(configId, sid, { source, reset: items, dryRun: true })
       .then((r) => setPreview(r.resets ?? []))
-      .catch((err) => setError(errorOf(err, t('pages.snapshotCompare.reset.failed'))));
+      .catch((err) => setError(errorOf(err, t)));
   }, [configId, sid, source, items, t]);
 
   const run = async (skipBackup = false) => {
@@ -41,7 +40,7 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
       setResult(await serversApi.restoreSnapshotGroups(configId, sid, { source, reset: items, skipBackup }));
       setPhase('done');
     } catch (err) {
-      setError(errorOf(err, t('pages.snapshotCompare.reset.failed')));
+      setError(errorOf(err, t));
       setPhase('preview');
     }
   };

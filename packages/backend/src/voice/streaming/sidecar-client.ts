@@ -3,6 +3,9 @@
  * Manages peers, media sources, and health checks.
  */
 
+import { AppError } from '../../middleware/error-handler.js';
+import { withoutAddresses } from '../../utils/url-validator.js';
+
 export interface SidecarStats {
   videoPort: number;
   audioPort: number;
@@ -34,7 +37,7 @@ export class SidecarClient {
         await new Promise((r) => setTimeout(r, 200));
       }
     }
-    throw new Error('Sidecar health check timeout');
+    throw new AppError(502, 'The streaming sidecar does not answer');
   }
 
   async createPeer(id: string): Promise<{ sdp: string }> {
@@ -95,10 +98,10 @@ export class SidecarClient {
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    }).catch((err) => { throw new AppError(502, 'The streaming sidecar cannot be reached', err.cause?.code); });
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`Sidecar ${endpoint}: ${res.status} ${text}`);
+      throw new AppError(502, `Sidecar ${endpoint}: ${res.status} ${withoutAddresses(text)}`);
     }
     const text = await res.text();
     if (!text) return {};

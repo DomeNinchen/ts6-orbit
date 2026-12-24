@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { QueryClient } from '@tanstack/react-query';
 import { permissionsApi } from '@/api/permissions.api';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -68,8 +68,7 @@ export async function writeChannelPerms(
 function permErrorText(err: any, t: TFunction): string {
   const data = err?.response?.data;
   if (data?.code === 2568 && data.failedPermission === 'i_channel_needed_permission_modify_power') return t('errors.ts.channelIconChannelPower');
-  const text = tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
-  return data?.code === 2568 && typeof data.failedPermission === 'string' ? `${text} (${data.failedPermission})` : text;
+  return errorReason(err, t);
 }
 
 /** "permission: reason; ..." for a toast or the bulk result dialog. */

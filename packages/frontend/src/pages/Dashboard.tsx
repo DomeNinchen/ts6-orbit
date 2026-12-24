@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import type { DashboardTileSetting } from '@ts6/common';
 import { useDesign } from '@/hooks/use-webgui-theme';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 /** How long the server has been up, in its largest whole unit, as a phrase. */
 function uptimePhrase(t: TFunction, seconds: number) {
@@ -107,7 +108,7 @@ function ServerDashboard() {
         setDraft(null);
         toast.success(t('pages.dashboard.tiles.saved'));
       },
-      onError: () => toast.error(t('pages.dashboard.tiles.saveFailed')),
+      onError: (err) => toast.error(t('pages.dashboard.tiles.saveFailed'), { description: errorReason(err, t) }),
     });
   };
 

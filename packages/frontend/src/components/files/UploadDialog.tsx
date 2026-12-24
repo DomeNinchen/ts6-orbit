@@ -107,8 +107,8 @@ export function UploadDialog({ open, initialItems, target, channelName, maxUploa
       const { items, tooMany } = await dropped;
       if (tooMany) toast.error(t('pages.files.uploadDialog.tooMany', { max: MAX_UPLOAD_ITEMS }));
       else add(items);
-    } catch {
-      toast.error(t('pages.files.uploadDialog.readFailed'));
+    } catch (err: any) {
+      toast.error(t('pages.files.uploadDialog.readFailed'), { description: err?.message });
     } finally {
       setReading((count) => count - 1);
     }

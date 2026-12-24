@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "child_process";
 import type { Readable } from "stream";
 import OpusScript from "opusscript";
-import { validateUrl } from "../../utils/url-validator.js";
+import { validateUrl, refusedUrlError } from "../../utils/url-validator.js";
 
 export const SAMPLE_RATE = 48000;
 export const CHANNELS = 2;
@@ -74,7 +74,7 @@ export class AudioPipeline {
     // C4: Validate URL before passing to ffmpeg
     const urlCheck = await validateUrl(url, { allowedProtocols: ['http:', 'https:'] });
     if (!urlCheck.valid) {
-      throw new Error(`Stream URL blocked: ${urlCheck.error}`);
+      throw refusedUrlError(urlCheck.error);
     }
 
     return this.spawnPcm([

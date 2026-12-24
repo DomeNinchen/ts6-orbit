@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ScrollText, RefreshCw, Search, ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -59,7 +60,7 @@ export default function ServerLogs() {
       setAddMsg('');
       qc.invalidateQueries({ queryKey: ['logs', c, s] });
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.serverLogs.addFailed')),
+    onError: (err: any) => toast.error(t('pages.serverLogs.addFailed'), { description: errorReason(err, t) }),
   });
 
   const rawEntries = Array.isArray(data) ? data : [];

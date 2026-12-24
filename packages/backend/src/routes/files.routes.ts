@@ -12,7 +12,7 @@ import { config } from '../config.js';
 import { requirePermission } from '../middleware/rbac.js';
 import { allowSlowBody } from '../middleware/request-timeout.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
-import { sshExecute, toSshAppError } from '../utils/ssh-query.js';
+import { sshExecute, sshExecuteFor, toSshAppError } from '../utils/ssh-query.js';
 import { ftDownloadBytes, ftUploadStream } from '../ts-client/file-transfer.js';
 import { MAX_PREVIEW_PIXELS, sniffImage } from '../utils/image-sniff.js';
 import { planFolderArchive } from '../utils/folder-archive.js';
@@ -29,6 +29,7 @@ import {
   listDirectory,
   statPath,
   tempUploadPath,
+  toTransferApiError,
   uploadSessions,
   type RepositoryScope,
   type UploadSession,
@@ -88,6 +89,46 @@ function scopeOf(req: Request): RepositoryScope {
   };
 }
 
+const fileGone = () => new AppError(404, 'File not found', undefined, 'FILE_GONE');
+const folderGone = () => new AppError(404, 'The parent folder does not exist', undefined, 'FOLDER_GONE');
+
+/**
+ * TeamSpeak has no answer of its own for a path that is gone: it calls it an "invalid file path" (2054) or an
+ * "input/output error" (2052), the same as a name it refuses or a full disk (measured on a TS6 server). So look:
+ * the first of `needed` that is not there is the reason, else TeamSpeak's own answer stands.
+ */
+async function realReason(err: unknown, needed: { scope: RepositoryScope; path: string; gone: () => AppError }[]): Promise<unknown> {
+  if (!(err instanceof TSApiError) || (err.code !== 2052 && err.code !== 2054)) return err;
+  for (const { scope, path, gone } of needed) {
+    if (path === '/') continue;
+    try {
+      if ((await statPath(scope, path)).kind === null) return gone();
+    } catch {
+      return err;
+    }
+  }
+  return err;
+}
+
+/** Makes one folder; `created` is false when it was there already. */
+async function makeDirectory(scope: RepositoryScope, dirname: string): Promise<{ created: boolean }> {
+  let created = true;
+  try {
+    await sshExecuteFor(scope.app, scope.configId, scope.sid, 'ftcreatedir', { cid: scope.cid, cpw: '', dirname });
+  } catch (err) {
+    // 2050: something of that name is there already
+    if (!(err instanceof TSApiError) || err.code !== 2050) {
+      throw await realReason(err, [{ scope, path: splitRepositoryPath(dirname).directory, gone: folderGone }]);
+    }
+    created = false;
+  }
+  // TeamSpeak also answers "ok", and makes nothing, when a FILE of that name is there (verified live)
+  const { kind } = await statPath(scope, dirname);
+  if (kind === 'file') throw new TSApiError(2050, 'file already exists');
+  if (kind === null) throw new AppError(409, 'TeamSpeak reported success, but the folder was not created', undefined, 'FOLDER_NOT_CREATED');
+  return { created };
+}
+
 // The limits the app itself enforces - registered before "/:cid", which would
 // otherwise swallow "limits" as a channel ID.
 fileRoutes.get('/limits', (_req: Request, res: Response) => {
@@ -112,21 +153,16 @@ fileRoutes.get('/:cid', async (req: Request, res: Response, next) => {
 // Create directory
 fileRoutes.post('/:cid/mkdir', async (req: Request, res: Response, next) => {
   try {
-    const result = await sshExecute(req, 'ftcreatedir', {
-      cid: scopeOf(req).cid,
-      cpw: '',
-      dirname: requireNewPath(req.body?.dirname, 'directory name'),
-    });
-    res.json(result);
+    const { created } = await makeDirectory(scopeOf(req), requireNewPath(req.body?.dirname, 'directory name'));
+    if (!created) throw new TSApiError(2050, 'file already exists');
+    res.json([]);
   } catch (err) { next(toSshAppError(err)); }
 });
 
 // Make sure a whole tree of folders exists - what a folder upload needs before its
 // files go up. ftcreatedir makes one level at a time (no parents), so each one is
 // created parents first. On a real TS6 server it answers 2050 for a folder that is
-// already there - fine, that is what was wanted - but with plain success, and no
-// folder, when a FILE of that name is there (verified live), so every answer is
-// checked against what is really at the path afterwards. Every folder gets its own
+// already there - fine, that is what was wanted. Every folder gets its own
 // answer, so the files of one that could not be made (a name the server cannot
 // store, a file in the way) can be turned away while the rest of the upload goes
 // on; the children of a folder that failed are not even tried.
@@ -137,8 +173,8 @@ interface MkdirResult {
   ok: boolean;
   /** Whether this call made it, as opposed to finding it there. */
   created?: boolean;
-  /** TeamSpeak's own status code, when it refused. */
-  code?: number;
+  /** TeamSpeak's own status code when it refused, or this app's reason. */
+  code?: number | string;
   error?: string;
 }
 
@@ -160,31 +196,13 @@ fileRoutes.post('/:cid/mkdirs', async (req: Request, res: Response, next) => {
         results.push({ dirname, ok: false, error: 'Its parent folder could not be created' });
         continue;
       }
-      let code: number | undefined;
-      let error: string;
       try {
-        let created = true;
-        try {
-          await sshExecute(req, 'ftcreatedir', { cid: scope.cid, cpw: '', dirname });
-        } catch (err) {
-          // 2050: something of that name is there already - a folder is what was wanted
-          if (!(err instanceof TSApiError) || err.code !== 2050) throw err;
-          created = false;
-        }
-        const found = await statPath(scope, dirname);
-        if (found.kind === 'directory') {
-          results.push({ dirname, ok: true, created });
-          continue;
-        }
-        code = found.kind === 'file' ? 2050 : undefined;
-        error = found.kind === 'file' ? 'file already exists' : 'The folder was not created';
+        results.push({ dirname, ok: true, ...(await makeDirectory(scope, dirname)) });
       } catch (err) {
-        if (!(err instanceof TSApiError)) throw err; // not an answer of TeamSpeak's (SSH down ...): the whole request fails
-        code = err.code;
-        error = err.message;
+        if (!(err instanceof TSApiError) && !(err instanceof AppError && err.code)) throw err; // SSH down ...: the whole request fails
+        failed.push(dirname);
+        results.push({ dirname, ok: false, code: err.code, error: err.message });
       }
-      failed.push(dirname);
-      results.push({ dirname, ok: false, code, error });
     }
     res.json({ results });
   } catch (err) {
@@ -198,21 +216,29 @@ async function readBannerUrl(req: Request): Promise<string> {
   return info?.channel_banner_gfx_url ?? '';
 }
 
-/**
- * Empties the channel's banner address if it points at `path`, or at something in that folder,
- * which has just left the channel's repository: the address would lead nowhere. The file is gone by
- * then, so a failure here is reported in the answer instead of failing the whole request.
- */
-async function releaseBanner(req: Request, path: string): Promise<{ banner: 'untouched' | 'cleared' | 'failed' }> {
+/** Empties the channel's banner address if it (still) points at `path`, or at something in that folder. */
+async function clearBanner(req: Request, path: string): Promise<{ banner: 'untouched' | 'cleared' }> {
   const { cid } = scopeOf(req);
+  const current = channelBannerPath(await readBannerUrl(req), cid);
+  if (current !== path && !current?.startsWith(`${path}/`)) return { banner: 'untouched' };
+  await sshExecute(req, 'channeledit', { cid, channel_banner_gfx_url: '' });
+  return { banner: 'cleared' };
+}
+
+/**
+ * The same for a `path` which has just left the channel's repository: the address would lead nowhere.
+ * The file is gone by then, so a failure here is reported in the answer, with its reason, instead of failing the whole request.
+ */
+async function releaseBanner(req: Request, path: string): Promise<{
+  banner: 'untouched' | 'cleared' | 'failed';
+  reason?: { code?: number | string; error: string; failedPermission?: string };
+}> {
   try {
-    const current = channelBannerPath(await readBannerUrl(req), cid);
-    if (current !== path && !current?.startsWith(`${path}/`)) return { banner: 'untouched' };
-    await sshExecute(req, 'channeledit', { cid, channel_banner_gfx_url: '' });
-    return { banner: 'cleared' };
+    return await clearBanner(req, path);
   } catch (err) {
-    console.warn(`[Files] Could not clear the banner of channel ${cid}: ${(err as Error)?.message}`);
-    return { banner: 'failed' };
+    console.warn(`[Files] Could not clear the banner of channel ${scopeOf(req).cid}: ${(err as Error)?.message}`);
+    const { code, message, failedPermission } = toSshAppError(err);
+    return { banner: 'failed', reason: { code, error: message, failedPermission } };
   }
 }
 
@@ -232,7 +258,7 @@ fileRoutes.put('/:cid/banner', requirePermission('channels.edit'), async (req: R
     const scope = scopeOf(req);
     const path = requirePath(req.body?.path, 'path');
     if (!isPreviewableImageName(path)) throw new AppError(415, 'This file is not an image');
-    if ((await statPath(scope, path)).kind !== 'file') throw new AppError(404, 'File not found');
+    if ((await statPath(scope, path)).kind !== 'file') throw fileGone();
 
     const server = await req.app.locals.prisma.tsServerConfig.findUnique({
       where: { id: scope.configId },
@@ -246,28 +272,54 @@ fileRoutes.put('/:cid/banner', requirePermission('channels.edit'), async (req: R
   } catch (err) { next(toSshAppError(err)); }
 });
 
+// Take the banner away again; the file stays. Only while the banner is still this file, so
+// an address set elsewhere in the meantime is not lost.
+fileRoutes.delete('/:cid/banner', requirePermission('channels.edit'), async (req: Request, res: Response, next) => {
+  try {
+    res.json(await clearBanner(req, requirePath(req.body?.path, 'path')));
+  } catch (err) { next(toSshAppError(err)); }
+});
+
 // Delete file
 fileRoutes.delete('/:cid/file', async (req: Request, res: Response, next) => {
   try {
+    const scope = scopeOf(req);
     const name = requirePath(req.body?.name, 'file name');
-    await sshExecute(req, 'ftdeletefile', { cid: scopeOf(req).cid, cpw: '', name });
+    try {
+      await sshExecute(req, 'ftdeletefile', { cid: scope.cid, cpw: '', name });
+    } catch (err) {
+      throw await realReason(err, [{ scope, path: name, gone: fileGone }]);
+    }
     res.json(await releaseBanner(req, name));
   } catch (err) { next(toSshAppError(err)); }
 });
 
 // Move a file to another channel's file repository - ftrenamefile does this
-// entirely server-side (no byte transfer through us) when tcid is given.
+// entirely server-side (no byte transfer through us) when tcid is given. It
+// replaces a file of that name in the target channel without a word (verified
+// live), so that is looked up first.
 fileRoutes.post('/:cid/move', async (req: Request, res: Response, next) => {
   try {
+    const scope = scopeOf(req);
     const name = requirePath(req.body?.name, 'file name');
-    await sshExecute(req, 'ftrenamefile', {
-      cid: scopeOf(req).cid,
-      cpw: '',
-      tcid: parseChannelId(req.body?.targetCid, 'target channel ID'),
-      tcpw: '',
-      oldname: name,
-      newname: name,
-    });
+    const target = { ...scope, cid: parseChannelId(req.body?.targetCid, 'target channel ID') };
+    const { directory } = splitRepositoryPath(name);
+    let taken: boolean;
+    try {
+      taken = (await statPath(target, name)).kind !== null;
+    } catch (err) {
+      if (err instanceof TSApiError && err.code === 768) throw new AppError(404, 'The target channel does not exist', undefined, 'TARGET_CHANNEL_GONE');
+      throw err;
+    }
+    if (taken) throw new AppError(409, 'The target channel already has a file or folder with this name', undefined, 'TARGET_EXISTS');
+    try {
+      await sshExecute(req, 'ftrenamefile', { cid: scope.cid, cpw: '', tcid: target.cid, tcpw: '', oldname: name, newname: name });
+    } catch (err) {
+      throw await realReason(err, [
+        { scope, path: name, gone: fileGone },
+        { scope: target, path: directory, gone: () => new AppError(404, 'The target channel has no such folder', directory, 'TARGET_FOLDER_GONE') },
+      ]);
+    }
     res.json(await releaseBanner(req, name));
   } catch (err) { next(toSshAppError(err)); }
 });
@@ -303,7 +355,9 @@ fileRoutes.post('/:cid/uploads', async (req: Request, res: Response, next) => {
     if (target.kind === 'file' && !overwrite) throw new TSApiError(2050, 'file already exists');
 
     const tempPath = tempUploadPath(path);
-    const { ticket, host } = await initUpload(scope, tempPath, size);
+    const { ticket, host } = await initUpload(scope, tempPath, size).catch(async (err) => {
+      throw await realReason(toTransferApiError(err), [{ scope, path: splitRepositoryPath(path).directory, gone: folderGone }]);
+    });
     const session: UploadSession = {
       userId: req.user!.id,
       configId: scope.configId,
@@ -410,7 +464,7 @@ fileRoutes.post('/:cid/download-links', async (req: Request, res: Response, next
     const scope = scopeOf(req);
     const path = requirePath(req.body?.path, 'path');
     const stat = await statPath(scope, path);
-    if (stat.kind === null) throw new AppError(404, 'File not found');
+    if (stat.kind === null) throw fileGone();
 
     const { name: baseName } = splitRepositoryPath(path);
     const archive = stat.kind === 'directory';
@@ -455,7 +509,7 @@ fileRoutes.get('/:cid/preview', async (req: Request, res: Response, next) => {
     const path = requirePath(req.query.path, 'path');
 
     const stat = await statPath(scope, path);
-    if (stat.kind === null) throw new AppError(404, 'File not found');
+    if (stat.kind === null) throw fileGone();
     if (stat.kind === 'directory') throw new AppError(400, 'A folder cannot be previewed');
     if (stat.size === 0) throw new AppError(415, 'The file is empty');
     const tooLarge = (bytes: number) =>

@@ -2,10 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { getCookieArgs } from '../audio/youtube.js';
-import { validateUrl } from '../../utils/url-validator.js';
+import { validateUrl, refusedUrlError, withoutAddresses } from '../../utils/url-validator.js';
 import { MUSIC_DIR, VIDEO_SUBDIR } from '../audio/media-dirs.js';
 import { AppError } from '../../middleware/error-handler.js';
-import { resolveLive, liveVideoFormat } from '../audio/live-source.js';
+import { resolveLive, liveVideoFormat, ytDlpFailure } from '../audio/live-source.js';
 
 /** Temp files we create: `.stream-<digits>.mp4` */
 const STREAM_TEMP_NAME = /^\.stream-\d+\.mp4$/;
@@ -15,7 +15,7 @@ const SAFE_LOCAL_BASENAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/;
 
 function rejectYtDlpOptionUrl(url: string): void {
   if (url.trim().startsWith('-')) {
-    throw new Error("Invalid URL: must not start with '-'");
+    throw new AppError(400, "Invalid URL: must not start with '-'");
   }
 }
 
@@ -84,14 +84,14 @@ export function resolvePathUnderMusicDir(filePath: string): string {
   const videoRoot = ensureDir(path.join(MUSIC_DIR, VIDEO_SUBDIR));
   const trimmed = filePath.trim();
   if (!trimmed || trimmed.includes('\0')) {
-    throw new Error('Invalid local video path');
+    throw new AppError(400, 'Invalid local video path');
   }
 
   // Allow either a bare basename or an absolute/relative path whose basename is used.
   // Reject anything whose basename fails the allowlist (blocks `..`, dirs, odd chars).
   const base = path.basename(trimmed);
   if (!SAFE_LOCAL_BASENAME.test(base) && !STREAM_TEMP_NAME.test(base)) {
-    throw new Error('Local video path must be a filename under MUSIC_DIR');
+    throw new AppError(400, 'Local video path must be a filename under MUSIC_DIR');
   }
 
   // If the caller passed a path with directories, require it to resolve under
@@ -100,10 +100,10 @@ export function resolvePathUnderMusicDir(filePath: string): string {
   if (trimmed !== base) {
     const absolute = path.resolve(trimmed);
     if (!isUnderRoot(musicRoot, absolute) && !isUnderRoot(videoRoot, absolute)) {
-      throw new Error('Local video path must be under MUSIC_DIR');
+      throw new AppError(400, 'Local video path must be under MUSIC_DIR');
     }
     if (path.basename(absolute) !== base) {
-      throw new Error('Local video path must be under MUSIC_DIR');
+      throw new AppError(400, 'Local video path must be under MUSIC_DIR');
     }
   }
 
@@ -111,7 +111,7 @@ export function resolvePathUnderMusicDir(filePath: string): string {
   // root (files from before the music/video split).
   const resolved = resolveBasenameUnder(videoRoot, base) ?? resolveBasenameUnder(musicRoot, base);
   if (!resolved) {
-    throw new Error('Local video file not found');
+    throw new AppError(404, 'Local video file not found');
   }
   return resolved;
 }
@@ -183,7 +183,7 @@ export function missingDownloadError(ytDlpStdout: string, maxDurationSec: number
   if (ytDlpStdout.includes('does not pass filter')) {
     return new AppError(400, `The video is longer than ${Math.round(maxDurationSec / 60)} minutes, the limit for a stream (an admin can raise it under Settings -> Streaming)`, undefined, 'VIDEO_TOO_LONG');
   }
-  return new Error(`yt-dlp finished without a video file: ${ytDlpStdout.trim().slice(-500)}`);
+  return new AppError(502, `yt-dlp finished without a video file: ${withoutAddresses(ytDlpStdout.trim().slice(-500))}`);
 }
 
 /** 10 minutes, plus one minute per 5 minutes of allowed video, so a raised length limit does not end in a timeout. */
@@ -216,7 +216,7 @@ export async function downloadVideoForStream(
   if (!isSearchQuery) {
     const check = await validateUrl(url, { allowedProtocols: ['http:', 'https:'] });
     if (!check.valid) {
-      throw new Error(`Video source blocked: ${check.error}`);
+      throw refusedUrlError(check.error);
     }
 
     if (!isYtDlpStreamHost(url)) {
@@ -251,13 +251,13 @@ export async function downloadVideoForStream(
     const timeoutMs = downloadTimeoutMs(maxDurationSec);
     const timer = setTimeout(() => {
       proc.kill('SIGKILL');
-      reject(new Error(`Video download timed out after ${Math.round(timeoutMs / 60_000)} minutes`));
+      reject(new AppError(502, `Video download timed out after ${Math.round(timeoutMs / 60_000)} minutes`));
     }, timeoutMs);
 
     proc.on('close', async (code) => {
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new Error(`yt-dlp failed (code ${code}): ${stderr.slice(-2000)}`));
+        reject(ytDlpFailure(stderr, code));
         return;
       }
       // yt-dlp exits 0 when --match-filter skips the video, so a missing file is the only sign
@@ -281,7 +281,7 @@ export async function downloadVideoForStream(
     });
     proc.on('error', (err) => {
       clearTimeout(timer);
-      reject(new Error(`yt-dlp not found: ${err.message}`));
+      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
     });
   });
 

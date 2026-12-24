@@ -51,12 +51,13 @@ function toEnvelope(httpStatus: number, data: unknown): WebQueryEnvelope {
 
 /** An error answer of TeamSpeak's as a TSApiError. For a missing permission (2568) WebQuery
  * names it in `failed_permission`; that name is kept, since "insufficient client permissions"
- * alone does not tell an admin which one to look at. */
-function tsApiErrorFrom(status: { code: number; message: string; failed_permission?: unknown }): TSApiError {
+ * alone does not tell an admin which one to look at. The same goes for `extra_message`: it says what
+ * "you are banned" means ("you may retry in 529 seconds") or why something is "out of scope". */
+export function tsApiErrorFrom(status: { code: number; message: string; failed_permission?: unknown; extra_message?: unknown }): TSApiError {
   const failedPermission = typeof status.failed_permission === 'string' && status.failed_permission
     ? status.failed_permission
     : undefined;
-  return new TSApiError(status.code, status.message, failedPermission);
+  return new TSApiError(status.code, status.extra_message ? `${status.message} - ${status.extra_message}` : status.message, failedPermission);
 }
 
 export class WebQueryClient {

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * How long bot-flow executions and their logs are kept, and the per-table row
@@ -32,7 +33,7 @@ export function BotLogSettingsCard() {
       setDraft(null);
       toast.success(t('pages.botList.retention.saved'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.botList.retention.saveFailed')),
+    onError: (err: any) => toast.error(t('pages.botList.retention.saveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data) return <LoadingSpinner />;
