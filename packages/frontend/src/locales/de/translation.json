@@ -6646,7 +6646,7 @@
             },
             "ignoreGroupIds": {
               "label": "Ignorierte Gruppen (kommagetrennt, optional)",
-              "placeholder": "z. B. IDs der Musikbot- oder Team-Servergruppen - diese Clients bekommen nie eine Willkommensnachricht"
+              "placeholder": "z. B. 5,8 - bekommen nie eine Nachricht"
             },
             "countExcludeGroupIds": {
               "label": "Nicht in {{temp.onlineCount}} gezählte Gruppen (kommagetrennt, optional)",
