@@ -32,7 +32,7 @@ Several bots per server, each with its own queue and volume, playing radio, YouT
 ![Music Bots](docs/musicbots.png)
 
 ### Video Streaming
-Streams YouTube, Twitch, Kick, a direct URL or a library video into a channel over WebRTC. YouTube and Twitch videos are limited to 15 minutes by default; an admin can raise that under Settings -> Streaming (up to 240 minutes). A channel that is live right now (Twitch, Kick, YouTube live) streams with picture and sound until it is stopped, skipped or goes offline; if the connection breaks, the stream is reopened by itself, and during a Twitch ad break viewers see a notice instead of a black picture. An admin switches live video on per server connection under Settings -> Streaming (off by default).
+Streams YouTube, Twitch, Kick, a direct URL or a library video into a channel over WebRTC. One video stream can run at a time, across all bots and servers. YouTube and Twitch videos are limited to 15 minutes by default; an admin can raise that under Settings -> Streaming (up to 240 minutes). A channel that is live right now (Twitch, Kick, YouTube live) streams with picture and sound until it is stopped, skipped or goes offline; if the connection breaks, the stream is reopened by itself, and during a Twitch ad break viewers see a notice instead of a black picture. An admin switches live video on per server connection under Settings -> Streaming (off by default).
 
 ![Video Streaming](docs/video-streaming.png)
 
