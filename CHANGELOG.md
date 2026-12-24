@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.18.0 · frontend 4.24.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.18.0 · frontend 4.24.2 · sidecar 4.1.0**
 
 ### New Features
 
@@ -119,6 +119,7 @@ Versions at the end of the month: **backend 4.18.0 · frontend 4.24.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed pale status text and icons in the light themes, such as warnings, hints, the numbers on the dashboard, the nodes of the flow editor and the status symbols in the channel tree: they are now dark enough to read, in all four light themes and in both designs. Red text and red badges are darker as well; delete buttons and the dark themes look as before. *frontend 4.24.2*
 - Fixed green and amber status badges (such as **Online**, **Success** or **Away**) being almost unreadable in the light themes: their text is now dark enough to read, in all four light themes and in both designs. The dark themes look as before. *frontend 4.24.1* [#666](https://github.com/DomeNinchen/ts6-orbit/pull/666)
 - Fixed **Save** running off the right edge of the **Permissions** page on narrower windows while a client has unsaved changes; the two **Why?** buttons beside it have shorter names. *frontend 4.23.0* [#664](https://github.com/DomeNinchen/ts6-orbit/pull/664)
 - Fixed a channel opened from the global search sometimes staying out of view when you had set another height for the channel tree. *frontend 4.23.0* [#664](https://github.com/DomeNinchen/ts6-orbit/pull/664)
