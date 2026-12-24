@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import type { TileProps } from './tile-types';
 
 interface DashboardBotFlow {
@@ -45,10 +46,11 @@ export function BotFlowsTile({ className }: TileProps) {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const canManageBotFlows = useAuthStore((s) => s.canManageBotFlows());
-  const { data: allBots } = useBots();
+  const { data: allBots, error } = useBots();
   const serverBotFlows = (allBots ?? []).filter(
     (b: any) => b.serverConfigId === selectedConfigId && String(b.virtualServerId) === String(selectedSid),
   );
+  if (error && !allBots) return <Card className={cn('card-hero p-5', className)}><LoadError error={error} /></Card>;
   if (serverBotFlows.length === 0) return null;
   return (
     <Card className={cn('card-hero', className)}>

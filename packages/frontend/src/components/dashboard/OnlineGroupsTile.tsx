@@ -19,6 +19,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { MuteIcon, PresenceIcon, isIdle } from '@/components/shared/ClientStatusIcons';
 import { cn } from '@/lib/utils';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { errorReason } from '@/lib/ts-errors';
 import type { TileProps } from './tile-types';
 
@@ -97,7 +98,7 @@ export function OnlineGroupsTile({ className }: TileProps) {
   // The channel tree's own threshold, so a client is idle in both places or in neither.
   const idleAfterMs = (settings?.channelTreeIdleMinutes ?? CHANNEL_TREE_IDLE_MINUTES_DEFAULT) * 60_000;
   const save = useSaveUserSetting('onlineGroups');
-  const { data: groupData } = useServerGroups();
+  const { data: groupData, error: groupsError } = useServerGroups();
   const groups = useMemo(() => regularGroups(groupData), [groupData]);
   const names = useMemo(() => new Map(groups.map((g) => [g.sgid, g.name])), [groups]);
   // A group deleted on the server meanwhile is skipped rather than shown as a bare number.
@@ -108,7 +109,7 @@ export function OnlineGroupsTile({ className }: TileProps) {
   const [open, setOpen] = useState(false);
 
   const query = choices.map((ch) => `${ch.sgid}:${ch.limit}`).join(',');
-  const { data: lists } = useQuery({
+  const { data: lists, error: listsError } = useQuery({
     queryKey: ['online-groups', c, s, query],
     queryFn: () => dashboardApi.onlineGroups(c!, s!, query),
     enabled: !!c && !!s && choices.length > 0,
@@ -136,11 +137,12 @@ export function OnlineGroupsTile({ className }: TileProps) {
           <HeightButton settingKey="onlineGroupsHeight" name={t('pages.dashboard.onlineGroups.title')} />
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('pages.dashboard.onlineGroups.choose')}>
+              <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('pages.dashboard.onlineGroups.choose')} disabled={!settings}>
                 <Settings2 className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" collisionPadding={8} className="w-72 max-h-(--radix-popover-content-available-height) overflow-y-auto">
+              {groupsError && !groupData && <LoadError error={groupsError} />}
               <ChoiceEditor groups={groups} choices={choices} onSave={store} saving={save.isPending} />
             </PopoverContent>
           </Popover>
@@ -148,7 +150,9 @@ export function OnlineGroupsTile({ className }: TileProps) {
       </CardHeader>
       <CardContent className="pt-0">
         <HeightArea settingKey="onlineGroupsHeight" className="space-y-3">
-          {choices.length === 0 && (
+          {listsError && !lists && <LoadError error={listsError} />}
+          {/* Without the settings (the dashboard says why) nothing is known about the choice; saving one would drop those of other servers. */}
+          {settings && choices.length === 0 && (
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">{t('pages.dashboard.onlineGroups.empty')}</p>
               <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{t('pages.dashboard.onlineGroups.choose')}</Button>

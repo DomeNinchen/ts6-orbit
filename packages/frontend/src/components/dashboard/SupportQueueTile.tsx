@@ -9,6 +9,7 @@ import { formatWait } from '@/pages/Support';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { HeightArea, HeightButton } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import type { TileProps } from './tile-types';
 
 const REFRESH_MS = 10_000;
@@ -33,6 +34,7 @@ export function SupportQueueTile({ className }: TileProps) {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const q = useQuery({ queryKey: ['support-queue', c, s], queryFn: () => supportQueueApi.queues(c!, s!), enabled: !!c && !!s, refetchInterval: REFRESH_MS });
   const queues = (q.data ?? []).filter((x) => x.config.enabled);
+  if (q.error && !q.data) return <Card className={cn('card-hero p-5', className)}><LoadError error={q.error} /></Card>;
   if (queues.length === 0) return null;
   const now = Date.now();
   const rows = queues.length > 1 ? queues.map((x) => ({ id: x.config.id!, name: x.config.settings.name, ...figures([x], now) })) : [];

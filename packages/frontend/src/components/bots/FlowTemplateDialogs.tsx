@@ -15,6 +15,7 @@ import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
 import { musicBotsApi } from '@/api/music.api';
 import { useBot } from '@/hooks/use-bots';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { ServerPicker } from '@/components/shared/ServerPicker';
 import { useAuthStore } from '@/stores/auth.store';
 import { TestPanel } from '@/components/bots/TestPanel';
@@ -29,10 +30,11 @@ import { errorReason } from '@/lib/ts-errors';
 
 type ObjectType = 'channel' | 'servergroup' | 'channelgroup' | 'bot';
 type ServerObject = { id: string; name: string };
+type ServerObjects = Partial<Record<ObjectType, ServerObject[]>> & { errors: Record<ObjectType, unknown> };
 const isObjectType = (type: FlowTemplateInputType): type is ObjectType => FLOW_TEMPLATE_OBJECT_TYPES.includes(type);
 
 /** Channels, regular groups and music bots of one virtual server, as id + name (same query keys as the pages, so loaded lists are reused). */
-function useServerObjects(configId: number | null, sid: number, enabled: boolean): Partial<Record<ObjectType, ServerObject[]>> {
+function useServerObjects(configId: number | null, sid: number, enabled: boolean): ServerObjects {
   const on = enabled && configId !== null;
   const regular = (g: any) => String(g.type) === '1';
   const channels = useQuery({ queryKey: ['channels', configId, sid], queryFn: () => channelsApi.list(configId!, sid), enabled: on });
@@ -44,7 +46,8 @@ function useServerObjects(configId: number | null, sid: number, enabled: boolean
     servergroup: (serverGroups.data as any[] | undefined)?.filter(regular).map((g) => ({ id: String(g.sgid), name: String(g.name ?? '') })),
     channelgroup: (channelGroups.data as any[] | undefined)?.filter(regular).map((g) => ({ id: String(g.cgid), name: String(g.name ?? '') })),
     bot: (bots.data as any[] | undefined)?.filter((b) => b.serverConfigId === configId).map((b) => ({ id: String(b.id), name: String(b.name ?? '') })),
-  }), [channels.data, serverGroups.data, channelGroups.data, bots.data, configId]);
+    errors: { channel: channels.error, servergroup: serverGroups.error, channelgroup: channelGroups.error, bot: bots.error },
+  }), [channels.data, serverGroups.data, channelGroups.data, bots.data, channels.error, serverGroups.error, channelGroups.error, bots.error, configId]);
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -172,7 +175,7 @@ function CapabilityList({ capabilities, title, warn }: { capabilities: FlowCapab
 
 function InputField({ input, objects, value, onChange }: {
   input: FlowTemplateInput;
-  objects: Partial<Record<ObjectType, ServerObject[]>>;
+  objects: ServerObjects;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -188,7 +191,8 @@ function InputField({ input, objects, value, onChange }: {
 
   let control: React.ReactNode;
   if (isObjectType(input.type)) {
-    if (!list) control = <p className="text-xs text-muted-foreground">{t('common.loading')}</p>;
+    // Why a list is missing is said once, above all the inputs that need it.
+    if (!list) control = objects.errors[input.type] ? null : <p className="text-xs text-muted-foreground">{t('common.loading')}</p>;
     else if (list.length === 0) control = <p className="text-xs text-destructive">{t('components.flowTemplates.noObjects')}</p>;
     else if (input.multiple) {
       control = (
@@ -242,7 +246,7 @@ export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { b
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
-  const { data: entries } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list, enabled: library && bot !== null });
+  const { data: entries, error: entriesError } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list, enabled: library && bot !== null });
   const replaceable = (entries ?? []).filter((e) => me?.role === 'admin' || e.createdById === me?.id);
   const [replaceId, setReplaceId] = useState('');
   useEffect(() => { if (bot === null) setReplaceId(''); }, [bot]);
@@ -323,6 +327,7 @@ export function ExportTemplateDialog({ bot, onOpenChange, library = false }: { b
               {!library && field('version', t('components.flowTemplates.version'), '1.0.0')}
               {field('author', t('components.flowTemplates.author'))}
             </div>
+            {library && entriesError && !entries && <LoadError error={entriesError} />}
             {library && replaceable.length > 0 && (
               <div>
                 <Label htmlFor="tpl-library-replace" className="text-xs">{t('components.flowLibrary.saveAs')}</Label>
@@ -414,7 +419,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   const capabilities = useMemo(() => (template ? flowCapabilities(templateNodes(template)) : []), [template]);
   // Secrets the file names ({{secret.name}}): the admin assigns each to one of this virtual server's (his decision 4).
   const secretNames = useMemo(() => (template ? flowSecretUsage({ nodes: templateNodes(template) }).names : []), [template]);
-  const { data: ownSecrets } = useQuery({
+  const { data: ownSecrets, error: secretsError } = useQuery({
     queryKey: ['bot-secrets', serverConfigId, sid],
     queryFn: () => botSecretsApi.list(serverConfigId!, sid),
     enabled: open && secretNames.length > 0 && serverConfigId !== null,
@@ -425,6 +430,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   }, [ownSecrets, secretNames]);
   const needsMapping = !!template && (template.inputs.length > 0 || secretNames.length > 0);
   const objects = useServerObjects(serverConfigId, sid, open && !!template?.inputs.some((i) => isObjectType(i.type)));
+  const objectsError = template?.inputs.map((i) => isObjectType(i.type) && !objects[i.type] && objects.errors[i.type]).find(Boolean);
   const lang = i18n.language.slice(0, 2) as FlowTemplateLanguage;
   const shownName = template?.translations?.[lang]?.name || template?.name;
   const shownDescription = template?.translations?.[lang]?.description || template?.description;
@@ -485,7 +491,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     onImported(id);
   };
 
-  const { data: createdBot } = useBot(created?.id ?? null);
+  const { data: createdBot, error: createdBotError } = useBot(created?.id ?? null);
   const flow = useMemo(() => {
     if (!createdBot?.flowData) return null;
     try { return typeof createdBot.flowData === 'string' ? JSON.parse(createdBot.flowData) : createdBot.flowData; } catch { return null; }
@@ -545,6 +551,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">{t('components.flowTemplates.mapHint')}</p>
             <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+              {objectsError != null && <LoadError error={objectsError} />}
               {template.inputs.map((input) => (
                 <InputField key={input.key} input={input} objects={objects} value={values[input.key] ?? ''} onChange={(v) => setValues((prev) => ({ ...prev, [input.key]: v }))} />
               ))}
@@ -554,6 +561,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-xs font-medium flex items-center gap-1.5"><KeyRound className="h-3.5 w-3.5" aria-hidden /> {t('components.flowTemplates.secretMapTitle')}</p>
                 <p className="text-[10px] text-muted-foreground">{t('components.flowTemplates.secretMapHint')}</p>
+                {secretsError && !ownSecrets && <LoadError error={secretsError} />}
                 {secretNames.map((name) => (
                   <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
                     <Label htmlFor={`secret-map-${name}`} className="text-xs font-mono-data truncate">{`{{secret.${name}}}`}</Label>
@@ -576,7 +584,8 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
             <p className="text-xs text-muted-foreground">{t('components.flowTemplates.testHint')}</p>
             {flow
               ? <TestPanel embedded botId={created.id} nodes={flow.nodes ?? []} edges={flow.edges ?? []} onPick={noop} onResult={onResult} />
-              : <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
+              : createdBotError && !createdBot ? <LoadError error={createdBotError} />
+                : <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
             {template && <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />}
             {created.subflows.length > 0 && (
               <p role="status" className="text-xs text-warning">{t('components.flowTemplates.subflowsImported', { count: created.subflows.length, names: created.subflows.map((s) => s.name).join(', ') })}</p>
@@ -652,6 +661,8 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
   }, [template, sameServer]);
   const hasObjects = !!template?.inputs.some((i) => isObjectType(i.type));
   const objects = useServerObjects(configId, sid, hasObjects);
+  // Not for a list the role may not read (channel groups, secrets below): whoever may duplicate need not hold those rights.
+  const objectsError = template?.inputs.map((i) => isObjectType(i.type) && !objects[i.type] && objects.errors[i.type]).find((e: any) => e && e.response?.status !== 403);
   // The original's object names as a hint on another virtual server (as the export does).
   const sourceObjects = useServerObjects(bot.serverConfigId, bot.virtualServerId, hasObjects && !sameServer);
   const inputs = useMemo(() => (template?.inputs ?? []).map((input) => {
@@ -661,7 +672,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
     return names.some(Boolean) ? { ...input, names } : input;
   }), [template, sourceObjects]);
   const secretNames = useMemo(() => (template ? flowSecretUsage({ nodes: templateNodes(template) }).names : []), [template]);
-  const { data: targetSecrets } = useQuery({
+  const { data: targetSecrets, error: secretsError } = useQuery({
     queryKey: ['bot-secrets', configId, sid],
     queryFn: () => botSecretsApi.list(configId, sid),
     enabled: secretNames.length > 0,
@@ -713,6 +724,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
             {template.inputs.length > 0 && (
               <div className="space-y-3 rounded-md border p-3">
                 <p className="text-xs font-medium">{t('components.flowTemplates.duplicate.objects')}</p>
+                {objectsError != null && <LoadError error={objectsError} />}
                 {inputs.map((input) => (
                   <InputField key={input.key} input={input} objects={objects} value={values[input.key] ?? ''} onChange={(v) => setValues((prev) => ({ ...prev, [input.key]: v }))} />
                 ))}
@@ -722,6 +734,7 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
             {secretNames.length > 0 && (
               <div className="space-y-2 rounded-md border p-3">
                 <p className="text-xs font-medium flex items-center gap-1.5"><KeyRound className="h-3.5 w-3.5" aria-hidden /> {t('components.flowTemplates.secretMapTitle')}</p>
+                {secretsError && !targetSecrets && (secretsError as any).response?.status !== 403 && <LoadError error={secretsError} />}
                 {secretNames.map((n) => (
                   <div key={n} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
                     <Label htmlFor={`dup-secret-${n}`} className="text-xs font-mono-data truncate">{`{{secret.${n}}}`}</Label>

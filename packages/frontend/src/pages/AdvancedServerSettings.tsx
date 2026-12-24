@@ -14,7 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { errorReason } from '@/lib/ts-errors';
@@ -53,9 +53,9 @@ export default function AdvancedServerSettings() {
   const { t } = useTranslation();
   const as = (key: string) => t(`pages.advancedSettings.${key}`);
   const { selectedConfigId, selectedSid } = useServerStore();
-  const { data: info, isLoading } = useVirtualServerInfo();
-  const { data: serverGroups } = useServerGroups();
-  const { data: channelGroups } = useChannelGroups();
+  const { data: info, isLoading, error } = useVirtualServerInfo();
+  const { data: serverGroups, error: serverGroupsError } = useServerGroups();
+  const { data: channelGroups, error: channelGroupsError } = useChannelGroups();
   const editServer = useEditVirtualServer();
 
   const s = Array.isArray(info) ? info[0] : info;
@@ -69,6 +69,7 @@ export default function AdvancedServerSettings() {
   if (!selectedConfigId || !selectedSid) {
     return <EmptyState icon={SlidersHorizontal} title={t('pages.noServerSelected')} description={t('pages.serverStats.selectServerFirst')} />;
   }
+  if (error && !info) return <LoadError error={error} />;
   if (isLoading || !form) return <PageLoader />;
 
   const set = (key: string, value: any) => setForm((f) => ({ ...(f ?? {}), [key]: value }));
@@ -171,7 +172,7 @@ export default function AdvancedServerSettings() {
                   <Label className="text-xs">{as('defaultServerGroup')}</Label>
                   <Select value={String(form.virtualserver_default_server_group ?? '')} onValueChange={(v) => set('virtualserver_default_server_group', Number(v))}>
                     <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>{sGroups.map((g: any) => (
+                    <SelectContent>{serverGroupsError && !serverGroups && <LoadError error={serverGroupsError} />}{sGroups.map((g: any) => (
                       <SelectItem key={g.sgid} value={String(g.sgid)}>
                         <span className="flex items-center gap-1.5">
                           <IconImage iconId={normalizeIconId(g.iconid)} size={14} alt={t('pages.tokens.iconForGroup', { name: g.name })} />
@@ -185,7 +186,7 @@ export default function AdvancedServerSettings() {
                   <Label className="text-xs">{as('defaultChannelGroup')}</Label>
                   <Select value={String(form.virtualserver_default_channel_group ?? '')} onValueChange={(v) => set('virtualserver_default_channel_group', Number(v))}>
                     <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>{cGroups.map((g: any) => (
+                    <SelectContent>{channelGroupsError && !channelGroups && <LoadError error={channelGroupsError} />}{cGroups.map((g: any) => (
                       <SelectItem key={g.cgid} value={String(g.cgid)}>
                         <span className="flex items-center gap-1.5">
                           <IconImage iconId={normalizeIconId(g.iconid)} size={14} alt={t('pages.tokens.iconForGroup', { name: g.name })} />
@@ -199,7 +200,7 @@ export default function AdvancedServerSettings() {
                   <Label className="text-xs">{as('defaultChannelAdminGroup')}</Label>
                   <Select value={String(form.virtualserver_default_channel_admin_group ?? '')} onValueChange={(v) => set('virtualserver_default_channel_admin_group', Number(v))}>
                     <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>{cGroups.map((g: any) => (
+                    <SelectContent>{channelGroupsError && !channelGroups && <LoadError error={channelGroupsError} />}{cGroups.map((g: any) => (
                       <SelectItem key={g.cgid} value={String(g.cgid)}>
                         <span className="flex items-center gap-1.5">
                           <IconImage iconId={normalizeIconId(g.iconid)} size={14} alt={t('pages.tokens.iconForGroup', { name: g.name })} />

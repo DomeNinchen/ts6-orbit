@@ -69,9 +69,10 @@ export function serverCapabilities(server: any | undefined) {
  */
 export function useSelectedServer() {
   const { selectedConfigId } = useServerStore();
-  const { data: servers, isPending } = useServers();
+  const { data: servers, isFetched } = useServers();
   const server = Array.isArray(servers) ? servers.find((s: any) => s.id === selectedConfigId) : undefined;
-  return { server, loaded: !isPending, ...serverCapabilities(server) };
+  // isFetched rather than !isPending: a page that asks for a failed list again would otherwise be taken away by its own loader, forever.
+  return { server, loaded: isFetched, ...serverCapabilities(server) };
 }
 
 /** `untilLoaded` keeps asking every 10 seconds as long as there is no list, so a page notices when an unreachable server is back. */

@@ -50,6 +50,9 @@ export function ytDlpErrorToAppError(kind: YtDlpErrorKind, detail?: string): App
   }
 }
 
+/** yt-dlp did not even start. */
+export const ytDlpMissing = (err: Error) => new AppError(502, `yt-dlp not found: ${err.message}`, err.message, 'YTDLP_MISSING');
+
 /** Why yt-dlp gave up, in its own words: the ERROR line, not the warnings above it. The whole output goes to the log only. */
 export function ytDlpFailure(stderr: string, exitCode: number | null): AppError {
   console.warn(`[yt-dlp] failed (code ${exitCode}): ${stderr.trim().slice(-500)}`);
@@ -122,7 +125,7 @@ export async function resolveLive(pageUrl: string, format: string): Promise<Live
     proc.stderr.on('data', (c: Buffer) => { err += c.toString(); });
     const timer = setTimeout(() => { proc.kill('SIGKILL'); reject(new AppError(502, 'Looking up the live stream timed out')); }, RESOLVE_TIMEOUT_MS);
     proc.on('close', (c) => { clearTimeout(timer); resolve({ stdout: out, stderr: err, code: c }); });
-    proc.on('error', (e) => { clearTimeout(timer); reject(new AppError(502, `yt-dlp not found: ${e.message}`)); });
+    proc.on('error', (e) => { clearTimeout(timer); reject(ytDlpMissing(e)); });
   });
 
   if (code !== 0) throw ytDlpFailure(stderr, code);

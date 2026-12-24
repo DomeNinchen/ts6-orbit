@@ -40,8 +40,9 @@ export function StreamingTab() {
   const { t } = useTranslation();
   const all = useAllServers();
   const { selectedConfigId } = useServerStore();
-  const { data: servers } = useServers();
-  if (!Array.isArray(servers)) return <PageLoader />;
+  const { data: servers, error } = useServers();
+  // Why there is no list stands above the page (ServerListError).
+  if (!Array.isArray(servers)) return error ? null : <PageLoader />;
   const targets: Connection[] = servers.filter((c: Connection) => all || c.id === selectedConfigId);
   if (targets.length === 0) return <p className="text-sm text-muted-foreground">{t('pages.settings.serverAccess.noConnections')}</p>;
   // Another scope is another form: what was typed for one connection must not be saved to the next.

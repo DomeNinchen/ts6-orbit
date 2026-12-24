@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export default function Login() {
   const login = useLogin();
   const verifyTotp = useVerifyTotp();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated());
-  const { data: oidc } = useQuery({ queryKey: ['oidc-status'], queryFn: authApi.oidcStatus, staleTime: 5 * 60 * 1000 });
+  const { data: oidc, error: oidcError } = useQuery({ queryKey: ['oidc-status'], queryFn: authApi.oidcStatus, staleTime: 5 * 60 * 1000 });
   const ssoError = new URLSearchParams(window.location.search).get('error');
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
@@ -180,6 +181,7 @@ export default function Login() {
               </Button>
             </form>
 
+            {oidcError && !oidc && <div className="mt-4"><LoadError error={oidcError} /></div>}
             {oidc?.enabled && (
               <>
                 <div className="flex items-center gap-3 my-4">

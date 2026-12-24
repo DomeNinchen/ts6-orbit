@@ -8,7 +8,7 @@ import { useAllServers, useServerLabel } from '@/hooks/use-servers';
 import { isOnServer } from '@/lib/server-scope';
 import { useServerStore } from '@/stores/server.store';
 import { botsApi } from '@/api/bots.api';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -88,7 +88,7 @@ export default function FlowApprovals() {
   const { selectedConfigId, selectedSid, setAllServers } = useServerStore();
   const all = useAllServers();
   const serverLabel = useServerLabel();
-  const { data, isLoading } = useFlowApprovals({
+  const { data, isLoading, error } = useFlowApprovals({
     on: all || !selectedConfigId ? undefined : { configId: selectedConfigId, sid: Number(selectedSid) || undefined },
   });
   const decide = useMutation({
@@ -103,6 +103,7 @@ export default function FlowApprovals() {
   });
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
   const allPending = data?.pending ?? [];
   const pending = all ? allPending : allPending.filter((item) => isOnServer(item, selectedConfigId, selectedSid));
   const elsewhere = allPending.length - pending.length;

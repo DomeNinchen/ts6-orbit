@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { cn } from '@/lib/utils';
 
 // ---- formatting -------------------------------------------------------------
@@ -361,14 +361,14 @@ export function TempEntryActions({ entry, groupName, onChange, onEnd }: {
 function RetentionField() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: ['temporary-groups-settings'], queryFn: settingsApi.getTemporaryGroupSettings });
+  const { data, error } = useQuery({ queryKey: ['temporary-groups-settings'], queryFn: settingsApi.getTemporaryGroupSettings });
   const [draft, setDraft] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (days: number) => settingsApi.setTemporaryGroupRetention(days),
     onSuccess: () => { toast.success(t('pages.temporaryGroups.retention.saved')); setDraft(null); qc.invalidateQueries({ queryKey: ['temporary-groups-settings'] }); },
     onError: (err) => toast.error(tempGroupErrorMessage(err, t)),
   });
-  if (!data) return null;
+  if (!data) return error && <LoadError error={error} />;
   const value = draft ?? String(data.retentionDays);
   const days = Number(value);
   const valid = Number.isInteger(days) && days >= data.retentionMin && days <= data.retentionMax;

@@ -4,6 +4,7 @@ import { Copy, Eye, EyeOff, X } from 'lucide-react';
 import { isSecretKey, type ConsoleExecuteResponse } from '@ts6/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { copy } from '@/lib/copy';
 import i18n from '@/lib/i18n';
 import { cn, formatBytes } from '@/lib/utils';
@@ -29,6 +30,7 @@ function EntityNames({ meaning, configId, sid }: { meaning: Extract<ValueMeaning
   const { t } = useTranslation();
   const list = useEntityList(meaning.entity, configId, sid, true);
   if (list.isLoading) return <span className="text-muted-foreground">{t('common.loading')}</span>;
+  if (list.error && !list.data) return <LoadError error={list.error} />;
   const names = new Map((list.data ?? []).map((item) => [item.id, item.name]));
   return (
     <ul className="space-y-0.5">

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { logsApi } from '@/api/bans.api';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -46,7 +46,7 @@ export default function ServerLogs() {
   const [addMsg, setAddMsg] = useState('');
 
   const linesNum = parseInt(lines);
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['logs', c, s, lines, instance, beginPos],
     queryFn: () => logsApi.get(c!, s!, { lines: linesNum, beginPos, instance }),
     enabled: !!c && !!s,
@@ -153,7 +153,7 @@ export default function ServerLogs() {
       <div className="card-hero rounded-md border border-border bg-card overflow-hidden shadow-xs lounge:rounded-none lounge:border-0 lounge:border-t-2 lounge:border-foreground/80 lounge:bg-transparent lounge:shadow-none">
         <ScrollArea className="h-[calc(100vh-260px)]">
           <div className="p-3 space-y-0.5">
-            {logs.length === 0 ? (
+            {error && !data ? <LoadError error={error} /> : logs.length === 0 ? (
               <p className="text-center text-muted-foreground text-sm py-10">{t('pages.serverLogs.noEntriesFound')}</p>
             ) : (
               logs.map((entry, i) => (

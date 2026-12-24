@@ -6,7 +6,7 @@ import type { MusicBotSummary } from '@ts6/common';
 import { musicRequestsApi } from '@/api/music-requests.api';
 import { useMusicBots, usePlayUrl } from '@/hooks/use-music-bots';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,12 +25,12 @@ export default function MusicRequests() {
     const { t, i18n } = useTranslation();
     const { selectedConfigId: c } = useServerStore();
 
-    const { data: requests = [], isLoading } = useQuery({
+    const { data: requests, isLoading, error } = useQuery({
         queryKey: ['music-requests', c],
         queryFn: () => musicRequestsApi.list(c!),
         enabled: !!c,
     });
-    const { data: bots } = useMusicBots();
+    const { data: bots, error: botsError } = useMusicBots();
     const playUrl = usePlayUrl();
     const liveErrorToast = useLiveErrorToast();
     const [chosenBotId, setChosenBotId] = useState<number | null>(null);
@@ -76,13 +76,15 @@ export default function MusicRequests() {
                             ))}
                         </SelectContent>
                     </Select>
-                ) : (
+                ) : botsError && !bots ? <LoadError error={botsError} /> : bots && (
                     <p className="text-xs text-muted-foreground">{t('pages.musicRequests.noConnectedBot')}</p>
                 )}
             </div>
 
             <div className="card-hero h-[600px] overflow-hidden border border-border rounded-lg bg-card shadow-xs relative">
-                {requests.length === 0 ? (
+                {error && !requests ? (
+                    <div className="p-4"><LoadError error={error} /></div>
+                ) : !requests?.length ? (
                     <div className="absolute inset-0 flex items-center justify-center">
                         <EmptyState
                             icon={Music}

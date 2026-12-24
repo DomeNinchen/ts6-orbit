@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs";
 import { validateUrl, refusedUrlError } from "../../utils/url-validator.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { liveDisplayInfo, ytDlpFailure } from "./live-source.js";
+import { classifyYtDlpError, liveDisplayInfo, ytDlpFailure, ytDlpMissing } from "./live-source.js";
 import type { QueueItem } from "../playlist/queue.js";
 
 export interface YouTubeInfo {
@@ -62,10 +62,11 @@ export function getCookieArgs(): string[] {
  * account's own "Watch Later" playlist (`list=WL`), which only resolves at
  * all when logged in as that account - confirmed for real (no cookies at
  * all): yt-dlp fails with "YouTube said: The playlist does not exist.",
- * distinct from any other kind of failure.
+ * distinct from any other kind of failure. Those say nothing about the
+ * cookies, so they reject with their own reason instead.
  */
 export function checkCookiesValid(): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (!ytCookieFile) return resolve(false);
 
     const proc = spawn("yt-dlp", [
@@ -77,9 +78,23 @@ export function checkCookiesValid(): Promise<boolean> {
       "https://www.youtube.com/playlist?list=WL",
     ], { shell: false });
 
-    proc.on("close", (code) => resolve(code === 0));
-    proc.on("error", () => resolve(false));
+    let stderr = "";
+    proc.stdout.resume();
+    proc.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString(); });
+    proc.on("close", (code) => {
+      if (code === 0) return resolve(true);
+      const failure = cookieCheckFailure(stderr, code);
+      if (failure) reject(failure); else resolve(false);
+    });
+    proc.on("error", (err) => reject(ytDlpMissing(err)));
   });
+}
+
+/** What a failed cookie check means: null when YouTube turned the cookies down, else why it could not tell. */
+export function cookieCheckFailure(stderr: string, exitCode: number | null): AppError | null {
+  if (stderr.includes("does not look like a Netscape format")) return new AppError(400, "This is not a cookies.txt file in Netscape format", undefined, "COOKIE_FILE_INVALID");
+  if (/playlist does not exist/i.test(stderr) || classifyYtDlpError(stderr) === "login") return null;
+  return ytDlpFailure(stderr, exitCode);
 }
 
 /**
@@ -194,12 +209,12 @@ export async function downloadYouTube(url: string, outputDir: string, opts: { al
       });
 
       dlProc.on("error", (err) => {
-        reject(new AppError(502, `yt-dlp not found: ${err.message}`));
+        reject(ytDlpMissing(err));
       });
     });
 
     infoProc.on("error", (err) => {
-      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
+      reject(ytDlpMissing(err));
     });
   });
 }
@@ -255,7 +270,7 @@ export async function getYouTubeUrlInfo(url: string): Promise<{ type: 'video' | 
     });
 
     proc.on("error", (err) => {
-      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
+      reject(ytDlpMissing(err));
     });
   });
 }
@@ -311,7 +326,7 @@ export function searchYouTube(query: string, maxResults: number = 10): Promise<Y
     });
 
     proc.on("error", (err) => {
-      reject(new AppError(502, `yt-dlp not found: ${err.message}`));
+      reject(ytDlpMissing(err));
     });
   });
 }
