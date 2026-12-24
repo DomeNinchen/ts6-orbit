@@ -8,7 +8,7 @@ import { useBots } from '@/hooks/use-bots';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { cn } from '@/lib/utils';
 
 interface Execution {
@@ -73,14 +73,14 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
   const { data: bots } = useBots();
   const subflowName = (id: number) => bots?.find((b: { id: number; name: string }) => b.id === id)?.name ?? `#${id}`;
 
-  const { data: executions, isLoading } = useQuery<Execution[]>({
+  const { data: executions, isLoading, error } = useQuery<Execution[]>({
     queryKey: ['bot-executions', botId],
     queryFn: () => botsApi.executions(botId),
     refetchInterval: POLL_MS,
   });
   const selected = executions?.find((e) => e.id === selectedId) ?? null;
 
-  const { data: logs, isLoading: logsLoading } = useQuery<ExecutionLog[]>({
+  const { data: logs, isLoading: logsLoading, error: logsError } = useQuery<ExecutionLog[]>({
     queryKey: ['bot-execution-logs', botId, selectedId],
     queryFn: () => botsApi.executionLogs(botId, selectedId!),
     enabled: !!selected && selected.status !== 'dropped',
@@ -99,6 +99,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
       <ScrollArea className="min-h-0 flex-1 border-b border-border">
         <div className="space-y-1 p-2 pt-0">
           {isLoading && <LoadingSpinner />}
+          {error && !executions && <LoadError error={error} />}
           {executions?.length === 0 && (
             <p className="p-2 text-xs text-muted-foreground">{t('pages.botEditor.executions.empty')}</p>
           )}
@@ -161,6 +162,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
                 {t('pages.botEditor.executions.logTitle', { id: selected.id })}
               </p>
               {logsLoading && <LoadingSpinner />}
+              {logsError && !logs && <LoadError error={logsError} />}
               {logs?.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.botEditor.executions.noLogs')}</p>}
               {logs?.map((l) => (
                 <div key={l.id} className="space-y-0.5 text-[11px]">

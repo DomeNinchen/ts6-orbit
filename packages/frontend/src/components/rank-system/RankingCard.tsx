@@ -15,6 +15,7 @@ import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 
 const PAGE_SIZE = 50;
 export const hoursText = (h: number) => (Math.round(h * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -159,6 +160,7 @@ function AdjustDialog({ configId, sid, member, onClose }: { configId: number; si
         {after !== null && <p>{t('pages.ranks.adjust.after', { hours: hoursText(after) })}</p>}
         <div>
           <p className="text-xs font-medium">{t('pages.ranks.adjust.history')}</p>
+          {historyQ.error && !historyQ.data && <LoadError error={historyQ.error} />}
           {historyQ.data && historyQ.data.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.ranks.adjust.noHistory')}</p>}
           {historyQ.data && historyQ.data.length > 0 && (
             <ul className="max-h-32 space-y-1 overflow-auto text-xs text-muted-foreground">

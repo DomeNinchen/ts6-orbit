@@ -10,6 +10,7 @@ import { useServerStore } from '@/stores/server.store';
 import { clientsApi } from '@/api/clients.api';
 import { errorReason } from '@/lib/ts-errors';
 import { BulkPreview, reportBulk, useBulkPreview } from '@/components/shared/BulkResultDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,13 +30,14 @@ interface ClientActionDialogProps {
   kind: ClientDialogKind | null;
   targets: ClientTarget[];
   channels: any[];
+  channelsError?: Error | null;
   onClose: () => void;
   /** After a bulk action went through (the Clients page clears its selection). */
   onDone?: () => void;
 }
 
 /** The client action dialogs shared by the Clients page and the channel tree. */
-export function ClientActionDialog({ kind, targets, channels, onClose, onDone }: ClientActionDialogProps) {
+export function ClientActionDialog({ kind, targets, channels, channelsError, onClose, onDone }: ClientActionDialogProps) {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const bulkMove = useBulkMoveClients();
@@ -93,6 +95,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
             <Select value={targetChannel} onValueChange={(v) => { setTargetChannel(v); preview.reset(); }}>
               <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.clients.chooseChannel')} /></SelectTrigger>
               <SelectContent>
+                {channelsError && <LoadError error={channelsError} />}
                 {channels.map((ch: any) => <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.channel_name}</SelectItem>)}
               </SelectContent>
             </Select>

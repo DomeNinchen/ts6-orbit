@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { serversApi } from '@/api/servers.api';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,28 +28,28 @@ export default function Instance() {
   const qc = useQueryClient();
   const [editFields, setEditFields] = useState<Record<string, string>>({});
 
-  const { data: info, isLoading: loadingInfo } = useQuery({
+  const { data: info, isLoading: loadingInfo, error: infoError } = useQuery({
     queryKey: ['instance-info', c],
     queryFn: () => serversApi.instanceInfo(c!),
     enabled: !!c,
   });
-  const { data: host, isLoading: loadingHost } = useQuery({
+  const { data: host, isLoading: loadingHost, error: hostError } = useQuery({
     queryKey: ['host-info', c],
     queryFn: () => serversApi.hostInfo(c!),
     enabled: !!c,
   });
-  const { data: version } = useQuery({
+  const { data: version, error: versionError } = useQuery({
     queryKey: ['version', c],
     queryFn: () => serversApi.version(c!),
     enabled: !!c,
   });
-  const { data: bindings } = useQuery({
+  const { data: bindings, error: bindingsError } = useQuery({
     queryKey: ['instance-bindings', c],
     queryFn: () => serversApi.bindings(c!),
     enabled: !!c,
   });
 
-  const { data: serverList } = useVirtualServers();
+  const { data: serverList, error: serverListError } = useVirtualServers();
 
   const editMutation = useMutation({
     mutationFn: (data: any) => serversApi.instanceEdit(c!, data),
@@ -59,6 +59,7 @@ export default function Instance() {
 
   if (!c) return <EmptyState icon={Cpu} title={t('pages.noServerSelected')} />;
   if (loadingInfo || loadingHost) return <PageLoader />;
+  if (infoError && !info) return <LoadError error={infoError} />;
 
   const instanceData = Array.isArray(info) ? info[0] : info;
   const hostData = Array.isArray(host) ? host[0] : host;
@@ -102,6 +103,7 @@ export default function Instance() {
             <CardTitle className="text-sm font-medium flex items-center gap-2"><Server className="h-4 w-4 text-primary" /> {t('pages.instance.version')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            {versionError && !version && <LoadError error={versionError} />}
             <InfoRow label={t('pages.instance.version')} value={versionData?.version} />
             <InfoRow label={t('pages.instance.build')} value={versionData?.build} />
             <InfoRow label={t('pages.instance.platform')} value={versionData?.platform} />
@@ -114,6 +116,8 @@ export default function Instance() {
             <CardTitle className="text-sm font-medium flex items-center gap-2"><Globe className="h-4 w-4 text-primary" /> {t('pages.instance.host')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            {hostError && !host && <LoadError error={hostError} />}
+            {serverListError && !serverList && <LoadError error={serverListError} />}
             <InfoRow label={t('pages.instance.uptime')} value={hostData?.instance_uptime ? formatUptime(hostData.instance_uptime) : '-'} />
             <InfoRow label={t('pages.instance.bytesSent')} value={bytesOrDash(hostData?.connection_bytes_sent_total)} />
             <InfoRow label={t('pages.instance.bytesReceived')} value={bytesOrDash(hostData?.connection_bytes_received_total)} />
@@ -171,6 +175,7 @@ export default function Instance() {
           <CardTitle className="text-sm font-medium flex items-center gap-2"><Network className="h-4 w-4 text-primary" /> {t('pages.instance.ipBindings')}</CardTitle>
         </CardHeader>
         <CardContent>
+          {bindingsError && !bindings && <LoadError error={bindingsError} />}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(['voice', 'query', 'filetransfer'] as const).map((subsystem) => {
               const list = Array.isArray(bindings?.[subsystem]) ? bindings[subsystem] : bindings?.[subsystem] ? [bindings[subsystem]] : [];

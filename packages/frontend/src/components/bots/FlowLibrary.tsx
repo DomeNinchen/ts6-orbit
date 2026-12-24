@@ -7,6 +7,7 @@ import { flowLibraryApi, type LibraryTemplate } from '@/api/bots.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { errorReason } from '@/lib/ts-errors';
 
 /**
@@ -20,7 +21,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
   const isAdmin = me?.role === 'admin';
   const fileInput = useRef<HTMLInputElement>(null);
   const [toDelete, setToDelete] = useState<LibraryTemplate | null>(null);
-  const { data: entries, isLoading } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list });
+  const { data: entries, isLoading, error } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list });
   const refresh = () => qc.invalidateQueries({ queryKey: ['flow-library'] });
   const failed = (title: string) => (err: any) => toast.error(t(title), { description: errorReason(err, t) });
 
@@ -59,6 +60,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
         </>}
       </div>
       {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
+      {error && !entries && <LoadError error={error} />}
       {entries?.length === 0 && <p className="text-xs text-muted-foreground/70">{t('components.flowLibrary.empty')}</p>}
       <ul className="space-y-2">
         {entries?.map((e) => (

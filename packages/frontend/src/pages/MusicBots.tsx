@@ -19,7 +19,7 @@ import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlay
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LiveBadge, LiveThumbnail, useLiveEndNotice, useLiveErrorToast } from '@/components/shared/Live';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -105,9 +105,9 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
   const { t } = useTranslation();
   const startBot = useStartMusicBot();
   const stopBot = useStopMusicBot();
-  const { data: state } = useMusicBotState(
+  const { data: state, error: stateError } = useMusicBotState(
     bot.status !== 'stopped' ? bot.id : null,
-  ) as { data: PlaybackState | undefined };
+  ) as { data: PlaybackState | undefined; error: Error | null };
 
   const pausePlayback = usePausePlayback();
   const resumePlayback = useResumePlayback();
@@ -207,7 +207,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
         })()}
 
         {/* Play button when connected but idle */}
-        {isRunning && !state?.nowPlaying && (
+        {isRunning && stateError && !state && <LoadError error={stateError} />}
+        {isRunning && state && !state.nowPlaying && (
           <div className="flex gap-2">
             {hasQueue && (
               <Button variant="outline" size="sm" className="flex-1 h-8 text-xs"
@@ -456,9 +457,9 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
   const { data: servers } = useServers();
   const [serverId, setServerId] = useState<number | null>(selectedConfigId);
   const configId = serverId || selectedConfigId;
-  const { data: songs } = useSongs(configId, 'audio');
-  const { data: playlists } = usePlaylists();
-  const { data: history = [] } = useQuery({
+  const { data: songs, error: songsError } = useSongs(configId, 'audio');
+  const { data: playlists, error: playlistsError } = usePlaylists();
+  const { data: history, error: historyError } = useQuery({
     queryKey: ['music-requests', configId],
     queryFn: () => musicRequestsApi.list(configId!),
     enabled: !!configId,
@@ -520,7 +521,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
               className="h-8 text-xs"
             />
             <div className="flex-1 max-h-[400px] mt-2 overflow-y-auto">
-              {filtered.length === 0 ? (
+              {songsError && !songs ? <LoadError error={songsError} /> : filtered.length === 0 ? (
                 <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noSongsFound')}</p>
               ) : filtered.map((song) => (
                 <div key={song.id} className="flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors rounded-sm group">
@@ -549,7 +550,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
 
         {tab === 'playlists' && (
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {playlistList.length === 0 ? (
+            {playlistsError && !playlists ? <LoadError error={playlistsError} /> : playlistList.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noPlaylists')}</p>
             ) : playlistList.map((pl) => (
               <div key={pl.id} className="flex items-center gap-2 py-2 px-2 hover:bg-muted/30 transition-colors rounded-sm group">
@@ -570,7 +571,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
 
         {tab === 'history' && (
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {history.length === 0 ? (
+            {historyError && !history ? <LoadError error={historyError} /> : !history?.length ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noHistory')}</p>
             ) : history.map((req: any) => {
               const loading = pendingUrl && pendingUrl.url === req.url ? (pendingUrl.mode ?? 'now') : null;
@@ -628,16 +629,18 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const localUrl = localFile ? URL.createObjectURL(localFile) : null;
 
   useEffect(() => {
+    setLoadError(null);
     if (localFile || !botId || !hasAvatar) { setRemoteUrl(null); return; }
     let revoke: string | null = null;
     musicBotsApi.avatarBlob(botId).then((blob) => {
       const url = URL.createObjectURL(blob);
       revoke = url;
       setRemoteUrl(url);
-    }).catch(() => setRemoteUrl(null));
+    }).catch((err) => { setRemoteUrl(null); setLoadError(err); });
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
   }, [botId, hasAvatar, localFile]);
 
@@ -665,6 +668,7 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
             </Button>
           )}
         </div>
+        {loadError != null && <LoadError error={loadError} />}
         <p className="text-[11px] text-muted-foreground">{t('pages.musicBots.avatarPicker.sizeHint')}</p>
       </div>
       <input
@@ -679,7 +683,7 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
 }
 
 /** #545: an independent copy of a music bot on the same or another connection / voice port. */
-function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSummary; servers: any[]; onClose: () => void }) {
+function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot: MusicBotSummary; servers: any[]; serversError: Error | null; onClose: () => void }) {
   const { t } = useTranslation();
   const duplicate = useDuplicateMusicBot();
   const [name, setName] = useState(() => t('pages.musicBots.botsTab.duplicate.copyName', { name: bot.name }));
@@ -710,6 +714,7 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
             <Select value={serverConfigId} onValueChange={setServerConfigId}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
+                {serversError && <LoadError error={serversError} />}
                 {servers.map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>)}
               </SelectContent>
             </Select>
@@ -738,8 +743,8 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
 
 function BotsTab() {
   const { t } = useTranslation();
-  const { data, isLoading } = useMusicBots();
-  const { data: servers } = useServers();
+  const { data, isLoading, error } = useMusicBots();
+  const { data: servers, error: serversError } = useServers();
   const { selectedConfigId } = useServerStore();
   const createBot = useCreateMusicBot();
   const updateBot = useUpdateMusicBot();
@@ -809,10 +814,11 @@ function BotsTab() {
   // Scoped to whichever server this bot belongs to (or is being created for),
   // for the autoplay song/station pickers below.
   const autoplayServerConfigId = editBot ? editBot.serverConfigId : (parseInt(form.serverConfigId) || null);
-  const { data: autoplaySongs } = useSongs(autoplayServerConfigId);
-  const { data: autoplayStations } = useRadioStations(autoplayServerConfigId);
+  const { data: autoplaySongs, error: autoplaySongsError } = useSongs(autoplayServerConfigId);
+  const { data: autoplayStations, error: autoplayStationsError } = useRadioStations(autoplayServerConfigId);
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleCreate = () => {
     const configId = parseInt(form.serverConfigId);
@@ -926,9 +932,9 @@ function BotsTab() {
         </div>
       )}
 
-      {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} onClose={() => setDuplicateBot(null)} />}
+      {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} serversError={servers ? null : serversError} onClose={() => setDuplicateBot(null)} />}
       {templateBot && <SaveMusicTemplateDialog bot={templateBot} onClose={() => setTemplateBot(null)} />}
-      {showTemplates && <MusicTemplatesDialog servers={serverList} onClose={() => setShowTemplates(false)} />}
+      {showTemplates && <MusicTemplatesDialog servers={serverList} serversError={servers ? null : serversError} onClose={() => setShowTemplates(false)} />}
 
       {/* Create / Edit Dialog */}
       <Dialog open={showCreate || editBot !== null} onOpenChange={(open) => { if (!open) { setShowCreate(false); setEditBot(null); } }}>
@@ -961,6 +967,7 @@ function BotsTab() {
                 <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, serverConfigId: v })}>
                   <SelectTrigger><SelectValue placeholder={t('pages.musicBots.botsTab.selectServerPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {serversError && !servers && <LoadError error={serversError} />}
                     {serverList.map((s: any) => (
                       <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>
                     ))}
@@ -1074,6 +1081,7 @@ function BotsTab() {
                 <Select value={form.autoplaySongId} onValueChange={(v) => setForm({ ...form, autoplaySongId: v })}>
                   <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('pages.musicBots.botsTab.chooseSongPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {autoplaySongsError && !autoplaySongs && <LoadError error={autoplaySongsError} />}
                     {((autoplaySongs as SongInfo[] | undefined) ?? [])
                       .filter((s) => s.mediaType === 'audio')
                       .map((s) => (
@@ -1086,6 +1094,7 @@ function BotsTab() {
                 <Select value={form.autoplayRadioStationId} onValueChange={(v) => setForm({ ...form, autoplayRadioStationId: v })}>
                   <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('pages.musicBots.botsTab.chooseStationPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {autoplayStationsError && !autoplayStations && <LoadError error={autoplayStationsError} />}
                     {((autoplayStations as RadioStationInfo[] | undefined) ?? []).map((s) => (
                       <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
                     ))}
@@ -1323,7 +1332,7 @@ function LibraryTab() {
   const [libServerId, setLibServerId] = useState<number | null>(selectedConfigId);
   const configId = libServerId || selectedConfigId;
 
-  const { data: songs, isLoading, isFetching } = useSongs(configId);
+  const { data: songs, isLoading, isFetching, error } = useSongs(configId);
   const uploadSong = useUploadSong();
   const deleteSong = useDeleteSong();
   const scanLibrary = useScanMusicLibrary();
@@ -1333,7 +1342,7 @@ function LibraryTab() {
   const ytInfo = useYouTubeInfo();
   const ytBatchDownload = useYouTubeDownloadBatch();
 
-  const { data: bots } = useMusicBots();
+  const { data: bots, error: botsError } = useMusicBots();
   const runningBots = (Array.isArray(bots) ? bots : []).filter(
     (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
   );
@@ -1582,7 +1591,7 @@ function LibraryTab() {
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
           <SelectTrigger className="w-auto min-w-44">
-            <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
+            <SelectValue placeholder={bots && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {runningBots.map((b: MusicBotSummary) => (
@@ -1776,14 +1785,14 @@ function LibraryTab() {
         </Card>
       )}
 
-      {runningBots.length === 0 && (
+      {botsError && !bots ? <LoadError error={botsError} /> : bots && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
           <p className="text-xs text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
         </div>
       )}
 
       {/* Song List */}
-      {isLoading ? <PageLoader /> : filtered.length === 0 ? (
+      {isLoading ? <PageLoader /> : error && !songs ? <LoadError error={error} /> : filtered.length === 0 ? (
         <EmptyState icon={Music} title={t('pages.musicBots.libraryTab.noFilesYetTitle')} description={t('pages.musicBots.libraryTab.noFilesYetDescription')} />
       ) : (
         <div className="border rounded-lg overflow-x-auto">
@@ -1908,13 +1917,13 @@ function LibraryTab() {
 function PlaylistsTab() {
   const { t } = useTranslation();
   const { selectedConfigId } = useServerStore();
-  const { data, isLoading } = usePlaylists();
+  const { data, isLoading, error } = usePlaylists();
   const createPlaylist = useCreatePlaylist();
   const deletePlaylist = useDeletePlaylist();
   const addSong = useAddSongToPlaylist();
   const removeSong = useRemoveSongFromPlaylist();
 
-  const { data: songs } = useSongs(selectedConfigId, 'audio');
+  const { data: songs, error: songsError } = useSongs(selectedConfigId, 'audio');
 
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
@@ -1923,7 +1932,7 @@ function PlaylistsTab() {
   const [showAddSong, setShowAddSong] = useState(false);
   const [songFilter, setSongFilter] = useState('');
 
-  const { data: detail } = usePlaylist(selectedId) as { data: PlaylistDetail | undefined };
+  const { data: detail, error: detailError } = usePlaylist(selectedId) as { data: PlaylistDetail | undefined; error: Error | null };
 
   const playlists = (Array.isArray(data) ? data : []) as PlaylistSummary[];
   const songList = (Array.isArray(songs) ? songs : []) as SongInfo[];
@@ -1938,6 +1947,7 @@ function PlaylistsTab() {
   };
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-4">
@@ -2012,7 +2022,7 @@ function PlaylistsTab() {
               )}
             </CardContent>
           </Card>
-        ) : (
+        ) : detailError ? <LoadError error={detailError} /> : (
           <div className="flex items-center justify-center text-xs text-muted-foreground py-16">
             {t('pages.musicBots.playlistsTab.selectPlaylistHint')}
           </div>
@@ -2046,7 +2056,7 @@ function PlaylistsTab() {
             placeholder={t('pages.musicBots.shared.filterSongsPlaceholder')}
           />
           <ScrollArea className="max-h-72">
-            {availableSongs.length === 0 ? (
+            {songsError && !songs ? <LoadError error={songsError} /> : availableSongs.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playlistsTab.noSongsAvailable')}</p>
             ) : availableSongs.map((song) => (
               <div key={song.id} className="flex items-center gap-2 py-1.5 hover:bg-muted/30 transition-colors rounded-sm px-2">
@@ -2102,12 +2112,12 @@ function RadioTab() {
   const [serverId, setServerId] = useState<number | null>(selectedConfigId);
   const configId = serverId || selectedConfigId;
 
-  const { data: stations, isLoading } = useRadioStations(configId);
+  const { data: stations, isLoading, error } = useRadioStations(configId);
   const createStation = useCreateRadioStation();
   const deleteStation = useDeleteRadioStation();
   const playRadio = usePlayRadio();
 
-  const { data: bots } = useMusicBots();
+  const { data: bots, error: botsError } = useMusicBots();
   const runningBots = (Array.isArray(bots) ? bots : []).filter(
     (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
   );
@@ -2121,7 +2131,7 @@ function RadioTab() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [libraryDeleteId, setLibraryDeleteId] = useState<number | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  const { data: library } = useRadioLibrary(showPresets);
+  const { data: library, error: libraryError } = useRadioLibrary(showPresets);
   const saveLibraryStation = useSaveLibraryStation();
   const deleteLibraryStation = useDeleteLibraryStation();
   const setPresetHidden = useSetRadioPresetHidden();
@@ -2210,7 +2220,7 @@ function RadioTab() {
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
           <SelectTrigger className="w-auto min-w-48">
-            <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
+            <SelectValue placeholder={bots && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {runningBots.map((b: MusicBotSummary) => (
@@ -2229,14 +2239,14 @@ function RadioTab() {
         </Button>
       </div>
 
-      {runningBots.length === 0 && (
+      {botsError && !bots ? <LoadError error={botsError} /> : bots && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
           <p className="text-xs text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
         </div>
       )}
 
       {/* Station List */}
-      {isLoading ? <PageLoader /> : stationList.length === 0 ? (
+      {isLoading ? <PageLoader /> : error && !stations ? <LoadError error={error} /> : stationList.length === 0 ? (
         <EmptyState icon={Radio} title={t('pages.musicBots.radioTab.noStationsTitle')} description={t('pages.musicBots.radioTab.noStationsDescription')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -2317,7 +2327,7 @@ function RadioTab() {
             <DialogDescription>{t('pages.musicBots.radioTab.presetsDescription')}</DialogDescription>
           </DialogHeader>
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {visibleLibrary.length === 0 ? (
+            {libraryError && !library ? <LoadError error={libraryError} /> : visibleLibrary.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.radioTab.noPresetsAvailable')}</p>
             ) : visibleLibrary.map((preset) => (
               <div key={preset.url} className="group flex items-center gap-3 px-2 py-2 hover:bg-muted/50 transition-colors rounded-sm">
@@ -2423,7 +2433,7 @@ function RadioTab() {
 
 function VideoTab() {
   const { t } = useTranslation();
-  const { data } = useMusicBots();
+  const { data, isLoading, error } = useMusicBots();
   const bots = Array.isArray(data) ? data : [];
   const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
 
@@ -2439,7 +2449,7 @@ function VideoTab() {
 
   return (
     <div className="space-y-4">
-      {bots.length === 0 ? (
+      {isLoading ? <PageLoader /> : error && !data ? <LoadError error={error} /> : bots.length === 0 ? (
         <EmptyState icon={Video} title={t('pages.musicBots.videoTab.noBotsTitle')} description={t('pages.musicBots.videoTab.noBotsDescription')} />
       ) : (
         <>
@@ -2478,9 +2488,9 @@ function VideoTab() {
 
 function QueueTab() {
   const { t } = useTranslation();
-  const { data: bots } = useMusicBots();
+  const { data: bots, isLoading: botsLoading, error: botsError } = useMusicBots();
   const [selectedBot, setSelectedBot] = useState<number | null>(null);
-  const { data: state } = useMusicBotState(selectedBot);
+  const { data: state, isLoading: stateLoading, error: stateError } = useMusicBotState(selectedBot);
   const removeFromQueue = useRemoveFromQueue();
   const clearQueue = useClearQueue();
   const playFromQueue = usePlayFromQueue();
@@ -2529,7 +2539,10 @@ function QueueTab() {
         )}
       </div>
 
-      {!selectedBot ? (
+      {botsLoading || stateLoading ? <PageLoader />
+        : botsError && !bots ? <LoadError error={botsError} />
+        : stateError && !state ? <LoadError error={stateError} />
+        : !selectedBot ? (
         <EmptyState icon={Music} title={t('pages.musicBots.queueTab.selectBotHint')} />
       ) : queue.length === 0 ? (
         <EmptyState icon={ListMusic} title={t('pages.musicBots.queueTab.queueEmpty')} />
@@ -2638,7 +2651,7 @@ function PermissionsTab() {
   // Music bots assume a single virtual server per TS instance throughout
   // this app (see the sid=1 comment in voice/voice-bot.ts) - group IDs here
   // follow the same assumption.
-  const { data: groupsData } = useQuery({
+  const { data: groupsData, error: groupsError } = useQuery({
     queryKey: ['server-groups-for-command-perms', configId],
     queryFn: () => groupsApi.serverGroups(configId!, 1),
     enabled: !!configId && !noWebQuery,
@@ -2648,7 +2661,7 @@ function PermissionsTab() {
   // they'd never actually match anyone here either.
   const groups = (Array.isArray(groupsData) ? groupsData : []).filter((g: any) => Number(g.type) === 1);
 
-  const { data: permData, isLoading } = useCommandPermissions(configId);
+  const { data: permData, isLoading, error: permError } = useCommandPermissions(configId);
   const setCommandPerm = useSetCommandPermission(configId);
   const clearCommandPerm = useClearCommandPermission(configId);
   const setAdminGroups = useSetAdminGroups(configId);
@@ -2720,6 +2733,15 @@ function PermissionsTab() {
     );
   }
 
+  if (permError && !permData) {
+    return (
+      <div className="space-y-4">
+        {serverSelect}
+        <LoadError error={permError} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {serverSelect}
@@ -2734,7 +2756,7 @@ function PermissionsTab() {
           <p className="text-xs text-muted-foreground mb-3">
             {t('pages.musicBots.permissionsTab.adminBypassHint')}
           </p>
-          {groups.length === 0 ? (
+          {groupsError && !groupsData ? <LoadError error={groupsError} /> : groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>
           ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -2742,6 +2764,7 @@ function PermissionsTab() {
                 <label key={g.sgid} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
                     checked={adminGroupIds.has(String(g.sgid))}
+                    disabled={!permData}
                     onCheckedChange={() => toggleAdminGroup(String(g.sgid))}
                   />
                   {g.name}
@@ -2819,7 +2842,8 @@ function PermissionsTab() {
                   {g.name}
                 </label>
               ))}
-              {groups.length === 0 && <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>}
+              {groupsError && !groupsData ? <LoadError error={groupsError} />
+                : groups.length === 0 && <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>}
             </div>
           </ScrollArea>
           <DialogFooter>

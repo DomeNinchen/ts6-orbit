@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.13.0 · frontend 4.18.1 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.13.1 · frontend 4.18.2 · sidecar 4.0.0**
 
 ### New Features
 
@@ -110,6 +110,9 @@ Versions at the end of the month: **backend 4.13.0 · frontend 4.18.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed pages, dialogs and dashboard tiles that showed an empty list, default values or an endless loading circle when their content could not be loaded; they now say **Could not be loaded** with the reason. This covers the pages under **Management**, **Security** and **Content**, **Statistics**, the settings and the dashboard; if the server list itself fails, the reason stands above every page. Without a network a page no longer waits forever. *frontend 4.18.2*
+- Fixed the update check reporting everything as up to date although GitHub could not be reached; **Settings → Update Status** and **Recheck Now** now say that the check did not work and why. *backend 4.13.1, frontend 4.18.2*
+- Fixed the YouTube cookie check reporting that YouTube had rejected the cookies although the check could not run, for example without a network or with a file that is not a cookie file; it now says that the cookies could not be checked and why, and the warning about expired cookies only appears when YouTube really rejected them. *backend 4.13.1, frontend 4.18.2*
 - Fixed actions that did nothing and said nothing when they failed: deleting a ban, privilege key, temporary password, offline message, song, playlist, radio station, widget, music bot or server connection, creating a server or channel group, the playback and queue buttons of music bots, changing a bot's avatar or the language of the interface, and rechecking the YouTube cookies now show why it did not work. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)
 - Fixed lists that only said they could not be loaded; the change log, connection journal, backups, statistics history, client profile, temporary groups and several settings pages now add the reason. An offline message is only called possibly deleted when it really is gone. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)
 - Fixed copy buttons that did nothing, or claimed **Copied**, when the browser has no clipboard access (over plain http); on the pages **Tokens** and **Music Bots**, in the widget dialog, the update banner and the client details they now say so. *frontend 4.18.1* [#648](https://github.com/DomeNinchen/ts6-orbit/pull/648)

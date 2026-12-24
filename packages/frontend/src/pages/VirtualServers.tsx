@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime, cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -70,7 +70,7 @@ function DeleteCleanupList({ result }: { result: VirtualServerDeleteResult }) {
 export default function VirtualServers() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid, setSid } = useServerStore();
-  const { data, isLoading } = useVirtualServers();
+  const { data, isLoading, error } = useVirtualServers();
   const createVirtual = useCreateVirtualServer();
   const qc = useQueryClient();
 
@@ -108,6 +108,7 @@ export default function VirtualServers() {
 
   if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleStart = async (sid: number) => {
     try {

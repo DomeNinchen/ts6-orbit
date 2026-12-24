@@ -1,12 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { usersApi } from '@/api/bots.api';
+import { rolesApi, usersApi } from '@/api/bots.api';
 import { authApi } from '@/api/auth.api';
 import { serversApi } from '@/api/servers.api';
 import { settingsApi, RECOMMENDED_ACCENT, type ScheduledRestartConfig, type OidcSettings, type OidcSettingsInput, type MusicCacheSettings, type StreamDefaults, type StreamPreset, type AccentPreset, type BaseTheme, DESIGNS, type Design } from '@/api/settings.api';
 import { ACCENT_PRESETS, DARK_THEME_PRESETS, LIGHT_THEME_PRESETS, accentLabel, baseThemeLabel } from '@/lib/themes';
 import { useAuthStore } from '@/stores/auth.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -421,15 +421,15 @@ function DesignPicker({ value, onChange, disabled }: { value: Design; onChange: 
 function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const { language, setLanguage, isSaving: isSavingLanguage } = useLanguagePreference();
-  const { data: installTheme, isLoading } = useQuery({
+  const { data: installTheme, isLoading, error: themeError } = useQuery({
     queryKey: ['webgui-theme'],
     queryFn: settingsApi.getWebguiTheme,
   });
-  const { data: installBaseTheme, isLoading: isLoadingBaseTheme } = useQuery({
+  const { data: installBaseTheme, isLoading: isLoadingBaseTheme, error: baseThemeError } = useQuery({
     queryKey: ['webgui-base-theme'],
     queryFn: settingsApi.getWebguiBaseTheme,
   });
-  const { data: installDesign, isLoading: isLoadingDesign } = useQuery({
+  const { data: installDesign, isLoading: isLoadingDesign, error: designError } = useQuery({
     queryKey: ['webgui-design'],
     queryFn: settingsApi.getWebguiDesign,
   });
@@ -438,7 +438,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const setInstallDesign = useSetWebguiDesign();
   const designOverride = useUiStore((s) => s.designOverride);
   const setDesignOverride = useUiStore((s) => s.setDesignOverride);
-  const { data: publicConfig } = usePublicConfig();
+  const { data: publicConfig, error: publicConfigError } = usePublicConfig();
   const setPrivacyNotice = useSetPrivacyNotice();
   const accentOverride = useUiStore((s) => s.accentOverride);
   const setAccentOverride = useUiStore((s) => s.setAccentOverride);
@@ -446,6 +446,8 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const setBaseThemeOverride = useUiStore((s) => s.setBaseThemeOverride);
 
   if (isLoading || isLoadingBaseTheme || isLoadingDesign) return <PageLoader />;
+  const loadError = (!installTheme && themeError) || (!installBaseTheme && baseThemeError) || (!installDesign && designError);
+  if (loadError) return <LoadError error={loadError} />;
 
   // Picking a preset that already matches the installation default clears the personal
   // override instead of pinning the same value, so a later admin change still reaches this browser.
@@ -614,18 +616,20 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
             <p className="text-xs text-muted-foreground">
               {t('pages.settings.webgui.privacyNotice.description')}
             </p>
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="privacy-notice-enabled" className="text-xs">{t('pages.settings.webgui.privacyNotice.label')}</Label>
-              <Switch
-                id="privacy-notice-enabled"
-                checked={publicConfig?.privacyNotice.enabled ?? true}
-                disabled={!publicConfig || setPrivacyNotice.isPending}
-                onCheckedChange={(enabled) => setPrivacyNotice.mutate(enabled, {
-                  onSuccess: () => toast.success(t(enabled ? 'pages.settings.webgui.privacyNotice.onToast' : 'pages.settings.webgui.privacyNotice.offToast')),
-                  onError: (err) => toast.error(t('pages.settings.webgui.privacyNotice.failed'), { description: errorReason(err, t) }),
-                })}
-              />
-            </div>
+            {publicConfigError && !publicConfig ? <LoadError error={publicConfigError} /> : (
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="privacy-notice-enabled" className="text-xs">{t('pages.settings.webgui.privacyNotice.label')}</Label>
+                <Switch
+                  id="privacy-notice-enabled"
+                  checked={publicConfig?.privacyNotice.enabled ?? true}
+                  disabled={!publicConfig || setPrivacyNotice.isPending}
+                  onCheckedChange={(enabled) => setPrivacyNotice.mutate(enabled, {
+                    onSuccess: () => toast.success(t(enabled ? 'pages.settings.webgui.privacyNotice.onToast' : 'pages.settings.webgui.privacyNotice.offToast')),
+                    onError: (err) => toast.error(t('pages.settings.webgui.privacyNotice.failed'), { description: errorReason(err, t) }),
+                  })}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -636,7 +640,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
 function ConnectionsTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: servers, isLoading } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { data: servers, isLoading, error } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const createServer = useMutation({ mutationFn: (data: any) => serversApi.create(data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
   const updateServer = useMutation({ mutationFn: ({ id, data }: any) => serversApi.update(id, data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
   const deleteServer = useMutation({ mutationFn: (id: number) => serversApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }), onError: toastError });
@@ -652,6 +656,7 @@ function ConnectionsTab() {
   const editingServer = editId ? serverList.find((s: any) => s.id === editId) : null;
 
   if (isLoading) return <PageLoader />;
+  if (error && !servers) return <LoadError error={error} />;
 
   const resetForm = () => setForm({ name: '', host: '', webqueryPort: '10080', apiKey: '', removeApiKey: false, useHttps: false, sshPort: '10022', sshUsername: '', sshPassword: '', pingHost: '', recordUserHistory: true, recordConnectionJournal: true });
 
@@ -941,10 +946,11 @@ function UsersTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const currentUser = useAuthStore((s) => s.user);
-  const { data: users, isLoading } = useQuery({ queryKey: ['users'], queryFn: usersApi.list });
+  const { data: users, isLoading, error } = useQuery({ queryKey: ['users'], queryFn: usersApi.list });
   // The Roles tab lists who holds each role.
   const invalidateUsers = () => Promise.all([qc.invalidateQueries({ queryKey: ['users'] }), qc.invalidateQueries({ queryKey: ['roles'] })]);
   const roles = useRoleSetup();
+  const { error: rolesError } = useQuery({ queryKey: ['roles'], queryFn: rolesApi.list });
   const createUser = useMutation({ mutationFn: (data: any) => usersApi.create(data), onSuccess: invalidateUsers });
   const updateUser = useMutation({ mutationFn: ({ id, data }: { id: number; data: any }) => usersApi.update(id, data), onSuccess: invalidateUsers });
   const deleteUser = useMutation({ mutationFn: (id: number) => usersApi.delete(id), onSuccess: invalidateUsers });
@@ -967,7 +973,7 @@ function UsersTab() {
     if (!q) return userList;
     return userList.filter((u: any) => u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q));
   }, [userList, search]);
-  const { data: servers } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { data: servers, error: serversError } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const serverList = useMemo(() => (Array.isArray(servers) ? servers : []), [servers]);
   // For the role preview: which connections have no protected server group yet.
   const { data: protectedSummary } = useQuery({ queryKey: ['protected-groups-summary'], queryFn: usersApi.protectedGroups, enabled: showAdd || pendingRole !== null });
@@ -983,6 +989,7 @@ function UsersTab() {
   };
 
   if (isLoading) return <PageLoader />;
+  if (error && !users) return <LoadError error={error} />;
 
   const handleCreate = () => {
     createUser.mutate(form, {
@@ -1131,7 +1138,9 @@ function UsersTab() {
               </Select>
             </div>
             {/* A new account has no servers yet: warn about every connection without a protected group. */}
-            <RolePermissions role={form.role} permissions={roles.permissionsOf(form.role)} unprotected={unprotectedNames(serverList.map((s: any) => s.id))} />
+            {rolesError && !roles.data
+              ? <LoadError error={rolesError} />
+              : <RolePermissions role={form.role} permissions={roles.permissionsOf(form.role)} unprotected={unprotectedNames(serverList.map((s: any) => s.id))} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdd(false)}>{t('common.cancel')}</Button>
@@ -1147,7 +1156,9 @@ function UsersTab() {
             <DialogTitle className="text-sm">{t('pages.settings.users.permissions.changeRoleTitle', { username: pendingRole?.username })}</DialogTitle>
           </DialogHeader>
           <p className="text-sm font-medium">{roles.nameOf(pendingRole?.role)}</p>
-          {pendingRole && <RolePermissions role={pendingRole.role} permissions={roles.permissionsOf(pendingRole.role)} unprotected={unprotectedNames(pendingAccess?.serverConfigIds)} />}
+          {pendingRole && (rolesError && !roles.data
+            ? <LoadError error={rolesError} />
+            : <RolePermissions role={pendingRole.role} permissions={roles.permissionsOf(pendingRole.role)} unprotected={unprotectedNames(pendingAccess?.serverConfigIds)} />)}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPendingRole(null)}>{t('common.cancel')}</Button>
             <Button onClick={() => pendingRole && handleRoleChange(pendingRole.id, pendingRole.role)} disabled={updateUser.isPending}>
@@ -1220,6 +1231,7 @@ function UsersTab() {
           userId={accessUserId}
           username={userList.find((u: any) => u.id === accessUserId)?.username ?? ''}
           servers={serverList}
+          serversError={servers ? null : serversError}
           onClose={() => setAccessUserId(null)}
         />
       )}
@@ -1236,12 +1248,13 @@ function UsersTab() {
   );
 }
 
-function ServerAccessDialog({ userId, username, servers, onClose }: { userId: number; username: string; servers: any[]; onClose: () => void }) {
+function ServerAccessDialog({ userId, username, servers, serversError, onClose }: { userId: number; username: string; servers: any[]; serversError: unknown; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
+  const { data, isLoading, error } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
   // connection id -> the virtual servers ticked for it (a connection without WebQuery is granted whole, its set stays empty)
   const [edited, setEdited] = useState<Map<number, Set<number>> | null>(null);
+  const loadError = data ? serversError : error;
   const save = useMutation({
     mutationFn: (grants: { serverConfigId: number; sids: number[] }[]) => usersApi.setServerAccess(userId, grants),
     onSuccess: () => {
@@ -1277,6 +1290,8 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
         </DialogHeader>
         {isLoading ? (
           <PageLoader />
+        ) : loadError ? (
+          <LoadError error={loadError} />
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {servers.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.settings.serverAccess.noConnections')}</p>}
@@ -1310,7 +1325,7 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
-            disabled={save.isPending || incomplete}
+            disabled={save.isPending || incomplete || !data || !!loadError}
             onClick={() => save.mutate([...active].map(([serverConfigId, sids]) => ({ serverConfigId, sids: [...sids] })))}
           >
             {save.isPending ? t('common.saving') : t('common.save')}
@@ -1356,7 +1371,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
 function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number; username: string; isSelf: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
+  const { data, isLoading, error } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
   const sessions = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
   const revokeOne = useMutation({
@@ -1386,6 +1401,8 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
         </p>
         {isLoading ? (
           <PageLoader />
+        ) : error && !data ? (
+          <LoadError error={error} />
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {sessions.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.settings.sessions.noActiveSessions')}</p>}
@@ -1424,7 +1441,7 @@ function YouTubeTab() {
   const [pasteMode, setPasteMode] = useState(false);
   const [cookieText, setCookieText] = useState('');
 
-  const { data: status, isLoading } = useQuery({
+  const { data: status, isLoading, error: statusError } = useQuery({
     queryKey: ['yt-cookie-status'],
     queryFn: settingsApi.getYtCookieStatus,
   });
@@ -1432,7 +1449,7 @@ function YouTubeTab() {
   const { data: cookieCheck } = useYtCookieCheck();
   const recheckCookies = useRecheckYtCookies();
 
-  const { data: cacheSettings, isLoading: cacheLoading } = useQuery({
+  const { data: cacheSettings, isLoading: cacheLoading, error: cacheError } = useQuery({
     queryKey: ['music-cache-settings'],
     queryFn: settingsApi.getMusicCacheSettings,
   });
@@ -1508,7 +1525,7 @@ function YouTubeTab() {
           </p>
 
           {/* Status */}
-          <div className="flex items-center gap-2">
+          {statusError && !status ? <LoadError error={statusError} /> : <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
                 !status?.active ? 'bg-zinc-500' : cookieCheck?.valid === false ? 'bg-destructive' : cookieCheck?.valid === true ? 'bg-green-500' : 'bg-zinc-500'
@@ -1528,7 +1545,7 @@ function YouTubeTab() {
                 {recheckCookies.isPending ? t('pages.settings.youtube.checking') : t('pages.settings.youtube.recheck')}
               </Button>
             )}
-          </div>
+          </div>}
           {status?.active && cookieCheck?.failure && (
             <p className="text-xs text-destructive">{t('pages.settings.youtube.checkFailed')} {checkFailureReason(cookieCheck.failure, t)}</p>
           )}
@@ -1607,21 +1624,23 @@ function YouTubeTab() {
           <p className="text-xs text-muted-foreground">
             {t('pages.settings.youtube.playedSongStorageDescriptionPart1')}<code>!play</code>/<code>!queue</code>/<code>!stream</code>{t('pages.settings.youtube.playedSongStorageDescriptionPart2')}
           </p>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label className="text-xs">{t('pages.settings.youtube.keepPlayedSongsLabel')}</Label>
-              <p className="text-[11px] text-muted-foreground">
-                {cacheSettings?.keepPlayedSongs !== false
-                  ? t('pages.settings.youtube.keepOnDescription')
-                  : t('pages.settings.youtube.keepOffDescription')}
-              </p>
+          {cacheError && !cacheSettings ? <LoadError error={cacheError} /> : (
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label className="text-xs">{t('pages.settings.youtube.keepPlayedSongsLabel')}</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  {cacheSettings?.keepPlayedSongs !== false
+                    ? t('pages.settings.youtube.keepOnDescription')
+                    : t('pages.settings.youtube.keepOffDescription')}
+                </p>
+              </div>
+              <Switch
+                checked={cacheSettings?.keepPlayedSongs ?? true}
+                disabled={cacheLoading || setCacheSettings.isPending}
+                onCheckedChange={(v) => setCacheSettings.mutate({ keepPlayedSongs: v })}
+              />
             </div>
-            <Switch
-              checked={cacheSettings?.keepPlayedSongs ?? true}
-              disabled={cacheLoading || setCacheSettings.isPending}
-              onCheckedChange={(v) => setCacheSettings.mutate({ keepPlayedSongs: v })}
-            />
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -1631,7 +1650,7 @@ function YouTubeTab() {
 function StreamingTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['stream-defaults'],
     queryFn: settingsApi.getStreamDefaults,
   });
@@ -1650,6 +1669,7 @@ function StreamingTab() {
     onError: (err: any) => toast.error(t('pages.settings.streaming.streamDefaultsSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) return <LoadError error={error} />;
   if (isLoading || !data || !active) return <PageLoader />;
 
   // Picking a preset carries its frame rate and bitrate along, because the
@@ -1850,7 +1870,7 @@ function DebugTab() {
   const qc = useQueryClient();
   const [confirmReset, setConfirmReset] = useState<'radio' | 'bots' | null>(null);
 
-  const { data: flags, isLoading } = useQuery({
+  const { data: flags, isLoading, error } = useQuery({
     queryKey: ['debug-flags'],
     queryFn: settingsApi.getDebugFlags,
   });
@@ -1883,6 +1903,7 @@ function DebugTab() {
   });
 
   if (isLoading) return <PageLoader />;
+  if (error && !flags) return <LoadError error={error} />;
 
   return (
     <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
@@ -2009,7 +2030,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 function RestartTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: config, isLoading } = useQuery({
+  const { data: config, isLoading, error } = useQuery({
     queryKey: ['scheduled-restart'],
     queryFn: settingsApi.getScheduledRestart,
   });
@@ -2027,6 +2048,7 @@ function RestartTab() {
     onError: (err) => toast.error(t('pages.settings.restart.restartScheduleSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !config) return <LoadError error={error} />;
   if (isLoading || !active) return <PageLoader />;
 
   const update = (patch: Partial<ScheduledRestartConfig>) => setDraft({ ...active, ...patch });
@@ -2108,7 +2130,7 @@ function RestartTab() {
 function SsoTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: oidc, isLoading } = useQuery({ queryKey: ['oidc-settings'], queryFn: settingsApi.getOidc });
+  const { data: oidc, isLoading, error } = useQuery({ queryKey: ['oidc-settings'], queryFn: settingsApi.getOidc });
   const [draft, setDraft] = useState<OidcSettingsInput | null>(null);
 
   const save = useMutation({
@@ -2121,6 +2143,7 @@ function SsoTab() {
     onError: (err) => toast.error(t('pages.settings.sso.ssoSettingsSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !oidc) return <LoadError error={error} />;
   if (isLoading || !oidc) return <PageLoader />;
 
   const active: OidcSettingsInput = draft ?? { ...oidc, clientSecret: '' };
@@ -2197,7 +2220,7 @@ function UpdateStatusTab() {
   const recheck = useRecheckUpdate();
 
   const qc = useQueryClient();
-  const { data: githubToken } = useQuery({ queryKey: ['github-token'], queryFn: settingsApi.getGithubToken });
+  const { data: githubToken, error: tokenError } = useQuery({ queryKey: ['github-token'], queryFn: settingsApi.getGithubToken });
   const [tokenDraft, setTokenDraft] = useState('');
 
   const saveToken = useMutation({
@@ -2304,39 +2327,43 @@ function UpdateStatusTab() {
             {t('pages.settings.updateStatus.githubTokenDescriptionPrefix')} <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noreferrer" className="underline">{t('pages.settings.updateStatus.githubTokenLinkText')}</a> {t('pages.settings.updateStatus.githubTokenDescriptionSuffix')}
           </p>
 
-          <div>
-            <Label className="text-xs">{t('pages.settings.updateStatus.tokenLabel')}</Label>
-            <Input
-              type="password"
-              className="h-8 mt-1 font-mono-data text-xs"
-              placeholder={githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredPlaceholder') : t('pages.settings.updateStatus.tokenPlaceholder')}
-              value={tokenDraft}
-              onChange={(e) => setTokenDraft(e.target.value)}
-            />
-          </div>
+          {tokenError && !githubToken ? <LoadError error={tokenError} /> : (
+            <>
+              <div>
+                <Label className="text-xs">{t('pages.settings.updateStatus.tokenLabel')}</Label>
+                <Input
+                  type="password"
+                  className="h-8 mt-1 font-mono-data text-xs"
+                  placeholder={githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredPlaceholder') : t('pages.settings.updateStatus.tokenPlaceholder')}
+                  value={tokenDraft}
+                  onChange={(e) => setTokenDraft(e.target.value)}
+                />
+              </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              disabled={!tokenDraft.trim() || saveToken.isPending}
-              onClick={() => saveToken.mutate(tokenDraft.trim())}
-            >
-              {saveToken.isPending ? t('common.saving') : t('common.save')}
-            </Button>
-            {githubToken?.hasToken && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={removeToken.isPending}
-                onClick={() => removeToken.mutate()}
-              >
-                {removeToken.isPending ? t('pages.settings.updateStatus.removing') : t('common.remove')}
-              </Button>
-            )}
-            <span className="text-[11px] text-muted-foreground">
-              {githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredHint') : t('pages.settings.updateStatus.noTokenConfiguredHint')}
-            </span>
-          </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={!tokenDraft.trim() || saveToken.isPending}
+                  onClick={() => saveToken.mutate(tokenDraft.trim())}
+                >
+                  {saveToken.isPending ? t('common.saving') : t('common.save')}
+                </Button>
+                {githubToken?.hasToken && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={removeToken.isPending}
+                    onClick={() => removeToken.mutate()}
+                  >
+                    {removeToken.isPending ? t('pages.settings.updateStatus.removing') : t('common.remove')}
+                  </Button>
+                )}
+                <span className="text-[11px] text-muted-foreground">
+                  {githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredHint') : t('pages.settings.updateStatus.noTokenConfiguredHint')}
+                </span>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

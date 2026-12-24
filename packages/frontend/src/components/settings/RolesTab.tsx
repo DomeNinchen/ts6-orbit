@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ESCALATING_PERMISSIONS, USER_PERMISSIONS, type UserPermission, type UserRole } from '@ts6/common';
 import { rolesApi } from '@/api/bots.api';
-import { useRoleSetup } from '@/hooks/use-roles';
 import { roleLabel } from '@/lib/roles';
 import { errorReason } from '@/lib/ts-errors';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +28,7 @@ const k = 'pages.settings.roles';
 export function RolesTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data } = useRoleSetup();
+  const { data, error } = useQuery({ queryKey: ['roles'], queryFn: rolesApi.list });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [resetRole, setResetRole] = useState<UserRole | null>(null);
   const [deleteRole, setDeleteRole] = useState<{ id: number; name: string } | null>(null);
@@ -59,6 +58,7 @@ export function RolesTab() {
     },
   });
 
+  if (error && !data) return <LoadError error={error} />;
   if (!data) return <PageLoader />;
 
   const usersLine = (users: string[]) => users.length ? t(`${k}.usersCount`, { count: users.length }) : t(`${k}.noUsers`);

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { errorReason } from '@/lib/ts-errors';
 
 /**
@@ -19,7 +19,7 @@ import { errorReason } from '@/lib/ts-errors';
 export function BotLogSettingsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['bot-log-settings'],
     queryFn: settingsApi.getBotLogSettings,
   });
@@ -36,6 +36,18 @@ export function BotLogSettingsCard() {
     onError: (err: any) => toast.error(t('pages.botList.retention.saveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) {
+    return (
+      <Card className="card-hero">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Database className="h-4 w-4 text-primary" /> {t('pages.botList.retention.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent><LoadError error={error} /></CardContent>
+      </Card>
+    );
+  }
   if (isLoading || !data) return <LoadingSpinner />;
 
   const active: BotLogSettings = draft ?? {

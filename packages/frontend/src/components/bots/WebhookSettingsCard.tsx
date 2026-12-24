@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { errorReason } from '@/lib/ts-errors';
 
 const FIELDS: WebhookLimit[] = ['bodyLimitKb', 'validPerMinute', 'failedPerMinute'];
@@ -18,7 +18,7 @@ const FIELDS: WebhookLimit[] = ['bodyLimitKb', 'validPerMinute', 'failedPerMinut
 export function WebhookSettingsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['webhook-settings'], queryFn: settingsApi.getWebhookSettings });
+  const { data, isLoading, error } = useQuery({ queryKey: ['webhook-settings'], queryFn: settingsApi.getWebhookSettings });
   const [draft, setDraft] = useState<WebhookSettings | null>(null);
 
   const save = useMutation({
@@ -31,6 +31,18 @@ export function WebhookSettingsCard() {
     onError: (err: any) => toast.error(t('pages.botList.webhooks.saveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) {
+    return (
+      <Card className="card-hero">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Webhook className="h-4 w-4 text-primary" /> {t('pages.botList.webhooks.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent><LoadError error={error} /></CardContent>
+      </Card>
+    );
+  }
   if (isLoading || !data) return <LoadingSpinner />;
 
   const active: WebhookSettings = draft ?? {

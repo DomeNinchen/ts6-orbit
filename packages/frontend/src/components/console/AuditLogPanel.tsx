@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 
 interface AuditLogPanelProps {
   configId: number;
@@ -107,6 +107,8 @@ export function AuditLogPanel({ configId }: AuditLogPanelProps) {
 
       {query.isLoading ? (
         <PageLoader />
+      ) : query.error && !query.data ? (
+        <LoadError error={query.error} />
       ) : entries.length === 0 ? (
         <EmptyState icon={ScrollText} title={t('pages.console.log.empty')} description={t('pages.console.log.emptyHint')} />
       ) : (

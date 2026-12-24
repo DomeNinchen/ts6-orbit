@@ -10,14 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { errorReason } from '@/lib/ts-errors';
 
 /** How long the audit trail is kept, and whether the console keeps clear of TeamSpeak's query flood limit. */
 export function ConsoleSettingsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['console-settings'], queryFn: consoleApi.getSettings });
+  const { data, isLoading, error } = useQuery({ queryKey: ['console-settings'], queryFn: consoleApi.getSettings });
   const [draft, setDraft] = useState<ConsoleSettings | null>(null);
 
   const save = useMutation({
@@ -30,6 +30,14 @@ export function ConsoleSettingsCard() {
     onError: (err: any) => toast.error(t('pages.console.settings.saveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) {
+    return (
+      <Card className="card-hero max-w-2xl">
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">{t('pages.console.settings.title')}</CardTitle></CardHeader>
+        <CardContent><LoadError error={error} /></CardContent>
+      </Card>
+    );
+  }
   if (isLoading || !data) return <LoadingSpinner />;
 
   const active = draft ?? data;

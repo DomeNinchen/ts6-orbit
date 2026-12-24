@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { isBuiltinIconId, normalizeIconId } from '@ts6/common';
 import { Search } from 'lucide-react';
 import { groupsApi } from '@/api/groups.api';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { useServerGroups } from '@/hooks/use-groups';
 import { useServerStore } from '@/stores/server.store';
 import { memberErrorReason } from '@/lib/ts-errors';
@@ -21,7 +22,7 @@ export function ClientServerGroupsDialog({ target, onClose }: { target: GroupsTa
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
-  const { data } = useServerGroups(!!target);
+  const { data, error } = useServerGroups(!!target);
   const [query, setQuery] = useState('');
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -93,7 +94,7 @@ export function ClientServerGroupsDialog({ target, onClose }: { target: GroupsTa
               </label>
             </li>
           ))}
-          {shown.length === 0 && <li className="px-2 py-3 text-sm text-muted-foreground">{t('common.noResults')}</li>}
+          {error && !data ? <li className="px-2 py-3"><LoadError error={error} /></li> : shown.length === 0 && <li className="px-2 py-3 text-sm text-muted-foreground">{t('common.noResults')}</li>}
         </ul>
         <DialogFooter className="items-center">
           <span className="mr-auto text-xs text-muted-foreground">{t('components.clientGroups.pending', { add: add.length, remove: remove.length })}</span>

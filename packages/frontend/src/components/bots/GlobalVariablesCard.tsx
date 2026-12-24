@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { timeAgo } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -29,7 +29,7 @@ export function GlobalVariablesCard({ configId, sid }: { configId: number; sid: 
   const { t } = useTranslation();
   const qc = useQueryClient();
   const key = ['global-variables', configId, sid];
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => globalVariablesApi.list(configId, sid) });
+  const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => globalVariablesApi.list(configId, sid) });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<Variable | null>(null);
 
@@ -64,7 +64,7 @@ export function GlobalVariablesCard({ configId, sid }: { configId: number; sid: 
         <p className="text-xs text-muted-foreground">{t('pages.botList.globalVariables.description', { example: '{{global.name}}', interpolation: { escapeValue: false } })}</p>
       </CardHeader>
       <CardContent className="space-y-2">
-        {isLoading || !data ? <LoadingSpinner /> : data.variables.length === 0 ? (
+        {error && !data ? <LoadError error={error} /> : isLoading || !data ? <LoadingSpinner /> : data.variables.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t('pages.botList.globalVariables.empty')}</p>
         ) : (
           <div className="overflow-x-auto">

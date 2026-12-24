@@ -20,7 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -263,7 +263,7 @@ export default function Permissions() {
   }, []);
 
   // Fetch all permission definitions
-  const { data: permDefs, isLoading: loadingDefs } = useQuery({
+  const { data: permDefs, isLoading: loadingDefs, error: defsError } = useQuery({
     queryKey: ['perm-defs', c, s],
     queryFn: () => permissionsApi.list(c!, s!),
     enabled: !!c && !!s,
@@ -271,27 +271,27 @@ export default function Permissions() {
 
   // Fetch entity lists for selectors. Find mode needs all of them at once, to
   // turn the bare ids permfind returns back into real names.
-  const { data: serverGroups } = useQuery({
+  const { data: serverGroups, error: serverGroupsError } = useQuery({
     queryKey: ['server-groups', c, s],
     queryFn: () => permissionsApi.serverGroups(c!, s!),
     enabled: !!c && !!s && (layer === 'server-group' || findMode || namesNeeded),
   });
-  const { data: channelGroups } = useQuery({
+  const { data: channelGroups, error: channelGroupsError } = useQuery({
     queryKey: ['channel-groups', c, s],
     queryFn: () => permissionsApi.channelGroups(c!, s!),
     enabled: !!c && !!s && (layer === 'channel-group' || findMode || namesNeeded),
   });
-  const { data: channels } = useQuery({
+  const { data: channels, error: channelsError } = useQuery({
     queryKey: ['channels-for-perms', c, s],
     queryFn: () => permissionsApi.channels(c!, s!),
     enabled: !!c && !!s && (layer === 'channel' || layer === 'channel-client' || findMode || namesNeeded),
   });
-  const { data: clients, isLoading: clientsListLoading } = useQuery({
+  const { data: clients, isLoading: clientsListLoading, error: clientsError } = useQuery({
     queryKey: ['clients-for-perms', c, s],
     queryFn: () => permissionsApi.clients(c!, s!),
     enabled: !!c && !!s && (layer === 'client' || layer === 'channel-client' || findMode || namesNeeded),
   });
-  const { data: offlineClients, isLoading: offlineListLoading } = useQuery({
+  const { data: offlineClients, isLoading: offlineListLoading, error: offlineError } = useQuery({
     queryKey: ['clients-db-for-perms', c, s],
     queryFn: () => permissionsApi.clientsDatabase(c!, s!),
     // Always in find/overview mode - a permission can sit on a client who
@@ -300,7 +300,7 @@ export default function Permissions() {
   });
 
   // Fetch current entity permissions
-  const { data: entityPerms, isLoading: loadingPerms } = useQuery({
+  const { data: entityPerms, isLoading: loadingPerms, error: permsError } = useQuery({
     queryKey: ['entity-perms', c, s, layer, entityKey],
     queryFn: () => (c && s && entityKey ? fetchPerms(layer, c, s, entityKey) : []),
     enabled: !!c && !!s && !!entityKey,
@@ -349,6 +349,7 @@ export default function Permissions() {
       : [],
   });
   const compareLoading = bulkMode && compareQueries.some((q) => q.isLoading);
+  const shownPermsError = bulkMode ? compareQueries.find((q) => q.error && !q.data)?.error : !entityPerms && permsError;
 
   // Parse permission definitions into categorized structure
   // TS WebQuery returns { permid, permname, permdesc } — NOT permsid
@@ -390,7 +391,7 @@ export default function Permissions() {
   // confirmed live against a real server rather than assumed from symmetry:
   // channel groups carry their id in id2, with id1 always 0, unlike every
   // other tier.
-  const { data: findRaw, isFetching: findFetching } = useQuery({
+  const { data: findRaw, isFetching: findFetching, error: findError } = useQuery({
     queryKey: ['perm-find', c, s, findPermsid],
     queryFn: () => permissionsApi.find(c!, s!, findPermsid),
     enabled: !!c && !!s && !!findPermsid && findMode,
@@ -433,7 +434,7 @@ export default function Permissions() {
   // permission appears once per contributing tier - confirmed live by setting
   // a permission a server group already granted directly on the client too
   // and watching the overview return both rows.
-  const { data: overviewRaw, isFetching: overviewFetching } = useQuery({
+  const { data: overviewRaw, isFetching: overviewFetching, error: overviewError } = useQuery({
     queryKey: ['perm-overview', c, s, ovClient, ovChannel],
     queryFn: () => permissionsApi.overview(c!, s!, Number(ovClient), Number(ovChannel)),
     enabled: !!c && !!s && !!ovClient && !!ovChannel && overviewMode,
@@ -961,6 +962,17 @@ export default function Permissions() {
 
   if (!c || !s) return <EmptyState icon={Lock} title={t('pages.noServerSelected')} />;
   if (loadingDefs) return <PageLoader />;
+  if (defsError && !permDefs) return <LoadError error={defsError} />;
+
+  // Why the lists to pick from, and the names shown for ids, are missing. Only the lists this view uses:
+  // one that failed for another tier keeps its error in the cache.
+  const allLists = whyMode || overviewMode || findMode;
+  const byClient = layer === 'client' || layer === 'channel-client';
+  const listError = ((allLists || layer === 'server-group') && !serverGroups && serverGroupsError)
+    || ((allLists || layer === 'channel-group') && !channelGroups && channelGroupsError)
+    || ((allLists || layer === 'channel' || layer === 'channel-client') && !channels && channelsError)
+    || ((allLists || byClient) && !clients && clientsError)
+    || ((allLists || (byClient && showOffline)) && !offlineClients && offlineError);
 
   const entities = (() => {
     switch (layer) {
@@ -1290,6 +1302,7 @@ export default function Permissions() {
         )}
       </div>
 
+      {allLists && listError && <LoadError error={listError} />}
       {/* Stays mounted while hidden, so a jump to the editor and back keeps the question and answer. */}
       <div className={whyMode ? undefined : 'hidden'}>
         <WhyPanel
@@ -1352,7 +1365,7 @@ export default function Permissions() {
                       <span className="text-[10px] font-mono-data text-muted-foreground">#{cl.id}</span>
                     </button>
                   ))}
-                  {overviewClients.length === 0 && (
+                  {overviewClients.length === 0 && !listError && (
                     <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noClientsFound')}</p>
                   )}
                 </div>
@@ -1401,6 +1414,8 @@ export default function Permissions() {
                   </div>
                 ) : overviewFetching ? (
                   <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                ) : overviewError && !overviewRaw ? (
+                  <div className="p-3"><LoadError error={overviewError} /></div>
                 ) : overviewResolved.length === 0 ? (
                   <div className="flex items-center justify-center h-[400px]">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.noPermissionsApply')}</p>
@@ -1531,6 +1546,8 @@ export default function Permissions() {
                   </div>
                 ) : findFetching ? (
                   <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                ) : findError && !findRaw ? (
+                  <div className="p-3"><LoadError error={findError} /></div>
                 ) : findHits.length === 0 ? (
                   <div className="flex items-center justify-center h-[400px]">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.notAssignedAnywhere')}</p>
@@ -1566,6 +1583,8 @@ export default function Permissions() {
                           <div className="col-span-3 flex items-center justify-center gap-1">
                             {loading ? (
                               <span className="text-muted-foreground">…</span>
+                            ) : findValueQueries[i]?.error && !findValueQueries[i].data ? (
+                              <LoadError error={findValueQueries[i].error} />
                             ) : !val ? (
                               <span className="text-muted-foreground">–</span>
                             ) : isBoolean ? (
@@ -1643,7 +1662,7 @@ export default function Permissions() {
                         <Plus className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       </button>
                     ))}
-                    {entities.length === 0 && (
+                    {listError ? <LoadError error={listError} /> : entities.length === 0 && (
                       <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noClientsFound')}</p>
                     )}
                   </div>
@@ -1731,7 +1750,7 @@ export default function Permissions() {
                         <span className="text-[10px] font-mono-data text-muted-foreground ml-1">#{ent.id}</span>
                       </div>
                     ))}
-                    {entities.length === 0 && (
+                    {listError ? <LoadError error={listError} /> : entities.length === 0 && (
                       <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noEntitiesFound')}</p>
                     )}
                   </div>
@@ -1912,6 +1931,9 @@ export default function Permissions() {
                 <div className="flex items-center justify-center h-[400px]">
                   <PageLoader />
                 </div>
+              ) : shownPermsError ? (
+                // Not the list: it would show every permission as not set.
+                <div className="p-3"><LoadError error={shownPermsError} /></div>
               ) : (
                 <div className="px-3 pb-3">
                   {[...categories.entries()].map(([catKey, perms]) => (

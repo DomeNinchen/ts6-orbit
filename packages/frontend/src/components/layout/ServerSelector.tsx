@@ -3,11 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAllServers, useServers, useVirtualServers } from '@/hooks/use-servers';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { useServerStore } from '@/stores/server.store';
 import { canShowAllServers } from '@/lib/server-scope';
 import { Server } from 'lucide-react';
 
 const ALL = 'all';
+
+/** Why the selector is empty. Without a selection every page only says that no server is selected; in the header a long reason would not fit. */
+export function ServerListError() {
+  const selectedSid = useServerStore((s) => s.selectedSid);
+  const all = useAllServers();
+  const { data: servers, error: serversError } = useServers();
+  const { data: virtualServers, error: virtualServersError } = useVirtualServers();
+  const error = (!servers && serversError) || (!all && !selectedSid && !virtualServers && virtualServersError);
+  return error ? <div className="mb-4"><LoadError error={error} /></div> : null;
+}
 
 export function ServerSelector() {
   const { t } = useTranslation();

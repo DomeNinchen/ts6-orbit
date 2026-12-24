@@ -17,12 +17,13 @@ import {
   useClientDbList, useClientDbSearch, useOnlineDbIds, useRefreshClientDbList,
 } from '@/hooks/use-client-database';
 import { useChannels } from '@/hooks/use-channels';
+import { useClients } from '@/hooks/use-clients';
 import { useChannelGroups, useServerGroups, useTemporaryGroups } from '@/hooks/use-groups';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { useAuthStore } from '@/stores/auth.store';
 import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ClientDbSearchBar } from '@/components/client-database/ClientDbSearchBar';
 import { ClientDbDetailDialog } from '@/components/client-database/ClientDbDetailDialog';
 import { ClientDbBanDialog } from '@/components/client-database/ClientDbBanDialog';
@@ -190,7 +191,8 @@ export default function ClientDatabase() {
   const refreshList = useRefreshClientDbList();
   const [searchParams, setSearchParams] = useState<ClientDbSearchParams | null>(null);
   const search = useClientDbSearch(searchParams);
-  const { index: banIndex } = useClientDbBanIndex();
+  const { index: banIndex, error: bansError } = useClientDbBanIndex();
+  const clientsQuery = useClients();
   const onlineIds = useOnlineDbIds();
   const { data: channelData } = useChannels();
   const { data: channelGroupData } = useChannelGroups();
@@ -481,6 +483,9 @@ export default function ClientDatabase() {
     return cols;
   }, [t, visibleColumns, groupColumns, memberSets, onlineIds, banIndex]);
 
+  // Otherwise the status column and the export would call everyone offline and not banned. A list this role may not read is no failure.
+  const statusError = [bansError, !clientsQuery.data && clientsQuery.error].find((e: any) => e && e.response?.status !== 403);
+
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Database} title={t('pages.noServerSelected')} />;
   if (list.isLoading) return <PageLoader />;
   if (list.isError) {
@@ -517,6 +522,8 @@ export default function ClientDatabase() {
             </Button>
           </div>
         </div>
+
+        {statusError && <LoadError error={statusError} />}
 
         <ClientDbSearchBar
           active={searching}

@@ -37,7 +37,7 @@ import {
   writeChannelPerms, type ChannelPermValues,
 } from '@/components/channels/ChannelPermsSection';
 import { useQueryClient } from '@tanstack/react-query';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
@@ -285,8 +285,8 @@ export default function Channels() {
   const canEdit = useAuthStore((s) => s.can('channels.edit'));
   // The delete route checks channels.delete, not channels.edit
   const canDelete = useAuthStore((s) => s.can('channels.edit') && s.can('channels.delete'));
-  const { data: channelData, isLoading: channelsLoading } = useChannels();
-  const { data: clientData } = useClients();
+  const { data: channelData, isLoading: channelsLoading, error: channelsError } = useChannels();
+  const { data: clientData, error: clientsError } = useClients();
   // Without groups.view nothing is asked for: the tree just shows no group icons.
   const canViewGroups = useAuthStore((s) => s.can('groups.view'));
   const { data: groupData } = useServerGroups(canViewGroups);
@@ -371,6 +371,7 @@ export default function Channels() {
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Hash} title={t('pages.noServerSelected')} />;
   if (channelsLoading) return <PageLoader />;
+  if (channelsError && !channelData) return <LoadError error={channelsError} />;
 
   const errorText = (err: unknown) => errorReason(err, t);
 
@@ -550,6 +551,8 @@ export default function Channels() {
           </Button>
         )}
       </div>
+
+      {clientsError && !clientData && <LoadError error={clientsError} />}
 
       {canEdit && selected.size > 0 && (
         <div className="card-hero flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">

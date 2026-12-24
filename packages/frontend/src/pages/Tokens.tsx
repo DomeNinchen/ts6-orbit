@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDuration, cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -31,15 +31,15 @@ export default function Tokens() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ['tokens', c, s], queryFn: () => tokensApi.list(c!, s!), enabled: !!c && !!s });
+  const { data, isLoading, error } = useQuery({ queryKey: ['tokens', c, s], queryFn: () => tokensApi.list(c!, s!), enabled: !!c && !!s });
   const deleteToken = useMutation({ mutationFn: (token: string) => tokensApi.delete(c!, s!, token), onSuccess: () => qc.invalidateQueries({ queryKey: ['tokens'] }), onError: toastError });
 
-  const { data: tempData, isLoading: loadingTemp } = useQuery({
+  const { data: tempData, isLoading: loadingTemp, error: tempError } = useQuery({
     queryKey: ['temp-passwords', c, s],
     queryFn: () => tempPasswordsApi.list(c!, s!),
     enabled: !!c && !!s,
   });
-  const { data: channelData } = useQuery({
+  const { data: channelData, error: channelsError } = useQuery({
     queryKey: ['channels-for-tokens', c, s],
     queryFn: () => channelsApi.list(c!, s!),
     enabled: !!c && !!s,
@@ -51,12 +51,12 @@ export default function Tokens() {
   const [tokenChannelId, setTokenChannelId] = useState('');
   const [tokenDesc, setTokenDesc] = useState('');
 
-  const { data: serverGroupData } = useQuery({
+  const { data: serverGroupData, error: serverGroupsError } = useQuery({
     queryKey: ['server-groups', c, s],
     queryFn: () => groupsApi.serverGroups(c!, s!),
     enabled: !!c && !!s && showCreateToken,
   });
-  const { data: channelGroupData } = useQuery({
+  const { data: channelGroupData, error: channelGroupsError } = useQuery({
     queryKey: ['channel-groups', c, s],
     queryFn: () => groupsApi.channelGroups(c!, s!),
     enabled: !!c && !!s && showCreateToken,
@@ -173,6 +173,7 @@ export default function Tokens() {
 
   if (!c || !s) return <EmptyState icon={KeyRound} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -194,6 +195,8 @@ export default function Tokens() {
         <CardContent>
           {loadingTemp ? (
             <PageLoader />
+          ) : tempError && !tempData ? (
+            <LoadError error={tempError} />
           ) : tempPasswords.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">{t('pages.tokens.noTempPasswords')}</p>
           ) : (
@@ -221,6 +224,9 @@ export default function Tokens() {
               <Select value={tokenGroupId} onValueChange={setTokenGroupId}>
                 <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.tokens.chooseGroup')} /></SelectTrigger>
                 <SelectContent>
+                  {tokenType === '0'
+                    ? serverGroupsError && !serverGroupData && <LoadError error={serverGroupsError} />
+                    : channelGroupsError && !channelGroupData && <LoadError error={channelGroupsError} />}
                   {(tokenType === '0' ? serverGroupList : channelGroupList).map((g) => (
                     <SelectItem key={g.id} value={String(g.id)}>
                       <span className="flex items-center gap-1.5">
@@ -238,6 +244,7 @@ export default function Tokens() {
                 <Select value={tokenChannelId} onValueChange={setTokenChannelId}>
                   <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.clients.chooseChannel')} /></SelectTrigger>
                   <SelectContent>
+                    {channelsError && !channelData && <LoadError error={channelsError} />}
                     {channels.map((ch) => (
                       <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.name}</SelectItem>
                     ))}
@@ -302,6 +309,7 @@ export default function Tokens() {
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="0">{t('pages.tokens.defaultChannel')}</SelectItem>
+                  {channelsError && !channelData && <LoadError error={channelsError} />}
                   {channels.map((ch) => <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.name}</SelectItem>)}
                 </SelectContent>
               </Select>

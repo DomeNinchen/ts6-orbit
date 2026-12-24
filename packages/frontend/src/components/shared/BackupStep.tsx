@@ -7,6 +7,7 @@ import { DatabaseBackup } from 'lucide-react';
 import { toast } from 'sonner';
 import { bulkBackupApi } from '@/api/bulk-backup.api';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { useServerStore } from '@/stores/server.store';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -42,6 +43,7 @@ export function useBackupStep(scope: BulkBackupScope, count: number, open: boole
 
   return {
     status: status.data,
+    statusError: status.data ? null : status.error,
     auto,
     failed,
     busy,
@@ -83,14 +85,14 @@ export function BackupStep({ step, disabled }: { step: BackupStepState; disabled
   const last = step.status?.last;
   return (
     <div className="space-y-2 rounded-md border border-border px-3 py-2 text-sm">
-      <p className="flex items-start gap-2">
+      <div className="flex items-start gap-2">
         <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span>
+        <div>
           {step.auto ? t('components.backupStep.auto') : last
             ? t('components.backupStep.last', { time: new Date(last.createdAt).toLocaleString(i18n.language) })
-            : t('components.backupStep.none')}
-        </span>
-      </p>
+            : step.statusError ? <LoadError error={step.statusError} /> : t('components.backupStep.none')}
+        </div>
+      </div>
       <p className="text-xs text-muted-foreground">{t('components.backupStep.scope')}</p>
       {!step.auto && !step.canSkip && (
         <Button type="button" size="sm" variant="outline" onClick={() => void step.now()} disabled={disabled || step.busy}>

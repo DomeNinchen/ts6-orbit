@@ -6,7 +6,7 @@ import { useServerStore } from '@/stores/server.store';
 import { useAllServers, useServerLabel } from '@/hooks/use-servers';
 import { isOnServer } from '@/lib/server-scope';
 import { botsApi } from '@/api/bots.api';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,7 +42,7 @@ export default function BotList() {
   const mayApprove = useAuthStore((s) => s.can('bots.approve'));
   const mayManage = useAuthStore((s) => s.can('bots.manage'));
   const pendingApprovals = useFlowApprovals({ enabled: mayApprove }).data?.pending.length ?? 0;
-  const { data, isLoading } = useBots();
+  const { data, isLoading, error } = useBots();
   const serverLabel = useServerLabel();
   const createBot = useCreateBot();
   const toggleBot = useToggleBot();
@@ -89,6 +89,7 @@ export default function BotList() {
   });
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleCreate = () => {
     if (!target) {

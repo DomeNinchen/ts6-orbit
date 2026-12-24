@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 
 // The queue refreshes every 3 s (the backend looks at TeamSpeak every 5 s); wait times count up every second.
 const REFRESH_MS = 3000;
@@ -227,7 +227,9 @@ export default function Support() {
             <CardTitle className="text-base">{t('pages.support.historyTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
-            {history.length === 0 ? (
+            {historyQ.error && !historyQ.data ? (
+              <LoadError error={historyQ.error} />
+            ) : history.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('pages.support.emptyHistory')}</p>
             ) : (
               <ul className="divide-y divide-border text-sm">

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { messagesApi } from '@/api/bans.api';
 import { useServerStore } from '@/stores/server.store';
 import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,7 @@ export default function Messages() {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['messages', c, s], queryFn: () => messagesApi.list(c!, s!), enabled: !!c && !!s });
+  const { data, isLoading, error } = useQuery({ queryKey: ['messages', c, s], queryFn: () => messagesApi.list(c!, s!), enabled: !!c && !!s });
   const deleteMutation = useMutation({ mutationFn: (msgid: number) => messagesApi.delete(c!, s!, msgid), onSuccess: () => qc.invalidateQueries({ queryKey: ['messages', c, s] }), onError: toastError });
   const sendMutation = useMutation({ mutationFn: (data: any) => messagesApi.send(c!, s!, data), onSuccess: () => { qc.invalidateQueries({ queryKey: ['messages', c, s] }); toast.success(t('pages.messages.sent')); } });
 
@@ -93,6 +93,7 @@ export default function Messages() {
 
   if (!c || !s) return <EmptyState icon={Mail} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleSend = () => {
     sendMutation.mutate({ cluid: toCluid, subject, message: body }, {

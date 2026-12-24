@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Pager } from '@/components/connection-journal/table-parts';
 import { ArrowLeft, GitCompare, RotateCcw, Search, Undo2, Upload } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -169,6 +170,7 @@ export default function SnapshotCompare() {
           {(before.type === 'backup' || after.type === 'backup') && sources.data?.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.noBackups')}</p>
           )}
+          {sources.error && !sources.data && <LoadError error={sources.error} />}
           <Button onClick={run} disabled={!source || !against || compare.isPending} data-testid="snapshot-compare-run">
             <GitCompare className="h-4 w-4 mr-1" /> {compare.isPending ? t('pages.snapshotCompare.comparing') : t('pages.snapshotCompare.compare')}
           </Button>

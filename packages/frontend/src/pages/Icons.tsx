@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { cn, formatBytes } from '@/lib/utils';
 import { sshProblem } from '@/lib/file-errors';
@@ -54,7 +54,7 @@ export default function Icons() {
 
   // Usage runs over WebQuery, so it keeps working (and stays useful) even when
   // the SSH-only icon listing above fails.
-  const { data: usage } = useQuery({
+  const { data: usage, error: usageError } = useQuery({
     queryKey: ['icon-usage', c, s],
     queryFn: () => iconsApi.usage(c!, s!),
     enabled: !!c && !!s,
@@ -272,6 +272,7 @@ export default function Icons() {
               </div>
             ) : (
               <ScrollArea className="h-[520px]">
+                {usageError && !usage && <div className="px-4 pt-4"><LoadError error={usageError} /></div>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 p-4">
                   {icons.map((icon) => {
                     const refs = usage?.[icon.iconId] ?? [];

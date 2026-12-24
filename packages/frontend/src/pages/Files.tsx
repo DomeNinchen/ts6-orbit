@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { TransferPanel } from '@/components/files/TransferPanel';
 import { UploadConflictDialog } from '@/components/files/UploadConflictDialog';
@@ -55,7 +55,7 @@ export default function Files() {
   const [previewName, setPreviewName] = useState<string | null>(null);
 
   // Fetch channel list for selector
-  const { data: channelData } = useQuery({
+  const { data: channelData, error: channelsError } = useQuery({
     queryKey: ['channels-for-files', c, s],
     queryFn: () => channelsApi.list(c!, s!),
     enabled: !!c && !!s,
@@ -80,7 +80,7 @@ export default function Files() {
   });
 
   const canSetBanner = useAuthStore((state) => state.can('channels.edit'));
-  const { data: banner } = useQuery({
+  const { data: banner, error: bannerError } = useQuery({
     queryKey: ['files-banner', c, s, selectedCid],
     queryFn: () => filesApi.banner(c!, s!, selectedCid!),
     enabled: !!c && !!s && !!selectedCid,
@@ -342,7 +342,7 @@ export default function Files() {
                     {ch.name}
                   </button>
                 ))}
-                {channels.length === 0 && (
+                {channelsError && !channelData ? <LoadError error={channelsError} /> : channels.length === 0 && (
                   <p className="text-xs text-muted-foreground text-center py-4">{t('pages.files.noChannels')}</p>
                 )}
               </div>
@@ -442,6 +442,7 @@ export default function Files() {
                   <div className="col-span-2"></div>
                 </div>
 
+                {bannerError && !banner && <div className="px-4 py-2"><LoadError error={bannerError} /></div>}
                 {files.length === 0 ? (
                   <div className="flex items-center justify-center h-[350px]">
                     <EmptyState icon={FolderOpen} title={t('pages.files.emptyDirectory')} description={t('pages.files.emptyDirectoryDescription')} />

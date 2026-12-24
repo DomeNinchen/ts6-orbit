@@ -30,7 +30,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 
 const WIKI_DEPLOYMENT = 'https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#a-public-self-service-portal';
@@ -171,6 +171,7 @@ export default function PortalSettings() {
   });
 
   if (settingsQ.isLoading) return <PageLoader />;
+  if (settingsQ.error && !settingsQ.data) return <LoadError error={settingsQ.error} />;
   // Regular server groups only (type 1); templates and query groups cannot hold a portal user.
   const groups: ServerGroupRow[] = ((groupsQ.data ?? []) as any[])
     .filter((g) => String(g.type) === '1')
@@ -221,8 +222,10 @@ export default function PortalSettings() {
           <div className="space-y-2">
             <Label>{t('pages.portalSettings.groups')}</Label>
             <p className="text-muted-foreground">{t('pages.portalSettings.groupsHint')}</p>
-            <GroupChecklist groups={groups} loaded={groupsQ.isSuccess} selected={draft.allowedGroups} label={t('pages.portalSettings.groups')}
-              onChange={(next) => setDraft((d) => ({ ...d, allowedGroups: next }))} />
+            {groupsQ.error && !groupsQ.data ? <LoadError error={groupsQ.error} /> : (
+              <GroupChecklist groups={groups} loaded={groupsQ.isSuccess} selected={draft.allowedGroups} label={t('pages.portalSettings.groups')}
+                onChange={(next) => setDraft((d) => ({ ...d, allowedGroups: next }))} />
+            )}
           </div>
 
           <div className="space-y-2">
@@ -319,7 +322,9 @@ export default function PortalSettings() {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">{t('pages.portalSettings.linksTitle')}</CardTitle></CardHeader>
         <CardContent className="text-sm">
-          {!linksQ.data?.length ? (
+          {linksQ.error && !linksQ.data ? (
+            <LoadError error={linksQ.error} />
+          ) : !linksQ.data?.length ? (
             <EmptyState icon={UserRound} title={t('pages.portalSettings.noLinks')} />
           ) : (
             <div className="relative overflow-x-auto">

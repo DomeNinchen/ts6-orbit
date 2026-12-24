@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatBytes } from '@/lib/utils';
 import { formatSeconds } from '@/lib/user-history-time';
 import { errorReason } from '@/lib/ts-errors';
@@ -31,7 +31,7 @@ const BYTES_PER_INTERVAL = 96 + 109;
 export function UserHistorySettingsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['user-history-settings'],
     queryFn: settingsApi.getUserHistorySettings,
   });
@@ -56,6 +56,14 @@ export function UserHistorySettingsCard() {
     },
   });
 
+  if (error && !data) {
+    return (
+      <Card className="card-hero">
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">{t('pages.serverStats.history.settings.title')}</CardTitle></CardHeader>
+        <CardContent><LoadError error={error} /></CardContent>
+      </Card>
+    );
+  }
   if (isLoading || !data) return <LoadingSpinner />;
 
   const active: UserHistorySettings = draft ?? { intervalSeconds: data.intervalSeconds, retentionDays: data.retentionDays };

@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BackupStep, useBackupStep } from '@/components/shared/BackupStep';
 import { useRestoreLink } from '@/components/snapshot/use-restore-link';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,7 +36,7 @@ export default function ChannelGroups() {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const qc = useQueryClient();
-  const { data, isLoading } = useChannelGroups();
+  const { data, isLoading, error } = useChannelGroups();
   const createGroup = useCreateChannelGroup();
   const deleteGroup = useDeleteChannelGroup();
 
@@ -182,12 +182,12 @@ export default function ChannelGroups() {
     }
   };
 
-  const { data: onlineClients } = useQuery({
+  const { data: onlineClients, error: onlineError } = useQuery({
     queryKey: ['clients-for-cg', c, s],
     queryFn: () => clientsApi.list(c!, s!),
     enabled: !!c && !!s && tab === 'by-client',
   });
-  const { data: offlineClients } = useQuery({
+  const { data: offlineClients, error: offlineError } = useQuery({
     queryKey: ['clients-db-for-cg', c, s],
     queryFn: () => clientsApi.database(c!, s!, 0, 500),
     enabled: !!c && !!s && tab === 'by-client' && showOffline,
@@ -197,7 +197,7 @@ export default function ChannelGroups() {
     queryFn: () => channelsApi.list(c!, s!),
     enabled: !!c && !!s && tab === 'by-client',
   });
-  const { data: clientGroups, isLoading: loadingClientGroups } = useQuery({
+  const { data: clientGroups, isLoading: loadingClientGroups, error: clientGroupsError } = useQuery({
     queryKey: ['channel-groups-by-client', c, s, selectedClient?.cldbid],
     queryFn: () => groupsApi.channelGroupsByClient(c!, s!, selectedClient!.cldbid),
     enabled: !!c && !!s && !!selectedClient,
@@ -249,6 +249,7 @@ export default function ChannelGroups() {
   }, [channelData]);
 
   const groups = Array.isArray(data) ? data : [];
+  const clientsError = (!onlineClients && onlineError) || (showOffline && !offlineClients && offlineError);
   const assignments = Array.isArray(clientGroups) ? clientGroups : [];
   // Only regular groups (type 1) can actually be assigned to a client -
   // TeamSpeak rejects its own built-in template groups with "invalid group
@@ -257,6 +258,7 @@ export default function ChannelGroups() {
 
   if (!c || !s) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -369,7 +371,7 @@ export default function ChannelGroups() {
                       <span className="truncate">{cl.name}</span>
                     </button>
                   ))}
-                  {clientCandidates.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">{t('pages.channelGroups.noClientsFound')}</p>}
+                  {clientsError ? <LoadError error={clientsError} /> : clientCandidates.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">{t('pages.channelGroups.noClientsFound')}</p>}
                 </div>
               </ScrollArea>
             </CardContent>
@@ -388,6 +390,8 @@ export default function ChannelGroups() {
                 </div>
               ) : loadingClientGroups ? (
                 <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+              ) : clientGroupsError && !clientGroups ? (
+                <div className="p-3"><LoadError error={clientGroupsError} /></div>
               ) : assignments.length === 0 ? (
                 <div className="flex items-center justify-center h-[400px]">
                   <EmptyState icon={User} title={t('pages.channelGroups.noAssignmentsTitle')} description={t('pages.channelGroups.noAssignmentsDescription')} />

@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useVirtualServerInfo } from '@/hooks/use-servers';
@@ -35,7 +36,7 @@ export default function Miscellaneous() {
   });
 
   // Identity
-  const { data: identity } = useQuery({
+  const { data: identity, error: identityError } = useQuery({
     queryKey: ['identity', selectedConfigId, selectedSid],
     queryFn: () => serversApi.getIdentity(selectedConfigId!, selectedSid),
     enabled: !!selectedConfigId,
@@ -73,7 +74,7 @@ export default function Miscellaneous() {
   const [typedName, setTypedName] = useState('');
   // Files in channels survive only with -keepfiles (without it they are gone after the deploy).
   const [keepFiles, setKeepFiles] = useState(true);
-  const { data: vsInfo } = useVirtualServerInfo();
+  const { data: vsInfo, error: vsError } = useVirtualServerInfo();
   const vsName: string = (Array.isArray(vsInfo) ? vsInfo[0] : vsInfo)?.virtualserver_name ?? '';
   const deploySnapshot = useMutation({
     mutationFn: (data: any) => serversApi.deploySnapshot(selectedConfigId!, selectedSid!, data),
@@ -181,6 +182,7 @@ export default function Miscellaneous() {
             <p className="text-[11px] text-muted-foreground">
               {t('pages.misc.identityDescription')}
             </p>
+            {identityError && !identity && <LoadError error={identityError} />}
             <div>
               <Label className="text-xs">{t('pages.misc.current', { name: identity?.client_nickname || '...' })}</Label>
               <div className="flex gap-2 mt-1">
@@ -248,6 +250,7 @@ export default function Miscellaneous() {
             <Checkbox id="deploy-keep-files" checked={keepFiles} onCheckedChange={(v) => setKeepFiles(v === true)} data-testid="snapshot-keep-files" />
             <Label htmlFor="deploy-keep-files" className="text-xs leading-snug">{t('pages.misc.deployKeepFiles')}</Label>
           </div>
+          {vsError && !vsInfo && <LoadError error={vsError} />}
           <div className="space-y-1">
             <Label htmlFor="deploy-confirm-name" className="text-xs">{t('pages.misc.deployTypeName', { name: vsName })}</Label>
             <Input id="deploy-confirm-name" value={typedName} onChange={(e) => setTypedName(e.target.value)} autoComplete="off" data-testid="snapshot-confirm-name" />
