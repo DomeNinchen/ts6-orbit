@@ -158,9 +158,9 @@ function eachNode(nodes: WidgetChannelNode[], visit: (node: WidgetChannelNode) =
 }
 
 /**
- * Marks the channels of the tree that have a banner a guest sees in the TeamSpeak client too, and
- * returns where each one comes from (#604): an https address (the client loads no http), or a file on
- * the TeamSpeak server in any channel but one with a password.
+ * Marks the channels of the tree that have a banner and returns where each one comes from (#604): an
+ * https address (the client loads no http), or a file on the TeamSpeak server in any channel but one
+ * with a password, released or not. Whether a visitor may see that file is checked in bannerImage.
  */
 function addBanners(tree: WidgetChannelNode[], channels: any[], configId: number, sid: number): Map<number, BannerSource> {
   const banners = new Map<number, BannerSource>();
@@ -267,9 +267,11 @@ widgetPublicRoutes.get('/:token/icon/:iconId', byToken, iconHandler);
 // GET /:token/banner/:cid, /s/:path/banner/:cid — the banner of a channel shown in the widget (#604)
 const bannerHandler = async (req: Request, res: Response, next: (err?: unknown) => void) => {
   try {
-    const widget = await getWidget(res.locals.widgetToken as string, req);
-    const file = widget?.banners.get(Number(req.params.cid));
-    const image = file && await bannerImage(req.app, file);
+    const token = res.locals.widgetToken as string;
+    const source = (await getWidget(token, req))?.banners.get(Number(req.params.cid));
+    // Read on every request, not kept with the widget data: a release that is taken back counts at once (#637).
+    const widget = source && await req.app.locals.prisma.widget.findUnique({ where: { token }, select: { enabled: true, showBanners: true, bannerChannels: true } });
+    const image = source && widget?.enabled && widget.showBanners && await bannerImage(req.app, source, 'cid' in source && parseChannelList(widget.bannerChannels).includes(source.cid));
     if (!image) return res.status(404).json({ error: 'Banner not available' });
     sendImage(res, image, 300);
   } catch (err) { next(err); }

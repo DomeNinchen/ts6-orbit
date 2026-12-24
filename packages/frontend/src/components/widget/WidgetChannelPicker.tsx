@@ -13,14 +13,17 @@ interface Props {
   virtualServerId: number;
   value: number[];
   onChange: (cids: number[]) => void;
+  forBanners?: boolean;
 }
 
 /**
  * Picks the channels a widget shows when it is set to "selected channels" (#555). A channel is only
  * public with every channel above it, so ticking one ticks its parents and unticking one unticks
  * its children - what is ticked here is exactly what the backend shows.
+ * With `forBanners` it picks the channels whose pictures are released as banners (#637): each one
+ * stands for itself, and one with a password cannot be ticked, as its files stay out anyway.
  */
-export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, onChange }: Props) {
+export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, onChange, forBanners = false }: Props) {
   const { t } = useTranslation();
   const { data: channels = [], isLoading, isError, error } = useQuery({
     queryKey: ['widget-channels', serverConfigId, virtualServerId],
@@ -48,9 +51,12 @@ export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, on
   }, [channels]);
 
   const selected = new Set(value);
+  const pickable = forBanners ? channels.filter((c) => !c.hasPassword) : channels;
   const toggle = (cid: number, on: boolean) => {
     const next = new Set(selected);
-    if (on) {
+    if (forBanners) {
+      if (on) next.add(cid); else next.delete(cid);
+    } else if (on) {
       for (let cur = byCid.get(cid); cur && !next.has(cur.cid); cur = byCid.get(cur.pid)) next.add(cur.cid);
     } else {
       const drop = (id: number) => { next.delete(id); channels.filter((c) => c.pid === id).forEach((c) => drop(c.cid)); };
@@ -63,9 +69,9 @@ export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, on
   if (isError) return <p className="text-sm text-destructive">{t('components.widgetManager.channelsLoadFailed')} {errorReason(error, t)}</p>;
 
   return (
-    <div className="space-y-2">
+    <div role="group" aria-label={t(forBanners ? 'components.widgetManager.bannerChannels' : 'components.widgetManager.channelVisibility')} className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => onChange(channels.map((c) => c.cid))}>
+        <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => onChange(pickable.map((c) => c.cid))}>
           {t('components.widgetManager.selectAllChannels')}
         </Button>
         <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => onChange([])}>
@@ -78,7 +84,7 @@ export function WidgetChannelPicker({ serverConfigId, virtualServerId, value, on
       <div className="max-h-64 overflow-y-auto rounded-md border p-2 space-y-0.5">
         {rows.map(({ channel: c, depth }) => (
           <label key={c.cid} className="flex items-center gap-2 text-sm py-0.5 cursor-pointer min-w-0" style={{ paddingLeft: depth * 16 }}>
-            <Checkbox checked={selected.has(c.cid)} onCheckedChange={(v) => toggle(c.cid, v === true)} />
+            <Checkbox checked={selected.has(c.cid)} disabled={forBanners && c.hasPassword && !selected.has(c.cid)} onCheckedChange={(v) => toggle(c.cid, v === true)} />
             <span className="truncate">{c.name}</span>
             {c.hasPassword && <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t('components.publicPage.passwordChannel')} />}
           </label>

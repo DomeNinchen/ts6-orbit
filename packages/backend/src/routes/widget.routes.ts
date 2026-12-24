@@ -16,7 +16,7 @@ import {
 export const widgetRoutes: Router = Router();
 
 const include = { serverConfig: { select: { id: true, name: true, host: true } } };
-const MAX_VISIBLE_CHANNELS = 5000;
+const MAX_PICKED_CHANNELS = 5000;
 
 async function assertAccess(req: Request, serverConfigId: number, virtualServerId: number): Promise<void> {
   if (req.user!.role === 'admin') return;
@@ -24,9 +24,9 @@ async function assertAccess(req: Request, serverConfigId: number, virtualServerI
   if (!grantCovers(grant, virtualServerId)) throw new AppError(403, 'No access to this virtual server');
 }
 
-/** The stored row as the API returns it: the channel selection and the FAQ as lists. */
+/** The stored row as the API returns it: the channel selections and the FAQ as lists. */
 function toConfig(w: any) {
-  return { ...w, visibleChannels: parseChannelList(w.visibleChannels), faq: parseFaq(w.faq) };
+  return { ...w, visibleChannels: parseChannelList(w.visibleChannels), bannerChannels: parseChannelList(w.bannerChannels), faq: parseFaq(w.faq) };
 }
 
 /** The settings of a create or update body, validated; absent fields stay absent. */
@@ -63,12 +63,13 @@ function settingsOf(body: any): Record<string, unknown> {
     if (body.channelVisibility !== 'all' && body.channelVisibility !== 'selected') throw new AppError(400, 'Invalid channelVisibility');
     out.channelVisibility = body.channelVisibility;
   }
-  if (body.visibleChannels !== undefined) {
-    const list = body.visibleChannels;
-    if (!Array.isArray(list) || list.length > MAX_VISIBLE_CHANNELS || !list.every((cid) => Number.isSafeInteger(cid) && cid > 0)) {
-      throw new AppError(400, 'Invalid visibleChannels');
+  for (const key of ['visibleChannels', 'bannerChannels'] as const) {
+    const list = body[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || list.length > MAX_PICKED_CHANNELS || !list.every((cid) => Number.isSafeInteger(cid) && cid > 0)) {
+      throw new AppError(400, `Invalid ${key}`);
     }
-    out.visibleChannels = JSON.stringify([...new Set(list)]);
+    out[key] = JSON.stringify([...new Set(list)]);
   }
   if (body.publicAddress !== undefined) {
     // Goes into a ts3server:// link as the host: a host name, IPv4 or [IPv6] address, nothing that could add parameters.

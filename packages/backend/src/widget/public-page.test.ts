@@ -34,7 +34,7 @@ const BANNERS: Record<string, string> = {
   5: image(1, 'own.png'), 6: image(7, 'locked.png'), 7: 'http://tracker.example/x.png',
 };
 const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(500, 1)]);
-const FILES: Record<string, Buffer> = { '1/own.png': PNG, '5/other channel.png': PNG, '2/big.png': Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), '7/locked.png': PNG };
+const FILES: Record<string, Buffer> = { '1/own.png': PNG, '5/other channel.png': PNG, '2/big.png': Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), '7/locked.png': PNG, '3/in-password-channel.png': PNG };
 /** Needed download power of channel 7, and what the default server group (8) has. */
 const power = { needed: 75, guest: 25 };
 const client = (clid: number, cid: number, nick: string, groups = '8', status: Record<string, string> = {}) => ({
@@ -65,7 +65,7 @@ const prisma = {
     create: async ({ data }: any) => {
       unique(data);
       const w = {
-        id: nextId++, enabled: true, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, showBanners: true, maxChannelDepth: 5,
+        id: nextId++, enabled: true, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, showBanners: false, bannerChannels: '[]', maxChannelDepth: 5,
         displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '',
         aboutEnabled: false, about: '', rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
       };
@@ -104,18 +104,18 @@ const ts = {
   },
 };
 
-// TeamSpeak's file transfer: a ticket over SSH, then the bytes over TCP for its key.
+// TeamSpeak's file transfer: a ticket over SSH, then the bytes over TCP for its key. Connection 2 names a port nobody listens on.
 const ticketsAsked: string[] = [];
 const fileServer = createServer((socket) => {
   socket.on('error', () => {});
   socket.once('data', (key) => socket.end(FILES[Buffer.from(key.toString(), 'hex').toString()]));
 }).listen(0, '127.0.0.1');
-const executeCommand = async (_configId: number, _sid: number, command: string) => {
+const executeCommand = async (configId: number, _sid: number, command: string) => {
   const param = (name: string) => new RegExp(`${name}=(\\S*)`).exec(command)?.[1] ?? '';
   const file = param('cid') + param('name').replace(/\\s/g, ' ').replace(/\\\//g, '/');
   ticketsAsked.push(file);
   if (!FILES[file]) return 'status=2051 msg=file\\snot\\sfound';
-  return `ftkey=${Buffer.from(file).toString('hex')} port=${(fileServer.address() as AddressInfo).port} size=${FILES[file].length} ip=127.0.0.1`;
+  return `ftkey=${Buffer.from(file).toString('hex')} port=${configId === 2 ? 1 : (fileServer.address() as AddressInfo).port} size=${FILES[file].length} ip=127.0.0.1`;
 };
 
 const app = express();
@@ -224,6 +224,7 @@ test('settings are validated; a change empties the cache', async () => {
   for (const body of [
     { displayMode: 'huge' }, { channelVisibility: 'some' }, { visibleChannels: [1, 'x'] }, { visibleChannels: [-1] },
     { publicAddress: 'host?port=1&cid=2' }, { publicAddress: 'ts3server://x' }, { theme: '__proto__' }, { enabled: 'no' }, { showBanners: 'no' },
+    { bannerChannels: 7 }, { bannerChannels: ['7'] }, { bannerChannels: [0] },
   ]) {
     assert.equal((await call('PATCH', `/api/widgets/${w.json.id}`, body)).status, 400, JSON.stringify(body));
   }
@@ -368,8 +369,7 @@ test('switched off: every public address answers like an unknown widget, cached 
 // --- #604: channel banners ---
 
 test('banners: only those a guest could see too, only of shown channels, and no address reaches the visitor', async () => {
-  const w = (await call('POST', '/api/widgets', { name: 'Banners', serverConfigId: 1, displayMode: 'page', publicPath: 'banner-page' })).json;
-  assert.equal(w.showBanners, true, 'on by default');
+  const w = (await call('POST', '/api/widgets', { name: 'Banners', serverConfigId: 1, displayMode: 'page', publicPath: 'banner-page', showBanners: true })).json;
   const data = await call('GET', `/api/widget/${w.token}/data`);
   const marked: number[] = [];
   const walk = (nodes: any[]) => nodes.forEach((n) => { if (n.banner) marked.push(n.cid); walk(n.children); });
@@ -410,9 +410,62 @@ test('banners: a file that is no picture is refused; enough guest power opens a 
   FILES['1/page.html'] = Buffer.from('<html><script>alert(1)</script></html>');
   FILES['7/locked2.png'] = PNG;
   power.guest = 75;
-  const w = (await call('POST', '/api/widgets', { name: 'Banners 2', serverConfigId: 1 })).json;
+  const w = (await call('POST', '/api/widgets', { name: 'Banners 2', serverConfigId: 1, showBanners: true })).json;
   assert.equal((await call('GET', `/api/widget/${w.token}/banner/1`)).status, 404);
   assert.equal((await call('GET', `/api/widget/${w.token}/banner/6`)).status, 200);
+});
+
+test('banners: a released channel needs no guest power, in the releasing widget only, until it is taken back (#637)', async () => {
+  power.guest = 25;
+  // 4 shows a file of the password channel 3, 5 and 6 one each of channel 7, which needs more power than a guest has
+  Object.assign(BANNERS, { 4: image(3, 'in-password-channel.png'), 5: image(7, 'r1.png'), 6: image(7, 'r2.png') });
+  Object.assign(FILES, { '7/r1.png': PNG, '7/r2.png': PNG });
+  const create = async (bannerChannels?: number[]) => (await call('POST', '/api/widgets', { name: 'R', serverConfigId: 1, showBanners: true, bannerChannels })).json;
+  const get = async (w: any, cid: number) => (await fetch(`${base}/api/widget/${w.token}/banner/${cid}`)).status;
+  const [strict, open] = [await create(), await create([3, 7])];
+  assert.deepEqual([strict.bannerChannels, open.bannerChannels], [[], [3, 7]]);
+
+  // the same file for both widgets, asked for in both orders
+  assert.deepEqual([await get(strict, 5), await get(open, 5)], [404, 200]);
+  assert.deepEqual([await get(open, 6), await get(strict, 6)], [200, 404]);
+  assert.equal(await get(open, 4), 404, 'a channel with a password stays out');
+  assert.equal(await get(await create([5]), 5), 404, 'the channel that holds the file counts, not the one that shows it');
+
+  // taken back or switched off while a request still waits for TeamSpeak
+  const execute = ts.execute;
+  for (const change of [{ enabled: false }, { showBanners: false }, { bannerChannels: [] }]) {
+    await call('PATCH', `/api/widgets/${open.id}`, { enabled: true, showBanners: true });
+    let release!: () => void, asked!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const reached = new Promise<void>((r) => { asked = r; });
+    ts.execute = async (...args) => { asked(); await gate; return execute(...args); };
+    const waiting = get(open, 5);
+    await reached;
+    assert.equal((await call('PATCH', `/api/widgets/${open.id}`, change)).status, 200);
+    ts.execute = execute;
+    release();
+    assert.deepEqual([await waiting, await get(open, 5), await get(open, 6)], [404, 404, 404], JSON.stringify(change));
+  }
+});
+
+test('banners: the log names the reason once per kept answer, and of a web address only the host (#637)', async (t) => {
+  const log = t.mock.method(console, 'warn', () => {});
+  const reason = async (url: string, serverConfigId = 1, lines = 1) => {
+    BANNERS[1] = url;
+    log.mock.resetCalls();
+    const w = (await call('POST', '/api/widgets', { name: 'Log', serverConfigId, showBanners: true })).json;
+    for (let i = 0; i < 2; i++) assert.equal((await fetch(`${base}/api/widget/${w.token}/banner/1`)).status, 404);
+    assert.equal(log.mock.callCount(), lines, 'one line for two requests');
+    return String(log.mock.calls[0]?.arguments[0]);
+  };
+  Object.assign(FILES, { '7/l1.png': PNG, '1/l2.png': FILES['2/big.png'], '1/l3.png': Buffer.from('<?xml version="1.0"?><config/>') });
+  assert.match(await reason(image(7, 'l1.png')), /^\[Banner\] 1\/1: \/l1\.png of channel 7 is not shown: the channel needs download power 75, a guest has 25/);
+  assert.match(await reason(image(1, 'l2.png')), /2097660 bytes, the limit is 2097152/);
+  assert.match(await reason(image(1, 'l3.png')), /not a picture$/);
+  assert.match(await reason(image(1, 'gone.png')), /TeamSpeak error 2051: file not found/);
+  assert.match(await reason(image(1, 'own.png'), 2), /ECONNREFUSED/);
+  await reason(image(1, 'l3.png'), 2, 0); // left alone for a while after a failure, which is in the log already
+  assert.equal(await reason('https://user:secret@127.0.0.1/x.png?token=secret'), '[Banner] picture from 127.0.0.1 is not shown: Private/reserved IP addresses are blocked');
 });
 
 test('banners from the web: https only, 2 MB, pictures only, never a private address, also after a redirect', async () => {
@@ -437,7 +490,7 @@ test('banners from the web: https only, 2 MB, pictures only, never a private add
   const to = (url: string) => `${PUBLIC}/to?${encodeURIComponent(url)}`;
   const status = async (url: string) => {
     BANNERS[1] = url;
-    const w = (await call('POST', '/api/widgets', { name: 'Web', serverConfigId: 1 })).json;
+    const w = (await call('POST', '/api/widgets', { name: 'Web', serverConfigId: 1, showBanners: true })).json;
     const data = await call('GET', `/api/widget/${w.token}/data`);
     assert.ok(!data.text.includes('93.184.216.34'), 'the address leaked');
     return (await fetch(`${base}/api/widget/${w.token}/banner/1`)).status;

@@ -100,7 +100,8 @@ export function detectImageType(data: Buffer): string | null {
     return 'image/webp';
   }
   const head = data.subarray(0, 512).toString('utf8').replace(/^﻿/, '').trimStart();
-  if (head.startsWith('<?xml') || head.startsWith('<svg')) return 'image/svg+xml';
+  // "<?xml" begins any XML file, only an <svg> element makes it a picture
+  if (/^<(\?xml|svg)/.test(head) && /<(svg:)?svg[\s>]/.test(data.toString('utf8'))) return 'image/svg+xml';
   return null;
 }
 
