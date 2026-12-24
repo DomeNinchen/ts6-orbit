@@ -1,4 +1,5 @@
 import api from './client';
+import type { StreamDefaults, StreamDefaultsResponse } from './settings.api';
 import type { ConnectionDiagnosis, DiagnosisRequest, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotRestoreRequest, SnapshotRestoreResult, VirtualServerDeleteResult } from '@ts6/common';
 
 export const serversApi = {
@@ -7,6 +8,10 @@ export const serversApi = {
   create: (data: any) => api.post('/servers', data).then((r) => r.data),
   update: (id: number, data: any) => api.put(`/servers/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/servers/${id}`),
+  /** What this connection's music bots stream with. */
+  getStreamSettings: (id: number): Promise<StreamDefaultsResponse> => api.get(`/servers/${id}/stream-settings`).then((r) => r.data),
+  /** Changes only the settings it names. */
+  setStreamSettings: (id: number, changes: Partial<StreamDefaults>): Promise<StreamDefaultsResponse> => api.put(`/servers/${id}/stream-settings`, changes).then((r) => r.data),
   test: (id: number) => api.post(`/servers/${id}/test`).then((r) => r.data),
   diagnose: (id: number): Promise<ConnectionDiagnosis> => api.post(`/servers/${id}/diagnose`).then((r) => r.data),
   diagnoseValues: (values: DiagnosisRequest): Promise<ConnectionDiagnosis> => api.post('/servers/diagnose', values).then((r) => r.data),

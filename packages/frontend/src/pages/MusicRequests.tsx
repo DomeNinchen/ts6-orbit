@@ -47,7 +47,7 @@ export default function MusicRequests() {
             onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
             ),
-            onError: (err) => { if (!liveErrorToast(err)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
+            onError: (err) => { if (!liveErrorToast(err, c ?? undefined)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
         });
     };
 

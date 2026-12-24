@@ -22,7 +22,7 @@ test('a video skipped by the duration filter becomes a readable 400', () => {
   assert.ok(err instanceof AppError);
   assert.equal(err.statusCode, 400);
   assert.equal(err.code, 'VIDEO_TOO_LONG');
-  assert.equal(err.message, 'The video is longer than 15 minutes, the limit for a stream (an admin can raise it under Settings -> Streaming)');
+  assert.equal(err.message, 'The video is longer than 15 minutes, the limit for a stream (an admin can raise it for this server connection under Settings -> Streaming)');
   assert.match(missingDownloadError(stdout, 240 * 60).message, /longer than 240 minutes/);
 });
 

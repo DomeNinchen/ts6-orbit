@@ -883,7 +883,7 @@ export class VoiceBot extends EventEmitter {
     if (isLive) {
       const live = await this.config.getLiveSettings?.();
       if (live && !live.liveAudioEnabled) {
-        throw new AppError(400, 'Live streams are switched off - an admin can allow them under Settings -> Streaming', undefined, 'LIVE_DISABLED');
+        throw new AppError(400, 'Live streams are switched off - an admin can allow them for this server connection under Settings -> Streaming', undefined, 'LIVE_DISABLED');
       }
       if (!opts.continuing) item.liveEndsAt = live?.liveMaxMinutes ? Date.now() + live.liveMaxMinutes * 60_000 : undefined;
     }
