@@ -77,8 +77,8 @@ export function EventsPanel({
   return (
     <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
       <p className="text-xs text-muted-foreground">{t('pages.console.events.intro')}</p>
-      {!sshAvailable && <p className="text-xs text-amber-600 dark:text-amber-400">{t('pages.console.events.noSsh')}</p>}
-      {sshAvailable && sid === 0 && <p className="text-xs text-amber-600 dark:text-amber-400">{t('pages.console.events.needVirtualServer')}</p>}
+      {!sshAvailable && <p className="text-xs text-amber-800 dark:text-amber-400">{t('pages.console.events.noSsh')}</p>}
+      {sshAvailable && sid === 0 && <p className="text-xs text-amber-800 dark:text-amber-400">{t('pages.console.events.needVirtualServer')}</p>}
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {CONSOLE_EVENT_CATEGORIES.map((category) => (
@@ -163,7 +163,7 @@ export function EventsPanel({
         </div>
       </div>
 
-      {listener.dropped > 0 && <p className="text-xs text-amber-600 dark:text-amber-400">{t('pages.console.events.dropped', { count: listener.dropped })}</p>}
+      {listener.dropped > 0 && <p className="text-xs text-amber-800 dark:text-amber-400">{t('pages.console.events.dropped', { count: listener.dropped })}</p>}
       {status?.refused.map((refusal) => (
         <p key={refusal.category} className="text-xs text-destructive">
           {t('pages.console.events.refused', {

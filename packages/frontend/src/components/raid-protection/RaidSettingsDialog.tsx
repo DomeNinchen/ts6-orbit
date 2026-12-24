@@ -169,7 +169,7 @@ export function RaidSettingsDialog({ config, onClose, onSaved }: { config: RaidP
                 <SwitchRow id="raid-ban-ip" label={t('pages.raid.settings.banIp')} hint={t('pages.raid.settings.banIpHint')} checked={settings.banIp} onChange={(v) => set('banIp', v)} />
                 {settings.banIp && (
                   <div role="alert" className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
                     <p>{t('pages.raid.settings.banIpWarning')}</p>
                   </div>
                 )}

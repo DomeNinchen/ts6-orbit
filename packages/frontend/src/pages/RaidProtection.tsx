@@ -124,7 +124,7 @@ export default function RaidProtection() {
             </div>
             {status.actionsDisabled && (
               <div role="status" className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
                 <p>{t('pages.raid.actionsDisabled')}</p>
               </div>
             )}
@@ -146,7 +146,7 @@ export default function RaidProtection() {
             )}
             {status.pausedUntil && status.pauseReason && (
               <div role="status" className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
-                <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
                 <p>{t(`pages.raid.paused.${status.pauseReason}`, { time: formatTempDate(status.pausedUntil) })}</p>
               </div>
             )}

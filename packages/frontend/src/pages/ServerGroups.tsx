@@ -341,7 +341,7 @@ export default function ServerGroups() {
                       />
                       {protectedSet.has(Number(g.sgid)) ? (
                         <span title={t('pages.serverGroups.protectedBadge')} className="shrink-0" data-testid="group-protected-icon">
-                          <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-label={t('pages.serverGroups.protectedBadge')} />
+                          <ShieldCheck className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" aria-label={t('pages.serverGroups.protectedBadge')} />
                         </span>
                       ) : (
                         <Shield className="h-3.5 w-3.5 shrink-0" />

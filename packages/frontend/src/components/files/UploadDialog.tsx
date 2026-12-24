@@ -209,7 +209,7 @@ export function UploadDialog({ open, initialItems, target, channelName, maxUploa
 
         {flaggedGroups > 0 && (
           <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-            <div className="flex items-center gap-2 font-medium text-amber-400">
+            <div className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-400">
               <AlertTriangle className="h-4 w-4 shrink-0" /> {t('pages.files.uploadDialog.bannerTitle')}
             </div>
             <p className="text-muted-foreground">{t('pages.files.uploadDialog.banner', { count: flaggedGroups })}</p>

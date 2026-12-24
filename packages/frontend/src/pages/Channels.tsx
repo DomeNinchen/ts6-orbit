@@ -206,7 +206,7 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
         <span className="text-right text-[10px] font-mono-data text-muted-foreground/50">#{node.cid}</span>
 
         <div className="flex items-center gap-1.5">
-          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-400/60" />}
+          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-700 dark:text-amber-400/60" />}
           {(node.total_clients > 0 || clients.length > 0) && (
             <span className="ml-auto flex items-center gap-0.5 text-[10px] text-muted-foreground font-mono-data">
               <Users className="h-3 w-3" />

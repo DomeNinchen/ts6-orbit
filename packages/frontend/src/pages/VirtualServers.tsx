@@ -57,7 +57,7 @@ function DeleteCleanupList({ result }: { result: VirtualServerDeleteResult }) {
         </>
       ) : <p>{t('pages.virtualServers.cleanupNothing')}</p>}
       {c.widgets.length > 0 && (
-        <p className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
+        <p className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-400">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{t('pages.virtualServers.cleanupWidgets', { names: c.widgets.map((w) => w.name).join(', ') })}</span>
         </p>

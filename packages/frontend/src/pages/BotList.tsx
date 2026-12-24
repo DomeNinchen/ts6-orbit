@@ -158,7 +158,7 @@ export default function BotList() {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {bot.kind === 'subflow' ? (
-                    <Badge variant="outline" className="text-[10px] gap-1 border-sky-500/40 text-sky-400" title={t('pages.botList.subflowHint')}>
+                    <Badge variant="outline" className="text-[10px] gap-1 border-sky-500/40 text-sky-800 dark:text-sky-400" title={t('pages.botList.subflowHint')}>
                       <Workflow className="h-3 w-3" aria-hidden /> {t('pages.botList.subflowBadge', { version: bot.version })}
                     </Badge>
                   ) : (

@@ -196,7 +196,7 @@ function RoleEditor({ editing, onChange, onSave, saving, onClose }: {
                   />
                   <span>
                     {t(`pages.settings.users.permissions.labels.${p.replace('.', '_')}`)}
-                    {escalating && <span className="ml-1.5 text-amber-600 dark:text-amber-400">({t('pages.settings.users.permissions.escalating')})</span>}
+                    {escalating && <span className="ml-1.5 text-amber-800 dark:text-amber-400">({t('pages.settings.users.permissions.escalating')})</span>}
                   </span>
                 </label>
               );

@@ -24,7 +24,7 @@ interface Props {
 function P({ code, desc, example }: { code: string; desc: string; example?: string }) {
   return (
     <div className="py-1.5 grid grid-cols-[1fr_1.4fr_1.6fr] gap-2 items-start text-xs border-b border-border/40 last:border-0">
-      <code className="text-[11px] font-mono text-emerald-400 break-all">{code}</code>
+      <code className="text-[11px] font-mono text-emerald-800 dark:text-emerald-400 break-all">{code}</code>
       <span className="text-muted-foreground">{desc}</span>
       {example ? (
         <code className="text-[10px] font-mono text-muted-foreground/70 bg-muted/40 rounded-sm px-1.5 py-0.5 break-all">{example}</code>
@@ -173,9 +173,9 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
 
           <SectionHeader>{pr('var.h2')}</SectionHeader>
           <div className="text-xs text-muted-foreground space-y-1 mt-1">
-            <p><Trans i18nKey="components.placeholderReference.var.example1">Visit counter: Increment <code className="text-emerald-400">visit_count</code> by 1 on each join</Trans></p>
-            <p><Trans i18nKey="components.placeholderReference.var.example2">Last seen: Set <code className="text-emerald-400">{'lastseen_{{event.client_database_id}}'}</code> to <code className="text-emerald-400">{'{{time.timestamp}}'}</code></Trans></p>
-            <p><Trans i18nKey="components.placeholderReference.var.example3">Online time tracking: Increment <code className="text-emerald-400">{'onlinetime_{{event.clid}}'}</code></Trans></p>
+            <p><Trans i18nKey="components.placeholderReference.var.example1">Visit counter: Increment <code className="text-emerald-800 dark:text-emerald-400">visit_count</code> by 1 on each join</Trans></p>
+            <p><Trans i18nKey="components.placeholderReference.var.example2">Last seen: Set <code className="text-emerald-800 dark:text-emerald-400">{'lastseen_{{event.client_database_id}}'}</code> to <code className="text-emerald-800 dark:text-emerald-400">{'{{time.timestamp}}'}</code></Trans></p>
+            <p><Trans i18nKey="components.placeholderReference.var.example3">Online time tracking: Increment <code className="text-emerald-800 dark:text-emerald-400">{'onlinetime_{{event.clid}}'}</code></Trans></p>
           </div>
         </TabsContent>
         )}
@@ -199,7 +199,7 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
           <SectionHeader>{pr('temp.h2')}</SectionHeader>
           <p className="text-xs text-muted-foreground mb-1">
             <Trans i18nKey="components.placeholderReference.temp.storeAsIntro">
-              WebQuery and HTTP Request actions have a "Store As" field. The FULL result list is saved as a temp variable — even a single-row command like clientinfo or serverinfo, so access it with an explicit <code className="text-emerald-400">.0.</code> for "the first (only) row".
+              WebQuery and HTTP Request actions have a "Store As" field. The FULL result list is saved as a temp variable — even a single-row command like clientinfo or serverinfo, so access it with an explicit <code className="text-emerald-800 dark:text-emerald-400">.0.</code> for "the first (only) row".
             </Trans>
           </p>
           <P code={'{{temp.server.0.virtualserver_clientsonline}}'} desc={pr('temp.serverOnline.desc')} example={pr('temp.serverOnline.example')} />
@@ -235,7 +235,7 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
         <TabsContent value="filter" className="mt-0 pr-3">
           <p className="text-xs text-muted-foreground mb-2">
             <Trans i18nKey="components.placeholderReference.filter.intro">
-              Filters transform values. Apply with pipe syntax: <code className="text-emerald-400">{'{{value|filter}}'}</code>
+              Filters transform values. Apply with pipe syntax: <code className="text-emerald-800 dark:text-emerald-400">{'{{value|filter}}'}</code>
             </Trans>
           </p>
           <P code="uptime" desc={pr('filter.uptime.desc')} example='{{temp.server.virtualserver_uptime|uptime}} → "5d 3h 42m"' />
@@ -264,11 +264,11 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
 
           <SectionHeader>{pr('functions.h1')}</SectionHeader>
           <div className="text-xs text-muted-foreground space-y-1 mt-1">
-            <p><code className="text-emerald-400">event.client_type == 0</code> &mdash; {pr('functions.condition1')}</p>
-            <p><code className="text-emerald-400">{"hasGroup(event.client_servergroups, '7')"}</code> &mdash; {pr('functions.condition2')}</p>
-            <p><code className="text-emerald-400">time.hours {'>='} 22 or time.hours {'<'} 6</code> &mdash; {pr('functions.condition3')}</p>
-            <p><code className="text-emerald-400">event.ctid == 42</code> &mdash; {pr('functions.condition4')}</p>
-            <p><code className="text-emerald-400">temp.vpn.security.vpn == true</code> &mdash; {pr('functions.condition5')}</p>
+            <p><code className="text-emerald-800 dark:text-emerald-400">event.client_type == 0</code> &mdash; {pr('functions.condition1')}</p>
+            <p><code className="text-emerald-800 dark:text-emerald-400">{"hasGroup(event.client_servergroups, '7')"}</code> &mdash; {pr('functions.condition2')}</p>
+            <p><code className="text-emerald-800 dark:text-emerald-400">time.hours {'>='} 22 or time.hours {'<'} 6</code> &mdash; {pr('functions.condition3')}</p>
+            <p><code className="text-emerald-800 dark:text-emerald-400">event.ctid == 42</code> &mdash; {pr('functions.condition4')}</p>
+            <p><code className="text-emerald-800 dark:text-emerald-400">temp.vpn.security.vpn == true</code> &mdash; {pr('functions.condition5')}</p>
           </div>
         </TabsContent>
         )}
@@ -307,7 +307,7 @@ export function PlaceholderReference({ open, onOpenChange }: Props) {
           <DialogTitle className="text-base">{t('components.placeholderReference.dialogTitle')}</DialogTitle>
           <p className="text-xs text-muted-foreground">
             <Trans i18nKey="components.placeholderReference.dialogIntro">
-              Use <code className="text-emerald-400">{'{{placeholder}}'}</code> in any text field. Values are resolved at runtime.
+              Use <code className="text-emerald-800 dark:text-emerald-400">{'{{placeholder}}'}</code> in any text field. Values are resolved at runtime.
             </Trans>
           </p>
         </DialogHeader>

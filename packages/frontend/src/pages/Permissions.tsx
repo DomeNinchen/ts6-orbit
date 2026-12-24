@@ -1474,7 +1474,7 @@ export default function Permissions() {
                                 </span>
                               )}
                               {row.winner.permnegated ? <sup className="text-destructive text-[9px]">N</sup> : null}
-                              {row.winner.permskip ? <sup className="text-amber-400 text-[9px]">S</sup> : null}
+                              {row.winner.permskip ? <sup className="text-amber-800 dark:text-amber-400 text-[9px]">S</sup> : null}
                             </div>
                           </div>
                         );
@@ -1598,7 +1598,7 @@ export default function Permissions() {
                             ) : (
                               <span className={cn('font-mono-data', val.permnegated && 'text-destructive')}>
                                 {val.permvalue}
-                                {val.permskip ? <sup className="text-amber-400 ml-0.5">S</sup> : null}
+                                {val.permskip ? <sup className="text-amber-800 dark:text-amber-400 ml-0.5">S</sup> : null}
                               </span>
                             )}
                             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -2018,7 +2018,7 @@ export default function Permissions() {
                                             ) : (
                                               <span className={cn('font-mono-data', effective.permnegated && 'text-destructive')}>
                                                 {effective.permvalue}
-                                                {effective.permskip ? <sup className="text-amber-400 ml-0.5">S</sup> : null}
+                                                {effective.permskip ? <sup className="text-amber-800 dark:text-amber-400 ml-0.5">S</sup> : null}
                                               </span>
                                             )
                                           ) : isBoolean ? (
@@ -2078,7 +2078,7 @@ export default function Permissions() {
                                                     className={cn(
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permskip
-                                                        ? 'bg-amber-500/20 border-amber-500 text-amber-400'
+                                                        ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
                                                         : 'border-border/50 text-muted-foreground/40',
                                                     )}
                                                     title={t('pages.permissions.skip')}
@@ -2213,7 +2213,7 @@ export default function Permissions() {
                                       className={cn(
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permskip
-                                          ? 'bg-amber-500/20 border-amber-500 text-amber-400'
+                                          ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
                                           : 'border-border/50',
                                       )}
                                       title={t('pages.permissions.skip')}
@@ -2394,7 +2394,7 @@ export default function Permissions() {
                   </div>
                 )}
                 {!multiIntValue && (
-                  <p className="text-[11px] text-amber-500">{t('pages.permissions.leaveEmptySkipInt')}</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-500">{t('pages.permissions.leaveEmptySkipInt')}</p>
                 )}
               </div>
             )}

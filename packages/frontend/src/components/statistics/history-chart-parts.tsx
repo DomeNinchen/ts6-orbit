@@ -186,7 +186,7 @@ export function RecordingOffNotice() {
   const { t } = useTranslation();
   return (
     <div className="flex items-start gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
       <div>
         <p className="font-medium">{t('pages.serverStats.history.recordingOff')}</p>
         <p className="text-muted-foreground">{t('pages.serverStats.history.recordingOffHint')}</p>

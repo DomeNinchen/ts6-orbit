@@ -28,18 +28,18 @@ export function PresenceIcon({ client, idleAfterMs }: { client: ClientStatus; id
   const { t } = useTranslation();
   if (client.away) {
     const label = client.awayMessage ? t('pages.channels.status.awayWith', { message: client.awayMessage }) : t('pages.channels.status.away');
-    return <StatusIcon icon={Moon} label={label} className="text-amber-500" />;
+    return <StatusIcon icon={Moon} label={label} className="text-amber-700 dark:text-amber-500" />;
   }
   if (isIdle(client, idleAfterMs)) {
     return <StatusIcon icon={Clock} label={t('pages.channels.status.idle', { count: Math.floor(client.idleMs / 60000) })} className="text-muted-foreground/70" />;
   }
-  return <StatusIcon icon={Circle} label={t('pages.channels.status.active')} className="text-emerald-500 fill-emerald-500/30" />;
+  return <StatusIcon icon={Circle} label={t('pages.channels.status.active')} className="text-emerald-700 dark:text-emerald-500 fill-emerald-500/30" />;
 }
 
 /** Muted speakers silence the microphone too, so that one icon says both. */
 export function MuteIcon({ client }: { client: ClientStatus }) {
   const { t } = useTranslation();
-  if (client.outputMuted) return <StatusIcon small icon={VolumeX} label={t('pages.channels.status.outputMuted')} className="text-red-400" />;
-  if (client.inputMuted) return <StatusIcon small icon={MicOff} label={t('pages.channels.status.inputMuted')} className="text-red-400" />;
+  if (client.outputMuted) return <StatusIcon small icon={VolumeX} label={t('pages.channels.status.outputMuted')} className="text-red-700 dark:text-red-400" />;
+  if (client.inputMuted) return <StatusIcon small icon={MicOff} label={t('pages.channels.status.inputMuted')} className="text-red-700 dark:text-red-400" />;
   return null;
 }

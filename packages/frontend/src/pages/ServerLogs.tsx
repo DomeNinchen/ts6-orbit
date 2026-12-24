@@ -19,8 +19,8 @@ import { toast } from 'sonner';
 
 const LEVEL_COLORS: Record<string, string> = {
   ERROR: 'text-destructive bg-destructive/10 border-destructive/20',
-  WARNING: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
-  INFO: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
+  WARNING: 'text-amber-800 dark:text-amber-500 bg-amber-500/10 border-amber-500/20',
+  INFO: 'text-blue-800 dark:text-blue-500 bg-blue-500/10 border-blue-500/20',
   DEBUG: 'text-muted-foreground bg-muted/50 border-border/50',
 };
 

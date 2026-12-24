@@ -16,8 +16,8 @@ import { cn, timeAgo } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 
 const STATE_COLOR: Record<string, string> = {
-  online: 'text-emerald-400',
-  stopped: 'text-amber-400',
+  online: 'text-emerald-800 dark:text-emerald-400',
+  stopped: 'text-amber-800 dark:text-amber-400',
   unreachable: 'text-destructive',
   nodata: 'text-muted-foreground',
 };

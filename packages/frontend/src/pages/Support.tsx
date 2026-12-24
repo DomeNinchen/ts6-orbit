@@ -185,7 +185,7 @@ export default function Support() {
         <>
           {status.paused && (
             <div role="status" className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+              <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
               <div>
                 <p className="font-medium">{t('pages.support.paused.title')}</p>
                 <p className="text-muted-foreground">
@@ -274,7 +274,7 @@ function TakeFailureNote({ entry: k }: { entry: SupportCaseEntry }) {
   const f = k.takeFailure;
   if (!f) return null;
   return (
-    <p className="basis-full text-xs text-amber-400" role="status">
+    <p className="basis-full text-xs text-amber-800 dark:text-amber-400" role="status">
       {t('pages.support.takeFailed', { step: t(`pages.support.takeSteps.${f.step}`), error: f.error })}{' '}
       {f.clientCid === null ? t('pages.support.takeFailedClientOffline') : t('pages.support.takeFailedClientIn', { cid: f.clientCid })}
       {f.roomExists && <> {t('pages.support.takeFailedRoom')}</>}
@@ -299,7 +299,7 @@ function CaseRow({ entry: k, now, canAct, busy, onTake, onRemove, onClose, onBri
           <span title={k.arrivalUnknown ? t('pages.support.arrivalUnknownHint') : formatTempDate(k.arrivedAt)}>
             {t(k.arrivalUnknown ? 'pages.support.waitedAtLeast' : 'pages.support.waited', { time: formatWait(waitEnd - since, t) })}
           </span>
-          {k.absentSince && <span className="ml-2 text-amber-400">{t('pages.support.absent', { time: formatWait(now - new Date(k.absentSince).getTime(), t) })}</span>}
+          {k.absentSince && <span className="ml-2 text-amber-800 dark:text-amber-400">{t('pages.support.absent', { time: formatWait(now - new Date(k.absentSince).getTime(), t) })}</span>}
           {k.takenBy.length > 0 && <span className="ml-2">{t(k.takenVia === 'web' ? 'pages.support.takenByWeb' : 'pages.support.takenBy', { names: k.takenBy.map((p) => p.nickname).join(', ') })}</span>}
         </p>
       </div>

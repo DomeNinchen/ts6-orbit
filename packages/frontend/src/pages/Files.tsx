@@ -425,7 +425,7 @@ export default function Files() {
                 <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
               ) : filesError ? (
                 <div className="flex flex-col items-center justify-center min-h-(--area-height) gap-3 px-8 py-12">
-                  <AlertTriangle className="h-8 w-8 text-amber-400" />
+                  <AlertTriangle className="h-8 w-8 text-amber-700 dark:text-amber-400" />
                   <p className="text-sm font-medium text-foreground">{t('pages.files.unavailableTitle')}</p>
                   <p className="text-xs text-muted-foreground text-center max-w-md">
                     {fileErrorMessage(filesError, t)}
@@ -672,7 +672,7 @@ function BannerWarning() {
   const { t } = useTranslation();
   return (
     <p className="flex items-start gap-2 text-xs">
-      <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" /> {t('pages.files.banner.removeWarning')}
+      <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0" /> {t('pages.files.banner.removeWarning')}
     </p>
   );
 }

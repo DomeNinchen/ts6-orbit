@@ -180,7 +180,7 @@ export function SupportQueueSettingsDialog({ queueId, onClose, onSaved, onDelete
           <div className="space-y-4">
             {conflicts.length > 0 && (
               <div role="alert" className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
                 <div>
                   <p className="font-medium">{t('pages.support.settings.conflictTitle')}</p>
                   <p className="text-muted-foreground">{t('pages.support.settings.conflictText', { flows: conflicts.map((f) => f.name).join(', ') })}</p>

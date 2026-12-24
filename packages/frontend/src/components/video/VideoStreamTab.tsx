@@ -288,7 +288,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
               </div>
 
               {(startStream.isError || stopStream.isError || setSource.isError) && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-800 dark:text-red-500">
                   {[startStream.error, stopStream.error, setSource.error]
                     .map((e) => e && errorReason(e, t))
                     .find(Boolean)}
@@ -433,7 +433,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 text-xs text-red-500 hover:text-red-400"
+                        className="h-7 text-xs text-red-800 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
                         onClick={() => kickViewer.mutate({ botId, clid: viewer.clid })}
                       >
                         {t('components.videoStreamTab.kick')}

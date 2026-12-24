@@ -103,7 +103,7 @@ export default function Backups() {
 
       {data.pendingRestore && (
         <div className="flex flex-wrap items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="status" data-testid="backup-pending-restore">
-          <Info className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+          <Info className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-500 mt-0.5" />
           <div className="flex-1 min-w-[200px]">
             <p className="font-medium">{t('pages.backups.restore.pending', { time: new Date(data.pendingRestore.requestedAt).toLocaleString(i18n.language), user: data.pendingRestore.requestedBy })}</p>
             <p className="text-xs text-muted-foreground break-all">{data.pendingRestore.name}</p>
@@ -122,7 +122,7 @@ export default function Backups() {
           data-testid="backup-last-restore"
           data-ok={last.ok}
         >
-          {last.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />}
+          {last.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-500 mt-0.5" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />}
           <div className="min-w-0">
             <p className="font-medium">
               {last.ok
@@ -150,7 +150,7 @@ export default function Backups() {
 
       {data.lastRun?.ok && data.lastRun.externalError && (
         <div className="flex gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="alert" data-testid="backup-external-failed">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-500 mt-0.5" />
           <div>
             <p className="font-medium">{t('pages.backups.target.copyFailed', { time: new Date(data.lastRun.at).toLocaleString(i18n.language) })}</p>
             <p className="text-xs text-muted-foreground break-words">{data.lastRun.externalError}</p>
@@ -591,7 +591,7 @@ function BulkBackupCard({ settings, bounds }: { settings: BackupSettings; bounds
 
 function Line({ ok, warn, children }: { ok: boolean; warn?: boolean; children: React.ReactNode }) {
   const Icon = ok ? (warn ? AlertTriangle : CheckCircle2) : XCircle;
-  const color = ok ? (warn ? 'text-amber-500' : 'text-emerald-500') : 'text-destructive';
+  const color = ok ? (warn ? 'text-amber-700 dark:text-amber-500' : 'text-emerald-700 dark:text-emerald-500') : 'text-destructive';
   return (
     <li className="flex gap-2">
       <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${color}`} />
@@ -634,7 +634,7 @@ function CheckView({ result, entry }: { result: BackupCheckResult; entry: Backup
           )
         )}
       </ul>
-      <p className={`font-medium ${result.ok ? 'text-emerald-500' : 'text-destructive'}`}>
+      <p className={`font-medium ${result.ok ? 'text-emerald-800 dark:text-emerald-500' : 'text-destructive'}`}>
         {result.ok ? t('pages.backups.check.verdictOk') : t('pages.backups.check.verdictFailed')}
       </p>
     </div>

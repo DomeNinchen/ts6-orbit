@@ -95,7 +95,7 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
                   <span className="text-xs text-muted-foreground">{kindLabel(o.kind)}</span>
                   <span className="font-medium break-all">{o.name}</span>
                   <span className="text-xs text-muted-foreground">#{o.oldId}</span>
-                  {o.role === 'parent' && <span className="text-xs text-amber-500">{t('pages.snapshotCompare.restore.roleParent')}</span>}
+                  {o.role === 'parent' && <span className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.roleParent')}</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {t('pages.snapshotCompare.restore.permissions', { count: o.permissions })}
@@ -185,7 +185,7 @@ function References({ refs, newId }: { refs: SnapshotGroupReference[]; newId?: n
   if (refs.length === 0) return null;
   return (
     <div className="text-xs space-y-1" data-testid="restore-references">
-      <p className="text-amber-500">{newId ? t('pages.snapshotCompare.restore.referencesAfter', { newId }) : t('pages.snapshotCompare.restore.references')}</p>
+      <p className="text-amber-800 dark:text-amber-500">{newId ? t('pages.snapshotCompare.restore.referencesAfter', { newId }) : t('pages.snapshotCompare.restore.references')}</p>
       <ul className="list-disc pl-5 text-muted-foreground">
         {refs.map((r, i) => <li key={i}>{t(`pages.snapshotCompare.restore.where.${r.where}`)}{r.detail ? `: ${r.detail}` : ''}</li>)}
       </ul>
@@ -201,7 +201,7 @@ function ResultView({ result }: { result: SnapshotRestoreResult }) {
   return (
     <div className="space-y-4 text-sm" data-testid="restore-result">
       {result.backup ? <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.backupTaken', { name: result.backup })}</p>
-        : <p className="text-xs text-amber-500">{t('pages.snapshotCompare.restore.noBackup')}</p>}
+        : <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.noBackup')}</p>}
       {created.length > 0 && (
         <section className="space-y-2">
           <h3 className="font-medium">{t('pages.snapshotCompare.restore.createdHeading', { count: created.length })}</h3>
@@ -212,7 +212,7 @@ function ResultView({ result }: { result: SnapshotRestoreResult }) {
                 {t('pages.snapshotCompare.restore.permsSet', { count: o.permissions - (o.permFailures?.filter((f) => f.perm !== '*').length ?? 0), total: o.permissions })}
                 {o.members?.added !== undefined && o.members.inSnapshot > 0 && ` ·${t('pages.snapshotCompare.restore.membersResult', { added: o.members.added, missing: o.members.missing, failed: o.members.failed })}`}
               </p>
-              {o.password === 'none' && <p className="text-xs text-amber-500">{t('pages.snapshotCompare.restore.passwordNone')}</p>}
+              {o.password === 'none' && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.passwordNone')}</p>}
               {o.password === 'set' && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.passwordSet')}</p>}
               {o.defaultDropped && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
               {o.permFailures && (

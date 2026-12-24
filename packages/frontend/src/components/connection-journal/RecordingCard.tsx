@@ -61,7 +61,7 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">{t('pages.connectionJournal.settings.watchedDescription')}</p>
-        {!journalOn && <p className="text-xs text-amber-500">{t('pages.connectionJournal.settings.journalOff')}</p>}
+        {!journalOn && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.connectionJournal.settings.journalOff')}</p>}
         {all && connections.length > 1 && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={off.length === 0 || record.isPending} onClick={() => record.mutate({ targets: off, on: true })}>
@@ -101,7 +101,7 @@ export function RecordingCard({ journalOn }: { journalOn: boolean }) {
                       <span className="text-muted-foreground">{t('pages.connectionJournal.settings.openSessions', { count: s.openSessions })}</span>
                     )}
                   </div>
-                  {s.problem && <p className="text-amber-500">{t(`pages.connectionJournal.settings.problem.${s.problem}`)}</p>}
+                  {s.problem && <p className="text-amber-800 dark:text-amber-500">{t(`pages.connectionJournal.settings.problem.${s.problem}`)}</p>}
                 </div>
               ))}
             </li>

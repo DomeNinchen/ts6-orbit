@@ -29,7 +29,7 @@ export function RolePermissions({ role, permissions, unprotected = [] }: { role:
                 <span>
                   {t(`${k}.labels.${p.replace('.', '_')}`)}
                   {ESCALATING_PERMISSIONS.includes(p) && (
-                    <span className="ml-1.5 text-amber-600 dark:text-amber-400">({t(`${k}.escalating`)})</span>
+                    <span className="ml-1.5 text-amber-800 dark:text-amber-400">({t(`${k}.escalating`)})</span>
                   )}
                 </span>
               </li>
@@ -37,7 +37,7 @@ export function RolePermissions({ role, permissions, unprotected = [] }: { role:
           </ul>
           {actsOnClients && <p className="text-muted-foreground">{t(`${k}.protectedInfo`)}</p>}
           {actsOnClients && unprotected.length > 0 && (
-            <p className="flex items-start gap-1.5 text-amber-600 dark:text-amber-400" data-testid="role-unprotected-warning">
+            <p className="flex items-start gap-1.5 text-amber-800 dark:text-amber-400" data-testid="role-unprotected-warning">
               <AlertTriangle className="h-3.5 w-3.5 mt-px shrink-0" />
               {t(`${k}.unprotectedWarning`, { servers: unprotected.join(', ') })}
             </p>

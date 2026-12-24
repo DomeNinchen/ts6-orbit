@@ -166,7 +166,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
       </Popover>
       {client.isQuery && <Badge variant="outline" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.query')}</Badge>}
       <MuteIcon client={client} />
-      {client.recording && <StatusIcon small icon={CircleDot} label={t('pages.channels.status.recording')} className="text-red-500" />}
+      {client.recording && <StatusIcon small icon={CircleDot} label={t('pages.channels.status.recording')} className="text-red-700 dark:text-red-500" />}
       {shown.length > 0 && (
         <span className="ml-auto flex items-center gap-0.5 shrink-0">
           {shown.map((g) => (

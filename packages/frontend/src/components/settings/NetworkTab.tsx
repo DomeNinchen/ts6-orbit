@@ -72,14 +72,14 @@ export function NetworkTab() {
               </span>
             </p>
             {data.trustProxy.warning && (
-              <p className="text-xs text-amber-500" data-testid="trust-proxy-warning">{data.trustProxy.warning}</p>
+              <p className="text-xs text-amber-800 dark:text-amber-500" data-testid="trust-proxy-warning">{data.trustProxy.warning}</p>
             )}
           </div>
 
           {suggestion === null ? (
             <p className="text-xs text-muted-foreground" data-testid="suggestion-none">{t('pages.settings.network.suggestionNone')}</p>
           ) : suggestionMatches ? (
-            <p className="text-xs text-emerald-500" data-testid="suggestion-match">
+            <p className="text-xs text-emerald-800 dark:text-emerald-500" data-testid="suggestion-match">
               {t('pages.settings.network.suggestionMatches', { count: suggestion })}
             </p>
           ) : (
