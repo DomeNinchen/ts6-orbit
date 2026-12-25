@@ -79,7 +79,7 @@ function formatTime(seconds: number | null | undefined): string {
 }
 
 function SortIcon({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
-  if (!active) return <ArrowUpDown className="h-3 w-3 opacity-70" />;
+  if (!active) return <ArrowUpDown className="h-3 w-3" />;
   return dir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
 }
 
