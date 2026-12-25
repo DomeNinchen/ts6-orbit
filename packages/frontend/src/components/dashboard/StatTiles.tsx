@@ -43,7 +43,7 @@ function ArcGauge({ percent }: { percent: number }) {
       <path
         d={d}
         fill="none"
-        style={{ stroke: 'hsl(var(--primary))' }}
+        style={{ stroke: 'hsl(var(--primary-text))' }}
         strokeWidth="14"
         strokeLinecap="round"
         strokeDasharray={arcLength}

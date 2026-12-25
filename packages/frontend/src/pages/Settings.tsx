@@ -346,7 +346,7 @@ function AccentSwatchPicker({ value, onChange, disabled }: { value: AccentPreset
           onClick={() => onChange(p.value)}
           className={cn(
             'flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors',
-            value === p.value ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
+            value === p.value ? 'border-primary-text bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
             disabled && 'opacity-50 cursor-not-allowed',
           )}
         >
@@ -379,7 +379,7 @@ function BaseThemeSwatchPicker({ value, onChange, disabled }: { value: BaseTheme
                 title={t(`pages.settings.webgui.themeDescriptions.${p.value}`)}
                 className={cn(
                   'flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors',
-                  value === p.value ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
+                  value === p.value ? 'border-primary-text bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
                   disabled && 'opacity-50 cursor-not-allowed',
                 )}
               >
@@ -407,7 +407,7 @@ function DesignPicker({ value, onChange, disabled }: { value: Design; onChange: 
           onClick={() => onChange(design)}
           className={cn(
             'rounded-md border px-3 py-2 text-left transition-colors',
-            value === design ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
+            value === design ? 'border-primary-text bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
             disabled && 'opacity-50 cursor-not-allowed',
           )}
         >

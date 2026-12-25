@@ -1426,7 +1426,7 @@ export default function BotEditor() {
                     <path
                       d={path}
                       fill="none"
-                      className={cn((hovered || !testMarks || testTaken) && 'not-dark:[stroke-opacity:1]', hovered && !testTaken && 'not-dark:[stroke-width:3]')}
+                      className={cn((hovered || !testMarks || testTaken) && 'not-dark:[stroke-opacity:1]', hovered && !testTaken && '[stroke-width:3]')}
                       stroke="currentColor"
                       strokeWidth={testTaken ? 3.5 : 2}
                       strokeOpacity={hovered || testTaken ? 0.9 : testMarks ? 0.15 : 0.85}
@@ -1535,7 +1535,7 @@ export default function BotEditor() {
                 data-node-id={node.id}
                 className={cn(
                   'flow-node absolute rounded-lg border bg-card/95 backdrop-blur-xs shadow-xs select-none transition-shadow',
-                  selectedNode === node.id ? 'border-primary ring-1 ring-primary/30 shadow-md' : 'border-border hover:border-muted-foreground/30',
+                  selectedNode === node.id ? 'border-primary-text ring-1 ring-primary/30 shadow-md' : 'border-border hover:border-muted-foreground/30',
                   dragging === node.id ? 'cursor-grabbing shadow-lg z-20' : 'cursor-grab z-10',
                   testMarks && !testMarks.steps.has(node.id) && 'opacity-40',
                 )}
@@ -1577,7 +1577,7 @@ export default function BotEditor() {
                       data-node-id={node.id}
                       className={cn(
                         'absolute rounded-full border-2 border-card transition-colors z-30',
-                        connectFrom ? 'bg-primary-text scale-125' : 'bg-foreground/70 dark:bg-muted-foreground hover:bg-primary-text',
+                        connectFrom ? 'bg-primary-text scale-125' : 'bg-foreground/70 dark:bg-muted-foreground hover:bg-primary-text dark:hover:bg-primary-text',
                       )}
                       style={{
                         left: -HANDLE_R,

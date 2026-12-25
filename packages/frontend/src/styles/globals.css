@@ -631,6 +631,8 @@
   /* The focus ring on the bar itself: the accent of the page can vanish on Chalk's dark one. */
   .bg-sidebar { --color-ring: var(--color-sidebar-accent-foreground); }
   .bg-sidebar .bg-background { --color-ring: hsl(var(--ring)); }
+  /* Its scrollbar under the mouse, for the same reason. */
+  [data-sidebar] { --color-muted-foreground: var(--color-sidebar-foreground); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 78%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='teal'] [data-sidebar] { --color-primary: hsl(186 72% 44%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 72%); }

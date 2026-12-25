@@ -355,7 +355,7 @@ export default function Files() {
 
         {/* File List */}
         <Card
-          className={cn('card-hero col-span-9 relative', dragging && 'border-primary')}
+          className={cn('card-hero col-span-9 relative', dragging && 'border-primary-text')}
           onDragEnter={(e) => {
             if (!selectedCid || !dragCarriesFiles(e)) return;
             e.preventDefault();
@@ -375,7 +375,7 @@ export default function Files() {
           onDrop={handleDrop}
         >
           {dragging && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-primary/10 border-2 border-dashed border-primary text-sm font-medium text-primary pointer-events-none">
+            <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-primary/10 border-2 border-dashed border-primary-text text-sm font-medium text-primary pointer-events-none">
               <Upload className="h-5 w-5" /> {t('pages.files.dropToUpload')}
             </div>
           )}

@@ -1998,7 +1998,7 @@ function PlaylistsTab() {
             <div
               key={pl.id}
               className={`flex items-center gap-2 p-2.5 rounded-md cursor-pointer transition-colors ${
-                selectedId === pl.id ? 'bg-primary/10 border border-primary/30' : 'hover:bg-muted/50 border border-transparent'
+                selectedId === pl.id ? 'bg-primary/10 border border-primary/30 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50 border border-transparent'
               }`}
               onClick={() => setSelectedId(pl.id)}
             >
@@ -2562,7 +2562,7 @@ function QueueTab() {
                 return (
                   <div
                     key={`${item.id}-${i}`}
-                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10' : 'hover:bg-muted/30'}`}
+                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/30'}`}
                   >
                     <div className="text-xs text-muted-foreground font-mono-data">
                       {isActive ? <Play className="h-3 w-3 text-primary" /> : (

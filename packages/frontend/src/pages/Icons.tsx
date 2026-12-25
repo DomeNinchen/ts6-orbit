@@ -196,7 +196,7 @@ export default function Icons() {
         />
 
         <Card
-          className={cn('card-hero', dragging && 'border-primary')}
+          className={cn('card-hero', dragging && 'border-primary-text')}
           onDragOver={(e) => {
             if (!canManage) return;
             e.preventDefault();
@@ -286,7 +286,7 @@ export default function Icons() {
                           className={cn(
                             'group relative flex flex-col items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors',
                             isSelected
-                              ? 'border-primary bg-primary/5'
+                              ? 'border-primary-text bg-primary/5'
                               : 'border-border hover:border-primary/30 hover:bg-muted/20',
                           )}
                         >

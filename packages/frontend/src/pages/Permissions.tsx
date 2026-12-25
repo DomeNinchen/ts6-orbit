@@ -2023,7 +2023,7 @@ export default function Permissions() {
                                               className={cn(
                                                 'h-5 w-5 rounded-sm border inline-flex items-center justify-center transition-colors',
                                                 isSet
-                                                  ? 'bg-primary border-primary text-primary-foreground'
+                                                  ? 'bg-primary border-primary-text text-primary-foreground'
                                                   : 'border-input hover:border-primary-text',
                                               )}
                                             >
@@ -2085,7 +2085,7 @@ export default function Permissions() {
                                                     className={cn(
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permnegated
-                                                        ? 'bg-destructive/20 border-destructive text-destructive'
+                                                        ? 'bg-destructive/20 border-destructive-text text-destructive'
                                                         : 'border-input text-muted-foreground',
                                                     )}
                                                     title={t('pages.permissions.negate')}
@@ -2153,9 +2153,9 @@ export default function Permissions() {
                                       className={cn(
                                         'h-5 w-5 rounded-sm border flex items-center justify-center transition-colors',
                                         isSet
-                                          ? 'bg-primary border-primary text-primary-foreground'
+                                          ? 'bg-primary border-primary-text text-primary-foreground'
                                           : isMixed
-                                            ? 'bg-primary/15 border-primary/60 text-primary'
+                                            ? 'bg-primary/15 border-primary-text text-primary'
                                             : 'border-input hover:border-primary-text',
                                       )}
                                     >
@@ -2225,7 +2225,7 @@ export default function Permissions() {
                                       className={cn(
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permnegated
-                                          ? 'bg-destructive/20 border-destructive text-destructive'
+                                          ? 'bg-destructive/20 border-destructive-text text-destructive'
                                           : 'border-input',
                                       )}
                                       title={t('pages.permissions.negate')}
@@ -2447,7 +2447,7 @@ export default function Permissions() {
                     onClick={() => setImportMode('merge')}
                     className={cn(
                       'rounded-md border p-2.5 text-left transition-colors',
-                      importMode === 'merge' ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-border',
+                      importMode === 'merge' ? 'border-primary-text bg-primary/5' : 'border-border/50 hover:border-border',
                     )}
                   >
                     <p className="text-xs font-medium">{t('pages.permissions.merge')}</p>
@@ -2457,7 +2457,7 @@ export default function Permissions() {
                     onClick={() => setImportMode('replace')}
                     className={cn(
                       'rounded-md border p-2.5 text-left transition-colors',
-                      importMode === 'replace' ? 'border-destructive bg-destructive/5' : 'border-border/50 hover:border-border',
+                      importMode === 'replace' ? 'border-destructive-text bg-destructive/5' : 'border-border/50 hover:border-border',
                     )}
                   >
                     <p className="text-xs font-medium">{t('pages.permissions.replace')}</p>

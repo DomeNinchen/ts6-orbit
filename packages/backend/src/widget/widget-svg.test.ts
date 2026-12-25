@@ -54,9 +54,10 @@ const contrast = (a: number[], b: number[]) => {
 
 describe('widget text contrast', () => {
   for (const theme of Object.keys(WIDGET_THEMES) as WidgetTheme[]) {
-    it(`reaches 4.5:1 in ${theme}`, () => {
+    // Around the image lies the website it is embedded in; Transparent lets it through.
+    for (const [site, around] of [['dark', [0, 0, 0]], ['white', [255, 255, 255]]] as const) it(`reaches 4.5:1 in ${theme} on a ${site} website`, () => {
       const p = WIDGET_THEMES[theme];
-      const page = rgb(p.background);
+      const page = rgb(p.background, [...around]);
       const header = rgb(p.headerBg, page);
       const badge = rgb(p.clientColor);
       const badgeText = renderWidgetSvg({ ...data([]), theme }).match(/fill="([^"]+)"[^>]*>ONLINE</)![1];

@@ -623,7 +623,7 @@ export function WhyPanel({ prefill, configId, sid, clients, clientsLoading, chan
                     {rows.map((r) => {
                       const changed = r.data && planned && verdictOf(r.data, 'before') !== verdictOf(r.data, 'after');
                       return (
-                        <tr key={r.actor} className={cn('border-b border-border/30', changed && 'bg-primary/5', detail === r.actor && 'outline outline-1 outline-primary/40')}>
+                        <tr key={r.actor} className={cn('border-b border-border/30', changed && 'bg-primary/5', detail === r.actor && 'outline outline-1 -outline-offset-1 outline-primary-text')}>
                           <th scope="row" className="py-1.5 pr-3 font-normal text-left">{nameOf(r.actor)}</th>
                           {r.data ? (
                             <>

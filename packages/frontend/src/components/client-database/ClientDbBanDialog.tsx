@@ -82,7 +82,7 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
               const isOffered = offered(target);
               const missing = withoutValue(target);
               return (
-                <label key={target} className={`flex items-start gap-2.5 rounded-md border border-border px-3 py-2 ${isOffered ? 'cursor-pointer' : 'opacity-60'}`}>
+                <label key={target} className={`flex items-start gap-2.5 rounded-md border border-border px-3 py-2 ${isOffered ? 'cursor-pointer' : ''}`}>
                   <Checkbox
                     className="mt-0.5"
                     checked={picked[target] && isOffered}

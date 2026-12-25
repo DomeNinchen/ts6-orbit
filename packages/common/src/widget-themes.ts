@@ -38,8 +38,8 @@ export const WIDGET_THEMES: Record<WidgetTheme, WidgetThemePalette> = {
     border: 'rgba(255,255,255,0.12)',
     textPrimary: '#ffffff',
     textSecondary: 'rgba(255,255,255,0.75)',
-    accent: '#60a5fa',
-    clientColor: '#4ade80',
+    accent: '#93c5fd',
+    clientColor: '#86efac',
     headerBg: 'rgba(0,0,0,0.4)',
   },
   neon: {

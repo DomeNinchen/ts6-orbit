@@ -20,13 +20,13 @@ export const COLOR = {
   saturday: 'hsl(var(--muted-foreground) / 0.14)',
   sunday: 'hsl(var(--destructive) / 0.12)',
   unreachableTint: 'hsl(var(--destructive) / 0.16)',
-  unreachable: 'hsl(var(--destructive))',
+  unreachable: 'hsl(var(--destructive-text))',
   stoppedTint: 'hsl(var(--muted-foreground) / 0.14)',
   // The ping target did not answer: red like the other failures, but drawn
   // along the top edge, where "server unreachable" has no mark, so the two
   // never look alike.
   timeoutTint: 'hsl(var(--destructive) / 0.12)',
-  timeout: 'hsl(var(--destructive))',
+  timeout: 'hsl(var(--destructive-text))',
   // Long dashes in the muted colour: unlike the short-dashed 24-hour line it
   // reads as a ceiling rather than as another measurement.
   slots: 'hsl(var(--muted-foreground))',

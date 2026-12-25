@@ -205,7 +205,7 @@ export default function VirtualServers() {
               key={vs.virtualserver_id}
               className={cn(
                 'card-hero transition-colors',
-                isSelected ? 'border-primary' : 'hover:border-primary/30',
+                isSelected ? 'border-primary-text' : 'hover:border-primary/30',
               )}
             >
               <CardContent className="p-4">
