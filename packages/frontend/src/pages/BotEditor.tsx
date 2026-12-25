@@ -1620,10 +1620,10 @@ export default function BotEditor() {
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
                         title={t('pages.botEditor.outputPortTitle', { port })}
                       />
-                      {/* Card colour behind the label in the light themes: the connection line runs right through it. */}
+                      {/* Card colour behind the label: the connection line runs right through it. */}
                       {outputs.length > 1 && (
                         <span className={cn(
-                          'text-[8px] font-mono-data ml-1 select-none pointer-events-none not-dark:rounded-xs not-dark:bg-card not-dark:px-0.5 not-dark:ml-0.5',
+                          'text-[8px] font-mono-data ml-0.5 rounded-xs bg-card px-0.5 select-none pointer-events-none',
                           isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-300' : isError ? 'text-orange-950 dark:text-orange-300' : 'text-foreground dark:text-muted-foreground',
                         )}>
                           {meta.portLabels?.[port] ?? port}
