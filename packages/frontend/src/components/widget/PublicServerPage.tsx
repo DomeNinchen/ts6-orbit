@@ -67,7 +67,7 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
   const status = client.isAway ? t('components.publicPage.status.away')
     : client.isIdle ? t('components.publicPage.status.idle')
     : client.isMuted ? t('components.publicPage.status.muted') : t('components.publicPage.status.online');
-  // Away and idle are shown grey like in the dashboard's channel tree; idle also dimmed.
+  // Away and idle are shown grey like in the dashboard's channel tree.
   const inactive = client.isAway || client.isIdle;
 
   return (
