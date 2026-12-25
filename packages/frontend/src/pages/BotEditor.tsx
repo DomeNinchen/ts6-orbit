@@ -1528,6 +1528,7 @@ export default function BotEditor() {
             const Icon = meta.icon;
             const hasInputs = meta.handles.inputs.length > 0;
             const outputs = meta.handles.outputs;
+            const unreached = testMarks && !testMarks.steps.has(node.id);
 
             return (
               <div
@@ -1535,14 +1536,14 @@ export default function BotEditor() {
                 data-node-id={node.id}
                 className={cn(
                   'flow-node absolute rounded-lg border bg-card/95 backdrop-blur-xs shadow-xs select-none transition-shadow',
-                  selectedNode === node.id ? 'border-primary-text ring-1 ring-primary/30 shadow-md' : 'border-border hover:border-muted-foreground/30',
+                  selectedNode === node.id ? 'border-primary-text ring-1 ring-primary/30 shadow-md' : unreached ? 'border-input' : 'border-border hover:border-muted-foreground/30',
                   dragging === node.id ? 'cursor-grabbing shadow-lg z-20' : 'cursor-grab z-10',
-                  testMarks && !testMarks.steps.has(node.id) && 'opacity-40',
+                  unreached && 'border-dashed',
                 )}
                 style={{ left: node.x, top: node.y, width: NODE_W, height: nodeHeight(node) }}
                 onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
                 onClick={(e) => handleNodeClick(e, node.id)}
-                title={testMarks && !testMarks.steps.has(node.id) ? t('pages.botEditor.test.notVisited') : undefined}
+                title={unreached ? t('pages.botEditor.test.notVisited') : undefined}
               >
                 {testMarks?.steps.has(node.id) && (() => {
                   const nums = testMarks.steps.get(node.id)!;
@@ -1558,7 +1559,7 @@ export default function BotEditor() {
                   );
                 })()}
                 {/* Header */}
-                <div className={cn('flex items-center gap-2 px-3 py-1.5 rounded-t-lg border-b border-border', meta.color)}>
+                <div className={cn('flex items-center gap-2 px-3 py-1.5 rounded-t-lg border-b border-border', unreached ? 'bg-muted text-muted-foreground' : meta.color)}>
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="text-xs font-medium truncate">{node.label}</span>
                 </div>
