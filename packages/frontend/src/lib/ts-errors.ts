@@ -28,6 +28,7 @@ const REASON_KEYS: Record<number | string, string> = {
   QUERY_TIMEOUT: 'pages.files.errors.queryTimeout',
   QUERY_LOST: 'pages.files.errors.queryLost',
   BOT_NOT_CONNECTED: 'errors.reason.botNotConnected',
+  INVALID_NICKNAME: 'pages.musicBots.botPlayerCard.connection.kind.nickname',
   NO_VIDEO_STREAM: 'errors.reason.noVideoStream',
   VIDEO_STREAM_ACTIVE: 'errors.reason.videoStreamActive',
   VIDEO_STREAM_LIMIT: 'errors.reason.videoStreamLimit',

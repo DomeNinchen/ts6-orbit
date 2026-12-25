@@ -166,6 +166,17 @@ test('create and replace take an imported identity; only the unique ID and level
     const stored = JSON.parse(decrypt((await prisma.musicBot.findUnique({ where: { id } }))!.identityData!));
     assert.equal(stored.privateKeyBigInt, first.privateKeyBigInt.toString(), 'stored encrypted, as it was imported');
 
+    // #675: a nickname TeamSpeak would refuse at the next connect is refused when it is saved; counted in characters, not UTF-16 units
+    for (const nickname of ['', 'ab', '  ab  ', 'x'.repeat(31), '\u{1F3B5}'.repeat(2)]) {
+      assert.equal((await send('PUT', `/${id}`, { nickname })).body.code, 'INVALID_NICKNAME', nickname);
+      assert.equal((await send('POST', '/', { name: 'Bad', serverConfigId: 1, nickname, identity: firstIni })).body.code, 'INVALID_NICKNAME', nickname);
+    }
+    assert.equal(await prisma.musicBot.count(), 1);
+    for (const nickname of ['abc', 'x'.repeat(30), '\u{1F3B5}'.repeat(30)]) assert.equal((await send('PUT', `/${id}`, { nickname })).status, 200, nickname);
+    // ... but a name stored before that check, sent along unchanged by the dialog, does not block the other settings
+    manager.getBot(id)!.updateConfig({ nickname: 'x'.repeat(41) });
+    assert.equal((await send('PUT', `/${id}`, { nickname: 'x'.repeat(41), volume: 40 })).status, 200);
+
     // Replace
     const second = generateIdentity(8);
     assert.equal((await send('PUT', `/${id}/identity`, { identity: '1Vxyz' })).status, 400);

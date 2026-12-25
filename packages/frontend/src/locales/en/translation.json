@@ -5124,7 +5124,8 @@
             "serverFull": "The server is full.",
             "permission": "The bot lacks a permission it needs to connect.",
             "securityLevel": "The security level of the bot's identity is lower than the server requires. Raise it in the bot's settings, or import an identity with a higher level.",
-            "clones": "The bot's unique ID is already connected (for example by a TeamSpeak client using the same identity), and the server allows no further connection with it."
+            "clones": "The bot's unique ID is already connected (for example by a TeamSpeak client using the same identity), and the server allows no further connection with it.",
+            "nickname": "The bot's nickname is too short or too long: TeamSpeak allows 3 to 30 characters and leaves out some decorated letters (for example 𝕄𝕦𝕤𝕚𝕜)."
           },
           "denied": {
             "privateMessage": "The last private reply was refused: missing permission {{permission}}. The bot stays connected.",
