@@ -172,7 +172,7 @@ export function DataTable<TData extends RowData>({
                           ) : header.column.getIsSorted() === 'desc' ? (
                             <ChevronDown className="h-3 w-3" />
                           ) : (
-                            <ChevronsUpDown className="h-3 w-3 opacity-70" />
+                            <ChevronsUpDown className="h-3 w-3" />
                           )}
                         </span>
                       )}
