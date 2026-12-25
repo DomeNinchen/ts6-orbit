@@ -318,7 +318,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <>
                   <div className="space-y-2">
                     <Label>{t('components.widgetManager.server')}</Label>
-                    <Select value={String(serverConfigId)} onValueChange={(v) => { setServerConfigId(Number(v)); clearPickedChannels(); }}>
+                    <Select value={String(serverConfigId)} onValueChange={(v) => { setServerConfigId(Number(v)); setVirtualServerId(1); clearPickedChannels(); }}>
                       <SelectTrigger><SelectValue placeholder={t('components.serverSelector.selectServer')} /></SelectTrigger>
                       <SelectContent>
                         {servers.map((s) => (
