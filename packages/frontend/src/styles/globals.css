@@ -626,7 +626,7 @@
   /* Same reason for the accent itself inside the sidebar (section headings, active icon and border,
      #579): the dark themes' accent hues, light enough for 4.5:1 as a heading at 90 % opacity.
      --color-primary, not --primary, because @theme resolves that one on :root. */
-  :root:not(.dark)[data-base-theme='chalk'] [data-sidebar] { --text-color-primary: var(--color-primary); }
+  :is(.dark, [data-base-theme='chalk']) [data-sidebar] { --text-color-primary: var(--color-primary); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 78%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='teal'] [data-sidebar] { --color-primary: hsl(186 72% 44%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 72%); }
@@ -637,6 +637,14 @@
   :root:not(.dark)[data-base-theme='chalk'][data-accent='pink'] [data-sidebar] { --color-primary: hsl(330 80% 71%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='cyan'] [data-sidebar] { --color-primary: hsl(190 90% 48%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='lime'] [data-sidebar] { --color-primary: hsl(85 68% 45%); }
+  /* The dark themes need it for five accents: one tone each that reaches 4.5:1 even on Frost, the
+     lightest of them. The second value is the text of the active entry. Only in here, because the
+     Lounge header uses --sidebar-accent-foreground too. */
+  .dark[data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 77%); --color-sidebar-accent-foreground: hsl(252 100% 79%); }
+  .dark[data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 69%); --color-sidebar-accent-foreground: hsl(355 75% 73%); }
+  .dark[data-accent='blue'] [data-sidebar] { --color-primary: hsl(217 75% 67%); --color-sidebar-accent-foreground: hsl(217 75% 70%); }
+  .dark[data-accent='green'] [data-sidebar] { --color-primary: hsl(142 65% 42%); }
+  .dark[data-accent='pink'] [data-sidebar] { --color-primary: hsl(330 80% 68%); --color-sidebar-accent-foreground: hsl(330 80% 72%); }
 }
 
 @layer base {
