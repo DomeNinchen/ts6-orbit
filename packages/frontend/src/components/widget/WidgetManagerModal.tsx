@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { useWidgets, useCreateWidget, useUpdateWidget, useDeleteWidget, useRegenerateWidgetToken } from '@/hooks/use-widgets';
+import { useAllServers } from '@/hooks/use-servers';
 import { useQuery } from '@tanstack/react-query';
 import { serversApi } from '@/api/servers.api';
 import { LoadError } from '@/components/shared/LoadingSpinner';
@@ -20,11 +21,13 @@ import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilte
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
+import { useServerStore } from '@/stores/server.store';
+import { isOnServer } from '@/lib/server-scope';
 import { copy } from '@/lib/copy';
 import { errorReason } from '@/lib/ts-errors';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
-import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image } from 'lucide-react';
+import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image, Server } from 'lucide-react';
 
 /** Where a widget is opened: the readable path of a public page, else its token URL. */
 const pageUrl = (w: WidgetConfig) => (w.displayMode === 'page' && w.publicPath ? `/s/${w.publicPath}` : `/widget/${w.token}`);
@@ -53,6 +56,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const { data: widgets, isLoading, error } = useWidgets();
   const { data: servers = [], error: serversError } = useQuery<ServerConfig[]>({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { selectedConfigId, selectedSid, setAllServers } = useServerStore();
+  const all = useAllServers();
+  const shown = all ? widgets : widgets?.filter((w) => isOnServer(w, selectedConfigId, selectedSid));
+  const elsewhere = (widgets?.length ?? 0) - (shown?.length ?? 0);
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
@@ -96,8 +103,9 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
   const resetForm = () => {
     setName('');
-    setServerConfigId(servers[0]?.id ?? 0);
-    setVirtualServerId(1);
+    // While all servers are shown, the last single one, as for a new bot flow.
+    setServerConfigId(selectedConfigId ?? servers[0]?.id ?? 0);
+    setVirtualServerId(Number(selectedSid) || 1);
     setTheme('dark');
     setShowChannelTree(true);
     setShowClients(true);
@@ -136,7 +144,6 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
   const openCreate = () => {
     resetForm();
-    setServerConfigId(servers[0]?.id ?? 0);
     setView('create');
   };
 
@@ -237,13 +244,19 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
               {error && !widgets && <LoadError error={error} />}
               {serversError && servers.length === 0 && <LoadError error={serversError} />}
-              {widgets?.length === 0 && (
+              {elsewhere > 0 && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                  <span>{t('components.widgetManager.elsewhere', { count: elsewhere })}</span>
+                  <Button size="sm" variant="outline" onClick={() => setAllServers(true)}><Server className="h-3.5 w-3.5 mr-1.5" />{t('pages.flowApprovals.showAllServers')}</Button>
+                </div>
+              )}
+              {shown?.length === 0 && (
                 <p className="text-sm text-muted-foreground py-8 text-center">
-                  {t('components.widgetManager.noWidgets')}
+                  {t(elsewhere > 0 ? 'components.widgetManager.noneHere' : 'components.widgetManager.noWidgets')}
                 </p>
               )}
 
-              {widgets?.map((w) => (
+              {shown?.map((w) => (
                 <div key={w.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

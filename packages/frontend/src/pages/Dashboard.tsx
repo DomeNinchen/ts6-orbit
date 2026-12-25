@@ -15,7 +15,7 @@ import { isServerOffline } from '@/lib/server-status';
 import { Wifi, Server, LayoutGrid, Lock, SlidersHorizontal, RotateCcw, UserMinus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilterEditor';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
@@ -64,16 +64,33 @@ function ServerTitle({ name, online }: { name: string; online: boolean | null })
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  if (!useAllServers()) return <ServerDashboard />;
+  const all = useAllServers();
+  const mayWidgets = useAuthStore((s) => s.can('widgets.manage'));
+  const [showWidgets, setShowWidgets] = useState(false);
+  const widgetsButton = mayWidgets && (
+    <Button size="sm" variant="outline" onClick={() => setShowWidgets(true)}>
+      <LayoutGrid className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.widgets')}
+    </Button>
+  );
   return (
-    <div className="space-y-5 lounge:space-y-8">
-      <ServerTitle name={t('components.serverSelector.allServers')} online={null} />
-      <ServersOverview />
-    </div>
+    <>
+      {all ? (
+        <div className="space-y-5 lounge:space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 lounge:items-start lounge:gap-x-6 lounge:gap-y-4">
+            <ServerTitle name={t('components.serverSelector.allServers')} online={null} />
+            {widgetsButton}
+          </div>
+          <ServersOverview />
+        </div>
+      ) : <ServerDashboard widgetsButton={widgetsButton} />}
+      {/* The dialog loads the widget list the moment it mounts, which needs widgets.manage - like the button that opens it.
+          It sits above both views so it stays open when its hint switches to all servers. */}
+      {mayWidgets && <WidgetManagerModal open={showWidgets} onOpenChange={setShowWidgets} />}
+    </>
   );
 }
 
-function ServerDashboard() {
+function ServerDashboard({ widgetsButton }: { widgetsButton: ReactNode }) {
   const { t } = useTranslation();
   const lounge = useDesign() === 'lounge';
   const { selectedConfigId, selectedSid } = useServerStore();
@@ -88,8 +105,6 @@ function ServerDashboard() {
   const virtualServersError = useStickyError(virtualServers, `${selectedConfigId}`);
   const error = selectedSid ? dashboardError : virtualServersError;
   const isAdmin = useAuthStore((s) => s.isAdmin());
-  const mayWidgets = useAuthStore((s) => s.can('widgets.manage'));
-  const [showWidgets, setShowWidgets] = useState(false);
   const [showOnlineFilter, setShowOnlineFilter] = useState(false);
 
   // The user's own tile layout. If it cannot be loaded the default is shown - the dashboard itself still works.
@@ -190,11 +205,7 @@ function ServerDashboard() {
                   <UserMinus className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.onlineCount')}
                 </Button>
               )}
-              {mayWidgets && (
-                <Button size="sm" variant="outline" onClick={() => setShowWidgets(true)}>
-                  <LayoutGrid className="h-3.5 w-3.5 mr-1.5" /> {t('pages.dashboard.widgets')}
-                </Button>
-              )}
+              {widgetsButton}
             </>
           )}
           {!lounge && (
@@ -227,8 +238,6 @@ function ServerDashboard() {
         </div>
       )}
 
-      {/* The dialog loads the widget list the moment it mounts, which needs widgets.manage - like the button that opens it. */}
-      {mayWidgets && <WidgetManagerModal open={showWidgets} onOpenChange={setShowWidgets} />}
       {isAdmin && (
         <Dialog open={showOnlineFilter} onOpenChange={setShowOnlineFilter}>
           <DialogContent className="max-w-lg">
