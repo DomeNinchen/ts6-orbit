@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { WebSocketServer } from 'ws';
-import { VoiceBot, type VoiceBotConfig, type VoiceBotStatus } from './voice-bot.js';
+import { VoiceBot, botAlreadyStarting, type VoiceBotConfig, type VoiceBotStatus } from './voice-bot.js';
 import { generateIdentityAsync, restoreIdentity, securityLevelOf, type IdentityData } from './tslib/index.js';
 import { Worker } from 'worker_threads';
 import { fileURLToPath } from 'url';
@@ -46,6 +46,8 @@ interface ReconnectState {
   timer: ReturnType<typeof setTimeout> | null;
   /** When the pending timer fires (epoch ms); null while an attempt runs */
   nextAttemptAt: number | null;
+  /** An attempt is under way (its grace pause included): it counts as scheduled, nothing else may be planned beside it */
+  running: boolean;
 }
 
 export class VoiceBotManager extends EventEmitter {
@@ -113,7 +115,8 @@ export class VoiceBotManager extends EventEmitter {
       this.stopProgressBroadcast(id);
       this.musicCmdHandler?.unregisterBot(id);
       this.bots.delete(id);
-      if (bot && bot.status !== 'stopped') {
+      // Also when it is stopped: a Start may be waiting for the old connection to end
+      if (bot) {
         await bot.stop().catch((err: any) => console.warn(`[VoiceBotManager] Bot ${id}: stopping it for a deleted server connection failed: ${err.message}`));
       }
     }
@@ -251,8 +254,8 @@ export class VoiceBotManager extends EventEmitter {
     // Stop, a failed play), so autoplay can't hook into that one without
     // re-triggering on every song that finishes.
     bot.on('connected', () => {
-      // Connected by whatever route (Start, restart, boot): nothing is given up on any more
-      this.gaveUp.delete(config.id);
+      // Connected by whatever route (Start, restart, boot): nothing is given up on or retried any more
+      this.clearReconnect(config.id);
       this.runAutoplayOnConnect(config.id, bot).catch((err) => {
         console.error(`[VoiceBotManager] Bot ${config.id}: autoplay-on-connect failed: ${err.message}`);
       });
@@ -594,9 +597,8 @@ export class VoiceBotManager extends EventEmitter {
     await this.cancelIdentityRaise(id);
     this.lastRaiseOutcome.delete(id);
     const bot = this.bots.get(id);
-    if (bot && bot.status !== 'stopped') {
-      await bot.stop();
-    }
+    // Also when it is stopped: a Start may be waiting for the old connection to end
+    await bot?.stop();
     this.stopProgressBroadcast(id);
     this.bots.delete(id);
     await this.prisma.musicBot.delete({ where: { id } });
@@ -671,6 +673,8 @@ export class VoiceBotManager extends EventEmitter {
     const bot = this.bots.get(id);
     if (!bot && this.unreadableIdentity.has(id)) throw new AppError(409, `This bot's TeamSpeak identity ${UNDECRYPTABLE_HINT}. Start the backend with the key it was stored with.`);
     if (!bot) throw new AppError(404, `Music bot ${id} not found`);
+    // Before the reset below, which would end the count of the automatic attempt that is connecting
+    if (bot.isStarting) throw botAlreadyStarting();
     this.clearReconnect(id);
     await bot.start();
   }
@@ -699,7 +703,8 @@ export class VoiceBotManager extends EventEmitter {
     const promises: Promise<void>[] = [];
     for (const bot of this.bots.values()) {
       if (bot.status !== 'stopped') {
-        promises.push(bot.stop());
+        // Waited for, or the process ends before the goodbye is sent and the server keeps the sessions until they time out
+        promises.push(bot.stop().then(() => bot.whenClosed()));
       }
     }
     this.progressTimers.forEach((timer) => clearInterval(timer));
@@ -726,13 +731,13 @@ export class VoiceBotManager extends EventEmitter {
 
     let state = this.reconnectState.get(botId);
     if (!state) {
-      state = { attempts: 0, timer: null, nextAttemptAt: null };
+      state = { attempts: 0, timer: null, nextAttemptAt: null, running: false };
       this.reconnectState.set(botId, state);
     }
 
     // Prevent double-scheduling (can happen when both 'disconnected' handler
     // and attemptReconnect catch block trigger simultaneously)
-    if (state.timer) return;
+    if (state.timer || state.running) return;
 
     if (state.attempts >= MAX_RECONNECT_ATTEMPTS) {
       console.error(`[VoiceBotManager] Bot ${botId}: max reconnect attempts (${MAX_RECONNECT_ATTEMPTS}) reached, giving up`);
@@ -773,20 +778,30 @@ export class VoiceBotManager extends EventEmitter {
       return;
     }
 
-    // Mark timer as executed so scheduleReconnect can run again
+    // Start was pressed meanwhile: that attempt takes over
+    if (bot.status !== 'stopped') {
+      this.reconnectState.delete(botId);
+      return;
+    }
+
     state.timer = null;
     state.nextAttemptAt = null;
+    state.running = true;
 
     try {
       // Ensure previous connection is fully cleaned up before reconnecting
       // This prevents duplicate clients when the TS server restarts
       bot.ensureDisconnected();
       await new Promise((r) => setTimeout(r, RECONNECT_GRACE_PERIOD_MS));
+      // Stopped, started by hand or removed during the pause: this chain is over
+      if (this.reconnectState.get(botId) !== state) return;
 
       await bot.start();
       console.log(`[VoiceBotManager] Bot ${botId}: reconnected successfully after ${state.attempts} attempt(s)`);
-      this.reconnectState.delete(botId);
     } catch (err: any) {
+      // Stopped by hand, or refused for good: already dealt with
+      if (this.reconnectState.get(botId) !== state) return;
+      state.running = false;
       console.error(`[VoiceBotManager] Bot ${botId}: reconnect attempt ${state.attempts} failed: ${err.message}`);
       // Schedule next attempt (guard in scheduleReconnect prevents double-scheduling
       // if 'disconnected' event also fires from the failed connect)

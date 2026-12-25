@@ -5124,7 +5124,8 @@
             "serverFull": "Der Server ist voll.",
             "permission": "Dem Bot fehlt ein Recht, das er zum Verbinden braucht.",
             "securityLevel": "Das Sicherheitslevel der Identität des Bots ist niedriger, als der Server verlangt. Hebe es in den Einstellungen des Bots an oder importiere eine Identität mit höherem Level.",
-            "clones": "Die eindeutige ID des Bots ist schon verbunden (zum Beispiel durch einen TeamSpeak-Client mit derselben Identität), und der Server erlaubt keine weitere Verbindung damit."
+            "clones": "Die eindeutige ID des Bots ist schon verbunden (zum Beispiel durch einen TeamSpeak-Client mit derselben Identität), und der Server erlaubt keine weitere Verbindung damit.",
+            "nickname": "Der Nickname des Bots ist zu kurz oder zu lang: TeamSpeak erlaubt 3 bis 30 Zeichen und lässt manche verzierten Buchstaben (zum Beispiel 𝕄𝕦𝕤𝕚𝕜) weg."
           },
           "denied": {
             "privateMessage": "Die letzte private Antwort wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",

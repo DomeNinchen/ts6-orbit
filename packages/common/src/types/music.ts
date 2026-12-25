@@ -7,8 +7,9 @@ export type VoiceBotStatus = 'stopped' | 'starting' | 'connected' | 'playing' | 
  * exists and it lifts by itself); 'banned' is a real ban; 'permission' is a
  * missing permission (TS error 2568) while connecting; 'securityLevel' is an
  * identity below the server's needed security level (519); 'clones' means the
- * bot's unique ID is already connected as often as the server allows (521). */
-export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'securityLevel' | 'clones' | 'other';
+ * bot's unique ID is already connected as often as the server allows (521);
+ * 'nickname' is a name outside TeamSpeak's 3 to 30 characters (1541). */
+export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'securityLevel' | 'clones' | 'nickname' | 'other';
 
 /** Highest security level a bot's identity can be raised to in the panel (#552): about two days on one core. */
 export const IDENTITY_RAISE_MAX_LEVEL = 36;

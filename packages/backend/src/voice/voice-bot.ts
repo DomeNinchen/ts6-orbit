@@ -183,9 +183,16 @@ export function classifyConnectRefusal(id: number, extraMsg?: string): { kind: B
     case 519: return { kind: 'securityLevel', fatal: true };
     // #552: the unique ID is connected already (e.g. a person's own client with the imported identity)
     case 521: return { kind: 'clones', fatal: true };
+    // #675: "invalid parameter size", measured to mean only the nickname (3 to 30 characters)
+    case 1541: return { kind: 'nickname', fatal: true };
     default: return null;
   }
 }
+
+/** Start while an attempt is already connecting: a second one would only get in its way. */
+export const botAlreadyStarting = () => new AppError(409, 'The bot is already connecting; wait for this attempt or press Stop');
+
+const stoppedWhileStarting = () => new AppError(409, 'The bot was stopped before it was connected');
 
 export class VoiceBot extends EventEmitter {
   private client: Ts3Client;
@@ -249,6 +256,8 @@ export class VoiceBot extends EventEmitter {
 
   // Reconnect: distinguishes manual stop from unexpected disconnect
   private _manuallyStopped: boolean = false;
+  /** Counts the stop() calls, so that a start() waiting for a teardown notices a later one. */
+  private stops = 0;
   // The server refused the connection for a reason retrying cannot fix
   // (banned, wrong server password, server full); cleared by the next start().
   private _fatalError: boolean = false;
@@ -398,6 +407,11 @@ export class VoiceBot extends EventEmitter {
 
   get isStreaming(): boolean {
     return this._isStreaming;
+  }
+
+  /** An attempt is under way, and nobody has ended it yet. */
+  get isStarting(): boolean {
+    return this._status === 'starting' && !this.client.closing;
   }
 
   get manuallyStopped(): boolean {
@@ -781,6 +795,11 @@ export class VoiceBot extends EventEmitter {
   }
 
   async start(): Promise<void> {
+    // Stopped a moment ago (or an attempt just failed): that teardown ends first, or it would take the new connection with it
+    const stops = this.stops;
+    await this.client.whenClosed();
+    if (stops !== this.stops) throw stoppedWhileStarting();
+    if (this._status === 'starting') throw botAlreadyStarting();
     if (this._status === 'connected' || this._status === 'playing' || this._status === 'paused') {
       throw new AppError(409, 'Bot is already running');
     }
@@ -810,6 +829,7 @@ export class VoiceBot extends EventEmitter {
     try {
       await this.client.connect(opts);
     } catch (err: any) {
+      if (stops !== this.stops) throw stoppedWhileStarting();
       // A timeout or an unresolvable host rejects without any 'error' event
       if (!this._failureReason) this._failureReason = err.message;
       throw err;
@@ -829,6 +849,7 @@ export class VoiceBot extends EventEmitter {
   }
 
   async stop(): Promise<void> {
+    this.stops++;
     this._manuallyStopped = true;
     this.pendingStation = null;
     this.stopIcyPolling();
@@ -843,6 +864,11 @@ export class VoiceBot extends EventEmitter {
     this.client.disconnect();
   }
 
+  /** Resolves once the connection a stop() ended is torn down. */
+  whenClosed(): Promise<void> {
+    return this.client.whenClosed();
+  }
+
   /** Force-close the underlying socket if still open, without triggering reconnect */
   ensureDisconnected(): void {
     this.client.forceClose();
@@ -850,13 +876,6 @@ export class VoiceBot extends EventEmitter {
 
   async restart(): Promise<void> {
     await this.stop();
-    await new Promise<void>((resolve) => {
-      const check = () => {
-        if (this._status === 'stopped') resolve();
-        else setTimeout(check, 100);
-      };
-      setTimeout(check, 600);
-    });
     await this.start();
   }
 
@@ -1143,6 +1162,8 @@ export class VoiceBot extends EventEmitter {
   }
 
   skip(): void {
+    // Setting "connected" below without a connection would end the automatic reconnect
+    if (this.client.getState() !== 'connected') throw botNotConnected();
     this.stopIcyPolling();
     this.stopPlayback();
     this._nowPlaying = null;
@@ -1188,6 +1209,7 @@ export class VoiceBot extends EventEmitter {
   }
 
   previous(): void {
+    if (this.client.getState() !== 'connected') throw botNotConnected();
     this.stopIcyPolling();
     this.stopPlayback();
     this._nowPlaying = null;

@@ -128,8 +128,10 @@ async function resolveHostIPv4(host: string): Promise<string> {
 /** Answers to clientinit that end the attempt (measured on TS6 beta15, #543):
  * 1027 server full, 1028 wrong or missing server password, 2568 missing
  * permission, 3329 banned or flood protection, 519 identity security level too
- * low (extra_msg = level needed), 521 unique ID already connected too often. */
-export const CONNECT_REFUSALS: ReadonlySet<number> = new Set([519, 521, 1027, 1028, 2568, 3329]);
+ * low (extra_msg = level needed), 521 unique ID already connected too often,
+ * 1541 nickname shorter than 3 or longer than 30 characters (#675), counted
+ * without the letters TeamSpeak drops (mathematical ones such as U+1D544). */
+export const CONNECT_REFUSALS: ReadonlySet<number> = new Set([519, 521, 1027, 1028, 1541, 2568, 3329]);
 
 /** return_code of the clientmove into the default channel right after connecting. */
 export const DEFAULT_CHANNEL_MOVE_RC = "defaultchannel";
@@ -161,6 +163,12 @@ export class Ts3Client extends EventEmitter {
   private initResend: ResendPacket | null = null;
   private resendTimer: ReturnType<typeof setInterval> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  /** Set from disconnect() until its teardown half a second later. */
+  private teardownTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Counts up whenever a connection is torn down: what an older attempt still awaits must not touch a newer one. */
+  private generation = 0;
+  /** An error answer to the handshake that is none of CONNECT_REFUSALS; names the reason if nothing else comes. */
+  private handshakeError = "";
   private lastMessageTime = Date.now();
 
   // Crypto state
@@ -205,7 +213,21 @@ export class Ts3Client extends EventEmitter {
     return this.clientId;
   }
 
+  /** True from disconnect() until the connection is torn down. */
+  get closing(): boolean {
+    return this.teardownTimer !== null;
+  }
+
+  /** Resolves once a disconnect() under way has torn the connection down; at once when there is none. */
+  async whenClosed(): Promise<void> {
+    if (this.closing) await new Promise<void>((resolve) => this.once("closed", () => resolve()));
+  }
+
   async connect(opts: Ts3ClientOptions): Promise<void> {
+    // One connection at a time: whatever is left of an earlier one ends here (#675)
+    this.release();
+    const generation = this.generation;
+    this.handshakeError = "";
     this.opts = opts;
     this.state = "init";
     this.cryptoInitComplete = false;
@@ -232,19 +254,51 @@ export class Ts3Client extends EventEmitter {
     // every connect() (not cached across them) so a changed server IP is picked
     // up on reconnect.
     try {
+      // socket.send() would throw on it later, outside of this promise, and end the process
+      if (!(opts.port >= 1 && opts.port <= 65535)) throw new Error(`Invalid voice port ${opts.port}`);
       this.remoteAddress = await resolveHostIPv4(opts.host);
     } catch (e) {
+      if (generation !== this.generation) throw new Error("Connection aborted");
       // Same outcome as a connect timeout: bot ends up stopped and the manager's
       // auto-reconnect retries, instead of the bot hanging in "starting".
       this.cleanup();
       throw e;
     }
-    // stop()/forceClose() may have run while the lookup was pending
-    if (this.state !== "init") throw new Error("Connection aborted");
+    // stop()/forceClose()/another connect() may have run while the lookup was pending
+    if (generation !== this.generation || this.closing) throw new Error("Connection aborted");
 
     return new Promise((resolve, reject) => {
       this.socket = dgram.createSocket("udp4");
       const socket = this.socket;
+
+      // However this attempt ends, the listeners for the other outcomes have to
+      // go with it - a failed attempt used to leave its "connected" listener
+      // behind, so every automatic retry added one (until Node warned about
+      // a possible EventEmitter memory leak).
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const settle = () => {
+        clearTimeout(timeout);
+        this.off("connected", onConnected);
+        this.off("error", onError);
+        this.off("closed", onClosed);
+      };
+      const onConnected = () => {
+        settle();
+        resolve();
+      };
+      // Whatever went wrong, the attempt is over: without the disconnect its resend timer would run on
+      const onError = (err: Error) => {
+        settle();
+        reject(err);
+        this.disconnect();
+      };
+      const onClosed = () => {
+        settle();
+        reject(new Error("Connection aborted"));
+      };
+      this.once("connected", onConnected);
+      this.once("error", onError);
+      this.once("closed", onClosed);
 
       this.socket.on("message", (msg) => {
         try {
@@ -256,7 +310,6 @@ export class Ts3Client extends EventEmitter {
 
       this.socket.on("error", (err) => {
         this.emit("error", err);
-        reject(err);
       });
 
       this.socket.bind(0, () => {
@@ -282,72 +335,49 @@ export class Ts3Client extends EventEmitter {
         const init0 = this.buildInit0();
         this.sendInitPacket(init0);
 
-        // However this attempt ends, the listener for the other outcome has to
-        // go with it - a failed attempt used to leave its "connected" listener
-        // behind, so every automatic retry added one (until Node warned about
-        // a possible EventEmitter memory leak).
-        const settle = () => {
-          clearTimeout(timeout);
-          this.off("connected", onConnected);
-          this.off("error", onError);
-        };
-        const onConnected = () => {
-          settle();
-          resolve();
-        };
-        const onError = (err: Error) => {
-          settle();
-          reject(err);
-        };
-
         // Set up connect timeout
-        const timeout = setTimeout(() => {
-          if (this.state !== "connected") {
-            settle();
-            reject(new Error("Connection timeout"));
-            this.disconnect();
-          }
+        timeout = setTimeout(() => {
+          onError(new Error(`Connection timeout${this.handshakeError && ` (the server answered: ${this.handshakeError})`}`));
         }, 15000);
-
-        this.once("connected", onConnected);
-        this.once("error", onError);
       });
     });
   }
 
   /** Immediately close the socket without sending a disconnect command */
   forceClose(): void {
-    if (this.state === "disconnected") return;
-    this.state = "disconnected";
-    if (this.resendTimer) clearInterval(this.resendTimer);
-    if (this.pingTimer) clearInterval(this.pingTimer);
-    this.resendTimer = null;
-    this.pingTimer = null;
-    this.socket?.close();
-    this.socket = null;
+    this.release();
   }
 
   disconnect(): void {
     if (this.state === "connected") {
       this.state = "disconnecting";
-      const cmd = buildCommand("clientdisconnect", {
-        reasonid: 8,
-        reasonmsg: "leaving",
-      });
-      this.sendCommand(cmd);
+      this.sendLeave();
     }
-    setTimeout(() => this.cleanup(), 500);
+    this.teardownTimer ??= setTimeout(() => this.cleanup(), 500);
+  }
+
+  private sendLeave(): void {
+    this.sendCommand(buildCommand("clientdisconnect", { reasonid: 8, reasonmsg: "leaving" }));
   }
 
   private cleanup(): void {
+    this.release();
+    this.emit("disconnected");
+  }
+
+  /** Every way out of a connection goes through here: its timers and socket end, and so does a connect() still under way. */
+  private release(): void {
     this.state = "disconnected";
+    this.generation++;
     if (this.resendTimer) clearInterval(this.resendTimer);
     if (this.pingTimer) clearInterval(this.pingTimer);
+    if (this.teardownTimer) clearTimeout(this.teardownTimer);
     this.resendTimer = null;
     this.pingTimer = null;
+    this.teardownTimer = null;
     this.socket?.close();
     this.socket = null;
-    this.emit("disconnected");
+    this.emit("closed");
   }
 
   // Send voice data (already Opus-encoded)
@@ -907,14 +937,19 @@ export class Ts3Client extends EventEmitter {
         // Once connected, an error (e.g. 2568 for a message the bot may not send)
         // ends just that one command, never the connection (#543).
         const errId = parseInt(parsed.params.id || "0");
-        if (this.state !== "connected" && CONNECT_REFUSALS.has(errId)) {
+        if (this.state !== "connected" && errId !== 0) {
           const errMsg = parsed.params.msg || "unknown error";
           // 3329 "banned" covers real bans and the flood protection; extra_msg is what tells them apart
           const extra = parsed.params.extra_msg;
           const permid = parsed.params.failed_permid;
           const detail = extra ? ` (${extra.replace(/\s+/g, " ")})` : permid ? ` (missing permission id ${permid})` : "";
-          this.emit("error", new Error(`TS3 error ${errId}: ${errMsg}${detail}`));
-          this.disconnect();
+          const text = `TS3 error ${errId}: ${errMsg}${detail}`;
+          if (CONNECT_REFUSALS.has(errId)) {
+            this.emit("error", new Error(text));
+            this.disconnect();
+          } else {
+            this.handshakeError = text;
+          }
         }
         break;
       }
@@ -964,6 +999,7 @@ export class Ts3Client extends EventEmitter {
       return;
     }
     this.initResend = null;
+    const generation = this.generation;
     this.emit("debug", "Processing initivexpand2 (new protocol)");
 
     const { l: license, beta, omega, proof } = params;
@@ -988,6 +1024,7 @@ export class Ts3Client extends EventEmitter {
       this.emit("debug", `Derived server key: ${serverKey.toString("hex")}`);
 
       const { publicKey: tempPub, privateKey: tempPriv } = await generateTemporaryKey();
+      if (generation !== this.generation) return;
 
       const ekBase64 = tempPub.toString("base64");
       const toSign = Buffer.concat([tempPub, betaBytes]);
@@ -1001,6 +1038,7 @@ export class Ts3Client extends EventEmitter {
       this.sendCommand(clientEkCmd);
 
       const sharedData = await getSharedSecret2(serverKey, tempPriv);
+      if (generation !== this.generation) return;
       this.emit("debug", `SharedSecret2 first16: ${sharedData.subarray(0, 16).toString("hex")}`);
 
       this.ivStruct = Buffer.from(sharedData);
@@ -1027,6 +1065,7 @@ export class Ts3Client extends EventEmitter {
   // ====== Post-Handshake ======
 
   private sendClientInit(): void {
+    if (this.closing) return; // stopped meanwhile: do not ask to be let in any more
     this.emit("debug", "Sending clientinit");
 
     const identity = this.opts.identity;
@@ -1057,8 +1096,15 @@ export class Ts3Client extends EventEmitter {
   }
 
   private handleInitServer(params: Record<string, string>): void {
+    if (this.state === "connected") return; // sent again because our ACK came too late
     this.clientId = parseInt(params.aclid) || 0;
     this.emit("debug", `Connected! ClientId=${this.clientId}`);
+
+    // Stopped while the server was letting it in: leave, or the session stays behind and blocks the next one
+    if (this.closing) {
+      this.sendLeave();
+      return;
+    }
 
     this.state = "connected";
 

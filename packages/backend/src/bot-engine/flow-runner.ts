@@ -1729,6 +1729,8 @@ export class FlowRunner {
     if (bot) {
       // Update the default channel before restart
       await this.prisma.musicBot.update({ where: { id: botId }, data: { defaultChannel: channelId, channelPassword: channelPassword ?? null } });
+      // The start below uses the loaded bot, not the row
+      bot.updateConfig({ defaultChannel: channelId || undefined, channelPassword });
     }
     await mgr.startBot(botId);
   }
