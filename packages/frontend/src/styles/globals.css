@@ -758,6 +758,10 @@
   outline: 2px solid currentColor;
   outline-offset: -4px;
 }
+[data-sonner-toast][data-styled=true] [data-button]:focus-visible {
+  outline: 2px solid var(--normal-text);
+  outline-offset: 2px;
+}
 
 /* Calendar and clock symbols the browser draws into date and time fields. */
 .dark input { color-scheme: dark; }
