@@ -7,6 +7,7 @@ const HEADER_HEIGHT = 72;
 const CHANNEL_ROW = 22;
 const CLIENT_ROW = 18;
 const FOOTER_HEIGHT = 28;
+const ICON = 16;
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 
 function escapeXml(s: string): string {
@@ -37,7 +38,8 @@ function countTreeRows(nodes: WidgetChannelNode[], showClients: boolean): number
   return count;
 }
 
-export function renderWidgetSvg(data: WidgetData): string {
+/** `icons`: the channel icons to draw as data URIs by icon ID (#671); a channel without one gets the #. */
+export function renderWidgetSvg(data: WidgetData, icons: Map<number, string> = new Map()): string {
   const theme = WIDGET_THEMES[data.theme] || WIDGET_THEMES.dark;
   const treeRows = data.showChannelTree
     ? countTreeRows(data.channelTree, data.showClients)
@@ -55,6 +57,8 @@ export function renderWidgetSvg(data: WidgetData): string {
   lines.push(`<defs>`);
   lines.push(`<clipPath id="rc"><rect x="0" y="0" width="${WIDTH}" height="${totalHeight}" rx="10"/></clipPath>`);
   lines.push(`<clipPath id="sp"><rect x="${PADDING}" y="0" width="${WIDTH - 2 * PADDING}" height="${totalHeight}"/></clipPath>`);
+  // Each icon once, however many channels have it.
+  for (const [id, uri] of icons) lines.push(`<image id="icon-${id}" width="${ICON}" height="${ICON}" href="${uri}"/>`);
   lines.push(`</defs>`);
   lines.push(`<g clip-path="url(#rc)">`);
 
@@ -86,7 +90,7 @@ export function renderWidgetSvg(data: WidgetData): string {
 
   // --- Channel tree ---
   if (data.showChannelTree) {
-    y = renderTreeNodes(lines, data.channelTree, data.showClients, theme, y, 0);
+    y = renderTreeNodes(lines, data.channelTree, data.showClients, theme, icons, y, 0);
   }
 
   // --- Footer ---
@@ -103,6 +107,7 @@ function renderTreeNodes(
   nodes: WidgetChannelNode[],
   showClients: boolean,
   theme: WidgetThemePalette,
+  icons: Map<number, string>,
   y: number,
   depth: number,
 ): number {
@@ -125,11 +130,14 @@ function renderTreeNodes(
     } else {
       // Channel row
       const channelName = escapeXml(truncate(node.name, 36 - depth * 2));
-      const hashX = indent;
-      const textX = indent + 14;
+      const textX = indent + ICON + 4;
 
-      // Channel icon (#)
-      lines.push(`<text x="${hashX}" y="${y + 14}" fill="${theme.accent}" font-family="${FONT}" font-size="12" font-weight="700">#</text>`);
+      // Channel icon, else #
+      if (node.iconId && icons.has(node.iconId)) {
+        lines.push(`<use href="#icon-${node.iconId}" x="${indent}" y="${y + 2}"/>`);
+      } else {
+        lines.push(`<text x="${indent + ICON / 2}" y="${y + 14}" fill="${theme.accent}" font-family="${FONT}" font-size="12" font-weight="700" text-anchor="middle">#</text>`);
+      }
       lines.push(`<text x="${textX}" y="${y + 14}" fill="${theme.textPrimary}" font-family="${FONT}" font-size="12">${channelName}</text>`);
 
       // Password lock
@@ -150,20 +158,20 @@ function renderTreeNodes(
     // Client entries
     if (showClients) {
       for (const client of node.clients) {
-        const clientX = indent + 18;
+        const clientX = indent + 24;
         let displayName = escapeXml(truncate(client.nickname, 32 - depth * 2));
         if (client.isAway) displayName += ' [away]';
         if (client.isMuted) displayName += ' [muted]';
 
         // Small dot indicator
-        lines.push(`<circle cx="${indent + 10}" cy="${y + 10}" r="3" fill="${theme.clientColor}"/>`);
+        lines.push(`<circle cx="${indent + 16}" cy="${y + 10}" r="3" fill="${theme.clientColor}"/>`);
         lines.push(`<text x="${clientX}" y="${y + 13}" fill="${theme.clientColor}" font-family="${FONT}" font-size="11">${displayName}</text>`);
         y += CLIENT_ROW;
       }
     }
 
     // Recurse children
-    y = renderTreeNodes(lines, node.children, showClients, theme, y, depth + 1);
+    y = renderTreeNodes(lines, node.children, showClients, theme, icons, y, depth + 1);
   }
 
   return y;

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Clock, Lock, LogIn, MicOff, Moon, Users } from 'lucide-react';
 import type { WidgetChannelNode, WidgetClient, WidgetData, WidgetServerGroup, WidgetThemePalette } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
-import { BannerStrip, SpacerChannel, bannerRowStyle, bannerSrc } from './WidgetRenderer';
+import { BannerStrip, ChannelIcon, SpacerChannel, bannerRowStyle, bannerSrc } from './WidgetRenderer';
 import { MiniMarkdown } from './MiniMarkdown';
 import { TAGLINE } from '@/lib/brand';
 
@@ -168,7 +168,7 @@ function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: numb
   const content = (
     <>
       {node.banner && <BannerStrip src={bannerSrc(ctx.apiBase, node)} textStart={depth * 18 + 6} />}
-      <span aria-hidden style={{ color: p.accent, fontWeight: 700, fontSize: 12, flexShrink: 0 }}>#</span>
+      <ChannelIcon node={node} theme={ctx.data.theme} apiBase={ctx.apiBase} />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{node.name}</span>
       {node.hasPassword && <Lock aria-label={t('components.publicPage.passwordChannel')} size={13} style={{ color: p.textSecondary, flexShrink: 0 }} />}
       {node.clients.length > 0 && <span style={{ color: p.textSecondary, fontSize: 11, flexShrink: 0 }}>{node.clients.length}</span>}

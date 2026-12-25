@@ -8,7 +8,7 @@ import { ssrfSafeAxiosOptions, validateUrl } from '../utils/url-validator.js';
 
 // The pictures of the channel banners on the public page and the live widget (#604), fetched from
 // TeamSpeak's file storage or from their https address by the manager itself, so a visitor's browser
-// never contacts another host.
+// never contacts another host. The icons of channels and server groups come the same way (#671).
 
 /** A bigger file is not shown; it is held in memory here. */
 export const BANNER_MAX_BYTES = 2 * 1024 * 1024;
@@ -19,16 +19,28 @@ const RETRY_MS = 60_000;
 const TRANSFER_TIMEOUT_MS = 5_000;
 /** For the whole fetch from the web, redirects included. */
 const WEB_TIMEOUT_MS = 8_000;
-/** Pause between two banners of one connection: a cold page asks for all at once, each takes up to four commands, and TeamSpeak bans an address that is not on its allowlist after 50 commands in 3 seconds. */
+/**
+ * Pause between two files of one connection: a cold page asks for all at once, a banner takes up to four
+ * commands, and TeamSpeak shuts out an address that is not on its allowlist when too many come too fast.
+ * Measured with icons alone (one command each): 120 ms was too fast, 250 ms was not. Banners and icons
+ * therefore wait in the same queue.
+ */
 const SPACING_MS = 250;
+/** TeamSpeak's error for too many commands. It names a wait of one second first; asking on without one made it ten minutes. */
+const FLOODING = 524;
+const FLOOD_PAUSE_MS = 3_000;
+/** What an address gets that is shut out. */
+const BANNED = 3329;
+/** "Invalid file path": also the answer for an icon that is not in the pool. It takes TeamSpeak half a second, so it is not asked for every minute. */
+const NO_SUCH_PATH = 2054;
 
 /** Where a banner's picture is stored; `cid` need not be the channel that shows it. */
 export interface BannerFile { configId: number; sid: number; cid: number; path: string; }
 /** What a channel shows: a file on the TeamSpeak server or an https address. */
 export type BannerSource = BannerFile | { url: string };
-interface BannerImage { data: Buffer; type: string; }
-interface CacheEntry { image: Promise<BannerImage | null>; bytes: number; }
-/** The banner is not to be shown; after any other error, which may pass, it is tried again sooner. */
+export interface Picture { data: Buffer; type: string; }
+interface CacheEntry { image: Promise<Picture | null>; bytes: number; }
+/** The picture is not to be shown; after any other error, which may pass, it is tried again sooner. */
 class BannerRefused extends Error {}
 
 const cache = new Map<string, CacheEntry>();
@@ -60,21 +72,20 @@ async function requireGuestPower(app: Application, { configId, sid, cid }: Banne
   if (guest < needed) throw new BannerRefused(`the channel needs download power ${needed}, a guest has ${guest}, and the widget does not release it`);
 }
 
-function asPicture(data: Buffer): BannerImage {
+function asPicture(data: Buffer): Picture {
   const type = detectImageType(data);
   if (!type) throw new BannerRefused('the file is not a picture');
   return { data, type };
 }
 
-async function load(app: Application, file: BannerFile, released: boolean): Promise<BannerImage> {
-  if (!released) await requireGuestPower(app, file);
+async function load(app: Application, file: BannerFile): Promise<Picture> {
   const { ticket, host } = await initDownload({ app, ...file }, file.path);
   if (ticket.size > BANNER_MAX_BYTES) throw new BannerRefused(`the file has ${ticket.size} bytes, the limit is ${BANNER_MAX_BYTES}`);
   return asPicture(await ftDownloadBytes(host, ticket.port, ticket.ftkey, ticket.size, TRANSFER_TIMEOUT_MS));
 }
 
 /** Anyone who may edit a channel chooses this address, so it gets the rules for user-chosen URLs; https only at every hop, like the TeamSpeak client. */
-async function loadFromWeb(url: string): Promise<BannerImage> {
+async function loadFromWeb(url: string): Promise<Picture> {
   const { valid, error } = await validateUrl(url, { allowedProtocols: ['https:'] });
   if (!valid) throw new BannerRefused(error);
   const res = await axios.get<ArrayBuffer>(url, {
@@ -92,9 +103,12 @@ async function loadFromWeb(url: string): Promise<BannerImage> {
   return asPicture(Buffer.from(res.data));
 }
 
+/** The number of an answer by TeamSpeak itself, 0 for any other error. */
+const codeOf = (err: unknown): number => (err instanceof FtInitError ? err.status : err instanceof TSApiError ? err.code : 0);
+
 function reasonOf(err: any): string {
   if (axios.isCancel(err)) return `no answer within ${WEB_TIMEOUT_MS / 1000} s`;
-  const code = err instanceof FtInitError ? err.status : err instanceof TSApiError ? err.code : 0;
+  const code = codeOf(err);
   return code > 0 ? `TeamSpeak error ${code}: ${err.message}` : err.message || err.code || String(err);
 }
 
@@ -103,44 +117,66 @@ function reasonOf(err: any): string {
  * kept for a while, a null too, so each reason is logged once in that time. `released`: the asking
  * widget releases the channel the file is stored in; part of the key, as the answers serve all widgets.
  */
-export function bannerImage(app: Application, source: BannerSource, released: boolean): Promise<BannerImage | null> {
-  const key = 'url' in source ? source.url : `${source.configId}:${source.sid}:${source.cid}:${released}:${source.path}`;
+export function bannerImage(app: Application, source: BannerSource, released: boolean): Promise<Picture | null> {
+  if ('url' in source) {
+    // Of a web address only the host is logged: the rest may carry a token.
+    return kept(source.url, `[Banner] picture from ${URL.parse(source.url)?.hostname ?? 'an unreadable address'}`, CACHE_TTL_MS, () => loadFromWeb(source.url));
+  }
+  const { configId, sid, cid, path } = source;
+  return kept(`${configId}:${sid}:${cid}:${released}:${path}`, `[Banner] ${configId}/${sid}: ${path} of channel ${cid}`, CACHE_TTL_MS, async () => {
+    if (!released) await requireGuestPower(app, source);
+    return load(app, source);
+  }, configId);
+}
+
+/** An icon of the server's icon pool, or null like a banner (#671). Its ID is the checksum of the file, so what is there once stays valid. */
+export function iconImage(app: Application, configId: number, sid: number, iconId: number): Promise<Picture | null> {
+  return kept(`${configId}:${sid}:icon:${iconId}`, `[Widget] ${configId}/${sid}: icon ${iconId}`, undefined, () => load(app, { configId, sid, cid: 0, path: `/icon_${iconId}` }), configId);
+}
+
+/** The answer for `key` from memory, or loaded: one after the other per connection in `queue`. A picture without `keepMs` stays until it has to make room. */
+function kept(key: string, what: string, keepMs: number | undefined, fetch: () => Promise<Picture>, queue?: number): Promise<Picture | null> {
   const known = cache.get(key);
   if (known) return known.image;
 
-  let ttl = CACHE_TTL_MS;
-  const attempt = async (file: BannerFile): Promise<BannerImage | null> => {
-    // Not logged for every banner: the line of the failure itself names the connection.
-    if ((downUntil.get(file.configId) ?? 0) > Date.now()) { ttl = RETRY_MS; return null; }
+  let ttl = keepMs;
+  let asked = false;
+  const attempt = async (configId: number): Promise<Picture | null> => {
+    // Not logged for every picture: the line of the failure itself names the connection.
+    if ((downUntil.get(configId) ?? 0) > Date.now()) { ttl = RETRY_MS; return null; }
+    asked = true;
     try {
-      return await load(app, file, released);
+      return await fetch().catch(async (err) => {
+        if (codeOf(err) !== FLOODING) throw err;
+        await sleep(FLOOD_PAUSE_MS);
+        return fetch();
+      });
     } catch (err) {
-      // TeamSpeak's own refusal concerns this file only (deleted, renamed); anything else the connection.
-      if (!(err instanceof FtInitError || err instanceof TSApiError || err instanceof BannerRefused)) downUntil.set(file.configId, Date.now() + RETRY_MS);
+      // TeamSpeak's own refusal concerns this file only (deleted, renamed), unless it has had enough; anything else the connection.
+      const thisFile = err instanceof FtInitError || err instanceof TSApiError || err instanceof BannerRefused;
+      if (!thisFile || [FLOODING, BANNED].includes(codeOf(err))) downUntil.set(configId, Date.now() + RETRY_MS);
       throw err;
     }
   };
   const failed = (err: unknown): null => {
-    if (!(err instanceof BannerRefused)) ttl = RETRY_MS;
-    // Of a web address only the host: the rest may carry a token.
-    const what = 'url' in source ? `picture from ${URL.parse(source.url)?.hostname ?? 'an unreadable address'}` : `${source.configId}/${source.sid}: ${source.path} of channel ${source.cid}`;
-    console.warn(`[Banner] ${what} is not shown: ${reasonOf(err)}`);
+    ttl = err instanceof BannerRefused || codeOf(err) === NO_SUCH_PATH ? CACHE_TTL_MS : RETRY_MS;
+    console.warn(`${what} is not shown: ${reasonOf(err)}`);
     return null;
   };
-  let loading: Promise<BannerImage | null>;
-  if ('url' in source) {
+  let loading: Promise<Picture | null>;
+  if (queue === undefined) {
     // Outside the queue: a slow web host must not hold up the files of the TeamSpeak server.
-    loading = loadFromWeb(source.url).catch(failed);
+    loading = fetch().catch(failed);
   } else {
-    loading = (queues.get(source.configId) ?? Promise.resolve()).then(() => attempt(source)).catch(failed);
-    queues.set(source.configId, loading.then(() => sleep(SPACING_MS)));
+    loading = (queues.get(queue) ?? Promise.resolve()).then(() => attempt(queue)).catch(failed);
+    queues.set(queue, loading.then(() => (asked ? sleep(SPACING_MS) : undefined)));
   }
 
   const entry: CacheEntry = {
     bytes: 0,
     image: loading.then((image) => {
       entry.bytes = image?.data.length ?? 0;
-      setTimeout(() => { if (cache.get(key) === entry) cache.delete(key); }, ttl).unref();
+      if (ttl !== undefined) setTimeout(() => { if (cache.get(key) === entry) cache.delete(key); }, ttl).unref();
       let total = 0;
       for (const e of cache.values()) total += e.bytes;
       for (const [k, e] of cache) {
