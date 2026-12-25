@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WidgetData, WidgetChannelNode as WidgetChannelNodeType, WidgetTheme } from '@ts6/common';
 import { WIDGET_THEMES } from '@ts6/common';
@@ -93,6 +93,23 @@ export function BannerStrip({ src, textStart }: { src: string; textStart?: numbe
   );
 }
 
+/** The symbol before a channel's name: its icon on the TeamSpeak server (#671), or a # when it has none, until it has arrived, and when the manager cannot hand it out (no SSH query). */
+export function ChannelIcon({ node, theme, apiBase }: { node: WidgetChannelNodeType; theme: WidgetTheme; apiBase: string }) {
+  const { iconId } = node;
+  const [arrived, setArrived] = useState<number>();
+  return (
+    <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 16, height: 16, flexShrink: 0, color: WIDGET_THEMES[theme].accent, fontWeight: 700, fontSize: 12 }}>
+      {(!iconId || arrived !== iconId) && <span style={{ gridArea: '1 / 1' }}>#</span>}
+      {iconId && (
+        <img
+          key={iconId} src={`${apiBase}/icon/${iconId}`} alt="" loading="lazy" onLoad={() => setArrived(iconId)}
+          style={{ gridArea: '1 / 1', width: 16, height: 16, objectFit: 'contain', visibility: arrived === iconId ? 'visible' : 'hidden' }}
+        />
+      )}
+    </span>
+  );
+}
+
 function ChannelNode({ node, depth, showClients, theme, apiBase }: {
   node: WidgetChannelNodeType;
   depth: number;
@@ -118,7 +135,7 @@ function ChannelNode({ node, depth, showClients, theme, apiBase }: {
         fontSize: '12px',
       }}>
         {node.banner && <BannerStrip src={bannerSrc(apiBase, node)} textStart={indent + 4} />}
-        <span style={{ color: t.accent, fontWeight: 700, fontSize: '11px', flexShrink: 0 }}>#</span>
+        <ChannelIcon node={node} theme={theme} apiBase={apiBase} />
         <span style={{ color: t.textPrimary, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {node.name}
         </span>
@@ -133,7 +150,7 @@ function ChannelNode({ node, depth, showClients, theme, apiBase }: {
       {/* Clients */}
       {showClients && node.clients.map((client) => (
         <div key={client.clid} style={{
-          paddingLeft: `${indent + 22}px`,
+          paddingLeft: `${indent + 26}px`,
           paddingTop: '1px',
           paddingBottom: '1px',
           fontSize: '11px',

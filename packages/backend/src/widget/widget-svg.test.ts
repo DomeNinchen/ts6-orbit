@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { Resvg } from '@resvg/resvg-js';
 import { WIDGET_THEMES } from '@ts6/common';
 import type { WidgetChannelNode, WidgetData, WidgetTheme } from '@ts6/common';
 import { renderWidgetSvg } from './widget-svg.js';
@@ -14,6 +15,8 @@ const data = (channelTree: WidgetChannelNode[]): WidgetData => ({
   fetchedAt: '', displayMode: 'simple',
 });
 
+/** A red picture of 2x2 pixels. */
+const RED = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DwnwGMgRQAH+4D/dJQfRoAAAAASUVORK5CYII=';
 const svgHeight = (svg: string) => Number(svg.match(/<svg[^>]* height="(\d+)"/)![1]);
 
 describe('renderWidgetSvg spacers (#600)', () => {
@@ -34,6 +37,27 @@ describe('renderWidgetSvg spacers (#600)', () => {
   it('has the same height as a plain channel with the same rows', () => {
     const plain = { ...spacer, isspacer: false, spacerType: 'none' as const, spacerText: '' };
     assert.equal(svgHeight(renderWidgetSvg(data([spacer]))), svgHeight(renderWidgetSvg(data([plain]))));
+  });
+});
+
+describe('renderWidgetSvg channel icons (#671)', () => {
+  const icons = new Map([[777, 'data:image/png;base64,AAAA']]);
+  const tree = [channel(1, 'One', { iconId: 777 }), channel(2, 'Two', { iconId: 777 }), channel(3, 'Not there yet', { iconId: 888 }), channel(4, 'None')];
+
+  it('draws an icon in place of the #, its picture only once; without a picture the # stays', () => {
+    const svg = renderWidgetSvg(data(tree), icons);
+    assert.equal(svg.match(/data:image\/png/g)!.length, 1);
+    assert.equal(svg.match(/<use href="#icon-777"/g)!.length, 2);
+    assert.equal(svg.match(/>#</g)!.length, 2);
+    assert.ok(!svg.includes('icon-888'));
+  });
+
+  it('is really drawn in the PNG', () => {
+    const draw = (uri: string) => new Resvg(renderWidgetSvg(data([channel(1, 'One', { iconId: 777 })]), new Map([[777, uri]]))).render();
+    const { pixels, width } = draw(RED);
+    // the middle of the 16 px icon of the first row
+    const [x, y] = [14 + 8, 86 + 10];
+    assert.deepEqual([...pixels.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)], [255, 0, 0, 255]);
   });
 });
 

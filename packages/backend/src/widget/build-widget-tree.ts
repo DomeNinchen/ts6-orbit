@@ -1,4 +1,4 @@
-import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, parseSpacerInfo, type WidgetChannelNode, type WidgetClient, type WidgetFaqEntry } from '@ts6/common';
+import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, isBuiltinIconId, normalizeIconId, parseSpacerInfo, type WidgetChannelNode, type WidgetClient, type WidgetFaqEntry } from '@ts6/common';
 
 /**
  * The channels a widget may show (#555). With "selected", a channel is shown only when it and every
@@ -91,6 +91,8 @@ export function buildWidgetTree(
     const cid = Number(ch.cid);
     const name = String(ch.channel_name || '');
     const spacer = parseSpacerInfo(name, Number(ch.pid) === 0 && Number(ch.channel_flag_permanent) === 1);
+    // Like the TeamSpeak client: no icon on a spacer (#671). A built-in one is no file, only the client has it.
+    const iconId = spacer.isSpacer ? 0 : normalizeIconId(ch.channel_icon_id);
 
     map.set(cid, {
       cid,
@@ -99,6 +101,7 @@ export function buildWidgetTree(
       isspacer: spacer.isSpacer,
       spacerType: spacer.spacerType,
       spacerText: spacer.spacerText,
+      ...(iconId > 0 && !isBuiltinIconId(iconId) ? { iconId } : {}),
       clients: clientsByChannel.get(cid) ?? [],
       children: [],
     });
