@@ -31,6 +31,8 @@ const FLOODING = 524;
 const FLOOD_PAUSE_MS = 3_000;
 /** What an address gets that is shut out. */
 const BANNED = 3329;
+/** "Invalid file path": also the answer for an icon that is not in the pool. It takes TeamSpeak half a second, so it is not asked for every minute. */
+const NO_SUCH_PATH = 2054;
 
 /** Where a banner's picture is stored; `cid` need not be the channel that shows it. */
 export interface BannerFile { configId: number; sid: number; cid: number; path: string; }
@@ -138,9 +140,11 @@ function kept(key: string, what: string, keepMs: number | undefined, fetch: () =
   if (known) return known.image;
 
   let ttl = keepMs;
+  let asked = false;
   const attempt = async (configId: number): Promise<Picture | null> => {
     // Not logged for every picture: the line of the failure itself names the connection.
     if ((downUntil.get(configId) ?? 0) > Date.now()) { ttl = RETRY_MS; return null; }
+    asked = true;
     try {
       return await fetch().catch(async (err) => {
         if (codeOf(err) !== FLOODING) throw err;
@@ -155,7 +159,7 @@ function kept(key: string, what: string, keepMs: number | undefined, fetch: () =
     }
   };
   const failed = (err: unknown): null => {
-    ttl = err instanceof BannerRefused ? CACHE_TTL_MS : RETRY_MS;
+    ttl = err instanceof BannerRefused || codeOf(err) === NO_SUCH_PATH ? CACHE_TTL_MS : RETRY_MS;
     console.warn(`${what} is not shown: ${reasonOf(err)}`);
     return null;
   };
@@ -165,7 +169,7 @@ function kept(key: string, what: string, keepMs: number | undefined, fetch: () =
     loading = fetch().catch(failed);
   } else {
     loading = (queues.get(queue) ?? Promise.resolve()).then(() => attempt(queue)).catch(failed);
-    queues.set(queue, loading.then(() => sleep(SPACING_MS)));
+    queues.set(queue, loading.then(() => (asked ? sleep(SPACING_MS) : undefined)));
   }
 
   const entry: CacheEntry = {

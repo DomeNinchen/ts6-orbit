@@ -26,6 +26,8 @@ jobs:
       - run: pnpm --filter @ts6/common run build
       - run: pnpm --filter @ts6/backend exec prisma generate
       - run: pnpm typecheck
+      # The tests of the icon conversion (icon-png.test.ts) skip themselves when it is missing.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm test
 
   # Own jobs, so a failure in one does not hide the result of the others.

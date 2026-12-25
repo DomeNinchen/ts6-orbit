@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
+import { spawnSync } from 'node:child_process';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
@@ -114,12 +115,15 @@ const fileServer = createServer((socket) => {
   socket.on('error', () => {});
   socket.once('data', (key) => socket.end(FILES[Buffer.from(key.toString(), 'hex').toString()]));
 }).listen(0, '127.0.0.1');
-const flooding = { configId: 0, times: 0 };
+const flooding = { configId: 0, times: 0, at: 0, pause: 0 };
 const executeCommand = async (configId: number, _sid: number, command: string) => {
   const param = (name: string) => new RegExp(`${name}=(\\S*)`).exec(command)?.[1] ?? '';
   const file = param('cid') + param('name').replace(/\\s/g, ' ').replace(/\\\//g, '/');
   ticketsAsked.push(file);
-  if (configId === flooding.configId) { if (flooding.times-- > 0) throw new Error('TS error 524: client is flooding - please wait 1 seconds'); }
+  if (configId === flooding.configId) {
+    flooding.pause = Date.now() - flooding.at;
+    if (flooding.times-- > 0) { flooding.at = Date.now(); throw new Error('TS error 524: client is flooding - please wait 1 seconds'); }
+  }
   if (!FILES[file]) return 'status=2051 msg=file\\snot\\sfound';
   return `ftkey=${Buffer.from(file).toString('hex')} port=${configId === 2 ? 1 : (fileServer.address() as AddressInfo).port} size=${FILES[file].length} ip=127.0.0.1`;
 };
@@ -252,6 +256,18 @@ test('channel icons: the simple widget has them too, but no group icons; a space
   assert.deepEqual(['iconId' in spacer, room.iconId], [false, 777005]);
 });
 
+const noFfmpeg = spawnSync('prlimit', ['ffmpeg', '-version']).status !== 0 && 'ffmpeg or prlimit is missing';
+test('channel icons: drawn in the image; one that cannot be read keeps the #', { skip: noFfmpeg }, async () => {
+  FILES['0/icon_777007'] = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DwnwGMgRQAH+4D/dJQfRoAAAAASUVORK5CYII=', 'base64');
+  // connection 5: nothing is remembered of it; the icon of channel 1 has only the first bytes of a PNG
+  const w = (await call('POST', '/api/widgets', { name: 'Drawn', serverConfigId: 5, channelVisibility: 'selected', visibleChannels: [1, 7] })).json;
+  const svg = (await call('GET', `/api/widget/${w.token}/image.svg`)).text;
+  assert.ok(svg.includes('<use href="#icon-777007"'));
+  assert.ok(!svg.includes('icon-2757942124'));
+  assert.equal(svg.match(/>#</g)!.length, 1);
+  delete FILES['0/icon_777007'];
+});
+
 test('icons: told to wait, the manager waits once, then leaves the server alone', async () => {
   const get = async (w: any, iconId: number) => (await fetch(`${base}/api/widget/${w.token}/icon/${iconId}`)).status;
   const create = async (serverConfigId: number) => (await call('POST', '/api/widgets', { name: 'Flood', serverConfigId })).json;
@@ -259,7 +275,9 @@ test('icons: told to wait, the manager waits once, then leaves the server alone'
   const [recovers, blocked] = [await create(3), await create(4)];
   Object.assign(flooding, { configId: 3, times: 1 });
   ticketsAsked.length = 0;
-  assert.deepEqual(await Promise.all([get(recovers, 2757942124), get(recovers, 777005)]), [200, 200]);
+  assert.equal(await get(recovers, 2757942124), 200);
+  assert.ok(flooding.pause >= 1000, `asked again after ${flooding.pause} ms, TeamSpeak named one second`);
+  assert.equal(await get(recovers, 777005), 200);
   assert.equal(ticketsAsked.length, 3);
   Object.assign(flooding, { configId: 4, times: 99 });
   ticketsAsked.length = 0;

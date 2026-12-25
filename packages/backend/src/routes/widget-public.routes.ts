@@ -277,8 +277,7 @@ async function widgetSvg(token: string, req: Request): Promise<string | null> {
   eachNode(data.channelTree, (n) => { if (n.iconId) ids.add(n.iconId); });
   const icons = new Map<number, string>();
   const loading = [...ids].map(async (id) => {
-    const icon = await iconImage(req.app, configId, sid, id);
-    const png = icon && await iconPng(icon, id);
+    const png = await iconPng(req.app, configId, sid, id);
     if (png) icons.set(id, png);
   });
   await Promise.race([Promise.all(loading), new Promise((resolve) => { setTimeout(resolve, ICON_WAIT_MS).unref(); })]);
