@@ -21,7 +21,6 @@ import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
 import { copy } from '@/lib/copy';
-import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
@@ -247,7 +246,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
               {widgets?.map((w) => (
                 <div key={w.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className={cn('flex items-center gap-2', !w.enabled && 'opacity-50')}>
+                    <div className="flex items-center gap-2">
                       <span className="font-medium text-sm">{w.name}</span>
                       <Badge variant="outline" className="text-[10px]">
                         {WIDGET_THEME_LABELS[w.theme] || w.theme}
@@ -261,7 +260,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     </div>
                     {!w.enabled && <Badge variant="secondary" className="text-[10px] shrink-0">{t('common.disabled')}</Badge>}
                   </div>
-                  <p className={cn('text-xs text-muted-foreground', !w.enabled && 'opacity-50')}>
+                  <p className="text-xs text-muted-foreground">
                     {t('components.widgetManager.serverLabel', { name: w.serverConfig?.name || `#${w.serverConfigId}`, vs: w.virtualServerId })}
                   </p>
                   <div className="flex items-center gap-1.5 flex-wrap">

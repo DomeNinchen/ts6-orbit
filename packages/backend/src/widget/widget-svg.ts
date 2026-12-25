@@ -72,7 +72,7 @@ export function renderWidgetSvg(data: WidgetData): string {
   // --- ONLINE badge ---
   const badgeX = WIDTH - PADDING - 52;
   lines.push(`<rect x="${badgeX}" y="${y - 13}" width="52" height="18" rx="9" fill="${theme.clientColor}"/>`);
-  lines.push(`<text x="${badgeX + 26}" y="${y}" fill="#fff" font-family="${FONT}" font-size="10" font-weight="600" text-anchor="middle">ONLINE</text>`);
+  lines.push(`<text x="${badgeX + 26}" y="${y}" fill="${theme.background}" font-family="${FONT}" font-size="10" font-weight="600" text-anchor="middle">ONLINE</text>`);
 
   // --- Stats row ---
   y += 22;
@@ -92,7 +92,7 @@ export function renderWidgetSvg(data: WidgetData): string {
   // --- Footer ---
   const footerY = totalHeight - 10;
   lines.push(`<line x1="${PADDING}" y1="${footerY - 14}" x2="${WIDTH - PADDING}" y2="${footerY - 14}" stroke="${theme.border}" stroke-width="1"/>`);
-  lines.push(`<text x="${WIDTH / 2}" y="${footerY}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="9" text-anchor="middle" opacity="0.6">TS6 Orbit Widget</text>`);
+  lines.push(`<text x="${WIDTH / 2}" y="${footerY}" fill="${theme.textSecondary}" font-family="${FONT}" font-size="9" text-anchor="middle">TS6 Orbit Widget</text>`);
 
   lines.push(`</g></svg>`);
   return lines.join('\n');
