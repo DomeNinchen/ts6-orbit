@@ -103,7 +103,7 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
                   className={cn(
                     'flex flex-col items-center gap-1.5 rounded-lg border p-2.5 transition-colors',
                     icon.iconId === currentIconId
-                      ? 'border-primary bg-primary/5'
+                      ? 'border-primary-text bg-primary/5'
                       : 'border-border hover:border-primary/30 hover:bg-muted/20',
                   )}
                 >

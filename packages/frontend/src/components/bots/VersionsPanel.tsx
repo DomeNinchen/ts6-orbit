@@ -90,7 +90,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
           {versions?.map((v, i) => (
             <div
               key={v.id}
-              className={cn('rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted/60', picked.includes(v.id) && 'bg-muted ring-1 ring-primary/40')}
+              className={cn('rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-muted/60', picked.includes(v.id) && 'bg-muted ring-1 ring-inset ring-primary-text')}
             >
               <button type="button" onClick={() => toggle(v.id)} aria-pressed={picked.includes(v.id)} className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex items-center justify-between gap-2">

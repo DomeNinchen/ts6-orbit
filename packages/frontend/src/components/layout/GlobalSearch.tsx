@@ -55,7 +55,7 @@ export function GlobalSearchButton({ className, onOpen, ...props }: ComponentPro
     >
       <Search className="h-4 w-4 shrink-0" />
       <span className="hidden text-xs sm:inline">{t('nav.search.open')}</span>
-      <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] opacity-70 md:inline">
+      <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] md:inline">
         {isMac ? '⌘K' : `${t('nav.search.ctrl')}+K`}
       </kbd>
     </Button>
@@ -231,7 +231,7 @@ export function GlobalSearch() {
                     onClick={() => choose(item)}
                     className={cn(
                       'flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm',
-                      selected ? 'bg-accent text-accent-foreground' : 'text-foreground',
+                      selected ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-ring' : 'text-foreground',
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />

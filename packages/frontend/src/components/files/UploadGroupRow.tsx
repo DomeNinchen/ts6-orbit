@@ -64,9 +64,9 @@ export function UploadGroupRow({ resolved, maxUploadBytes, onAdjust, onRemove }:
           )}
         </div>
 
-        <div className={cn('min-w-0 flex-1 space-y-1', nothingLeft && 'opacity-80')}>
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            {group.folder && <Folder className="h-3.5 w-3.5 shrink-0 text-primary/70" />}
+            {group.folder && <Folder className="h-3.5 w-3.5 shrink-0 text-primary" />}
             <span className={cn('truncate font-medium', nothingLeft && 'line-through')} title={name}>
               {name}{group.folder ? '/' : ''}
             </span>

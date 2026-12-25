@@ -203,7 +203,7 @@ export default function Login() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-[10px] text-muted-foreground/50 mt-6 font-mono-data">
+        <p className="text-center text-[10px] text-muted-foreground mt-6 font-mono-data">
           TS6 ORBIT v{__APP_VERSION__}
         </p>
       </div>

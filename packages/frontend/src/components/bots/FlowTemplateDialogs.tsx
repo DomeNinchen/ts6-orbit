@@ -82,13 +82,13 @@ function TargetList({ template, items, icon: Icon, title }: { template: FlowTemp
   const { t } = useTranslation();
   if (!items.length) return null;
   return (
-    <div className="rounded-md border border-warning/40 bg-warning/5 p-3 space-y-1">
+    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 space-y-1">
       <p className="text-xs font-medium flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" aria-hidden /> {title}</p>
       <ul className="text-xs text-muted-foreground space-y-0.5 max-h-32 overflow-y-auto">
         {items.map((item, i) => (
           <li key={i}>
             {nodeLabel(template, item)}
-            {'reason' in item && <span className="ml-1 opacity-80">({t(`components.flowTemplates.reasons.${item.reason}`)})</span>}
+            {'reason' in item && <span className="ml-1">({t(`components.flowTemplates.reasons.${item.reason}`)})</span>}
           </li>
         ))}
       </ul>
@@ -143,8 +143,8 @@ function UpdatePanel({ updates, basis, onBasis, version }: { updates: FlowTempla
         </div>
       )}
       <p className="break-words">{t('components.flowTemplates.updateOf', { flow: basis.flowName, from: basis.installedVersion, to: version })}</p>
-      {basis.relation !== 'newer' && <p className="text-warning">{t(`components.flowTemplates.updateRelation.${basis.relation}`)}</p>}
-      {basis.major && <p className="text-warning">{t('components.flowTemplates.updateMajor')}</p>}
+      {basis.relation !== 'newer' && <p className="text-amber-800 dark:text-amber-400">{t(`components.flowTemplates.updateRelation.${basis.relation}`)}</p>}
+      {basis.major && <p className="text-amber-800 dark:text-amber-400">{t('components.flowTemplates.updateMajor')}</p>}
       {basis.newCapabilities.length > 0 && <CapabilityList capabilities={basis.newCapabilities} title={t('components.flowTemplates.updateNewCapabilities')} warn />}
       {basis.againstPrevious
         ? <DiffView diff={basis.againstPrevious} title={t('components.flowTemplates.diffPrevious', { version: basis.installedVersion })} />
@@ -158,7 +158,7 @@ function UpdatePanel({ updates, basis, onBasis, version }: { updates: FlowTempla
 function CapabilityList({ capabilities, title, warn }: { capabilities: FlowCapability[]; title?: string; warn?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className={`rounded-md border p-3 space-y-1 ${warn ? 'border-warning/40 bg-warning/5' : ''}`}>
+    <div className={`rounded-md border p-3 space-y-1 ${warn ? 'border-amber-500/40 bg-amber-500/10' : ''}`}>
       <p className="text-xs font-medium flex items-center gap-1.5"><ShieldAlert className="h-3.5 w-3.5" aria-hidden /> {title ?? t('components.flowTemplates.capabilitiesTitle')}</p>
       {capabilities.length === 0
         ? <p className="text-xs text-muted-foreground">{t('components.flowTemplates.capabilitiesNone')}</p>
@@ -539,7 +539,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
                 </div>
                 <CapabilityList capabilities={capabilities} />
                 {basis && updates && <UpdatePanel updates={updates} basis={basis} onBasis={setBasisId} version={template.version} />}
-                {previewError != null && <p className="text-xs text-warning">{t('components.flowTemplates.updateCheckFailed')} {errorReason(previewError, t)}</p>}
+                {previewError != null && <p className="text-xs text-amber-800 dark:text-amber-400">{t('components.flowTemplates.updateCheckFailed')} {errorReason(previewError, t)}</p>}
                 <p className="text-xs text-muted-foreground">{t('components.flowTemplates.importDisabledNote')}</p>
                 <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />
               </div>
@@ -588,10 +588,10 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
                 : <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
             {template && <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />}
             {created.subflows.length > 0 && (
-              <p role="status" className="text-xs text-warning">{t('components.flowTemplates.subflowsImported', { count: created.subflows.length, names: created.subflows.map((s) => s.name).join(', ') })}</p>
+              <p role="status" className="text-xs text-amber-800 dark:text-amber-400">{t('components.flowTemplates.subflowsImported', { count: created.subflows.length, names: created.subflows.map((s) => s.name).join(', ') })}</p>
             )}
             {created.missingSecrets.length > 0 && (
-              <p role="status" className="text-xs text-warning">{t('components.flowTemplates.secretsUnassigned', { names: created.missingSecrets.join(', ') })}</p>
+              <p role="status" className="text-xs text-amber-800 dark:text-amber-400">{t('components.flowTemplates.secretsUnassigned', { names: created.missingSecrets.join(', ') })}</p>
             )}
           </div>
         )}
@@ -758,8 +758,8 @@ export function DuplicateFlowDialog({ bot, onClose, onOpen }: {
             <p className="text-sm">{t('components.flowTemplates.duplicate.done', { name: result.name })}</p>
             {result.subflows.length > 0 && <p className="text-xs text-muted-foreground">{t('components.flowTemplates.subflowsImported', { count: result.subflows.length, names: result.subflows.map((s) => s.name).join(', ') })}</p>}
             <TargetList template={template} items={result.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />
-            {result.missingSecrets.length > 0 && <p className="text-xs text-warning">{t('components.flowTemplates.secretsUnassigned', { names: result.missingSecrets.join(', ') })}</p>}
-            {result.missingGlobals.length > 0 && <p className="text-xs text-warning">{t('components.flowTemplates.duplicate.missingGlobals', { names: result.missingGlobals.join(', ') })}</p>}
+            {result.missingSecrets.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-400">{t('components.flowTemplates.secretsUnassigned', { names: result.missingSecrets.join(', ') })}</p>}
+            {result.missingGlobals.length > 0 && <p className="text-xs text-amber-800 dark:text-amber-400">{t('components.flowTemplates.duplicate.missingGlobals', { names: result.missingGlobals.join(', ') })}</p>}
             <TargetList template={template} items={result.warnings} icon={AlertTriangle} title={t('components.flowTemplates.duplicate.warningsTitle')} />
           </div>
         )}

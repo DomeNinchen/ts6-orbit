@@ -28,7 +28,7 @@ function CounterTile({ icon: Icon, label, value, sub }: { icon: React.ElementTyp
       </div>
       <div className="min-w-0">
         <p className="text-lg font-semibold font-mono-data leading-none">{value}</p>
-        <p className="text-[11px] text-muted-foreground mt-1">{label}{sub && <span className="text-muted-foreground/60"> · {sub}</span>}</p>
+        <p className="text-[11px] text-muted-foreground mt-1">{label}{sub && ` · ${sub}`}</p>
       </div>
     </div>
   );
@@ -205,7 +205,7 @@ export default function VirtualServers() {
               key={vs.virtualserver_id}
               className={cn(
                 'card-hero transition-colors',
-                isSelected ? 'border-primary' : 'hover:border-primary/30',
+                isSelected ? 'border-primary-text' : 'hover:border-primary/30',
               )}
             >
               <CardContent className="p-4">
@@ -220,7 +220,7 @@ export default function VirtualServers() {
                         <Badge variant={vs.virtualserver_status === 'online' ? 'success' : 'secondary'} className="text-[10px]">
                           {vs.virtualserver_status?.toUpperCase()}
                         </Badge>
-                        {isSelected && <Badge variant="outline" className="text-[10px] border-primary text-primary">{t('pages.virtualServers.selected')}</Badge>}
+                        {isSelected && <Badge variant="outline" className="text-[10px] border-primary-text text-primary">{t('pages.virtualServers.selected')}</Badge>}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
                         <span className="font-mono-data">SID: {vs.virtualserver_id}</span>

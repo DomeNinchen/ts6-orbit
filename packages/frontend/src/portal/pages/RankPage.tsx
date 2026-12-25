@@ -52,7 +52,7 @@ export default function RankPage() {
             ) : (
               <ol className="divide-y divide-border rounded-md border border-border">
                 {view.leaderboard.map((e) => (
-                  <li key={e.place} className={`flex items-center gap-3 px-3 py-2 ${e.me ? 'bg-primary/10 font-medium' : ''}`} aria-current={e.me ? 'true' : undefined}>
+                  <li key={e.place} className={`flex items-center gap-3 px-3 py-2 ${e.me ? 'bg-primary/10 font-medium shadow-[inset_2px_0_0_var(--color-primary-text)]' : ''}`} aria-current={e.me ? 'true' : undefined}>
                     <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{e.place}.</span>
                     <span className="min-w-0 flex-1 truncate">{e.nickname}{e.me && <span className="sr-only"> ({t('portal.rank.you')})</span>}</span>
                     <span className="shrink-0 tabular-nums">{t('portal.rank.hours', { hours: hoursText(e.hours) })}</span>

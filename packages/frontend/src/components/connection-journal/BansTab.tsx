@@ -77,7 +77,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
                       onClick={() => onFilterIp(ban.ip)}
                     >
                       {ban.ip}
-                      <Filter className="h-3 w-3 opacity-40" />
+                      <Filter className="h-3 w-3 opacity-70" />
                     </button>
                   </td>
                   <td className="px-3 py-2.5 align-middle text-xs">

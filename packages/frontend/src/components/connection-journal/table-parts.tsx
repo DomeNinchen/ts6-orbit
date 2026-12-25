@@ -27,7 +27,7 @@ export function SortHeader<C extends string>({
       <div className="flex items-center gap-1">
         {label}
         <span className="ml-1">
-          {active ? (order === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : <ChevronsUpDown className="h-3 w-3 opacity-30" />}
+          {active ? (order === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : <ChevronsUpDown className="h-3 w-3" />}
         </span>
       </div>
     </th>

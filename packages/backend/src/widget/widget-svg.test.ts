@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import type { WidgetChannelNode, WidgetData } from '@ts6/common';
+import { WIDGET_THEMES } from '@ts6/common';
+import type { WidgetChannelNode, WidgetData, WidgetTheme } from '@ts6/common';
 import { renderWidgetSvg } from './widget-svg.js';
 
 const channel = (cid: number, name: string, extra: Partial<WidgetChannelNode> = {}): WidgetChannelNode => ({
@@ -34,4 +35,47 @@ describe('renderWidgetSvg spacers (#600)', () => {
     const plain = { ...spacer, isspacer: false, spacerType: 'none' as const, spacerText: '' };
     assert.equal(svgHeight(renderWidgetSvg(data([spacer]))), svgHeight(renderWidgetSvg(data([plain]))));
   });
+});
+
+/** Colour as [r, g, b], drawn over `under` where it is see-through. */
+const rgb = (color: string, under = [0, 0, 0]): number[] => {
+  const [r, g, b, a = 1] = color.startsWith('#')
+    ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+    : color.match(/[\d.]+/g)!.map(Number);
+  return [r, g, b].map((v, i) => v * a + under[i] * (1 - a));
+};
+const luminance = (color: number[]) => color
+  .map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+describe('widget text contrast', () => {
+  for (const theme of Object.keys(WIDGET_THEMES) as WidgetTheme[]) {
+    // Around the image lies the website it is embedded in; Transparent lets it through.
+    for (const [site, around] of [['dark', [0, 0, 0]], ['white', [255, 255, 255]]] as const) it(`reaches 4.5:1 in ${theme} on a ${site} website`, () => {
+      const p = WIDGET_THEMES[theme];
+      const page = rgb(p.background, [...around]);
+      const header = rgb(p.headerBg, page);
+      const card = rgb(p.backgroundSecondary, page);
+      const badge = rgb(p.clientColor);
+      const badgeText = renderWidgetSvg({ ...data([]), theme }).match(/fill="([^"]+)"[^>]*>ONLINE</)![1];
+      const pairs: Record<string, [number[], number[]]> = {
+        secondary: [rgb(p.textSecondary, page), page],
+        secondaryInHeader: [rgb(p.textSecondary, header), header],
+        client: [badge, page],
+        accentInHeader: [rgb(p.accent), header],
+        accent: [rgb(p.accent), page],
+        accentInCard: [rgb(p.accent), card],
+        clientInCard: [badge, card],
+        secondaryInCard: [rgb(p.textSecondary, card), card],
+        badge: [rgb(badgeText, badge), badge],
+      };
+      for (const [name, [text, background]] of Object.entries(pairs)) {
+        assert.ok(contrast(text, background) >= 4.5, `${name}: ${contrast(text, background).toFixed(2)}`);
+      }
+    });
+  }
 });

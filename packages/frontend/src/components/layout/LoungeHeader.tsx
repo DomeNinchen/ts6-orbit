@@ -23,10 +23,10 @@ const NO_SCROLLBAR = 'overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollb
  */
 const tabClass = (active: boolean) => cn(
   'inline-flex h-10 shrink-0 items-center rounded-t-xl px-3.5 text-sm font-medium transition-colors',
-  'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sidebar-accent-foreground',
+  'focus-visible:outline-2 focus-visible:outline-offset-[-2px]',
   active
-    ? 'bg-background text-foreground'
-    : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+    ? 'bg-background text-foreground focus-visible:outline-ring'
+    : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-accent-foreground',
 );
 
 /**
@@ -59,7 +59,7 @@ export function LoungeHeader() {
 
   return (
     <header className="bg-sidebar text-sidebar-foreground">
-      <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
+      <div className="flex h-14 items-center gap-2 px-4 sm:gap-4 sm:px-6">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
           <img src="/logo-64.webp" alt="" className="h-7 w-7 object-contain" />
           <span className="hidden flex-col leading-tight sm:flex">
@@ -69,7 +69,7 @@ export function LoungeHeader() {
         </Link>
         <ServerSelector />
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <GlobalSearchButton className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
           <ThemeToggle />
           <DropdownMenu>
@@ -123,7 +123,7 @@ export function LoungeHeader() {
               aria-current={link.active ? 'page' : undefined}
               className={cn(
                 '-mb-px shrink-0 border-b-2 py-2.5 text-sm transition-colors',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                 link.active
                   ? 'border-primary font-semibold text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',

@@ -155,7 +155,7 @@ export function OnlineGroupsTile({ className }: TileProps) {
           {settings && choices.length === 0 && (
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">{t('pages.dashboard.onlineGroups.empty')}</p>
-              <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{t('pages.dashboard.onlineGroups.choose')}</Button>
+              <Button size="sm" variant="outline" className="focus-visible:ring-inset" onClick={() => setOpen(true)}>{t('pages.dashboard.onlineGroups.choose')}</Button>
             </div>
           )}
           {choices.map((ch) => {
@@ -174,7 +174,7 @@ export function OnlineGroupsTile({ className }: TileProps) {
                       {list.members.map((m) => {
                         const idle = isIdle(m, idleAfterMs);
                         return (
-                          <li key={m.clid} className={cn('flex items-center justify-between gap-2', idle && 'opacity-70')}>
+                          <li key={m.clid} className="flex items-center justify-between gap-2">
                             <span className="flex min-w-0 items-center gap-1.5">
                               <PresenceIcon client={m} idleAfterMs={idleAfterMs} />
                               <span className={cn('truncate', (idle || m.away) && 'text-muted-foreground')}>{m.nickname}</span>

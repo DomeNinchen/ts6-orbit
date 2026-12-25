@@ -106,7 +106,7 @@ function FaqItem({ entry, index, count, onChange, onMove, onRemove }: {
     <li
       ref={setNodeRef}
       style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, transition }}
-      className={cn('space-y-2 rounded-lg border bg-card p-3', isDragging && 'relative z-10 shadow-lg ring-2 ring-primary')}
+      className={cn('space-y-2 rounded-lg border bg-card p-3', isDragging && 'relative z-10 shadow-lg ring-2 ring-primary-text')}
     >
       <div className="flex items-center gap-2 min-w-0">
         <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}

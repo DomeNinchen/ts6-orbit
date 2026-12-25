@@ -100,7 +100,7 @@ function ClientField({ id, label, clients, loading, value, onChange }: {
             aria-label={`${c.name} (#${c.id}, ${c.online ? t('common.online') : t('common.offline')})`}
             onClick={() => onChange(c.id)}
             className={cn('w-full text-left px-2 py-1 rounded-sm text-xs flex items-center gap-2 transition-colors',
-              isSel(c.id) ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50')}
+              isSel(c.id) ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50')}
           >
             {multi && <Check className={cn('h-3 w-3 shrink-0', isSel(c.id) ? 'opacity-100' : 'opacity-0')} aria-hidden />}
             <OnlineDot online={c.online} />
@@ -623,7 +623,7 @@ export function WhyPanel({ prefill, configId, sid, clients, clientsLoading, chan
                     {rows.map((r) => {
                       const changed = r.data && planned && verdictOf(r.data, 'before') !== verdictOf(r.data, 'after');
                       return (
-                        <tr key={r.actor} className={cn('border-b border-border/30', changed && 'bg-primary/5', detail === r.actor && 'outline outline-1 outline-primary/40')}>
+                        <tr key={r.actor} className={cn('border-b border-border/30', changed && 'bg-primary/5', detail === r.actor && 'outline outline-1 -outline-offset-1 outline-primary-text')}>
                           <th scope="row" className="py-1.5 pr-3 font-normal text-left">{nameOf(r.actor)}</th>
                           {r.data ? (
                             <>

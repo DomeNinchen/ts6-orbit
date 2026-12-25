@@ -136,7 +136,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                     title={p.permdesc || p.permsid}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
-                      on ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+                      on ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                   >
                     <Checkbox checked={on} onCheckedChange={() => toggle(p.permsid)} onClick={(e) => e.stopPropagation()} />
@@ -170,7 +170,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                   onClick={() => setAction(a)}
                   className={cn(
                     'px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-                    action === a ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                    action === a ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {t(`pages.permissions.automatic.${a}`)}

@@ -109,7 +109,7 @@ function EditableTile({ tile, isFirst, isLast, onMove, onChange }: EditableTileP
         TILE_WIDTH_CLASS[tile.width],
         'flex flex-col gap-3 rounded-lg border bg-card p-4',
         tile.hidden || inLead ? 'border-dashed border-muted-foreground/40' : 'border-border',
-        isDragging && 'relative z-10 shadow-lg ring-2 ring-primary',
+        isDragging && 'relative z-10 shadow-lg ring-2 ring-primary-text',
       )}
     >
       <div className="flex items-center gap-2 min-w-0">

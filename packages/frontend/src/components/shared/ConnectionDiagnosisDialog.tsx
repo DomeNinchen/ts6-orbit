@@ -118,7 +118,7 @@ export function ConnectionDiagnosisDialog({ name, run, onClose }: { name: string
             <div className="mt-3">
               <label htmlFor="diagnosis-report" className="text-xs text-muted-foreground">{t(`${P}.copyManually`)}</label>
               <textarea id="diagnosis-report" readOnly autoFocus value={reportText} onFocus={(e) => e.currentTarget.select()}
-                className="mt-1 h-40 w-full resize-none rounded border border-border bg-muted/40 p-2 font-mono-data text-[11px]" />
+                className="mt-1 h-40 w-full resize-none rounded border border-input bg-muted/40 p-2 font-mono-data text-[11px]" />
             </div>
           )}
         </div>

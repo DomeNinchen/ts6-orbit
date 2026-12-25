@@ -57,7 +57,7 @@ export function BotConnectionNotice({ connection }: { connection: BotConnectionI
     >
       <div className="flex items-start gap-1.5">
         {failed
-          ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px text-red-700 dark:text-red-500" />
+          ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px text-red-700 dark:text-red-300" />
           : <Loader2 className="h-3.5 w-3.5 shrink-0 mt-px animate-spin text-amber-700 dark:text-amber-500" />}
         <p className="font-medium">{headline}</p>
       </div>

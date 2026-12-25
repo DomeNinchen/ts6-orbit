@@ -124,7 +124,7 @@ export default function Messages() {
                   ? <span className="text-foreground font-medium">{showView.senderName}</span>
                   : <span className="text-foreground font-mono break-all">{showView?.cluid}</span>}
                 </span>
-                <span className="text-border">|</span>
+                <span className="text-muted-foreground">|</span>
                 <span className="shrink-0">{showView?.timestamp && timeAgo(showView.timestamp)}</span>
               </div>
               {showView?.senderName && <div className="font-mono break-all">{showView.cluid}</div>}

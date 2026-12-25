@@ -261,7 +261,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                     {!sidebarCollapsed && (
                       <button
                         onClick={() => toggleSection(section.label)}
-                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary/90 hover:text-primary transition-colors"
+                        className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary"
                       >
                         <span className="font-display">{section.label}</span>
                         <ChevronDown className={cn('h-3 w-3 transition-transform', isCollapsed && '-rotate-90')} />
@@ -279,7 +279,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                             'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-all duration-150 border-l-2',
                             sidebarCollapsed && 'justify-center px-0 py-2 border-l-0',
                             isActive
-                              ? 'bg-sidebar-accent text-sidebar-accent-foreground border-primary'
+                              ? 'bg-sidebar-accent text-sidebar-accent-foreground border-(color:--text-color-primary)'
                               : 'text-sidebar-foreground border-transparent hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
                           )}
                         >
@@ -313,7 +313,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
             className={cn(
               'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground border-l-2 border-transparent hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground transition-colors',
               sidebarCollapsed && 'justify-center px-0 py-2 border-l-0',
-              location.pathname.startsWith('/settings') && 'bg-sidebar-accent text-sidebar-accent-foreground border-primary',
+              location.pathname.startsWith('/settings') && 'bg-sidebar-accent text-sidebar-accent-foreground border-(color:--text-color-primary)',
             )}
           >
             <Settings className="h-4 w-4" />

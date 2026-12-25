@@ -221,7 +221,7 @@ export function WidgetRenderer({ data, apiBase }: { data: WidgetData; apiBase: s
           )}
           <span style={{
             background: t.clientColor,
-            color: '#fff',
+            color: t.background,
             fontSize: '10px',
             padding: '2px 8px',
             borderRadius: '9999px',
@@ -267,7 +267,6 @@ export function WidgetRenderer({ data, apiBase }: { data: WidgetData; apiBase: s
         textAlign: 'center',
         color: t.textSecondary,
         fontSize: '9px',
-        opacity: 0.6,
       }}>
         {translate('components.widget.footer')}
       </div>

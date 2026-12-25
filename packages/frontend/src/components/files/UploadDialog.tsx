@@ -185,7 +185,7 @@ export function UploadDialog({ open, initialItems, target, channelName, maxUploa
           className={cn(
             'flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 text-sm text-muted-foreground transition-colors',
             groups.length === 0 ? 'py-8' : 'py-3',
-            dragging ? 'border-primary bg-primary/10 text-primary' : 'border-border',
+            dragging ? 'border-primary-text bg-primary/10 text-primary' : 'border-border',
           )}
         >
           {reading > 0 ? (

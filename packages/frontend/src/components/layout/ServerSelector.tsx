@@ -56,13 +56,13 @@ export function ServerSelector() {
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Server className="h-4 w-4 text-muted-foreground lounge:hidden lounge:text-sidebar-foreground/70 lounge:sm:block" />
+    <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+      <Server className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block lounge:text-sidebar-foreground/70" />
       <Select
         value={all ? ALL : selectedConfigId?.toString() || ''}
         onValueChange={choose}
       >
-        <SelectTrigger className="w-[180px] h-8 text-xs lounge:border-sidebar-border lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
+        <SelectTrigger className="w-[180px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
           <SelectValue placeholder={t('components.serverSelector.selectServer')} />
         </SelectTrigger>
         <SelectContent>
@@ -82,7 +82,7 @@ export function ServerSelector() {
             value={selectedSid?.toString() || ''}
             onValueChange={(v) => setSid(parseInt(v))}
           >
-            <SelectTrigger className="w-[160px] h-8 text-xs lounge:border-sidebar-border lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
+            <SelectTrigger className="w-[160px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
               <SelectValue placeholder={t('components.serverSelector.selectVirtualServer')} />
             </SelectTrigger>
             <SelectContent>

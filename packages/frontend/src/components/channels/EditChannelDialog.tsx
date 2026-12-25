@@ -337,7 +337,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
                   <div
                     className={cn(
                       'flex h-9 w-9 shrink-0 items-center justify-center rounded-md border',
-                      form.iconId > 0 ? 'border-border bg-muted/30' : 'border-dashed border-border/60 text-muted-foreground/50',
+                      form.iconId > 0 ? 'border-border bg-muted/30' : 'border-dashed border-border/60 text-muted-foreground',
                     )}
                   >
                     {form.iconId > 0 ? <IconImage iconId={form.iconId} size={24} /> : <ImageIcon className="h-4 w-4" />}

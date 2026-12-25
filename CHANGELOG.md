@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.18.0 · frontend 4.24.5 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.18.1 · frontend 4.25.0 · sidecar 4.1.0**
 
 ### New Features
 
@@ -80,6 +80,8 @@ Versions at the end of the month: **backend 4.18.0 · frontend 4.24.5 · sidecar
 
 ### Improvements
 
+- **Readable colours in the whole interface** — Every page and dialog was measured in all 11 themes with all 10 accents, in both designs, and what was too weak is now stronger: accent and red text outside the sidebar in the dark themes, grey hints, small symbols, the borders of input fields, switches and sliders. Buttons, fields, menu entries and list entries get a clearly visible frame when the keyboard reaches them. In most lists the chosen row has an accent line on its left, and in most tab rows the active tab has one below it, instead of only a faint tint. Names of idle clients are no longer faded, and neither are the nodes and connections a flow test did not reach: they are drawn dashed instead, the nodes with a grey head. Solid buttons keep their colours. *frontend 4.25.0* [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
+- **Row buttons without a mouse everywhere** — As under **Files**, the buttons that only appeared while the mouse pointed at a row now also show with keyboard focus and always on touch screens: in the queue, the radio stations and the song picker of **Music Bots**, and under **Icons**, **Permissions** and **Server Groups**. *frontend 4.25.0* [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
 - **Only real SVG files count as pictures** — A file that begins like XML is only accepted as an icon or a channel banner if it contains an SVG drawing. *backend 4.16.0* [#663](https://github.com/DomeNinchen/ts6-orbit/pull/663)
 - **Video streams need far less CPU** — The video encoder now uses at most two threads instead of one per CPU thread. The extra ones mostly waited for each other: on a machine with 12 CPU threads a single 1080p stream at 60 fps kept 10 of them busy and still reached only 42 fps; now it takes about 1.6 for the full 60 fps, with a slightly better picture. A `VIDEO_ENCODE_THREADS` you set yourself for the sidecar still applies. *sidecar 4.0.1* [#657](https://github.com/DomeNinchen/ts6-orbit/pull/657)
 - **File buttons without a mouse** — The buttons of a file or folder under **Files** (banner, preview, download, move, delete) only appeared while the mouse pointed at the row, but on a phone they could be tapped without being seen. They now also show while one of them has keyboard focus, and always on touch screens, on a line of their own so they no longer cover size and date. *frontend 4.17.0* [#643](https://github.com/DomeNinchen/ts6-orbit/pull/643)
@@ -119,6 +121,9 @@ Versions at the end of the month: **backend 4.18.0 · frontend 4.24.5 · sidecar
 
 ### Bug Fixes
 
+- Fixed the server selector lying over the search, theme and account buttons on phones when a connection has several virtual servers: both lists now shrink and shorten the names. *frontend 4.25.0* [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
+- Fixed pale text in embedded widgets, live and as an image: the **ONLINE** badge has dark letters where white ones were hard to read, the line at the bottom is no longer faded, and the themes **Transparent** and **Minimal** have stronger colours; the background of **Transparent** is a little darker. *backend 4.18.1, frontend 4.25.0* [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
+- Fixed the download and upload lines of the bandwidth charts looking the same with the accents violet and pink, and the calendar and clock symbols in date and time fields being black on dark themes. *frontend 4.25.0* [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
 - Fixed the headings, the active icon and the active entry in the sidebar being hard to read in the dark themes with several accents, most of all violet, red, blue and pink: they are now light enough in all seven dark themes with all ten accents, on phones as well. Buttons and everything outside the sidebar keep their colours, and the light themes look as before. *frontend 4.24.5* [#670](https://github.com/DomeNinchen/ts6-orbit/pull/670)
 - Fixed the round inputs and outputs and the connection lines of the flow editor being hard to see on the grey canvas in the light themes: they are now dark enough with all ten accents, and the labels next to the outputs have a light background, so a line no longer runs through the text. In the theme Chalk the headings and the active icon of the dark sidebar are lighter with seven accents. The dark themes keep their colours; only their sidebar headings light up again when the mouse is over them. *frontend 4.24.4* [#669](https://github.com/DomeNinchen/ts6-orbit/pull/669)
 - Fixed text in the accent colour being hard to read in the light themes, for example badges such as **Enabled**, selected rows, links and the headings of the sidebar: it is now dark enough with all ten accents, while buttons keep their colour. The labels on the outputs in the flow editor and the small status dots (for example online/offline on the Permissions page) are darker as well, and an offline client is now a ring instead of a grey dot. The dark themes look as before. *frontend 4.24.3* [#668](https://github.com/DomeNinchen/ts6-orbit/pull/668)
@@ -185,6 +190,7 @@ Versions at the end of the month: **backend 4.18.0 · frontend 4.24.5 · sidecar
 
 **Widgets**
 
+- Widgets that are already embedded on other pages show the stronger colours right after the update; their addresses and settings stay the same. [#673](https://github.com/DomeNinchen/ts6-orbit/pull/673)
 - Existing widgets and public server pages show channel banners right after the update; switch **Show Channel Banners** off in the widget dialog where you do not want them. Banners stored on the TeamSpeak server need the SSH access of the server connection, like icons and files; for banners with an `https://` address the backend itself connects to that host. The database update runs on its own when the backend starts. [#630](https://github.com/DomeNinchen/ts6-orbit/pull/630), [#633](https://github.com/DomeNinchen/ts6-orbit/pull/633)
 
 **Rename to TS6 Orbit**

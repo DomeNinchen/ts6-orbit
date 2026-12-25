@@ -58,7 +58,7 @@ export function BotFlowsTile({ className }: TileProps) {
         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Bot className="h-4 w-4 text-primary" />
           {t('pages.dashboard.botFlows')}
-          <span className="font-mono-data text-[11px] text-muted-foreground/70 font-normal">({serverBotFlows.length})</span>
+          <span className="font-mono-data text-[11px] text-muted-foreground font-normal">({serverBotFlows.length})</span>
         </CardTitle>
         <HeightButton settingKey="botFlowsHeight" name={t('pages.dashboard.botFlows')} />
       </CardHeader>

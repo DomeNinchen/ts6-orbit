@@ -212,7 +212,7 @@ export default function PortalSettings() {
               <p>{t('pages.portalSettings.hosting.proxy')}</p>
               <p>
                 {t('pages.portalSettings.hosting.private')}{' '}
-                <a href={WIKI_DEPLOYMENT} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
+                <a href={WIKI_DEPLOYMENT} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
                   {t('pages.portalSettings.hosting.wiki')}
                 </a>
               </p>

@@ -52,7 +52,7 @@ import { copy } from '@/lib/copy';
 import { toastError } from '@/lib/toast-error';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
 import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
-import { formatBytes, fileBasename } from '@/lib/utils';
+import { cn, formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { errorReason } from '@/lib/ts-errors';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
@@ -79,17 +79,17 @@ function formatTime(seconds: number | null | undefined): string {
 }
 
 function SortIcon({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
-  if (!active) return <ArrowUpDown className="h-3 w-3 opacity-40" />;
+  if (!active) return <ArrowUpDown className="h-3 w-3" />;
   return dir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
 }
 
 const statusColors: Record<string, string> = {
-  stopped: 'bg-zinc-500',
-  starting: 'bg-amber-500 animate-pulse',
-  connected: 'bg-emerald-500',
-  playing: 'bg-emerald-500 animate-pulse',
-  paused: 'bg-amber-500',
-  error: 'bg-red-500',
+  stopped: 'bg-zinc-500 dark:bg-zinc-400',
+  starting: 'bg-amber-700 dark:bg-amber-500 animate-pulse',
+  connected: 'bg-emerald-700 dark:bg-emerald-500',
+  playing: 'bg-emerald-700 dark:bg-emerald-500 animate-pulse',
+  paused: 'bg-amber-700 dark:bg-amber-500',
+  error: 'bg-red-700 dark:bg-red-400',
 };
 
 // ─── Bot Player Card ─────────────────────────────────────────────────────────
@@ -136,8 +136,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
   const connection = bot.connection ?? null;
   const isTrying = !isRunning && (bot.status === 'starting' || connection?.phase === 'connecting' || connection?.phase === 'retrying');
   const dotClass = connection
-    ? (connection.phase === 'failed' ? 'bg-red-500' : 'bg-amber-500 animate-pulse')
-    : (statusColors[bot.status] || 'bg-zinc-500');
+    ? (connection.phase === 'failed' ? 'bg-red-700 dark:bg-red-400' : 'bg-amber-700 dark:bg-amber-500 animate-pulse')
+    : (statusColors[bot.status] || 'bg-zinc-500 dark:bg-zinc-400');
   const isPlaying = state?.status === 'playing';
   const isPaused = state?.status === 'paused';
   const isStreaming = state?.isStreaming ?? false;
@@ -228,7 +228,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
             <div className="flex items-center gap-2 min-w-0">
               {state.nowPlaying.source === 'live' && state.nowPlaying.thumbnail
                 ? <LiveThumbnail botId={bot.id} kind="audio" version={state.nowPlaying.liveInfoAt} className="h-9" />
-                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-700 dark:text-red-500 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-700 dark:text-red-300 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium truncate">{state.nowPlaying.title}</p>
                 {state.nowPlaying.artist && (
@@ -266,7 +266,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
             {/* Controls */}
             <div className="flex items-center justify-center gap-1">
               <Button
-                variant="ghost" size="icon" className="h-7 w-7"
+                variant="ghost" size="icon" className={cn('h-7 w-7', state.shuffle && 'ring-1 ring-inset ring-primary-text')}
+                aria-pressed={state.shuffle}
                 onClick={() => shuffleMut.mutate({ botId: bot.id, enabled: !state.shuffle })}
               >
                 <Shuffle className={`h-3.5 w-3.5 ${state.shuffle ? 'text-primary' : ''}`} />
@@ -571,7 +572,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                     {song.artist && <p className="text-[10px] text-muted-foreground truncate">{song.artist}</p>}
                   </div>
                   <span className="text-[10px] text-muted-foreground shrink-0">{formatTime(song.duration)}</span>
-                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                     <Button variant="default" size="sm" className="h-6 text-[10px] px-2"
                       onClick={() => onPlaySong(song.id)}
                     >
@@ -600,7 +601,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                   <p className="text-xs font-medium truncate">{pl.name}</p>
                   <p className="text-[10px] text-muted-foreground">{t('pages.musicBots.shared.songsCount', { count: pl.songCount })}</p>
                 </div>
-                <Button variant="default" size="sm" className="h-6 text-[10px] px-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                <Button variant="default" size="sm" className="h-6 text-[10px] px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                   onClick={() => onLoadPlaylist(pl.id)}
                 >
                   <Play className="h-3 w-3 mr-0.5" /> {t('pages.musicBots.playSongDialog.loadAndPlay')}
@@ -623,7 +624,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                   <p className="text-xs font-medium truncate" title={req.title}>{req.title}</p>
                 </div>
                 {req.isLive && <LiveBadge />}
-                <div className={`flex items-center gap-1 shrink-0 transition-opacity ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                <div className={`flex items-center gap-1 shrink-0 transition-opacity ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'}`}>
                   <Button variant="default" size="sm" className="h-6 text-[10px] px-2"
                     disabled={!!pendingUrl}
                     onClick={() => onPlayUrl(req.url)}
@@ -1834,7 +1835,7 @@ function LibraryTab() {
             >
               {t('pages.musicBots.shared.title')} <SortIcon active={sortBy === 'title'} dir={sortDir} />
               {isFetching && (
-                <span className="flex items-center gap-1 normal-case font-normal text-muted-foreground/80">
+                <span className="flex items-center gap-1 normal-case font-normal text-muted-foreground">
                   <RefreshCw className="h-3 w-3 animate-spin" /> {t('pages.musicBots.libraryTab.refreshing')}
                 </span>
               )}
@@ -1997,7 +1998,7 @@ function PlaylistsTab() {
             <div
               key={pl.id}
               className={`flex items-center gap-2 p-2.5 rounded-md cursor-pointer transition-colors ${
-                selectedId === pl.id ? 'bg-primary/10 border border-primary/30' : 'hover:bg-muted/50 border border-transparent'
+                selectedId === pl.id ? 'bg-primary/10 border border-primary/30 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50 border border-transparent'
               }`}
               onClick={() => setSelectedId(pl.id)}
             >
@@ -2286,7 +2287,7 @@ function RadioTab() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="h-7 w-7 text-destructive hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                     onClick={() => setDeleteId(station.id)}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -2561,7 +2562,7 @@ function QueueTab() {
                 return (
                   <div
                     key={`${item.id}-${i}`}
-                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10' : 'hover:bg-muted/30'}`}
+                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/30'}`}
                   >
                     <div className="text-xs text-muted-foreground font-mono-data">
                       {isActive ? <Play className="h-3 w-3 text-primary" /> : (
@@ -2594,7 +2595,7 @@ function QueueTab() {
                     <div className="hidden sm:block text-right">
                       <Badge variant="outline" className="text-[9px] h-4 px-1">{item.source}</Badge>
                     </div>
-                    <div className="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                       {i > currentIndex + 1 && (
                         <button
                           className="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -2614,7 +2615,7 @@ function QueueTab() {
                         </button>
                       )}
                     </div>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                       <button
                         className="p-0.5 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                         onClick={() => selectedBot && removeFromQueue.mutate({ botId: selectedBot, index: i })}

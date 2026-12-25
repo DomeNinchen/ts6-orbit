@@ -298,13 +298,13 @@ export default function ChannelGroups() {
       <div className="flex gap-1 p-1 bg-muted/30 rounded-lg w-fit max-w-full overflow-x-auto">
         <button
           onClick={() => setTab('groups')}
-          className={cn('px-3 py-1.5 rounded-md text-xs font-medium transition-colors', tab === 'groups' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+          className={cn('px-3 py-1.5 rounded-md text-xs font-medium transition-colors', tab === 'groups' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground')}
         >
           {t('pages.channelGroups.tabGroups')}
         </button>
         <button
           onClick={() => setTab('by-client')}
-          className={cn('px-3 py-1.5 rounded-md text-xs font-medium transition-colors', tab === 'by-client' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+          className={cn('px-3 py-1.5 rounded-md text-xs font-medium transition-colors', tab === 'by-client' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground')}
         >
           {t('pages.channelGroups.tabByClient')}
         </button>
@@ -363,7 +363,7 @@ export default function ChannelGroups() {
                       onClick={() => { setSelectedClient({ cldbid: cl.cldbid, name: cl.name }); setCheckedChannels(new Set()); setBulkCgid(''); }}
                       className={cn(
                         'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2',
-                        selectedClient?.cldbid === cl.cldbid ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
+                        selectedClient?.cldbid === cl.cldbid ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'text-foreground hover:bg-muted/50',
                       )}
                     >
                       {showOffline && (

@@ -95,7 +95,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
           return (
             <div key={cat.id}>
               <div className="mb-2">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">{cat.label}</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{cat.label}</p>
                 <p className="text-[10px] text-muted-foreground">{cat.description}</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -179,7 +179,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
 
                 {selected.variablesHint && selected.variablesHint.length > 0 && (
                   <div className="rounded-md border border-border bg-muted/30 p-2.5">
-                    <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-1">{t('components.templateGallery.availableVariables')}</p>
+                    <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">{t('components.templateGallery.availableVariables')}</p>
                     <ul className="space-y-0.5">
                       {selected.variablesHint.map((v) => (
                         <li key={v} className="text-[10px] font-mono-data text-muted-foreground">{v}</li>
@@ -189,7 +189,7 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure, onD
                 )}
 
                 {selected.configFields.length === 0 ? (
-                  <p className="text-xs text-muted-foreground/60">{t('components.templateGallery.noConfigNeeded')}</p>
+                  <p className="text-xs text-muted-foreground">{t('components.templateGallery.noConfigNeeded')}</p>
                 ) : (
                   <div className="space-y-3">
                     {selected.configFields.filter(isFieldVisible).map((field) => (

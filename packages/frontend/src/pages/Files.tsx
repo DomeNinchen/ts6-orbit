@@ -338,7 +338,7 @@ export default function Files() {
                     className={cn(
                       'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors truncate',
                       selectedCid === ch.cid
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]'
                         : 'text-foreground hover:bg-muted/50',
                     )}
                   >
@@ -355,7 +355,7 @@ export default function Files() {
 
         {/* File List */}
         <Card
-          className={cn('card-hero col-span-9 relative', dragging && 'border-primary')}
+          className={cn('card-hero col-span-9 relative', dragging && 'border-primary-text')}
           onDragEnter={(e) => {
             if (!selectedCid || !dragCarriesFiles(e)) return;
             e.preventDefault();
@@ -375,7 +375,7 @@ export default function Files() {
           onDrop={handleDrop}
         >
           {dragging && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-primary/10 border-2 border-dashed border-primary text-sm font-medium text-primary pointer-events-none">
+            <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-primary/10 border-2 border-dashed border-primary-text text-sm font-medium text-primary pointer-events-none">
               <Upload className="h-5 w-5" /> {t('pages.files.dropToUpload')}
             </div>
           )}
@@ -431,7 +431,7 @@ export default function Files() {
                     {fileErrorMessage(filesError, t)}
                   </p>
                   {typeof (filesError as any)?.response?.data?.code === 'number' && (
-                    <p className="text-[10px] text-muted-foreground/60 mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">{t('pages.files.ts3ErrorCode', { code: (filesError as any).response.data.code })}</p>
                   )}
                 </div>
               ) : (
@@ -462,7 +462,7 @@ export default function Files() {
                         >
                           <div className="col-span-5 flex items-center gap-2 truncate">
                             {file.isDirectory ? (
-                              <Folder className="h-4 w-4 text-primary/70 shrink-0" />
+                              <Folder className="h-4 w-4 text-primary shrink-0" />
                             ) : (
                               <File className="h-4 w-4 text-muted-foreground shrink-0" />
                             )}

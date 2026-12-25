@@ -149,7 +149,7 @@ export function DataTable<TData extends RowData>({
       )}
 
       {/* A table wider than its container scrolls sideways instead of cutting off its last columns. */}
-      <div className="card-hero rounded-md border border-border lounge:border-0 overflow-x-auto">
+      <div className="card-hero rounded-md border border-border lounge:border-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <table className="w-full text-sm">
           <thead>
             {table.getHeaderGroups().map((hg) => (
@@ -172,7 +172,7 @@ export function DataTable<TData extends RowData>({
                           ) : header.column.getIsSorted() === 'desc' ? (
                             <ChevronDown className="h-3 w-3" />
                           ) : (
-                            <ChevronsUpDown className="h-3 w-3 opacity-30" />
+                            <ChevronsUpDown className="h-3 w-3" />
                           )}
                         </span>
                       )}

@@ -83,7 +83,7 @@ function buildTree(channels: any[]): ChannelNode[] {
 /** A spacer drawn the way the TeamSpeak client shows it; the row around it keeps every channel action (#600). */
 function SpacerLabel({ type, text }: { type: WidgetChannelNode['spacerType']; text: string }) {
   if (type === 'line' || type === 'dashline' || type === 'dotline') {
-    return <span aria-hidden className={cn('flex-1 border-t border-muted-foreground/50', type === 'dashline' && 'border-dashed', type === 'dotline' && 'border-dotted')} />;
+    return <span aria-hidden className={cn('flex-1 border-t border-muted-foreground', type === 'dashline' && 'border-dashed', type === 'dotline' && 'border-dotted')} />;
   }
   return (
     <span className={cn(
@@ -161,7 +161,7 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
         className={cn(
           'col-span-full grid grid-cols-subgrid items-center py-1 px-2 rounded-xs hover:bg-muted/30 transition-colors group text-sm',
           canEdit && 'cursor-grab active:cursor-grabbing',
-          dropOver && 'bg-primary/10 ring-1 ring-primary/40',
+          dropOver && 'bg-primary/10 ring-1 ring-inset ring-primary-text',
           draggedCid === node.cid && 'opacity-40',
         )}
         style={{ paddingLeft: `calc(var(--indent) * ${depth} + 4px)` }}
@@ -197,16 +197,16 @@ function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel
             </span>
           ) : (
             <>
-              <Hash className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+              <Hash className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="truncate flex-1">{node.channel_name}</span>
             </>
           )}
         </div>
 
-        <span className="text-right text-[10px] font-mono-data text-muted-foreground/50">#{node.cid}</span>
+        <span className="text-right text-[10px] font-mono-data text-muted-foreground">#{node.cid}</span>
 
         <div className="flex items-center gap-1.5">
-          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-700 dark:text-amber-400/60" />}
+          {node.channel_flag_password === 1 && <Lock className="h-3 w-3 text-amber-700 dark:text-amber-400" />}
           {(node.total_clients > 0 || clients.length > 0) && (
             <span className="ml-auto flex items-center gap-0.5 text-[10px] text-muted-foreground font-mono-data">
               <Users className="h-3 w-3" />

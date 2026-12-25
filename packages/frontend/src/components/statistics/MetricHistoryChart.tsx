@@ -38,11 +38,11 @@ const BANDWIDTH_COLOR = {
   down: 'hsl(var(--chart-1))',
   downPeak: 'hsl(var(--chart-1) / 0.14)',
   downPeakSwatch: 'hsl(var(--chart-1) / 0.45)',
-  downAvg24h: 'hsl(var(--chart-1) / 0.75)',
+  downAvg24h: 'hsl(var(--chart-1))',
   up: 'hsl(var(--chart-3))',
   upPeak: 'hsl(var(--chart-3) / 0.14)',
   upPeakSwatch: 'hsl(var(--chart-3) / 0.45)',
-  upAvg24h: 'hsl(var(--chart-3) / 0.75)',
+  upAvg24h: 'hsl(var(--chart-3))',
 };
 
 const PING_COLOR = {
@@ -369,7 +369,7 @@ const QUALITY_COLOR = {
   speech: 'hsl(var(--chart-5))',
   speechPeak: 'hsl(var(--chart-5) / 0.16)',
   speechPeakSwatch: 'hsl(var(--chart-5) / 0.5)',
-  total: 'hsl(var(--chart-5) / 0.7)',
+  total: 'hsl(var(--chart-5))',
   ping: 'hsl(var(--chart-4))',
 };
 

@@ -67,7 +67,7 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
   const status = client.isAway ? t('components.publicPage.status.away')
     : client.isIdle ? t('components.publicPage.status.idle')
     : client.isMuted ? t('components.publicPage.status.muted') : t('components.publicPage.status.online');
-  // Away and idle are shown grey like in the dashboard's channel tree; idle also dimmed.
+  // Away and idle are shown grey like in the dashboard's channel tree.
   const inactive = client.isAway || client.isIdle;
 
   return (
@@ -82,7 +82,7 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
         style={{
           display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left',
           background: open ? p.backgroundSecondary : 'transparent', border: 'none', borderRadius: 6,
-          padding: '3px 6px', color: inactive ? p.textSecondary : p.clientColor, opacity: client.isIdle ? 0.7 : 1, cursor: 'pointer', font: 'inherit', fontSize: 13,
+          padding: '3px 6px', color: inactive ? p.textSecondary : p.clientColor, cursor: 'pointer', font: 'inherit', fontSize: 13,
         }}
       >
         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: inactive ? p.textSecondary : p.clientColor, flexShrink: 0 }} />
@@ -209,7 +209,7 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
 
   return (
     <div style={{ background: p.background, color: p.textPrimary, minHeight: '100vh', fontSize: 14 }}>
-      <style>{`.public-page-channel:hover,.public-page-channel:focus-visible{background:${p.headerBg};outline:none}.public-page-faq-q:focus-visible{outline:2px solid ${p.accent};outline-offset:-2px;border-radius:8px}`}</style>
+      <style>{`.public-page-channel:hover,.public-page-channel:focus-visible{background:${p.headerBg}}.public-page-channel:focus-visible{outline:2px solid ${p.accent};outline-offset:-2px}.public-page-faq-q:focus-visible{outline:2px solid ${p.accent};outline-offset:-2px;border-radius:8px}`}</style>
       <header style={{ background: p.headerBg, borderBottom: `1px solid ${p.border}` }}>
         <nav aria-label={t('components.publicPage.nav.label')} className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <span style={{ fontWeight: 700, fontSize: 16, color: p.accent }} className="min-w-0 truncate">{data.serverName}</span>
@@ -222,7 +222,7 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
                   onClick={() => setSection(s.id)}
                   style={{
                     background: section === s.id ? p.backgroundSecondary : 'transparent', color: section === s.id ? p.textPrimary : p.textSecondary,
-                    border: 'none', borderRadius: 8, padding: '6px 12px', font: 'inherit', fontWeight: 600, cursor: 'pointer',
+                    border: 'none', boxShadow: section === s.id ? `inset 0 -2px ${p.accent}` : 'none', borderRadius: 8, padding: '6px 12px', font: 'inherit', fontWeight: 600, cursor: 'pointer',
                   }}
                 >
                   {t(s.labelKey)}

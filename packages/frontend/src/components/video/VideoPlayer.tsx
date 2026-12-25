@@ -112,7 +112,7 @@ export function VideoPlayer({ botId, streaming }: VideoPlayerProps) {
 
   if (!streaming) {
     return (
-      <div className="flex items-center justify-center bg-black/50 rounded-lg aspect-video max-w-xl">
+      <div className="flex items-center justify-center bg-muted rounded-lg aspect-video max-w-xl">
         <p className="text-muted-foreground text-sm">{t('components.videoPlayer.noActiveStream')}</p>
       </div>
     );

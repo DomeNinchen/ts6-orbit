@@ -53,7 +53,7 @@ export function MusicBotsTile({ className }: TileProps) {
         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Music className="h-4 w-4 text-primary" />
           {t('nav.items.musicBots')}
-          <span className="font-mono-data text-[11px] text-muted-foreground/70 font-normal">({bots.length})</span>
+          <span className="font-mono-data text-[11px] text-muted-foreground font-normal">({bots.length})</span>
         </CardTitle>
         <HeightButton settingKey="musicBotsHeight" name={t('nav.items.musicBots')} />
       </CardHeader>

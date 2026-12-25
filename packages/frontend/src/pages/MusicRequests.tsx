@@ -120,7 +120,7 @@ export default function MusicRequests() {
                                             </p>
                                             {req.isLive && <LiveBadge />}
                                         </div>
-                                        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground/80">
+                                        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                                             <span className="flex items-center gap-1.5 font-mono-data">
                                                 <Clock className="w-3.5 h-3.5" />
                                                 {t('pages.musicRequests.requested', { time: formatDistanceToNow(new Date(req.requestedAt), { addSuffix: true, locale: getDateFnsLocale(i18n.language) }) })}
