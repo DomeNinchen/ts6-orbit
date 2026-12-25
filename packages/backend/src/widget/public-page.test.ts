@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
-import { visibleChannelIds } from './build-widget-tree.js';
+import { buildWidgetTree, visibleChannelIds } from './build-widget-tree.js';
 import { widgetPublicRoutes, widgetDataCache } from '../routes/widget-public.routes.js';
 import { widgetRoutes } from '../routes/widget.routes.js';
 import { errorHandler } from '../middleware/error-handler.js';
@@ -37,6 +37,9 @@ const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(
 const FILES: Record<string, Buffer> = { '1/own.png': PNG, '5/other channel.png': PNG, '2/big.png': Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), '7/locked.png': PNG, '3/in-password-channel.png': PNG };
 /** Needed download power of channel 7, and what the default server group (8) has. */
 const power = { needed: 75, guest: 25 };
+// Icons (#671) by channel. Only given out with -icon, like TS6. A checksum above 2^31 may come signed; 200 is the client's own picture.
+const ICONS: Record<string, string> = { 1: '-1537025172', 2: '777001', 3: '200', 5: '777005', 6: '777005', 7: '777007' };
+Object.assign(FILES, { '0/icon_123456': PNG, '0/icon_2757942124': PNG, '0/icon_777001': Buffer.from('no picture'), '0/icon_777005': PNG });
 const client = (clid: number, cid: number, nick: string, groups = '8', status: Record<string, string> = {}) => ({
   clid: String(clid), cid: String(cid), client_type: '0', client_nickname: nick, client_away: '0', client_input_muted: '0', client_idle_time: '1000',
   client_servergroups: groups, client_unique_identifier: `uid-${clid}=`, connection_client_ip: '203.0.113.9', client_version: '6.0.0', ...status,
@@ -89,7 +92,8 @@ const ts = {
     if (cmd === 'serverinfo') return [{ virtualserver_name: 'Srv', virtualserver_port: '9987', virtualserver_maxclients: '32', virtualserver_uptime: '1', virtualserver_default_server_group: '8' }];
     // like TS6: the password flag only comes with -flags
     if (cmd === 'channellist') {
-      const rows = opts && '-flags' in opts ? CHANNELS : CHANNELS.map(({ channel_flag_password: _, ...rest }) => rest);
+      let rows: any[] = opts && '-flags' in opts ? CHANNELS : CHANNELS.map(({ channel_flag_password: _, ...rest }) => rest);
+      if (opts && '-icon' in opts) rows = rows.map((ch) => ({ ...ch, channel_icon_id: ICONS[ch.cid] ?? '0' }));
       return opts && '-banners' in opts ? rows.map((ch) => ({ ...ch, channel_banner_gfx_url: BANNERS[ch.cid], channel_banner_mode: '2' })) : rows;
     }
     if (cmd === 'channelpermlist') return opts?.cid === '7' ? [{ permsid: 'i_ft_needed_file_download_power', permvalue: String(power.needed) }] : [];
@@ -110,10 +114,12 @@ const fileServer = createServer((socket) => {
   socket.on('error', () => {});
   socket.once('data', (key) => socket.end(FILES[Buffer.from(key.toString(), 'hex').toString()]));
 }).listen(0, '127.0.0.1');
+const flooding = { configId: 0, times: 0 };
 const executeCommand = async (configId: number, _sid: number, command: string) => {
   const param = (name: string) => new RegExp(`${name}=(\\S*)`).exec(command)?.[1] ?? '';
   const file = param('cid') + param('name').replace(/\\s/g, ' ').replace(/\\\//g, '/');
   ticketsAsked.push(file);
+  if (configId === flooding.configId) { if (flooding.times-- > 0) throw new Error('TS error 524: client is flooding - please wait 1 seconds'); }
   if (!FILES[file]) return 'status=2051 msg=file\\snot\\sfound';
   return `ftkey=${Buffer.from(file).toString('hex')} port=${configId === 2 ? 1 : (fileServer.address() as AddressInfo).port} size=${FILES[file].length} ip=127.0.0.1`;
 };
@@ -197,6 +203,68 @@ test('icons: only those of groups shown on the page', async () => {
   // 999 belongs to no group on the page: refused before any file transfer is tried
   assert.equal((await call('GET', `/api/widget/${w.json.token}/icon/999`)).status, 404);
   assert.equal((await call('GET', `/api/widget/${w.json.token}/icon/abc`)).status, 404);
+});
+
+test('channel icons (#671): only those of channels in the tree, none of a hidden one', async () => {
+  const w = (await call('POST', '/api/widgets', { name: 'Channel icons', serverConfigId: 1, displayMode: 'page', publicPath: 'icon-page' })).json;
+  const iconsOf = async () => {
+    const found: Record<number, number> = {};
+    const walk = (nodes: any[]) => nodes.forEach((n) => { if ('iconId' in n) found[n.cid] = n.iconId; walk(n.children); });
+    walk((await call('GET', `/api/widget/${w.token}/data`)).json.channelTree);
+    return found;
+  };
+  const get = (iconId: number | string, at = w.token) => fetch(`${base}/api/widget/${at}/icon/${iconId}`);
+  const status = async (...ids: (number | string)[]) => Promise.all(ids.map(async (id) => (await get(id)).status));
+
+  // the signed one unsigned; the built-in one (200) of channel 3 is no file
+  assert.deepEqual(await iconsOf(), { 1: 2757942124, 2: 777001, 5: 777005, 6: 777005, 7: 777007 });
+  for (const at of [w.token, 's/icon-page']) {
+    const res = await get(2757942124, at);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/png');
+    assert.match(res.headers.get('content-security-policy') ?? '', /sandbox/);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), PNG);
+  }
+  assert.equal(ticketsAsked.filter((file) => file === '0/icon_2757942124').length, 1, 'fetched once for all widgets, then from memory');
+  assert.deepEqual(await status(123456, 777005), [200, 200], 'a group icon; an icon two channels share');
+  assert.deepEqual(await status(777001, 777007), [404, 404], 'no picture; gone from the server');
+  ticketsAsked.length = 0;
+  assert.deepEqual(await status('-1537025172', 200, 0, 'NaN'), [404, 404, 404, 404]);
+
+  // 5 is picked, its icon is in memory already; 6 lies below it and has the same one
+  await call('PATCH', `/api/widgets/${w.id}`, { channelVisibility: 'selected', visibleChannels: [1, 6] });
+  assert.deepEqual(await iconsOf(), { 1: 2757942124 });
+  assert.deepEqual(await status(2757942124, 777005, 777007), [200, 404, 404]);
+  // without the channel tree only the group icons are left, and nobody shows one there
+  await call('PATCH', `/api/widgets/${w.id}`, { channelVisibility: 'all', showChannelTree: false });
+  assert.deepEqual(await status(2757942124, 123456), [404, 404]);
+  assert.deepEqual(ticketsAsked, [], 'refused before TeamSpeak is asked for the file');
+});
+
+test('channel icons: the simple widget has them too, but no group icons; a spacer has none', async () => {
+  const w = (await call('POST', '/api/widgets', { name: 'Simple icons', serverConfigId: 1 })).json;
+  const status = async (id: number) => (await fetch(`${base}/api/widget/${w.token}/icon/${id}`)).status;
+  assert.deepEqual([await status(2757942124), await status(123456)], [200, 404]);
+  const [spacer, room] = buildWidgetTree([
+    { cid: '1', pid: '0', channel_name: '[cspacer1]TALK', channel_flag_permanent: '1', channel_icon_id: '777005' },
+    { cid: '2', pid: '0', channel_name: 'Room', channel_flag_permanent: '1', channel_icon_id: '777005' },
+  ], [], 5, true);
+  assert.deepEqual(['iconId' in spacer, room.iconId], [false, 777005]);
+});
+
+test('icons: told to wait, the manager waits once, then leaves the server alone', async () => {
+  const get = async (w: any, iconId: number) => (await fetch(`${base}/api/widget/${w.token}/icon/${iconId}`)).status;
+  const create = async (serverConfigId: number) => (await call('POST', '/api/widgets', { name: 'Flood', serverConfigId })).json;
+  // connection 3 answers again after one wait, 4 does not
+  const [recovers, blocked] = [await create(3), await create(4)];
+  Object.assign(flooding, { configId: 3, times: 1 });
+  ticketsAsked.length = 0;
+  assert.deepEqual(await Promise.all([get(recovers, 2757942124), get(recovers, 777005)]), [200, 200]);
+  assert.equal(ticketsAsked.length, 3);
+  Object.assign(flooding, { configId: 4, times: 99 });
+  ticketsAsked.length = 0;
+  assert.deepEqual(await Promise.all([get(blocked, 2757942124), get(blocked, 777005)]), [404, 404]);
+  assert.deepEqual(ticketsAsked, ['0/icon_2757942124', '0/icon_2757942124'], 'the second icon is not asked for');
 });
 
 test('readable path: validated, unique, lowercase, and only for a page', async () => {
