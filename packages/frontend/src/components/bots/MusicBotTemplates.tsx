@@ -148,7 +148,7 @@ export function MusicTemplatesDialog({ servers, serversError, onClose }: { serve
           <div className="space-y-2">
             {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
             {error && !entries && <LoadError error={error} />}
-            {entries?.length === 0 && <p className="text-xs text-muted-foreground/70">{t('pages.musicBots.templates.empty')}</p>}
+            {entries?.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.musicBots.templates.empty')}</p>}
             <ul className="space-y-2">
               {entries?.map((e) => (
                 <li key={e.id} className="rounded-lg border border-border bg-card/50 p-3 flex flex-wrap items-start gap-2">

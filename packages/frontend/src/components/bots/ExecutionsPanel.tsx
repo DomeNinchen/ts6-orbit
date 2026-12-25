@@ -37,12 +37,12 @@ const POLL_MS = 5000;
 
 const STATUS_ICON: Record<string, { icon: typeof CheckCircle2; className: string }> = {
   running: { icon: Loader2, className: 'text-primary animate-spin' },
-  waiting: { icon: Hourglass, className: 'text-sky-700 dark:text-sky-400' },
+  waiting: { icon: Hourglass, className: 'text-sky-700 dark:text-sky-300' },
   awaiting_approval: { icon: ClipboardCheck, className: 'text-amber-700 dark:text-amber-400' },
   completed: { icon: CheckCircle2, className: 'text-emerald-700 dark:text-emerald-400' },
   failed: { icon: XCircle, className: 'text-destructive' },
   dropped: { icon: AlertTriangle, className: 'text-amber-700 dark:text-amber-400' },
-  interrupted: { icon: CircleSlash, className: 'text-orange-700 dark:text-orange-400' },
+  interrupted: { icon: CircleSlash, className: 'text-orange-700 dark:text-orange-300' },
   cancelled: { icon: Ban, className: 'text-muted-foreground' },
 };
 
@@ -113,7 +113,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
                 onClick={() => setSelectedId(e.id)}
                 className={cn(
                   'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted/60',
-                  e.id === selectedId && 'bg-muted',
+                  e.id === selectedId && 'bg-muted ring-1 ring-inset ring-primary-text',
                 )}
               >
                 <Icon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', className)} />
@@ -135,7 +135,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
                   {/* A completed row carries a note only when a Debounce merged it into a later run. */}
                   {e.error && (e.status === 'failed' || e.status === 'interrupted' || e.status === 'cancelled' || e.status === 'completed') && (
                     <span
-                      className={cn('block truncate text-[10px]', e.status === 'failed' ? 'text-destructive' : e.status === 'interrupted' ? 'text-orange-800 dark:text-orange-400' : 'text-muted-foreground')}
+                      className={cn('block truncate text-[10px]', e.status === 'failed' ? 'text-destructive' : e.status === 'interrupted' ? 'text-orange-800 dark:text-orange-300' : 'text-muted-foreground')}
                       title={e.error}
                     >
                       {e.error}

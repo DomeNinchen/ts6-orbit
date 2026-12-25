@@ -170,11 +170,11 @@ function JournalRow({
                 onClick={() => onFilterIp(entry.ip)}
               >
                 {entry.ip}
-                <Filter className="h-3 w-3 opacity-40" />
+                <Filter className="h-3 w-3 opacity-70" />
               </button>
               <button
                 type="button"
-                className="text-muted-foreground opacity-50 hover:opacity-100 hover:text-destructive transition-colors"
+                className="text-muted-foreground hover:text-destructive transition-colors"
                 title={t('pages.connectionJournal.ban.banThis')}
                 aria-label={t('pages.connectionJournal.ban.banThis')}
                 data-testid="journal-ban"

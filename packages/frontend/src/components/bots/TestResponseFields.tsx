@@ -56,7 +56,7 @@ export function TestResponseFields({ value, onChange }: { value: FlowTestRespons
           />
         </div>
       )}
-      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.testResponse.hint')}</p>
+      <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.testResponse.hint')}</p>
     </div>
   );
 }

@@ -6,7 +6,7 @@ export function OnlineDot({ online }: { online: boolean }) {
   const { t } = useTranslation();
   return (
     <span
-      className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', online ? 'bg-emerald-700 dark:bg-emerald-500' : 'border border-zinc-500 dark:border-0 dark:bg-zinc-500')}
+      className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', online ? 'bg-emerald-700 dark:bg-emerald-500' : 'border border-zinc-500 dark:border-zinc-400')}
       title={online ? t('common.online') : t('common.offline')}
     />
   );

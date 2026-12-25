@@ -28,7 +28,7 @@ function CounterTile({ icon: Icon, label, value, sub }: { icon: React.ElementTyp
       </div>
       <div className="min-w-0">
         <p className="text-lg font-semibold font-mono-data leading-none">{value}</p>
-        <p className="text-[11px] text-muted-foreground mt-1">{label}{sub && <span className="text-muted-foreground/60"> · {sub}</span>}</p>
+        <p className="text-[11px] text-muted-foreground mt-1">{label}{sub && ` · ${sub}`}</p>
       </div>
     </div>
   );

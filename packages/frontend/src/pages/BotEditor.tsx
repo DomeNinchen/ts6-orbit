@@ -63,44 +63,44 @@ function getTriggerNodes(t: TFunction): NodeTypeDef[] {
   return [
     { type: 'trigger_event', label: l('trigger_event'), icon: Zap, color: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border-emerald-500/30', handles: { inputs: [], outputs: ['out'] } },
     { type: 'trigger_cron', label: l('trigger_cron'), icon: Clock, color: 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_webhook', label: l('trigger_webhook'), icon: Webhook, color: 'bg-violet-500/20 text-violet-800 dark:text-violet-400 border-violet-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_webhook', label: l('trigger_webhook'), icon: Webhook, color: 'bg-violet-500/20 text-violet-800 dark:text-violet-300 border-violet-500/30', handles: { inputs: [], outputs: ['out'] } },
     { type: 'trigger_command', label: l('trigger_command'), icon: Terminal, color: 'bg-cyan-500/20 text-cyan-800 dark:text-cyan-400 border-cyan-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_support', label: l('trigger_support'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-400 border-rose-500/30', handles: { inputs: [], outputs: ['out'] } },
-    { type: 'trigger_recording', label: l('trigger_recording'), icon: CircleDot, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_support', label: l('trigger_support'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-300 border-rose-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_recording', label: l('trigger_recording'), icon: CircleDot, color: 'bg-red-500/20 text-red-800 dark:text-red-300 border-red-500/30', handles: { inputs: [], outputs: ['out'] } },
   ];
 }
 
 function getActionNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'action_message', label: l('action_message'), icon: MessageSquare, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_poke', label: l('action_poke'), icon: Bell, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-400 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_kick', label: l('action_kick'), icon: UserX, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_ban', label: l('action_ban'), icon: Ban, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_move', label: l('action_move'), icon: ArrowRightLeft, color: 'bg-orange-500/20 text-orange-800 dark:text-orange-400 border-orange-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_message', label: l('action_message'), icon: MessageSquare, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_poke', label: l('action_poke'), icon: Bell, color: 'bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_kick', label: l('action_kick'), icon: UserX, color: 'bg-red-500/20 text-red-800 dark:text-red-300 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_ban', label: l('action_ban'), icon: Ban, color: 'bg-red-500/20 text-red-800 dark:text-red-300 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_move', label: l('action_move'), icon: ArrowRightLeft, color: 'bg-orange-500/20 text-orange-800 dark:text-orange-300 border-orange-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_channelCreate', label: l('action_channelCreate'), icon: FolderPlus, color: 'bg-green-500/20 text-green-800 dark:text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_channelEdit', label: l('action_channelEdit'), icon: PenLine, color: 'bg-green-500/20 text-green-800 dark:text-green-400 border-green-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_channelDelete', label: l('action_channelDelete'), icon: FolderMinus, color: 'bg-red-500/20 text-red-800 dark:text-red-400 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_groupAdd', label: l('action_groupAdd'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_groupRemove', label: l('action_groupRemove'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-400 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_webquery', label: l('action_webquery'), icon: Terminal, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_webhook', label: l('action_webhook'), icon: Send, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_httpRequest', label: l('action_httpRequest'), icon: Globe, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelDelete', label: l('action_channelDelete'), icon: FolderMinus, color: 'bg-red-500/20 text-red-800 dark:text-red-300 border-red-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_groupAdd', label: l('action_groupAdd'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_groupRemove', label: l('action_groupRemove'), icon: Users, color: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_webquery', label: l('action_webquery'), icon: Terminal, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_webhook', label: l('action_webhook'), icon: Send, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_httpRequest', label: l('action_httpRequest'), icon: Globe, color: 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
   ];
 }
 
 function getVoiceActionNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'action_voicePlay', label: l('action_voicePlay'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceStop', label: l('action_voiceStop'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceJoinChannel', label: l('action_voiceJoinChannel'), icon: LogIn, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceLeaveChannel', label: l('action_voiceLeaveChannel'), icon: LogOut, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceVolume', label: l('action_voiceVolume'), icon: Volume2, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voicePauseResume', label: l('action_voicePauseResume'), icon: Pause, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceSkip', label: l('action_voiceSkip'), icon: SkipForward, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceSeek', label: l('action_voiceSeek'), icon: Navigation, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_voiceTts', label: l('action_voiceTts'), icon: Mic, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-400 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voicePlay', label: l('action_voicePlay'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceStop', label: l('action_voiceStop'), icon: Music, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceJoinChannel', label: l('action_voiceJoinChannel'), icon: LogIn, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceLeaveChannel', label: l('action_voiceLeaveChannel'), icon: LogOut, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceVolume', label: l('action_voiceVolume'), icon: Volume2, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voicePauseResume', label: l('action_voicePauseResume'), icon: Pause, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceSkip', label: l('action_voiceSkip'), icon: SkipForward, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceSeek', label: l('action_voiceSeek'), icon: Navigation, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_voiceTts', label: l('action_voiceTts'), icon: Mic, color: 'bg-pink-500/20 text-pink-800 dark:text-pink-300 border-pink-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
   ];
 }
 
@@ -118,7 +118,7 @@ function getSmartActionNodes(t: TFunction): NodeTypeDef[] {
     { type: 'action_inactiveChannels', label: l('action_inactiveChannels'), icon: FolderMinus, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_inactiveClients', label: l('action_inactiveClients'), icon: UserX, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_channelPool', label: l('action_channelPool'), icon: FolderPlus, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'action_supportEnqueue', label: l('action_supportEnqueue'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-400 border-rose-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_supportEnqueue', label: l('action_supportEnqueue'), icon: Headset, color: 'bg-rose-500/20 text-rose-800 dark:text-rose-300 border-rose-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_animatedChannel', label: l('action_animatedChannel'), icon: Sparkles, color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400 border-yellow-500/30', handles: { inputs: [], outputs: [] } },
   ];
 }
@@ -167,15 +167,15 @@ const TIMEZONES = ['Europe/Berlin', 'Europe/London', 'Europe/Paris', 'Europe/Mos
 function getLogicNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
-    { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
-    { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
-    { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
-    { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
+    { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'approval', label: l('approval'), icon: ShieldCheck, color: 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border-amber-500/30', handles: { inputs: ['in'], outputs: [...APPROVAL_OUTPUTS] } },
-    { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-800 dark:text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
-    { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-800 dark:text-fuchsia-300 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
+    { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-300 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
-    { type: 'log', label: l('log'), icon: FileText, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'log', label: l('log'), icon: FileText, color: 'bg-zinc-500/20 text-zinc-800 dark:text-zinc-300 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_generateCode', label: l('action_generateCode'), icon: Sparkles, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_countOnlineInGroups', label: l('action_countOnlineInGroups'), icon: Users, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_listMembership', label: l('action_listMembership'), icon: ListChecks, color: 'bg-teal-500/20 text-teal-800 dark:text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
@@ -185,7 +185,7 @@ function getLogicNodes(t: TFunction): NodeTypeDef[] {
 /** Subflows (#41): a subflow's Start and Exit nodes, and the Call node any flow can use. */
 function getSubflowNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
-  const color = 'bg-sky-500/20 text-sky-800 dark:text-sky-400 border-sky-500/30';
+  const color = 'bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/30';
   return [
     { type: 'subflow_start', label: l('subflow_start'), icon: Play, color, handles: { inputs: [], outputs: ['out'] } },
     { type: 'subflow_exit', label: l('subflow_exit'), icon: Flag, color, handles: { inputs: ['in'], outputs: [] } },
@@ -695,7 +695,7 @@ function ExpandableTextarea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      {hint && <p className="text-[9px] text-muted-foreground/60 mt-0.5">{hint}</p>}
+      {hint && <p className="text-[9px] text-muted-foreground mt-0.5">{hint}</p>}
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className={cn('max-h-[85vh] flex flex-col transition-[max-width]', showReference ? 'max-w-4xl' : 'max-w-2xl')}>
           <DialogHeader>
@@ -720,7 +720,7 @@ function ExpandableTextarea({
                 onChange={(e) => onChange(e.target.value)}
                 autoFocus
               />
-              {hint && <p className="text-[10px] text-muted-foreground/60 mt-1">{hint}</p>}
+              {hint && <p className="text-[10px] text-muted-foreground mt-1">{hint}</p>}
             </div>
             {showReference && (
               <div className="w-[360px] shrink-0 border-l border-border pl-4">
@@ -1339,7 +1339,7 @@ export default function BotEditor() {
             <div className="p-3 space-y-4">
               {nodeCategories.map((cat) => (
                 <div key={cat.label}>
-                  <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-2">{cat.label}</p>
+                  <p className="font-display text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">{cat.label}</p>
                   <div className="space-y-1">
                     {cat.nodes.map((node) => {
                       // Event and command triggers are fed by the SSH session; without a login on the connection they never fire.
@@ -1349,14 +1349,14 @@ export default function BotEditor() {
                       return (
                       <button
                         key={node.type}
-                        className={cn('w-full flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs border transition-colors hover:opacity-80', node.color, unavailable && 'opacity-40 cursor-not-allowed hover:opacity-40')}
+                        className={cn('w-full flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs border transition-colors enabled:hover:border-current', node.color, unavailable && 'opacity-40 cursor-not-allowed')}
                         disabled={unavailable}
                         title={secondStart ? t('pages.botEditor.subflow.oneStart') : unavailable ? t('pages.botEditor.needsSshHint') : undefined}
                         onClick={() => addNode(node.type, node.label)}
                       >
                         <node.icon className="h-3.5 w-3.5 shrink-0" />
                         <span>{node.label}</span>
-                        <Plus className="h-3 w-3 ml-auto opacity-50" />
+                        <Plus className="h-3 w-3 ml-auto" />
                       </button>
                       );
                     })}
@@ -1429,7 +1429,7 @@ export default function BotEditor() {
                       className={cn((hovered || !testMarks || testTaken) && 'not-dark:[stroke-opacity:1]', hovered && !testTaken && 'not-dark:[stroke-width:3]')}
                       stroke="currentColor"
                       strokeWidth={testTaken ? 3.5 : 2}
-                      strokeOpacity={hovered || testTaken ? 0.9 : testMarks ? 0.15 : 0.5}
+                      strokeOpacity={hovered || testTaken ? 0.9 : testMarks ? 0.15 : 0.85}
                     />
                     {/* Invisible wider path for easier click */}
                     <path
@@ -1512,11 +1512,10 @@ export default function BotEditor() {
                 <path
                   d={`M ${src.x} ${src.y} C ${src.x + dx} ${src.y}, ${mousePos.x - dx} ${mousePos.y}, ${mousePos.x} ${mousePos.y}`}
                   fill="none"
-                  className="text-primary not-dark:[stroke-opacity:1]"
+                  className="text-primary"
                   stroke="currentColor"
                   strokeWidth={2}
                   strokeDasharray="6 3"
-                  strokeOpacity={0.7}
                 />
               );
             })()}
@@ -1552,7 +1551,7 @@ export default function BotEditor() {
                     <span className={cn(
                       'absolute -top-2.5 -right-2 z-40 flex items-center gap-0.5 rounded-full border px-1.5 text-[9px] font-semibold shadow-sm',
                       problem === 'error' ? 'border-destructive bg-destructive text-destructive-foreground'
-                        : problem === 'warning' ? 'border-amber-500 bg-amber-500 text-black' : 'border-emerald-500 bg-emerald-600 text-white',
+                        : problem === 'warning' ? 'border-amber-500 bg-amber-500 text-black' : 'border-emerald-500 bg-emerald-700 text-white',
                     )}>
                       {nums.length > 3 ? `${nums[0]}…${nums[nums.length - 1]} ×${nums.length}` : nums.join(', ')}
                     </span>
@@ -1578,7 +1577,7 @@ export default function BotEditor() {
                       data-node-id={node.id}
                       className={cn(
                         'absolute rounded-full border-2 border-card transition-colors z-30',
-                        connectFrom ? 'bg-primary-text scale-125' : 'bg-foreground/70 dark:bg-muted-foreground/50 hover:bg-primary-text dark:hover:bg-primary',
+                        connectFrom ? 'bg-primary-text scale-125' : 'bg-foreground/70 dark:bg-muted-foreground hover:bg-primary-text',
                       )}
                       style={{
                         left: -HANDLE_R,
@@ -1613,7 +1612,7 @@ export default function BotEditor() {
                           isTrue ? 'bg-green-800 hover:bg-green-900 dark:bg-green-500 dark:hover:bg-green-400' :
                           isFalse ? 'bg-red-800 hover:bg-red-900 dark:bg-red-500 dark:hover:bg-red-400' :
                           isError ? 'bg-orange-800 hover:bg-orange-900 dark:bg-orange-500 dark:hover:bg-orange-400' :
-                          'bg-primary-text hover:bg-foreground dark:bg-primary/60 dark:hover:bg-primary',
+                          'bg-primary-text hover:bg-foreground',
                         )}
                         style={{ width: HANDLE_R * 2, height: HANDLE_R * 2 }}
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
@@ -1623,7 +1622,7 @@ export default function BotEditor() {
                       {outputs.length > 1 && (
                         <span className={cn(
                           'text-[8px] font-mono-data ml-1 select-none pointer-events-none not-dark:rounded-xs not-dark:bg-card not-dark:px-0.5 not-dark:ml-0.5',
-                          isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-400' : isError ? 'text-orange-950 dark:text-orange-400' : 'text-foreground dark:text-muted-foreground',
+                          isTrue ? 'text-green-950 dark:text-green-400' : isFalse ? 'text-red-950 dark:text-red-300' : isError ? 'text-orange-950 dark:text-orange-300' : 'text-foreground dark:text-muted-foreground',
                         )}>
                           {meta.portLabels?.[port] ?? port}
                         </span>
@@ -1635,13 +1634,14 @@ export default function BotEditor() {
             );
           })}
 
-          {/* Connection hint */}
-          {connectFrom && (
-            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-primary/20 border border-primary/30 text-primary text-xs px-3 py-1.5 rounded-full backdrop-blur-xs">
-              {t('pages.botEditor.connectHint')}
-            </div>
-          )}
         </div>
+
+        {/* Connection hint */}
+        {connectFrom && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none bg-card border border-primary-text text-primary text-xs px-3 py-1.5 rounded-full">
+            {t('pages.botEditor.connectHint')}
+          </div>
+        )}
 
         {/* Sits on the canvas rather than in it, so it stays put while the
             flow is scrolled. Click-through, so it never swallows a drag. */}
@@ -1782,7 +1782,7 @@ export default function BotEditor() {
                           value={selectedNodeData.config.secret || ''}
                           onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, secret: e.target.value } } : n))}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.triggerWebhook.secretHint')}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{t('pages.botEditor.config.triggerWebhook.secretHint')}</p>
                       </div>
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -1793,7 +1793,7 @@ export default function BotEditor() {
                             onCheckedChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, requireSignature: v } } : n))}
                           />
                         </div>
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.triggerWebhook.requireSignatureHint')}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{t('pages.botEditor.config.triggerWebhook.requireSignatureHint')}</p>
                       </div>
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t(selectedNodeData.config.requireSignature ? 'pages.botEditor.config.triggerWebhook.signedExampleLabel' : 'pages.botEditor.config.triggerWebhook.exampleLabel')}</Label>
@@ -1855,7 +1855,7 @@ export default function BotEditor() {
                           value={selectedNodeData.config.excludeChannels || ''}
                           onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeChannels: e.target.value } } : n))}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.recording.excludeHint')}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{t('pages.botEditor.config.recording.excludeHint')}</p>
                       </div>
                       <p className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.recording.triggerHint')}</p>
                       <p className="break-words font-mono-data text-[10px] text-muted-foreground">{RECORDING_TRIGGER_FIELDS.map((f) => `{{event.${f}}}`).join(' ')}</p>
@@ -1899,7 +1899,7 @@ export default function BotEditor() {
                             )
                           }
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.triggerCommand.listenChannelHint')}
                         </p>
                       </div>
@@ -2007,7 +2007,7 @@ export default function BotEditor() {
                           )
                         }
                       />
-                      <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                      <p className="text-[9px] text-muted-foreground mt-0.5">
                         {t('pages.botEditor.config.actionMove.exampleHint')}
                       </p>
                     </div>
@@ -2098,7 +2098,7 @@ export default function BotEditor() {
                             )
                           }
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.actionChannelEdit.passwordHint')}
                         </p>
                       </div>
@@ -2170,7 +2170,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.storeAsTempLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="response" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
                       </div>
-                      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
+                      <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
                     </div>
                   )}
 
@@ -2205,7 +2205,7 @@ export default function BotEditor() {
                             setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, headersRaw: raw, headers: parsed ?? n.config.headers } } : n));
                           }}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.actionHttpRequest.headersHint')}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{t('pages.botEditor.config.actionHttpRequest.headersHint')}</p>
                       </div>
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.bodyJsonLabel')}</Label>
@@ -2215,7 +2215,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.storeAsTempLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="apiResult" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
                       </div>
-                      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
+                      <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
                     </div>
                   )}
 
@@ -2531,7 +2531,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionVoiceTts.languageLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="en" value={selectedNodeData.config.language || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, language: e.target.value } } : n))} />
                       </div>
-                      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.actionVoiceTts.notConfiguredHint')}</p>
+                      <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.actionVoiceTts.notConfiguredHint')}</p>
                     </div>
                   )}
 
@@ -2711,7 +2711,7 @@ export default function BotEditor() {
                         {chosenFlow?.error && !chosenFlow.data && <LoadError error={chosenFlow.error} />}
                         {params.map((p) => (
                           <div key={p.name}>
-                            <Label className="text-[10px] text-muted-foreground">{p.name} <span className="opacity-60">({t(`components.variableTypes.${p.type || 'text'}`)})</span></Label>
+                            <Label className="text-[10px] text-muted-foreground">{p.name} ({t(`components.variableTypes.${p.type || 'text'}`)})</Label>
                             <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="{{event.clid}}" value={values[p.name] ?? ''} onChange={(e) => setCfg('params', { ...values, [p.name]: e.target.value })} />
                           </div>
                         ))}
@@ -2804,7 +2804,7 @@ export default function BotEditor() {
                           value={selectedNodeData.config.arrayVariable || ''}
                           onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, arrayVariable: e.target.value } } : n))}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.loop.arrayVariableHint')}
                         </p>
                       </div>
@@ -2816,7 +2816,7 @@ export default function BotEditor() {
                           value={selectedNodeData.config.itemVariable || ''}
                           onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, itemVariable: e.target.value } } : n))}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.loop.inLoopBodyPrefix')} {'{{temp.'}{(selectedNodeData.config.itemVariable || 'client')}{'}}'}, {t('pages.botEditor.config.loop.indexLabel')} {'{{temp.'}{(selectedNodeData.config.itemVariable || 'client')}_index{'}}'}
                         </p>
                       </div>
@@ -2829,7 +2829,7 @@ export default function BotEditor() {
                           value={selectedNodeData.config.maxIterations ?? ''}
                           onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, maxIterations: e.target.value } } : n))}
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.loop.maxIterationsHint')}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{t('pages.botEditor.config.loop.maxIterationsHint')}</p>
                       </div>
                       <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.loop.bodyAfterHint')}</p>
                     </div>
@@ -2861,7 +2861,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.variable.variableNameLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="myVar" value={selectedNodeData.config.name || selectedNodeData.config.varName || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, name: e.target.value } } : n))} />
                         {selectedNodeData.config.scope === 'global' && (
-                          <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                          <p className="text-[9px] text-muted-foreground mt-0.5">
                             {t('pages.botEditor.config.variable.scopeGlobalHint', { example: `{{global.${selectedNodeData.config.name || 'myVar'}}}`, interpolation: { escapeValue: false } })}
                           </p>
                         )}
@@ -2881,7 +2881,7 @@ export default function BotEditor() {
                               {VARIABLE_TYPES.map((vt) => <SelectItem key={vt} value={vt}>{t(`components.variableTypes.${vt}`)}</SelectItem>)}
                             </SelectContent>
                           </Select>
-                          <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                          <p className="text-[9px] text-muted-foreground mt-0.5">
                             {t(selectedNodeData.config.scope === 'global' ? 'pages.botEditor.config.variable.typeHintGlobal' : 'pages.botEditor.config.variable.typeHint')}
                           </p>
                         </div>
@@ -2931,7 +2931,7 @@ export default function BotEditor() {
                             )
                           }
                         />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.shared.useAsHintPrefix')} {'{{temp.'}{(selectedNodeData.config.storeAs ?? 'code')}{'}}'}
                         </p>
                       </div>
@@ -2979,7 +2979,7 @@ export default function BotEditor() {
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.storeAsLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="teamOnline" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {t('pages.botEditor.config.shared.useAsHintPrefix')} {'{{temp.'}{(selectedNodeData.config.storeAs || 'teamOnline')}{'}}'}
                         </p>
                       </div>
@@ -2987,7 +2987,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.storeNamesAsLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="teamNames" value={selectedNodeData.config.storeNamesAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeNamesAs: e.target.value } } : n))} />
                         {selectedNodeData.config.storeNamesAs && (
-                          <p className="text-[9px] text-muted-foreground/60 mt-0.5 break-words">
+                          <p className="text-[9px] text-muted-foreground mt-0.5 break-words">
                             {t('pages.botEditor.config.actionCountOnlineInGroups.storeNamesAsHint')} {'{{temp.'}{selectedNodeData.config.storeNamesAs}{'}}'}
                           </p>
                         )}
@@ -3161,7 +3161,7 @@ export default function BotEditor() {
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionListMembership.listNameLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="ignoredClients" value={selectedNodeData.config.listName || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, listName: e.target.value } } : n))} />
-                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[9px] text-muted-foreground mt-0.5">
                           {selectedNodeData.config.scope === 'global'
                             ? t('pages.botEditor.config.actionListMembership.listNameHintGlobal', { name: selectedNodeData.config.listName || 'ignoredClients', interpolation: { escapeValue: false } })
                             : <>{t('pages.botEditor.config.actionListMembership.listNameHintPrefix')}{(selectedNodeData.config.listName || 'ignoredClients')}{t('pages.botEditor.config.actionListMembership.listNameHintSuffix')}</>}
@@ -3245,7 +3245,7 @@ export default function BotEditor() {
                       );
                     })}
                     {edges.filter((e) => e.source === selectedNodeData.id || e.target === selectedNodeData.id).length === 0 && (
-                      <p className="text-[10px] text-muted-foreground/50">{t('pages.botEditor.noConnections')}</p>
+                      <p className="text-[10px] text-muted-foreground">{t('pages.botEditor.noConnections')}</p>
                     )}
                   </div>
                 </div>

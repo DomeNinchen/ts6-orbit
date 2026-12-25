@@ -201,7 +201,7 @@ function ServerDashboard() {
             <div className="text-right">
               <p className="text-[10px] text-muted-foreground font-mono-data uppercase tracking-widest">{t('pages.dashboard.liveMonitoring')}</p>
               <div className="flex items-center gap-1 justify-end mt-0.5">
-                <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-dot" />
+                <div className="h-1.5 w-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400 pulse-dot" />
                 <span className="text-[10px] text-emerald-800 dark:text-emerald-400 font-mono-data">{t('common.active').toUpperCase()}</span>
               </div>
             </div>

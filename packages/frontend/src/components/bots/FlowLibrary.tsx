@@ -61,7 +61,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
       </div>
       {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
       {error && !entries && <LoadError error={error} />}
-      {entries?.length === 0 && <p className="text-xs text-muted-foreground/70">{t('components.flowLibrary.empty')}</p>}
+      {entries?.length === 0 && <p className="text-xs text-muted-foreground">{t('components.flowLibrary.empty')}</p>}
       <ul className="space-y-2">
         {entries?.map((e) => (
           <li key={e.id} className="rounded-lg border border-border bg-card/50 p-3 flex flex-wrap items-start gap-2">
@@ -88,7 +88,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
       <ConfirmDialog open={toDelete !== null} onOpenChange={(o) => { if (!o) setToDelete(null); }} destructive loading={remove.isPending}
         title={t('components.flowLibrary.deleteTitle')} description={t('components.flowLibrary.confirmDelete', { name: toDelete?.name ?? '' })}
         confirmLabel={t('common.delete')} onConfirm={() => toDelete && remove.mutate(toDelete)} />
-      {!isAdmin && entries && entries.length > 0 && <p className="text-[10px] text-muted-foreground/70">{t('components.flowLibrary.deployAdminOnly')}</p>}
+      {!isAdmin && entries && entries.length > 0 && <p className="text-[10px] text-muted-foreground">{t('components.flowLibrary.deployAdminOnly')}</p>}
     </div>
   );
 }

@@ -23,13 +23,13 @@ function ParamChip({ param, active }: { param: CatalogParam; active: boolean }) 
       className={cn(
         'inline-flex items-baseline gap-0.5 rounded border px-1.5 py-0.5 font-mono text-xs',
         param.required ? 'border-primary/50 text-foreground' : 'border-border text-muted-foreground',
-        active && 'bg-primary/15 ring-1 ring-primary',
+        active && 'bg-primary/15 text-foreground ring-1 ring-primary-text',
       )}
       title={param.required ? t('pages.console.help.required') : t('pages.console.help.optional')}
     >
       <span className={param.required ? 'font-semibold' : undefined}>{param.name}</span>
-      <span className="opacity-60">=</span>
-      <span className="opacity-80">{closedValues && constraint ? constraint : `{${paramPlaceholder(param)}}`}</span>
+      <span>=</span>
+      <span>{closedValues && constraint ? constraint : `{${paramPlaceholder(param)}}`}</span>
       {param.repeatable && <span title={t('pages.console.help.repeatable')}>{'…'}</span>}
     </span>
   );

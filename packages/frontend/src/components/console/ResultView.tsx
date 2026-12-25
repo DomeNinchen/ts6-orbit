@@ -155,7 +155,7 @@ export function ResultView({ result, configId }: ResultViewProps) {
               <button
                 key={mode}
                 type="button"
-                className={cn('rounded px-2 py-0.5', view === mode ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground')}
+                className={cn('rounded px-2 py-0.5', view === mode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground')}
                 onClick={() => setView(mode)}
               >
                 {mode === 'table' ? t('pages.console.result.tableView') : t('pages.console.result.rawView')}

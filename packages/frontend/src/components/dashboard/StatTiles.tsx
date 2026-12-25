@@ -87,7 +87,7 @@ export function ChannelsTile({ className }: TileProps) {
   return (
     <Card className={cn('card-hero', className)}>
       <CardContent className="p-0 flex h-full">
-        <StatCell icon={Hash} label={t('pages.dashboard.channels')} value={data.channelCount} accentColor="text-violet-800 dark:text-violet-400" />
+        <StatCell icon={Hash} label={t('pages.dashboard.channels')} value={data.channelCount} accentColor="text-violet-800 dark:text-violet-300" />
       </CardContent>
     </Card>
   );

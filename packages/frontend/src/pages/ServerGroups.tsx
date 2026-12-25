@@ -329,7 +329,7 @@ export default function ServerGroups() {
                     onClick={() => setSelectedGroup(g.sgid)}
                     className={cn(
                       'flex items-center justify-between w-full rounded-md px-3 py-2 text-sm transition-colors text-left cursor-pointer',
-                      selectedGroup === g.sgid ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+                      selectedGroup === g.sgid ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -434,7 +434,7 @@ export default function ServerGroups() {
                           )}
                           <span className="text-xs text-muted-foreground font-mono-data">{t('pages.serverGroups.dbidLabel', { id: m.cldbid })}</span>
                           <button
-                            className="p-0.5 rounded-sm opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                            className="p-0.5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                             title={t('pages.serverGroups.removeFromGroup')}
                             onClick={() => {
                               if (!selectedGroup) return;

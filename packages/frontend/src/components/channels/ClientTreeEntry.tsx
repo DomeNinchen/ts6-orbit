@@ -5,8 +5,7 @@ import { isBuiltinIconId, normalizeIconId } from '@ts6/common';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IconImage } from '@/components/icons/IconImage';
-import { MuteIcon, PresenceIcon, StatusIcon, isIdle } from '@/components/shared/ClientStatusIcons';
-import { cn } from '@/lib/utils';
+import { MuteIcon, PresenceIcon, StatusIcon } from '@/components/shared/ClientStatusIcons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { ClientTreeCard, useClientActions, useClientTree, type TreeActionKind } from './ClientTreeCard';
@@ -122,7 +121,6 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
     setCardOpen(kind === 'info');
     if (kind !== 'info') run(kind, client);
   };
-  const idle = isIdle(client, idleAfterMs);
 
   const withIcon = clientGroups(client, groups).filter((g) => g.iconId > 0 && !isBuiltinIconId(g.iconId));
   const shown = withIcon.slice(0, MAX_GROUP_ICONS);
@@ -132,7 +130,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
     <ContextMenu onOpenChange={(o) => { menuOpen.current = o; if (o) { clearTimeout(timer.current); setCardOpen(false); } }}>
     <ContextMenuTrigger asChild>
     <div
-      className={cn('col-span-full grid grid-cols-subgrid py-0.5 px-2 text-xs text-muted-foreground rounded-xs hover:bg-muted/20 data-[state=open]:bg-muted/30', idle && 'opacity-70')}
+      className="col-span-full grid grid-cols-subgrid py-0.5 px-2 text-xs text-muted-foreground rounded-xs hover:bg-muted/20 data-[state=open]:bg-muted/30"
       style={{ paddingLeft: `calc(var(--indent) * ${depth} + 28px)` }}
     >
     {/* Only the name column of the tree's grid (Channels.tsx), so the group icons end before the channel numbers; a phone has no room for that and keeps the whole row. */}
@@ -166,7 +164,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
       </Popover>
       {client.isQuery && <Badge variant="outline" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.query')}</Badge>}
       <MuteIcon client={client} />
-      {client.recording && <StatusIcon small icon={CircleDot} label={t('pages.channels.status.recording')} className="text-red-700 dark:text-red-500" />}
+      {client.recording && <StatusIcon small icon={CircleDot} label={t('pages.channels.status.recording')} className="text-red-700 dark:text-red-300" />}
       {shown.length > 0 && (
         <span className="ml-auto flex items-center gap-0.5 shrink-0">
           {shown.map((g) => (
@@ -180,7 +178,7 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
           {hidden > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span tabIndex={0} className="text-[10px] font-mono-data text-muted-foreground/80 px-0.5" aria-label={t('pages.channels.status.moreGroups', { count: hidden, names: withIcon.map((g) => g.name).join(', ') })}>
+                <span tabIndex={0} className="text-[10px] font-mono-data text-muted-foreground px-0.5" aria-label={t('pages.channels.status.moreGroups', { count: hidden, names: withIcon.map((g) => g.name).join(', ') })}>
                   +{hidden}
                 </span>
               </TooltipTrigger>

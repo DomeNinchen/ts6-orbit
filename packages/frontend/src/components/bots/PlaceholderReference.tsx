@@ -27,7 +27,7 @@ function P({ code, desc, example }: { code: string; desc: string; example?: stri
       <code className="text-[11px] font-mono text-emerald-800 dark:text-emerald-400 break-all">{code}</code>
       <span className="text-muted-foreground">{desc}</span>
       {example ? (
-        <code className="text-[10px] font-mono text-muted-foreground/70 bg-muted/40 rounded-sm px-1.5 py-0.5 break-all">{example}</code>
+        <code className="text-[10px] font-mono text-muted-foreground bg-muted/40 rounded-sm px-1.5 py-0.5 break-all">{example}</code>
       ) : <span />}
     </div>
   );

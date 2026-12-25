@@ -158,7 +158,7 @@ export default function BotList() {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {bot.kind === 'subflow' ? (
-                    <Badge variant="outline" className="text-[10px] gap-1 border-sky-500/40 text-sky-800 dark:text-sky-400" title={t('pages.botList.subflowHint')}>
+                    <Badge variant="outline" className="text-[10px] gap-1 border-sky-500/40 text-sky-800 dark:text-sky-300" title={t('pages.botList.subflowHint')}>
                       <Workflow className="h-3 w-3" aria-hidden /> {t('pages.botList.subflowBadge', { version: bot.version })}
                     </Badge>
                   ) : (
@@ -224,7 +224,7 @@ export default function BotList() {
                   <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowTemplates.duplicate.button')} aria-label={t('components.flowTemplates.duplicate.button')} onClick={() => setDuplicateBot(bot)}>
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteId(bot.id)}>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive focus-visible:ring-inset" onClick={() => setDeleteId(bot.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>

@@ -268,7 +268,7 @@ export function ConsoleInput({
               data-active={index === active}
               className={cn(
                 'flex w-full items-baseline gap-2 px-3 py-1.5 text-left font-mono text-sm',
-                index === active ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
+                index === active ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-ring' : 'hover:bg-accent/50',
               )}
               onClick={() => accept(suggestion)}
               onMouseEnter={() => setActive(index)}

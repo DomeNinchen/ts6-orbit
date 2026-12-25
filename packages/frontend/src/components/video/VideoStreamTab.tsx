@@ -146,7 +146,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
             <CardTitle className="text-base">{t('components.videoStreamTab.title')}</CardTitle>
             {isStreaming && (
               <Badge variant="destructive" className="gap-1">
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
                 {t('components.videoPlayer.live')}
               </Badge>
             )}
@@ -288,7 +288,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
               </div>
 
               {(startStream.isError || stopStream.isError || setSource.isError) && (
-                <p className="text-sm text-red-800 dark:text-red-500">
+                <p className="text-sm text-red-800 dark:text-red-300">
                   {[startStream.error, stopStream.error, setSource.error]
                     .map((e) => e && errorReason(e, t))
                     .find(Boolean)}
@@ -433,7 +433,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 text-xs text-red-800 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
+                        className="h-7 text-xs text-red-800 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"
                         onClick={() => kickViewer.mutate({ botId, clid: viewer.clid })}
                       >
                         {t('components.videoStreamTab.kick')}

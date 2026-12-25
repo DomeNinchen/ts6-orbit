@@ -78,6 +78,7 @@ export function BandwidthTile({ className }: TileProps) {
                 <ReTooltip
                   contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: '6px', fontSize: '12px' }}
                   labelStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
                   formatter={(value, name) => [formatBytes(Number(value) || 0) + '/s', name === 'in' ? t('pages.dashboard.download') : t('pages.dashboard.upload')]}
                 />
                 <Area type="monotone" dataKey="in" stroke="hsl(var(--chart-1))" fill="url(#inGrad)" strokeWidth={2} />
@@ -92,14 +93,14 @@ export function BandwidthTile({ className }: TileProps) {
         </div>
         <div className="flex items-center gap-6 mt-3">
           <div className="flex items-center gap-2 text-xs">
-            <ArrowDownToLine className="h-3.5 w-3.5 text-primary" />
+            <ArrowDownToLine className="h-3.5 w-3.5" style={{ color: 'hsl(var(--chart-1))' }} />
             <span className="text-muted-foreground">{t('pages.dashboard.in')}</span>
-            <span className="font-mono-data text-primary">{formatBytes(data.bandwidth.incoming)}/s</span>
+            <span className="font-mono-data">{formatBytes(data.bandwidth.incoming)}/s</span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <ArrowUpFromLine className="h-3.5 w-3.5 text-violet-700 dark:text-violet-400" />
+            <ArrowUpFromLine className="h-3.5 w-3.5" style={{ color: 'hsl(var(--chart-3))' }} />
             <span className="text-muted-foreground">{t('pages.dashboard.out')}</span>
-            <span className="font-mono-data text-violet-800 dark:text-violet-400">{formatBytes(data.bandwidth.outgoing)}/s</span>
+            <span className="font-mono-data">{formatBytes(data.bandwidth.outgoing)}/s</span>
           </div>
         </div>
       </CardContent>

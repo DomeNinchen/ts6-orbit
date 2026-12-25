@@ -138,7 +138,7 @@ export function TooltipRow({ color, name, value }: { color: string; name: string
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="flex items-center gap-1.5 text-muted-foreground">
-        <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />
+        <span className="inline-block h-2 w-2 rounded-full border border-muted-foreground" style={{ background: color }} />
         {name}
       </span>
       <span className="font-mono-data">{value}</span>
@@ -156,7 +156,7 @@ export function LegendItem({ swatch, label }: { swatch: ReactNode; label: string
 }
 
 /** A small square colour swatch for the legend. */
-export const box = 'inline-block h-3 w-3 rounded-[2px]';
+export const box = 'inline-block h-3 w-3 rounded-[2px] border border-muted-foreground';
 
 export function Kpi({
   label,

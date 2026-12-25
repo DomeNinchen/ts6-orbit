@@ -1248,7 +1248,7 @@ export default function Permissions() {
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               layer === key && !findMode && !automaticMode && !whyMode
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -1262,7 +1262,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             findMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1274,7 +1274,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             overviewMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1286,7 +1286,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             whyMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1299,7 +1299,7 @@ export default function Permissions() {
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               automaticMode
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -1361,7 +1361,7 @@ export default function Permissions() {
                       onClick={() => setOvClient(cl.id)}
                       className={cn(
                         'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2',
-                        ovClient === cl.id ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
+                        ovClient === cl.id ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'text-foreground hover:bg-muted/50',
                       )}
                     >
                       <OnlineDot online={cl.online} />
@@ -1456,7 +1456,7 @@ export default function Permissions() {
                                 <span className="truncate text-muted-foreground">{overviewSourceName(row.winner)}</span>
                               </div>
                               {contested && row.sources.filter((sc) => sc !== row.winner).map((sc, i) => (
-                                <div key={i} className="flex items-center gap-1.5 opacity-50 line-through">
+                                <div key={i} className="flex items-center gap-1.5 line-through">
                                   <span className="text-[9px] text-muted-foreground">{sc.tier!.label}</span>
                                   <span className="truncate text-muted-foreground text-[10px]">{overviewSourceName(sc)}</span>
                                   <span className="font-mono-data text-[10px] text-muted-foreground">{sc.permvalue}</span>
@@ -1518,7 +1518,7 @@ export default function Permissions() {
                         title={permTooltip(p)}
                         className={cn(
                           'w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors truncate',
-                          findPermsid === p.permsid ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
+                          findPermsid === p.permsid ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'text-foreground hover:bg-muted/50',
                           permLabelMode === 'advanced' && 'font-mono-data',
                         )}
                       >
@@ -1725,7 +1725,7 @@ export default function Permissions() {
                         className={cn(
                           'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 cursor-pointer',
                           selectedIds.has(ent.id)
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]'
                             : 'text-foreground hover:bg-muted/50',
                         )}
                         onClick={() => { setSelectedIds(new Set([ent.id])); setChanges(new Map()); setCompareChanges(new Map()); }}
@@ -1761,7 +1761,7 @@ export default function Permissions() {
         {/* Permission Editor */}
         <Card className="card-hero col-span-9">
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {bulkMode ? (
                   <div className="flex items-center gap-1 p-0.5 bg-muted/30 rounded-md w-fit normal-case">
@@ -1769,7 +1769,7 @@ export default function Permissions() {
                       onClick={() => setCompareMode(false)}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        !compareMode ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        !compareMode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.bulkApply')}
@@ -1778,7 +1778,7 @@ export default function Permissions() {
                       onClick={() => { setCompareMode(true); setChanges(new Map()); }}
                       className={cn(
                         'flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        compareMode ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        compareMode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       <Columns3 className="h-3 w-3" /> {t('pages.permissions.compare')}
@@ -1787,13 +1787,13 @@ export default function Permissions() {
                 ) : entityKey ? t('pages.permissions.permissionsTitle') : t('pages.permissions.selectAnEntity')}
               </CardTitle>
               {(entityKey || bulkMode) && (
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1 p-0.5 bg-muted/30 rounded-md w-fit" title={t('pages.permissions.labelModeHint')}>
                     <button
                       onClick={() => setPermLabelMode('advanced')}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        permLabelMode === 'advanced' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        permLabelMode === 'advanced' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.advanced')}
@@ -1802,7 +1802,7 @@ export default function Permissions() {
                       onClick={() => setPermLabelMode('simple')}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        permLabelMode === 'simple' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        permLabelMode === 'simple' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.simple')}
@@ -1982,7 +1982,7 @@ export default function Permissions() {
                                         <span className={cn('text-[11px]', permLabelMode === 'advanced' && 'font-mono-data')}>{permLabel(perm)}</span>
                                         <button
                                           onClick={() => toggleComparePerm(perm.permsid)}
-                                          className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                                           title={t('pages.permissions.removeFromComparison')}
                                         >
                                           <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
@@ -2000,7 +2000,7 @@ export default function Permissions() {
                                         <td
                                           key={key}
                                           onClick={isFile ? () => setColorPivot(isSet ? { colKey: key, permsid: perm.permsid } : null) : undefined}
-                                          className={cn('px-1 py-1 text-center', isFile && 'cursor-pointer', isChanged && 'bg-primary/5', pivotCls)}
+                                          className={cn('px-1 py-1 text-center', isFile && 'cursor-pointer', isChanged && 'bg-primary/5 ring-1 ring-inset ring-primary-text', pivotCls)}
                                         >
                                           {isFile ? (
                                             !effective ? (
@@ -2024,7 +2024,7 @@ export default function Permissions() {
                                                 'h-5 w-5 rounded-sm border inline-flex items-center justify-center transition-colors',
                                                 isSet
                                                   ? 'bg-primary border-primary text-primary-foreground'
-                                                  : 'border-border hover:border-primary/50',
+                                                  : 'border-input hover:border-primary-text',
                                               )}
                                             >
                                               {isSet && <Check className="h-3 w-3" />}
@@ -2033,7 +2033,7 @@ export default function Permissions() {
                                             <div className="inline-flex items-center gap-0.5">
                                               <Input
                                                 type="number"
-                                                className="h-6 w-16 text-xs text-center font-mono-data px-1"
+                                                className="h-6 w-16 bg-background text-xs text-center font-mono-data px-1"
                                                 value={effective?.permvalue ?? ''}
                                                 placeholder="—"
                                                 onFocus={setPivotHere}
@@ -2051,7 +2051,7 @@ export default function Permissions() {
                                                   <IconImage iconId={normalizeIconId(effective?.permvalue)} size={18} />
                                                   <button
                                                     onClick={() => { setPivotHere(); setIconPickerFor({ mode: 'compare', colKey: key }); }}
-                                                    className="h-4 w-4 rounded-sm border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border"
+                                                    className="h-4 w-4 rounded-sm border border-input flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary-text"
                                                     title={t('pages.permissions.chooseIcon')}
                                                   >
                                                     <ImageIcon className="h-2.5 w-2.5" />
@@ -2071,7 +2071,7 @@ export default function Permissions() {
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permskip
                                                         ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
-                                                        : 'border-border/50 text-muted-foreground/40',
+                                                        : 'border-input text-muted-foreground',
                                                     )}
                                                     title={t('pages.permissions.skip')}
                                                   >S</button>
@@ -2086,7 +2086,7 @@ export default function Permissions() {
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permnegated
                                                         ? 'bg-destructive/20 border-destructive text-destructive'
-                                                        : 'border-border/50 text-muted-foreground/40',
+                                                        : 'border-input text-muted-foreground',
                                                     )}
                                                     title={t('pages.permissions.negate')}
                                                   >N</button>
@@ -2156,7 +2156,7 @@ export default function Permissions() {
                                           ? 'bg-primary border-primary text-primary-foreground'
                                           : isMixed
                                             ? 'bg-primary/15 border-primary/60 text-primary'
-                                            : 'border-border hover:border-primary/50',
+                                            : 'border-input hover:border-primary-text',
                                       )}
                                     >
                                       {isSet ? <Check className="h-3 w-3" /> : isMixed ? <Minus className="h-3 w-3" /> : null}
@@ -2166,7 +2166,7 @@ export default function Permissions() {
                                       {/* A staged removal carries permvalue 0 - show it as unset, not as a value of 0 */}
                                       <Input
                                         type="number"
-                                        className="h-6 w-20 text-xs text-center font-mono-data px-1"
+                                        className="h-6 w-20 bg-background text-xs text-center font-mono-data px-1"
                                         value={isSet ? effective.permvalue : ''}
                                         placeholder={isMixed ? t('pages.permissions.mixed') : '—'}
                                         title={mixedTitle}
@@ -2184,7 +2184,7 @@ export default function Permissions() {
                                           <IconImage iconId={normalizeIconId(effective?.permvalue)} size={18} />
                                           <button
                                             onClick={() => setIconPickerFor({ mode: 'single' })}
-                                            className="h-4 w-4 rounded-sm border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border"
+                                            className="h-4 w-4 rounded-sm border border-input flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary-text"
                                             title={t('pages.permissions.chooseIcon')}
                                           >
                                             <ImageIcon className="h-2.5 w-2.5" />
@@ -2206,7 +2206,7 @@ export default function Permissions() {
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permskip
                                           ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
-                                          : 'border-border/50',
+                                          : 'border-input',
                                       )}
                                       title={t('pages.permissions.skip')}
                                     >
@@ -2226,7 +2226,7 @@ export default function Permissions() {
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permnegated
                                           ? 'bg-destructive/20 border-destructive text-destructive'
-                                          : 'border-border/50',
+                                          : 'border-input',
                                       )}
                                       title={t('pages.permissions.negate')}
                                     >
@@ -2234,11 +2234,11 @@ export default function Permissions() {
                                     </button>
                                   )}
                                 </div>
-                                <div className="col-span-3 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="col-span-3 flex items-center justify-end gap-1">
                                   {(isSet || isMixed) && (
                                     <button
                                       onClick={() => removePerm(perm.permsid)}
-                                      className="p-0.5 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                                      className="p-0.5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
                                       title={t('pages.permissions.removePermission')}
                                     >
                                       <Minus className="h-3 w-3" />
@@ -2318,7 +2318,7 @@ export default function Permissions() {
                     onClick={() => toggleComparePerm(p.permsid)}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
-                      added ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+                      added ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                     title={permTooltip(p)}
                   >

@@ -350,7 +350,7 @@ function AccentSwatchPicker({ value, onChange, disabled }: { value: AccentPreset
             disabled && 'opacity-50 cursor-not-allowed',
           )}
         >
-          <span className="h-3 w-3 rounded-full border border-border/50" style={{ background: p.swatch }} />
+          <span className="h-3 w-3 rounded-full border border-muted-foreground" style={{ background: p.swatch }} />
           {p.label}
         </button>
       ))}
@@ -383,7 +383,7 @@ function BaseThemeSwatchPicker({ value, onChange, disabled }: { value: BaseTheme
                   disabled && 'opacity-50 cursor-not-allowed',
                 )}
               >
-                <span className="h-3 w-3 rounded-full border border-border/50" style={{ background: p.preview }} />
+                <span className="h-3 w-3 rounded-full border border-muted-foreground" style={{ background: p.preview }} />
                 {p.label}
               </button>
             ))}
@@ -1529,7 +1529,7 @@ function YouTubeTab() {
           {statusError && !status ? <LoadError error={statusError} /> : <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
-                !status?.active ? 'bg-zinc-500' : cookieCheck?.valid === false ? 'bg-destructive' : cookieCheck?.valid === true ? 'bg-green-500' : 'bg-zinc-500'
+                !status?.active ? 'bg-zinc-500 dark:bg-zinc-400' : cookieCheck?.valid === false ? 'bg-destructive-text' : cookieCheck?.valid === true ? 'bg-green-700 dark:bg-green-500' : 'bg-zinc-500 dark:bg-zinc-400'
               }`}
             />
             <span className="text-sm">
@@ -1595,7 +1595,7 @@ function YouTubeTab() {
           {pasteMode && (
             <div className="space-y-2">
               <textarea
-                className="w-full h-32 rounded-md border border-border bg-background px-3 py-2 text-xs font-mono resize-none focus:outline-hidden focus:ring-1 focus:ring-ring"
+                className="w-full h-32 rounded-md border border-input bg-background px-3 py-2 text-xs font-mono resize-none placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
                 placeholder="# Netscape HTTP Cookie File&#10;.youtube.com&#9;TRUE&#9;/&#9;TRUE&#9;0&#9;COOKIE_NAME&#9;COOKIE_VALUE"
                 value={cookieText}
                 onChange={(e) => setCookieText(e.target.value)}

@@ -11,7 +11,9 @@
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
-  /* text-primary only: on a tint of the accent the text has to be darker than the solid buttons are. */
+  --color-primary-hover: color-mix(in srgb, hsl(var(--primary)) 90%, var(--primary-hover-mix));
+  --color-destructive-hover: color-mix(in srgb, hsl(var(--destructive)) 90%, var(--destructive-hover-mix));
+  /* text-primary, outlines and small shapes: on the page and on a tint of the accent they need a stronger tone than the solid buttons have. */
   --text-color-primary: hsl(var(--primary-text));
   --color-primary-text: hsl(var(--primary-text));
 
@@ -20,8 +22,9 @@
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
-  /* text-destructive only: a tint of the red needs darker text than the solid buttons have. */
+  /* text-destructive and outlines: the same for the red. */
   --text-color-destructive: hsl(var(--destructive-text));
+  --color-destructive-text: hsl(var(--destructive-text));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -185,15 +188,15 @@
     --secondary: 214 20% 92%;
     --secondary-foreground: 215 25% 15%;
     --muted: 214 20% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 41%;
     --accent: 214 20% 93%;
     --accent-foreground: 215 25% 15%;
     --destructive: 0 72% 51%;
     --destructive-text: 0 72% 35%;
     --destructive-foreground: 210 40% 98%;
     --border: 214 20% 88%;
-    --input: 214 20% 88%;
-    --ring: 186 72% 32%;
+    --input: 214 14% 56%;
+    --ring: var(--primary-text);
     --radius: 0.25rem;
     --sidebar: 214 20% 95%;
     --sidebar-foreground: 215 25% 30%;
@@ -201,10 +204,12 @@
     --sidebar-accent-foreground: 186 72% 27%;
     --sidebar-border: 214 20% 88%;
     --chart-1: 186 72% 34%;
-    --chart-2: 160 60% 45%;
+    --chart-2: 160 60% 36%;
     --chart-3: 280 60% 55%;
-    --chart-4: 40 80% 55%;
+    --chart-4: 40 80% 37%;
     --chart-5: 0 72% 55%;
+    --primary-hover-mix: black;
+    --destructive-hover-mix: black;
   }
 
   /* Paper - warm off-white with a light sepia cast, softer than plain white. */
@@ -218,11 +223,11 @@
     --secondary: 40 25% 89%;
     --secondary-foreground: 30 20% 18%;
     --muted: 40 25% 92%;
-    --muted-foreground: 35 12% 42%;
+    --muted-foreground: 35 12% 37%;
     --accent: 40 25% 90%;
     --accent-foreground: 30 20% 18%;
     --border: 38 18% 83%;
-    --input: 38 18% 83%;
+    --input: 38 12% 51%;
     --sidebar: 40 28% 92%;
     --sidebar-foreground: 32 15% 32%;
     --sidebar-accent: 40 25% 87%;
@@ -240,11 +245,11 @@
     --secondary: 219 28% 88%;
     --secondary-foreground: 220 22% 20%;
     --muted: 219 28% 91%;
-    --muted-foreground: 220 14% 44%;
+    --muted-foreground: 220 14% 39%;
     --accent: 219 28% 89%;
     --accent-foreground: 220 22% 20%;
     --border: 219 22% 82%;
-    --input: 219 22% 82%;
+    --input: 219 14% 53%;
     --sidebar: 219 28% 91%;
     --sidebar-foreground: 220 18% 33%;
     --sidebar-accent: 219 28% 86%;
@@ -262,11 +267,11 @@
     --secondary: 165 18% 89%;
     --secondary-foreground: 187 42% 14%;
     --muted: 165 18% 92%;
-    --muted-foreground: 187 14% 36%;
+    --muted-foreground: 187 14% 34%;
     --accent: 165 18% 90%;
     --accent-foreground: 187 42% 14%;
     --border: 170 15% 82%;
-    --input: 170 15% 78%;
+    --input: 170 9% 49%;
     --sidebar: 187 42% 14%;
     --sidebar-foreground: 154 18% 86%;
     --sidebar-accent: 189 40% 20%;
@@ -284,30 +289,31 @@
     --popover: 227 39% 12%;
     --popover-foreground: 228 45% 94%;
     --primary: 252 100% 66%;
-    --primary-text: var(--primary); /* for every accent on a dark theme */
+    --primary-text: 252 100% 82%;
     --primary-foreground: 210 40% 98%;
     --secondary: 226 37% 16%;
     --secondary-foreground: 228 30% 88%;
     --muted: 226 37% 16%;
-    --muted-foreground: 227 22% 58%;
+    --muted-foreground: 227 22% 65%;
     --accent: 226 37% 16%;
     --accent-foreground: 228 45% 94%;
     --destructive: 0 72% 51%;
-    --destructive-text: 0 72% 51%;
+    --destructive-text: 0 72% 76%;
     --destructive-foreground: 210 40% 98%;
     --border: 226 33% 25%;
-    --input: 226 33% 25%;
-    --ring: 252 100% 66%;
+    --input: 226 22% 48%;
     --sidebar: 227 39% 12%;
-    --sidebar-foreground: 227 22% 58%;
+    --sidebar-foreground: 227 22% 65%;
     --sidebar-accent: 226 37% 16%;
-    --sidebar-accent-foreground: 252 100% 76%;
+    --sidebar-accent-foreground: 252 100% 80%;
     --sidebar-border: 226 30% 20%;
     --chart-1: 252 100% 74%;
     --chart-2: 160 60% 50%;
-    --chart-3: 280 55% 60%;
+    --chart-3: 280 55% 63%;
     --chart-4: 40 80% 60%;
-    --chart-5: 0 65% 60%;
+    --chart-5: 0 65% 62%;
+    --primary-hover-mix: hsl(var(--card));
+    --destructive-hover-mix: hsl(var(--card));
   }
 
   /* OLED-Black - a true #000 page background (real power saving on OLED panels) with
@@ -326,7 +332,7 @@
     --accent: 0 0% 10%;
     --accent-foreground: 0 0% 95%;
     --border: 0 0% 18%;
-    --input: 0 0% 18%;
+    --input: 0 0% 40%;
     --sidebar: 0 0% 4%;
     --sidebar-foreground: 0 0% 60%;
     --sidebar-accent: 0 0% 10%;
@@ -345,11 +351,11 @@
     --secondary: 0 0% 18%;
     --secondary-foreground: 0 0% 90%;
     --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 62%;
+    --muted-foreground: 0 0% 65%;
     --accent: 0 0% 18%;
     --accent-foreground: 0 0% 95%;
     --border: 0 0% 26%;
-    --input: 0 0% 26%;
+    --input: 0 0% 47%;
     --sidebar: 0 0% 12%;
     --sidebar-foreground: 0 0% 62%;
     --sidebar-accent: 0 0% 18%;
@@ -367,11 +373,11 @@
     --secondary: 20 9% 18%;
     --secondary-foreground: 30 12% 88%;
     --muted: 20 9% 18%;
-    --muted-foreground: 25 10% 60%;
+    --muted-foreground: 25 10% 64%;
     --accent: 20 9% 18%;
     --accent-foreground: 30 15% 93%;
     --border: 20 9% 26%;
-    --input: 20 9% 26%;
+    --input: 20 9% 47%;
     --sidebar: 20 10% 11%;
     --sidebar-foreground: 25 10% 60%;
     --sidebar-accent: 20 9% 18%;
@@ -390,13 +396,13 @@
     --secondary: 220 16% 24%;
     --secondary-foreground: 219 25% 86%;
     --muted: 220 16% 24%;
-    --muted-foreground: 220 14% 62%;
+    --muted-foreground: 220 14% 70%;
     --accent: 220 16% 24%;
     --accent-foreground: 219 28% 90%;
     --border: 220 15% 32%;
-    --input: 220 15% 32%;
+    --input: 220 15% 54%;
     --sidebar: 220 16% 16%;
-    --sidebar-foreground: 220 14% 62%;
+    --sidebar-foreground: 220 14% 70%;
     --sidebar-accent: 220 16% 24%;
     --sidebar-border: 220 15% 27%;
   }
@@ -412,11 +418,11 @@
     --secondary: 155 20% 15%;
     --secondary-foreground: 150 16% 87%;
     --muted: 155 20% 15%;
-    --muted-foreground: 150 12% 58%;
+    --muted-foreground: 150 12% 60%;
     --accent: 155 20% 15%;
     --accent-foreground: 150 20% 92%;
     --border: 155 18% 23%;
-    --input: 155 18% 23%;
+    --input: 155 18% 42%;
     --sidebar: 155 24% 9%;
     --sidebar-foreground: 150 12% 58%;
     --sidebar-accent: 155 20% 15%;
@@ -434,11 +440,11 @@
     --secondary: 189 40% 20%;
     --secondary-foreground: 154 18% 90%;
     --muted: 189 40% 20%;
-    --muted-foreground: 170 14% 66%;
+    --muted-foreground: 170 14% 69%;
     --accent: 189 40% 21%;
     --accent-foreground: 154 18% 94%;
     --border: 188 33% 24%;
-    --input: 188 33% 28%;
+    --input: 188 25% 48%;
     --sidebar: 189 50% 9%;
     --sidebar-foreground: 170 14% 72%;
     --sidebar-accent: 189 40% 18%;
@@ -449,15 +455,16 @@
 
   .dark[data-accent='violet'] {
     --primary: 252 100% 66%;
+    --primary-text: 252 100% 82%;
     --primary-foreground: 210 40% 98%;
-    --ring: 252 100% 66%;
-    --sidebar-accent-foreground: 252 100% 76%;
+    --sidebar-accent-foreground: 252 100% 80%;
     --chart-1: 252 100% 74%;
+    --chart-3: 190 90% 55%;
   }
   .dark[data-accent='teal'] {
     --primary: 186 72% 42%;
+    --primary-text: 186 72% 49%;
     --primary-foreground: 220 25% 4%;
-    --ring: 186 72% 42%;
     --sidebar-accent-foreground: 186 72% 55%;
     --chart-1: 186 72% 50%;
   }
@@ -465,25 +472,25 @@
      delete button never looks like a main action. */
   .dark[data-accent='red'] {
     --primary: 355 75% 50%;
+    --primary-text: 355 75% 76%;
     --primary-foreground: 210 40% 98%;
-    --ring: 355 75% 50%;
-    --sidebar-accent-foreground: 355 75% 64%;
+    --sidebar-accent-foreground: 355 75% 74%;
     --chart-1: 355 75% 55%;
     --destructive: 28 95% 55%;
-    --destructive-text: 28 95% 55%;
+    --destructive-text: 28 95% 64%;
     --destructive-foreground: 20 30% 6%;
   }
   .dark[data-accent='blue'] {
     --primary: 217 75% 52%;
+    --primary-text: 217 75% 74%;
     --primary-foreground: 210 40% 98%;
-    --ring: 217 75% 52%;
-    --sidebar-accent-foreground: 217 75% 66%;
+    --sidebar-accent-foreground: 217 75% 71%;
     --chart-1: 217 75% 58%;
   }
   .dark[data-accent='yellow'] {
     --primary: 42 88% 50%;
+    --primary-text: 42 88% 50%;
     --primary-foreground: 220 25% 6%;
-    --ring: 42 88% 50%;
     --sidebar-accent-foreground: 42 88% 62%;
     --chart-1: 42 88% 56%;
   }
@@ -491,36 +498,37 @@
      while ink reaches 6.28:1, so the colour itself is kept and the label flipped. */
   .dark[data-accent='green'] {
     --primary: 142 65% 40%;
+    --primary-text: 142 65% 48%;
     --primary-foreground: 220 25% 6%;
-    --ring: 142 65% 40%;
     --sidebar-accent-foreground: 142 65% 55%;
     --chart-1: 142 65% 48%;
   }
   .dark[data-accent='orange'] {
     --primary: 25 92% 53%;
+    --primary-text: 25 92% 65%;
     --primary-foreground: 20 30% 6%;
-    --ring: 25 92% 53%;
     --sidebar-accent-foreground: 25 92% 64%;
     --chart-1: 25 92% 58%;
   }
   .dark[data-accent='pink'] {
     --primary: 330 80% 47%;
+    --primary-text: 330 80% 75%;
     --primary-foreground: 210 40% 98%;
-    --ring: 330 80% 47%;
-    --sidebar-accent-foreground: 330 80% 66%;
+    --sidebar-accent-foreground: 330 80% 73%;
     --chart-1: 330 80% 56%;
+    --chart-3: 190 90% 55%;
   }
   .dark[data-accent='cyan'] {
     --primary: 190 90% 48%;
+    --primary-text: 190 90% 50%;
     --primary-foreground: 195 60% 5%;
-    --ring: 190 90% 48%;
     --sidebar-accent-foreground: 190 90% 60%;
     --chart-1: 190 90% 55%;
   }
   .dark[data-accent='lime'] {
     --primary: 85 68% 45%;
+    --primary-text: 85 68% 48%;
     --primary-foreground: 90 40% 5%;
-    --ring: 85 68% 45%;
     --sidebar-accent-foreground: 85 68% 58%;
     --chart-1: 85 68% 52%;
   }
@@ -533,16 +541,15 @@
     --primary: 252 72% 54%;
     --primary-text: 252 72% 50%;
     --primary-foreground: 0 0% 100%;
-    --ring: 252 72% 54%;
     --sidebar-accent-foreground: 252 72% 46%;
     --chart-1: 252 72% 54%;
+    --chart-3: 190 88% 34%;
   }
   :root:not(.dark)[data-accent='teal'] {
     --primary: 186 72% 32%;
     --primary-text: 186 72% 23%;
     --primary-foreground: 0 0% 100%;
-    --ring: 186 72% 32%;
-    --sidebar-accent-foreground: 186 72% 27%;
+    --sidebar-accent-foreground: 186 72% 25%;
     --chart-1: 186 72% 34%;
   }
   /* Orange delete actions, as on the dark themes; dark enough for white text and for
@@ -551,7 +558,6 @@
     --primary: 355 72% 46%;
     --primary-text: 355 72% 35%;
     --primary-foreground: 0 0% 100%;
-    --ring: 355 72% 46%;
     --sidebar-accent-foreground: 355 72% 40%;
     --chart-1: 355 72% 48%;
     --destructive: 24 90% 36%;
@@ -562,7 +568,6 @@
     --primary: 217 72% 46%;
     --primary-text: 217 72% 37%;
     --primary-foreground: 0 0% 100%;
-    --ring: 217 72% 46%;
     --sidebar-accent-foreground: 217 72% 40%;
     --chart-1: 217 72% 48%;
   }
@@ -572,48 +577,44 @@
     --primary: 42 92% 36%;
     --primary-text: 42 92% 22%;
     --primary-foreground: 45 60% 8%;
-    --ring: 42 92% 36%;
-    --sidebar-accent-foreground: 38 85% 30%;
-    --chart-1: 42 88% 38%;
+    --sidebar-accent-foreground: 38 85% 26%;
+    --chart-1: 42 88% 36%;
+    --primary-hover-mix: white;
   }
   :root:not(.dark)[data-accent='green'] {
     --primary: 142 62% 32%;
     --primary-text: 142 62% 23%;
     --primary-foreground: 0 0% 100%;
-    --ring: 142 62% 32%;
-    --sidebar-accent-foreground: 142 62% 27%;
+    --sidebar-accent-foreground: 142 62% 25%;
     --chart-1: 142 62% 34%;
   }
   :root:not(.dark)[data-accent='orange'] {
     --primary: 25 88% 40%;
     --primary-text: 25 88% 28%;
     --primary-foreground: 0 0% 100%;
-    --ring: 25 88% 40%;
-    --sidebar-accent-foreground: 25 88% 34%;
+    --sidebar-accent-foreground: 25 88% 31%;
     --chart-1: 25 88% 42%;
   }
   :root:not(.dark)[data-accent='pink'] {
     --primary: 330 74% 46%;
     --primary-text: 330 74% 33%;
     --primary-foreground: 0 0% 100%;
-    --ring: 330 74% 46%;
     --sidebar-accent-foreground: 330 74% 40%;
     --chart-1: 330 74% 48%;
+    --chart-3: 190 88% 34%;
   }
   :root:not(.dark)[data-accent='cyan'] {
     --primary: 190 88% 32%;
     --primary-text: 190 88% 22%;
     --primary-foreground: 0 0% 100%;
-    --ring: 190 88% 32%;
-    --sidebar-accent-foreground: 190 88% 27%;
+    --sidebar-accent-foreground: 190 88% 25%;
     --chart-1: 190 88% 34%;
   }
   :root:not(.dark)[data-accent='lime'] {
     --primary: 85 62% 31%;
     --primary-text: 85 62% 22%;
     --primary-foreground: 0 0% 100%;
-    --ring: 85 62% 31%;
-    --sidebar-accent-foreground: 85 62% 26%;
+    --sidebar-accent-foreground: 85 62% 24%;
     --chart-1: 85 62% 33%;
   }
 
@@ -627,6 +628,9 @@
      #579): the dark themes' accent hues, light enough for 4.5:1 as a heading at 90 % opacity.
      --color-primary, not --primary, because @theme resolves that one on :root. */
   :is(.dark, [data-base-theme='chalk']) [data-sidebar] { --text-color-primary: var(--color-primary); }
+  /* The focus ring on the bar itself: the accent of the page can vanish on Chalk's dark one. */
+  .bg-sidebar { --color-ring: var(--color-sidebar-accent-foreground); }
+  .bg-sidebar .bg-background { --color-ring: hsl(var(--ring)); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 78%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='teal'] [data-sidebar] { --color-primary: hsl(186 72% 44%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 72%); }
@@ -638,13 +642,12 @@
   :root:not(.dark)[data-base-theme='chalk'][data-accent='cyan'] [data-sidebar] { --color-primary: hsl(190 90% 48%); }
   :root:not(.dark)[data-base-theme='chalk'][data-accent='lime'] [data-sidebar] { --color-primary: hsl(85 68% 45%); }
   /* The dark themes need it for five accents: one tone each that reaches 4.5:1 even on Frost, the
-     lightest of them. The second value is the text of the active entry. Only in here, because the
-     Lounge header uses --sidebar-accent-foreground too. */
-  .dark[data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 77%); --color-sidebar-accent-foreground: hsl(252 100% 79%); }
-  .dark[data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 69%); --color-sidebar-accent-foreground: hsl(355 75% 73%); }
-  .dark[data-accent='blue'] [data-sidebar] { --color-primary: hsl(217 75% 67%); --color-sidebar-accent-foreground: hsl(217 75% 70%); }
+     lightest of them. */
+  .dark[data-accent='violet'] [data-sidebar] { --color-primary: hsl(252 100% 77%); }
+  .dark[data-accent='red'] [data-sidebar] { --color-primary: hsl(355 75% 69%); }
+  .dark[data-accent='blue'] [data-sidebar] { --color-primary: hsl(217 75% 67%); }
   .dark[data-accent='green'] [data-sidebar] { --color-primary: hsl(142 65% 42%); }
-  .dark[data-accent='pink'] [data-sidebar] { --color-primary: hsl(330 80% 68%); --color-sidebar-accent-foreground: hsl(330 80% 72%); }
+  .dark[data-accent='pink'] [data-sidebar] { --color-primary: hsl(330 80% 68%); }
 }
 
 @layer base {
@@ -683,10 +686,10 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
+    @apply bg-input rounded-full;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/30;
+    @apply bg-muted-foreground;
   }
 }
 
@@ -744,9 +747,18 @@
 
 /* A target opened from the global search (lib/search-target.ts): outlined for two seconds. */
 .search-target-flash {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
 }
+
+/* A focused notice: always light, so its own text colour marks it; the ring of the library is black at 20 %. */
+[data-sonner-toast][data-styled=true]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+/* Calendar and clock symbols the browser draws into date and time fields. */
+.dark input { color-scheme: dark; }
 
 /* An input placeholder wider than its field scrolls back and forth (components/ui/input.tsx sets the vars).
    Chromium keeps drawing the text at one end while a text-indent runs, so a transform moves it there, behind a clip that stays put.
