@@ -33,7 +33,7 @@ export const WIDGET_THEMES: Record<WidgetTheme, WidgetThemePalette> = {
     headerBg: '#f6f8fa',
   },
   transparent: {
-    background: 'rgba(0,0,0,0.65)',
+    background: 'rgba(0,0,0,0.75)',
     backgroundSecondary: 'rgba(255,255,255,0.05)',
     border: 'rgba(255,255,255,0.12)',
     textPrimary: '#ffffff',

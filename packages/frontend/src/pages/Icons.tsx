@@ -196,7 +196,7 @@ export default function Icons() {
         />
 
         <Card
-          className={cn('card-hero', dragging && 'border-primary-text')}
+          className={cn('card-hero', dragging && 'border-primary-text lounge:border-primary-text')}
           onDragOver={(e) => {
             if (!canManage) return;
             e.preventDefault();

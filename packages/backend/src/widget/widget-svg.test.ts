@@ -59,6 +59,7 @@ describe('widget text contrast', () => {
       const p = WIDGET_THEMES[theme];
       const page = rgb(p.background, [...around]);
       const header = rgb(p.headerBg, page);
+      const card = rgb(p.backgroundSecondary, page);
       const badge = rgb(p.clientColor);
       const badgeText = renderWidgetSvg({ ...data([]), theme }).match(/fill="([^"]+)"[^>]*>ONLINE</)![1];
       const pairs: Record<string, [number[], number[]]> = {
@@ -66,6 +67,10 @@ describe('widget text contrast', () => {
         secondaryInHeader: [rgb(p.textSecondary, header), header],
         client: [badge, page],
         accentInHeader: [rgb(p.accent), header],
+        accent: [rgb(p.accent), page],
+        accentInCard: [rgb(p.accent), card],
+        clientInCard: [badge, card],
+        secondaryInCard: [rgb(p.textSecondary, card), card],
         badge: [rgb(badgeText, badge), badge],
       };
       for (const [name, [text, background]] of Object.entries(pairs)) {

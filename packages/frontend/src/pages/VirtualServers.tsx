@@ -220,7 +220,7 @@ export default function VirtualServers() {
                         <Badge variant={vs.virtualserver_status === 'online' ? 'success' : 'secondary'} className="text-[10px]">
                           {vs.virtualserver_status?.toUpperCase()}
                         </Badge>
-                        {isSelected && <Badge variant="outline" className="text-[10px] border-primary text-primary">{t('pages.virtualServers.selected')}</Badge>}
+                        {isSelected && <Badge variant="outline" className="text-[10px] border-primary-text text-primary">{t('pages.virtualServers.selected')}</Badge>}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
                         <span className="font-mono-data">SID: {vs.virtualserver_id}</span>

@@ -1426,10 +1426,11 @@ export default function BotEditor() {
                     <path
                       d={path}
                       fill="none"
-                      className={cn((hovered || !testMarks || testTaken) && 'not-dark:[stroke-opacity:1]', hovered && !testTaken && '[stroke-width:3]')}
+                      className={cn('not-dark:[stroke-opacity:1]', hovered && !testTaken && '[stroke-width:3]')}
                       stroke="currentColor"
                       strokeWidth={testTaken ? 3.5 : 2}
-                      strokeOpacity={hovered || testTaken ? 0.9 : testMarks ? 0.15 : 0.85}
+                      strokeOpacity={0.9}
+                      strokeDasharray={testMarks && !testTaken ? '5 4' : undefined}
                     />
                     {/* Invisible wider path for easier click */}
                     <path

@@ -155,7 +155,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
           )}
 
           <div className="space-y-2">
-            <label className={`flex items-start gap-2.5 rounded-md border border-border px-3 py-2 ${webPossible && !refused ? 'cursor-pointer' : 'opacity-60'}`}>
+            <label className={`flex items-start gap-2.5 rounded-md border border-border px-3 py-2 ${webPossible && !refused ? 'cursor-pointer' : ''}`}>
               <Checkbox className="mt-0.5" checked={doWeb} disabled={!webPossible || !!refused} onCheckedChange={(v) => setWeb(!!v)} data-testid="ban-web" />
               <span className="space-y-0.5">
                 <span className="block text-sm font-medium">{t('pages.connectionJournal.ban.web.label')}</span>
@@ -163,7 +163,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
               </span>
             </label>
 
-            <div className={`rounded-md border border-border px-3 py-2 space-y-3 ${connections.length === 0 || refused ? 'opacity-60' : ''}`}>
+            <div className="rounded-md border border-border px-3 py-2 space-y-3">
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <Checkbox className="mt-0.5" checked={doTs} disabled={connections.length === 0 || !!refused} onCheckedChange={(v) => setTsOn(!!v)} data-testid="ban-ts" />
                 <span className="space-y-0.5">
