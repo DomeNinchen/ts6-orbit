@@ -5851,7 +5851,7 @@
       "message": "Wahrscheinlich startet er gerade neu, zum Beispiel für ein Update. Diese Seite macht von selbst weiter, sobald er wieder antwortet."
     },
     "newVersionBanner": {
-      "message": "Eine neue Version ist installiert. Lade die Seite neu, um sie zu nutzen - nicht gespeicherte Eingaben gehen dabei verloren.",
+      "message": "Neue Version geladen. Nicht gespeicherte Eingaben gehen beim Neuladen der Seite verloren.",
       "reload": "Seite neu laden"
     },
     "ytCookieBanner": {

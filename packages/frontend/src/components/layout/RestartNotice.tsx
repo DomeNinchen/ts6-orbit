@@ -20,7 +20,7 @@ const POLL_MS = 2000;
 async function frontendState(): Promise<'same' | 'changed' | 'foreign' | 'down'> {
   const src = document.querySelector('script[type="module"][src]')?.getAttribute('src');
   try {
-    const res = await fetch('/', { cache: 'no-store' });
+    const res = await fetch('/', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return 'down';
     const html = await res.text();
     if (src && html.includes(src)) return 'same';

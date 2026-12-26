@@ -9,7 +9,7 @@ let bootId: string | undefined;
  */
 export async function checkBackend(): Promise<'same' | 'restarted' | 'down'> {
   try {
-    const res = await fetch('/api/health', { cache: 'no-store' });
+    const res = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return 'down';
     const known = bootId;
     bootId = (await res.json().catch(() => null))?.bootId ?? known;

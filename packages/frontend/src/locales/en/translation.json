@@ -5851,7 +5851,7 @@
       "message": "It is most likely restarting, for example for an update. This page carries on by itself as soon as it answers again."
     },
     "newVersionBanner": {
-      "message": "A new version is installed. Reload the page to use it - anything typed but not saved is lost.",
+      "message": "New version loaded. Anything you have not saved is lost when the page reloads.",
       "reload": "Reload page"
     },
     "ytCookieBanner": {
