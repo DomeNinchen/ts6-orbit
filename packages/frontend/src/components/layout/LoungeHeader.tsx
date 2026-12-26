@@ -108,7 +108,7 @@ export function LoungeHeader() {
           page is named after that page. The space on the left grows like the box around Settings,
           which keeps the sections on the window's axis. */}
       <nav className={cn('flex items-end gap-1 px-3 sm:px-5', NO_SCROLLBAR)}>
-        <span className="flex-1 max-sm:hidden" />
+        <span className="flex-1" />
         {sections.map((section) => (
           <NavLink
             key={section.label}
@@ -118,7 +118,7 @@ export function LoungeHeader() {
             {section.items.length === 1 ? section.items[0].label : section.label}
           </NavLink>
         ))}
-        <div className="flex flex-1 justify-end">
+        <div className="flex flex-1 justify-end whitespace-nowrap">
           <NavLink to="/settings" className={tabClass(isActive('/settings'))}>
             {t('common.settings')}
           </NavLink>

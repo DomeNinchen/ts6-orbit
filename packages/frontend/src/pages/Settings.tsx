@@ -1878,20 +1878,20 @@ function RestartTab() {
         </p>
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-x-8 gap-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.backendEnabled} onCheckedChange={(v) => update({ backendEnabled: v })} />
             <div>
               <Label className="text-xs">{t('pages.settings.restart.restartBackendLabel')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.restart.restartBackendHint')}</p>
             </div>
-            <Switch checked={active.backendEnabled} onCheckedChange={(v) => update({ backendEnabled: v })} />
           </div>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.sidecarEnabled} onCheckedChange={(v) => update({ sidecarEnabled: v })} />
             <div>
               <Label className="text-xs">{t('pages.settings.restart.restartSidecarLabel')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.restart.restartSidecarHint')}</p>
             </div>
-            <Switch checked={active.sidecarEnabled} onCheckedChange={(v) => update({ sidecarEnabled: v })} />
           </div>
 
           <div>
@@ -1968,12 +1968,12 @@ function SsoTab() {
         </p>
 
         <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2 xl:grid-cols-3">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.enabled} onCheckedChange={(v) => update({ enabled: v })} />
             <div>
               <Label className="text-xs">{t('common.enabled')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.sso.enabledHint')}</p>
             </div>
-            <Switch checked={active.enabled} onCheckedChange={(v) => update({ enabled: v })} />
           </div>
 
           <div>

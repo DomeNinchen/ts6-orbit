@@ -126,7 +126,7 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
   );
 
   return (
-    <div className="grid items-start gap-4 lounge:gap-x-10 lounge:gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lounge:gap-x-10 lounge:gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle>
