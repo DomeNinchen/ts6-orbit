@@ -15,7 +15,7 @@ export function ServerHeading({ server }: { server: OverviewPanel }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 break-words font-semibold lounge:font-display lounge:text-2xl lounge:leading-tight">
+        <h2 className="min-w-0 wrap-anywhere font-semibold lounge:font-display lounge:text-2xl lounge:leading-tight">
           <button
             type="button"
             className="text-left underline-offset-4 hover:underline"
