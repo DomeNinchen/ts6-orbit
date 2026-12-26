@@ -19,7 +19,16 @@ import { useBulkResultStore } from '@/stores/bulk-result.store';
 export function reportBulk(title: string, okText: string, outcomes: BulkOutcome[], { undo, ...toastOptions }: ExternalToast & { undo?: BulkUndoRef } = {}): void {
   const { show, startUndo } = useBulkResultStore.getState();
   if (!outcomes.every((o) => o.status === 'ok')) show(title, outcomes, undo);
-  else toast.success(okText, undo ? { duration: 12_000, action: { label: i18n.t('components.bulkUndo.undo'), onClick: () => startUndo(undo) } } : toastOptions);
+  else toast.success(okText, undo ? {
+    duration: 12_000,
+    action: {
+      label: i18n.t('components.bulkUndo.undo'),
+      onClick: (e) => {
+        e.currentTarget.blur(); // the toaster hands the focus back to the page, which must happen before the dialog takes it
+        startUndo(undo);
+      },
+    },
+  } : toastOptions);
 }
 
 /** Outcomes of a loop of single requests run by the page itself (Promise.allSettled), with the error text each one got. */
@@ -114,7 +123,7 @@ export function BulkResultDialog() {
         <OutcomeList outcomes={outcomes} />
         <DialogFooter>
           {undo && <Button variant="outline" onClick={() => startUndo(undo)}><Undo2 className="h-4 w-4 mr-1" /> {t('components.bulkUndo.undo')}</Button>}
-          <Button onClick={close}>{t('common.close')}</Button>
+          <Button autoFocus onClick={close}>{t('common.close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

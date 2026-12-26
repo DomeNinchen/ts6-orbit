@@ -10,7 +10,7 @@ export const bulkUndoApi = {
   /** The caller's own bulk actions of the last 24 hours. */
   list: (configId: number, sid: number): Promise<BulkUndoEntry[]> =>
     api.get(base(configId, sid)).then((r) => r.data),
-  /** dryRun: only what would happen. */
+  /** dryRun: only what would happen. An undo can need more TeamSpeak commands than its action did (several bans per client), hence the longer timeout. */
   run: ({ configId, sid, id }: BulkUndoRef, dryRun = false): Promise<BulkResult> =>
-    api.post(`${base(configId, sid)}/${id}`, { dryRun }).then((r) => r.data),
+    api.post(`${base(configId, sid)}/${id}`, { dryRun }, { timeout: 120_000 }).then((r) => r.data),
 };

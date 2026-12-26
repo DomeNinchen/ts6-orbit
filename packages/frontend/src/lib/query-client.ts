@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/auth.store';
+import { useBulkResultStore } from '../stores/bulk-result.store';
 import { onUserChange } from './user-change';
 
 export const queryClient = new QueryClient({
@@ -20,4 +21,8 @@ export const queryClient = new QueryClient({
 // What was fetched for the previous user (server lists, settings, ...) must not show up for the next
 // one while it is still fresh. clear() also cancels the requests still under way (each removed query
 // is destroyed, which cancels its fetch), so their answers no longer land in the cache.
-onUserChange(useAuthStore.subscribe, () => queryClient.clear());
+// The same goes for an open bulk result or undo dialog.
+onUserChange(useAuthStore.subscribe, () => {
+  queryClient.clear();
+  useBulkResultStore.setState({ outcomes: null, undoing: null });
+});
