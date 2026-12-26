@@ -21,7 +21,7 @@ import {
   Bell, PenLine, FolderPlus, FolderMinus, Users, Globe, Send,
   Moon, Timer, Megaphone, Award, Gift, Shield, Maximize2, AlertTriangle,
   Music, Volume2, LogIn, LogOut, Pause, SkipForward, Navigation, Mic, Sparkles, Repeat, ListChecks,
-  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split, Hourglass, Workflow, Flag, Play, GitCompare, ShieldCheck,
+  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split, Hourglass, Workflow, Flag, Play, GitCompare, ShieldCheck, Settings2,
 } from 'lucide-react';
 import { roleLabel } from '@/lib/roles';
 import { ExecutionsPanel } from '@/components/bots/ExecutionsPanel';
@@ -858,6 +858,9 @@ export default function BotEditor() {
   const [botName, setBotName] = useState('');
   const [template, setTemplate] = useState<TemplateRef | undefined>();
   const [showTemplateConfig, setShowTemplateConfig] = useState(false);
+  /** The flow's own settings: saved with the flow, like its name. */
+  const [strictVariables, setStrictVariables] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showExecutions, setShowExecutions] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -917,6 +920,7 @@ export default function BotEditor() {
   useEffect(() => {
     if (bot) {
       setBotName(bot.name || '');
+      setStrictVariables(!!bot.strictVariables);
       try {
         const flow = typeof bot.flowData === 'string' ? JSON.parse(bot.flowData) : bot.flowData;
         const loadedNodes: FlowNode[] = flow?.nodes || [];
@@ -951,7 +955,7 @@ export default function BotEditor() {
     if (!botId) return;
     updateBot.mutate({
       id: parseInt(botId),
-      data: { name: botName, flowData: { nodes, edges, ...(template ? { template } : {}) }, ...(confirmDeletes && { confirmDeletes }) },
+      data: { name: botName, strictVariables, flowData: { nodes, edges, ...(template ? { template } : {}) }, ...(confirmDeletes && { confirmDeletes }) },
     }, {
       onSuccess: (res: any) => {
         setConfirmDeletesOpen(false);
@@ -1272,6 +1276,9 @@ export default function BotEditor() {
             aria-pressed={showExecutions}
           >
             <History className="h-4 w-4 mr-1" /> {t('pages.botEditor.executions.button')}
+          </Button>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => setShowSettings(true)}>
+            <Settings2 className="h-4 w-4 mr-1" /> {t('pages.botEditor.settings.button')}
           </Button>
           </>)}
           <Button
@@ -3269,6 +3276,7 @@ export default function BotEditor() {
             nodes={nodes}
             edges={edges}
             template={template}
+            strictVariables={strictVariables}
             onClose={() => setShowTest(false)}
             onPick={pickTestNode}
             onResult={showTestResult}
@@ -3277,6 +3285,21 @@ export default function BotEditor() {
       </div>
 
       <PlaceholderReference open={showHelp} onOpenChange={setShowHelp} />
+      <Dialog open={showSettings} onOpenChange={setShowSettings}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('pages.botEditor.settings.title')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="strict-variables">{t('pages.botEditor.settings.strictLabel')}</Label>
+              <Switch id="strict-variables" checked={strictVariables} onCheckedChange={setStrictVariables} />
+            </div>
+            <p className="text-xs text-muted-foreground">{t('pages.botEditor.settings.strictHint')}</p>
+            <p className="text-xs text-muted-foreground">{t('pages.botEditor.settings.saveHint')}</p>
+          </div>
+        </DialogContent>
+      </Dialog>
       {template && (
         <TemplateGallery
           open={showTemplateConfig}

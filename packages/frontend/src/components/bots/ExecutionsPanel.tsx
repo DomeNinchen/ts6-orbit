@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
-import { AlertTriangle, Ban, CheckCircle2, CircleSlash, ClipboardCheck, Hourglass, Loader2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, CircleSlash, ClipboardCheck, Hourglass, Loader2, RotateCcw, X, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { botsApi } from '@/api/bots.api';
 import { useBots } from '@/hooks/use-bots';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { uncheckedClid } from '@/lib/execution-rerun';
+import { errorReason } from '@/lib/ts-errors';
 import { cn } from '@/lib/utils';
 
 interface Execution {
@@ -21,6 +25,8 @@ interface Execution {
   error: string | null;
   /** When the Delay a 'waiting' execution sits in ends. */
   resumeAt: string | null;
+  /** The execution this one repeats, started by hand. */
+  rerunOf: number | null;
 }
 
 interface ExecutionLog {
@@ -34,6 +40,9 @@ interface ExecutionLog {
 }
 
 const POLL_MS = 5000;
+
+const OPEN = ['running', 'waiting', 'awaiting_approval'];
+const RERUNNABLE = ['failed', 'cancelled', 'interrupted'];
 
 const STATUS_ICON: Record<string, { icon: typeof CheckCircle2; className: string }> = {
   running: { icon: Loader2, className: 'text-primary animate-spin' },
@@ -80,11 +89,35 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
   });
   const selected = executions?.find((e) => e.id === selectedId) ?? null;
 
+  const queryClient = useQueryClient();
+  const [rerunning, setRerunning] = useState<Execution | null>(null);
+  const reload = () => {
+    queryClient.invalidateQueries({ queryKey: ['bot-executions', botId] });
+    queryClient.invalidateQueries({ queryKey: ['bot-execution-logs', botId] });
+  };
+  const failed = (title: string) => (err: any) => {
+    const { code, details } = err?.response?.data ?? {};
+    toast.error(t(title), { description: t(`pages.botEditor.executions.errors.${code}`, { name: details, defaultValue: errorReason(err, t) }) });
+  };
+  const cancel = useMutation({
+    mutationFn: (id: number) => botsApi.cancelExecution(botId, id),
+    onSuccess: (_res, id) => toast.success(t('pages.botEditor.executions.cancelled', { id })),
+    onError: failed('pages.botEditor.executions.cancelFailed'),
+    onSettled: reload,
+  });
+  const rerun = useMutation({
+    mutationFn: (id: number) => botsApi.rerunExecution(botId, id),
+    onSuccess: () => toast.success(t('pages.botEditor.executions.rerunStarted')),
+    onError: failed('pages.botEditor.executions.rerunFailed'),
+    onSettled: () => { setRerunning(null); reload(); },
+  });
+  const unchecked = rerunning && uncheckedClid(rerunning.triggerData);
+
   const { data: logs, isLoading: logsLoading, error: logsError } = useQuery<ExecutionLog[]>({
     queryKey: ['bot-execution-logs', botId, selectedId],
     queryFn: () => botsApi.executionLogs(botId, selectedId!),
     enabled: !!selected && selected.status !== 'dropped',
-    refetchInterval: selected?.status === 'running' || selected?.status === 'waiting' || selected?.status === 'awaiting_approval' ? POLL_MS : false,
+    refetchInterval: selected && OPEN.includes(selected.status) ? POLL_MS : false,
   });
 
   return (
@@ -158,9 +191,22 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
           )}
           {selected && selected.status !== 'dropped' && (
             <>
-              <p className="font-display text-xs font-semibold tracking-wide">
-                {t('pages.botEditor.executions.logTitle', { id: selected.id })}
-              </p>
+              <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-xs font-semibold tracking-wide">
+                  {t('pages.botEditor.executions.logTitle', { id: selected.id })}
+                </p>
+                {OPEN.includes(selected.status) && (
+                  <Button variant="outline" size="sm" className="h-7 text-xs" disabled={cancel.isPending} onClick={() => cancel.mutate(selected.id)}>
+                    <Ban className="mr-1 h-3.5 w-3.5" /> {t('pages.botEditor.executions.cancel')}
+                  </Button>
+                )}
+                {RERUNNABLE.includes(selected.status) && (
+                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setRerunning(selected)}>
+                    <RotateCcw className="mr-1 h-3.5 w-3.5" /> {t('pages.botEditor.executions.rerun')}
+                  </Button>
+                )}
+              </div>
+              {selected.rerunOf && <p className="text-[11px] text-muted-foreground">{t('pages.botEditor.executions.rerunOf', { id: selected.rerunOf })}</p>}
               {logsLoading && <LoadingSpinner />}
               {logsError && !logs && <LoadError error={logsError} />}
               {logs?.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.botEditor.executions.noLogs')}</p>}
@@ -183,6 +229,23 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
           )}
         </div>
       </ScrollArea>
+
+      <ConfirmDialog
+        open={!!rerunning}
+        onOpenChange={(open) => { if (!open) setRerunning(null); }}
+        title={t('pages.botEditor.executions.rerunTitle', { id: rerunning?.id })}
+        description={t('pages.botEditor.executions.rerunDescription')}
+        confirmLabel={t('pages.botEditor.executions.rerun')}
+        loading={rerun.isPending}
+        onConfirm={() => rerun.mutate(rerunning!.id)}
+      >
+        {unchecked && (
+          <p className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-500">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            {t('pages.botEditor.executions.rerunUnchecked', { clid: unchecked })}
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }
