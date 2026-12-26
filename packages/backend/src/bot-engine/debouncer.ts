@@ -16,17 +16,23 @@ export type DebounceResult =
 export class Debouncer {
   private readonly waiting = new Map<string, { count: number; merge: () => void }>();
 
-  wait(key: string, ms: number): Promise<DebounceResult> {
+  /** An aborted signal ends the wait at once and forgets the key; the caller sees to it that the run does not go on. */
+  wait(key: string, ms: number, signal?: AbortSignal): Promise<DebounceResult> {
+    if (signal?.aborted) return Promise.resolve({ outcome: 'full', count: 1 });
     const prev = this.waiting.get(key);
     if (!prev && this.waiting.size >= DEBOUNCE_MAX_KEYS) return Promise.resolve({ outcome: 'full', count: 1 });
     const count = (prev?.count ?? 0) + 1;
     prev?.merge();
     return new Promise((resolve) => {
-      const timer = setTimeout(() => {
+      const done = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', done);
         if (this.waiting.get(key) === entry) this.waiting.delete(key);
         resolve({ outcome: 'last', count });
-      }, ms);
-      const entry = { count, merge: () => { clearTimeout(timer); resolve({ outcome: 'merged', count }); } };
+      };
+      const timer = setTimeout(done, ms);
+      signal?.addEventListener('abort', done);
+      const entry = { count, merge: () => { clearTimeout(timer); signal?.removeEventListener('abort', done); resolve({ outcome: 'merged', count }); } };
       this.waiting.set(key, entry);
     });
   }

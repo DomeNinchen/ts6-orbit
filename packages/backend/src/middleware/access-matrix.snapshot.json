@@ -3395,6 +3395,24 @@
     "server-admin": "403",
     "moderator": "403"
   },
+  "POST /api/bots/:botId/executions/:execId/cancel": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
+  "POST /api/bots/:botId/executions/:execId/rerun": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "ok",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
   "GET /api/bots/:botId/export": {
     "portal": "401",
     "admin": "ok",

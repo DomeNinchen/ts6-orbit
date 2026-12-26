@@ -36,6 +36,22 @@ test('Debouncer: beyond the key cap a new key goes on at once; a key already wai
   await Promise.all(waits);
 });
 
+test('Debouncer: an abort ends the wait at once and forgets the key; one aborted before does not touch a waiting run', async () => {
+  const d = new Debouncer();
+  const abort = new AbortController();
+  const started = Date.now();
+  const a = d.wait('k', 5000, abort.signal);
+  const b = d.wait('j', 100);
+  abort.abort();
+  await a;
+  assert.ok(Date.now() - started < 90);
+  assert.equal(d.size, 1);
+  await d.wait('j', 5000, abort.signal);
+  assert.deepEqual(await b, { outcome: 'last', count: 1 });
+  // A key whose run was cancelled starts counting afresh.
+  assert.deepEqual(await d.wait('k', 10), { outcome: 'last', count: 1 });
+});
+
 test('normalizer: key as text, quiet time 1..300 s, default 10', () => {
   const data = (config: object) => normalizeFlowData({ nodes: [{ id: 'd', type: 'debounce', config }], edges: [] }).nodes[0].data as any;
   assert.deepEqual(data({}), { nodeType: 'debounce', label: 'debounce', key: '', waitSeconds: 10 });
@@ -56,7 +72,7 @@ const FLOW: FlowDefinition = {
   edges: [{ id: 'a', source: 't', target: 'd' }, { id: 'b', source: 'd', target: 'p' }],
 };
 
-function rig(flowOn = () => true) {
+function rig() {
   const sent: { command: string; params: any }[] = [];
   const send = async (_sid: number, command: string, params?: any) => {
     sent.push({ command, params });
@@ -67,14 +83,21 @@ function rig(flowOn = () => true) {
   const prisma = {
     botExecution: {
       create: async () => { const id = nextId++; rows.set(id, { status: 'running' }); return { id, startedAt: new Date() }; },
-      update: async ({ where, data }: any) => { Object.assign(rows.get(where.id)!, data); return {}; },
-      updateMany: async ({ where, data }: any) => { const r = rows.get(where.id); if (r && ['running', 'waiting'].includes(r.status)) Object.assign(r, data); return {}; },
+      updateMany: async ({ where, data }: any) => {
+        const r = rows.get(where.id);
+        if (!r || !['running', 'waiting'].includes(r.status)) return { count: 0 };
+        Object.assign(r, data);
+        return { count: 1 };
+      },
+      findUnique: async () => ({ flowId: 1, resumeNodeId: null, flow: { serverConfigId: 1 } }),
+      findMany: async () => [...rows].filter(([, r]) => r.status === 'running').map(([id]) => ({ id })),
     },
+    flowApproval: { updateMany: async () => ({ count: 0 }) },
     botExecutionLog: { create: async () => ({}) },
     botVariable: { findFirst: async () => null },
   };
   const info = { id: 1, name: 'debounce', serverConfigId: 1, virtualServerId: 1, flowData: FLOW };
-  const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => (flowOn() ? info : undefined));
+  const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => info);
   const pokes = () => sent.filter((c) => c.command === 'clientpoke').map((c) => c.params.msg);
   return { runner, info, rows, pokes };
 }
@@ -101,12 +124,13 @@ test('a burst of runs with the same key: the earlier ones end merged at once, th
 });
 
 test('a flow switched off during the wait is cancelled and does nothing', async () => {
-  let on = true;
-  const r = rig(() => on);
+  const r = rig();
+  const started = Date.now();
   const run = r.runner.execute(r.info, 't', 'webhook', { who: 'a', clid: '11' });
   await sleep(100);
-  on = false;
+  await r.runner.cancelFlow(1);
   await run;
+  assert.ok(Date.now() - started < 600, 'the wait of 1 s was cut short');
   assert.deepEqual(r.pokes(), []);
   assert.equal(r.rows.get(1)!.status, 'cancelled', r.rows.get(1)!.error);
 });

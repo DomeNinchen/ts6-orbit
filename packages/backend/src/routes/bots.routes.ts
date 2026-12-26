@@ -8,6 +8,7 @@ import { assertSecretFields, assertSecretsExist, missingSecrets } from '../utils
 import { flowVersionsKept, recordFlowVersion } from '../utils/flow-versions.js';
 import { globalVariableUses } from '../utils/global-variable-uses.js';
 import { withAvatars } from '../utils/user-avatar.js';
+import type { BotEngine } from '../bot-engine/engine.js';
 import {
   FLOW_VERSION_NOTE_MAX,
   FLOW_TEST_MAX_FLOW_BYTES, FLOW_TEST_MAX_FORCED, flowToTemplate, renameFlowSecrets, SECRET_NAME_PATTERN, flowTemplateUpdate, flowTemplateWarnings, parseFlowTemplate, templateNodes, templateToFlowData,
@@ -173,6 +174,10 @@ async function updateFlow(req: Request, res: Response, next: (err?: unknown) => 
     const data: any = {};
     if (req.body.name !== undefined) data.name = req.body.name;
     if (req.body.description !== undefined) data.description = req.body.description;
+    if (req.body.strictVariables !== undefined) {
+      if (typeof req.body.strictVariables !== 'boolean') throw new AppError(400, 'strictVariables must be true or false');
+      data.strictVariables = req.body.strictVariables;
+    }
     const isAdmin = req.user!.role === 'admin';
     const isSubflow = existing.kind === 'subflow';
     const stored = JSON.parse(existing.flowData);
@@ -434,6 +439,33 @@ botRoutes.get('/:botId/executions/:execId/logs', requirePermission('bots.manage'
   } catch (err) { next(err); }
 });
 
+/** The flow of an execution route, once the caller may reach it, and the engine that runs it. */
+async function flowAndEngine(req: Request): Promise<{ flowId: number; execId: number; engine: BotEngine }> {
+  const { bot } = await flowAndVersion(req);
+  const engine = req.app.locals.botEngine as BotEngine | undefined;
+  if (!engine) throw new AppError(503, 'Bot engine not running');
+  return { flowId: bot.id, execId: parseInt(String(req.params.execId)) || 0, engine };
+}
+
+// Cancels an execution that has not ended (#701): nothing new starts, a TeamSpeak command already sent is not taken back.
+botRoutes.post('/:botId/executions/:execId/cancel', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { flowId, execId, engine } = await flowAndEngine(req);
+    await engine.cancelExecution(flowId, execId, req.user!.username);
+    res.json({ status: 'cancelled' });
+  } catch (err) { next(err); }
+});
+
+// Runs the flow again from its start with the trigger data of an execution that did not get to its end (#701).
+// A webhook's signature is not asked for again: a person with the right to edit the flow starts it.
+botRoutes.post('/:botId/executions/:execId/rerun', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { flowId, execId, engine } = await flowAndEngine(req);
+    await engine.rerunExecution(flowId, execId, req.user!.username);
+    res.status(202).json({ rerunOf: execId });
+  } catch (err) { next(err); }
+});
+
 // Flow test: what the flow would do with a sample event, nothing changed (see BotEngine.testFlow).
 // The editor sends its current, possibly unsaved graph as `flowData`; without it the stored one runs.
 // Template export: the flow as a shareable file, secrets emptied, server ids
@@ -472,7 +504,7 @@ type TemplateFlow = { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
 async function createFlowWithSubflows(prisma: any, o: {
   flowData: TemplateFlow; subflows: { ref: string; name: string; description?: string; flow: TemplateFlow }[];
   name: string; description: string | null; kind: 'flow' | 'subflow'; serverConfigId: number; virtualServerId: number;
-  createdBy: string | null; source: 'import' | 'duplicate';
+  createdBy: string | null; source: 'import' | 'duplicate'; strictVariables?: boolean;
 }): Promise<{ bot: any; createdSubflows: { id: number; name: string }[] }> {
   const keep = await flowVersionsKept(prisma);
   return prisma.$transaction(async (tx: any) => {
@@ -486,7 +518,7 @@ async function createFlowWithSubflows(prisma: any, o: {
     });
     for (const sub of o.subflows) await tx.botFlow.update({ where: { id: ids.get(sub.ref)! }, data: { flowData: JSON.stringify(withIds(sub.flow)) } });
     const created = await tx.botFlow.create({
-      data: { name: o.name, description: o.description, serverConfigId: o.serverConfigId, virtualServerId: o.virtualServerId, kind: o.kind, enabled: false, flowData: JSON.stringify(withIds(o.flowData)) },
+      data: { name: o.name, description: o.description, serverConfigId: o.serverConfigId, virtualServerId: o.virtualServerId, kind: o.kind, enabled: false, strictVariables: o.strictVariables, flowData: JSON.stringify(withIds(o.flowData)) },
     });
     const by = { createdBy: o.createdBy, source: o.source };
     for (const id of [...ids.values(), created.id]) {
@@ -551,7 +583,7 @@ botRoutes.post('/:botId/duplicate', requirePermission('bots.manage'), async (req
 
     const { bot, createdSubflows } = await createFlowWithSubflows(prisma, {
       flowData, subflows, name: name.trim().slice(0, 100), description: source.description ?? null, kind: source.kind === 'subflow' ? 'subflow' : 'flow',
-      serverConfigId: configId, virtualServerId: sid, createdBy: req.user?.username ?? null, source: 'duplicate',
+      serverConfigId: configId, virtualServerId: sid, createdBy: req.user?.username ?? null, source: 'duplicate', strictVariables: source.strictVariables,
     });
     const flows = [flowData, ...subflows.map((sub) => sub.flow)];
     // Global variables are per virtual server; a flow may create one on its first write, so a missing one is only a hint.
@@ -664,7 +696,8 @@ botRoutes.post('/:botId/test',requirePermission('bots.manage'), async (req: Requ
     const engine = req.app.locals.botEngine;
     if (!engine) throw new AppError(503, 'Bot engine not running');
 
-    const { flowData, triggerNodeId, event = {}, forceBranches = {} } = req.body ?? {};
+    const { flowData, triggerNodeId, event = {}, forceBranches = {}, strictVariables = flow.strictVariables } = req.body ?? {};
+    if (typeof strictVariables !== 'boolean') throw new AppError(400, 'strictVariables must be true or false');
     const isObject = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
     if (flowData !== undefined) {
       if (!isObject(flowData) || !Array.isArray(flowData.nodes) || !Array.isArray(flowData.edges)) throw new AppError(400, 'flowData needs nodes and edges');
@@ -676,6 +709,6 @@ botRoutes.post('/:botId/test',requirePermission('bots.manage'), async (req: Requ
       throw new AppError(400, `forceBranches must map at most ${FLOW_TEST_MAX_FORCED} condition node ids to true or false (switch nodes: case_1..case_10 or else)`);
     }
 
-    res.json(await engine.testFlow(flow, flowData ?? JSON.parse(flow.flowData), triggerNodeId, event, forceBranches));
+    res.json(await engine.testFlow({ ...flow, strictVariables }, flowData ?? JSON.parse(flow.flowData), triggerNodeId, event, forceBranches));
   } catch (err) { next(err); }
 });
