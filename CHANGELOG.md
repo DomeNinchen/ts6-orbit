@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.21.0 · frontend 4.30.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.21.0 · frontend 4.30.2 · sidecar 4.1.0**
 
 ### New Features
 
@@ -127,6 +127,7 @@ Versions at the end of the month: **backend 4.21.0 · frontend 4.30.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed **Settings → Update Status** showing "Loading..." forever when the update status could not be read from the manager: it now names the reason, like the other tabs. *frontend 4.30.2* [#695](https://github.com/DomeNinchen/ts6-orbit/pull/695)
 - Fixed an open page not noticing that the manager was restarted or updated in the meantime: it kept its old data and the old update notice until you reloaded it. A visible page now checks every 15 seconds, and at once when you come back to it, and reads its data again after a restart. If the update brought a new interface, a bar offers **Reload page**; it never reloads on its own there, so nothing you typed is lost. The settings of the **Change Log** and the **Connection Journal** keep what you typed when their data is read again. *backend 4.19.2, frontend 4.27.4* [#686](https://github.com/DomeNinchen/ts6-orbit/pull/686), reported in [#683](https://github.com/DomeNinchen/ts6-orbit/issues/683)
 - Fixed deleted profiles staying in the list of the **Client Database** until the page was reloaded: they now disappear at once and the total goes down with them. **Refresh** reads only the newest 200 profiles again, not every block that was loaded. *frontend 4.27.2* [#684](https://github.com/DomeNinchen/ts6-orbit/pull/684), reported in [#681](https://github.com/DomeNinchen/ts6-orbit/issues/681)
 - Fixed music bots that no longer connected, and only said "Connection timeout" after 15 seconds, once their nickname had been changed: TeamSpeak accepts 3 to 30 characters, and a bot with any other name was refused at its next start. Such a name is now refused when you save it, and a bot that already has one names the reason on its card. *backend 4.19.1, frontend 4.27.1* [#677](https://github.com/DomeNinchen/ts6-orbit/pull/677), reported in [#675](https://github.com/DomeNinchen/ts6-orbit/issues/675)

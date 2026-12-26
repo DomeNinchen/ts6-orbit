@@ -2024,7 +2024,7 @@ function SsoTab() {
 
 function UpdateStatusTab() {
   const { t } = useTranslation();
-  const { data, isLoading } = useUpdateCheck();
+  const { data, isLoading, error } = useUpdateCheck();
   const recheck = useRecheckUpdate();
 
   const qc = useQueryClient();
@@ -2050,6 +2050,7 @@ function UpdateStatusTab() {
     onError: (err) => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) return <LoadError error={error} />;
   if (isLoading || !data) return <PageLoader />;
 
   const frontendUpdateAvailable = !!(data.frontendLatest && compareVersions(data.frontendLatest, __APP_VERSION__) > 0);
