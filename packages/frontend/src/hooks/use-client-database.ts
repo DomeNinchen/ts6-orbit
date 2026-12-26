@@ -125,8 +125,11 @@ export function useDeleteProfiles() {
     onSuccess: (result) => {
       const gone = new Set(result.deleted);
       if (gone.size > 0) {
+        // A block still on its way would bring the deleted profiles back with its answer. Not awaited: "Load all"
+        // would ask for its next block in between.
+        void qc.cancelQueries({ queryKey: [LIST_KEY, c, s], predicate: (q) => !!q.state.data });
         // Drop the deleted profiles from the blocks already loaded instead of re-reading all of them.
-        qc.setQueryData<InfiniteData<ClientDbListPage>>([LIST_KEY, c, s], (old) =>
+        qc.setQueriesData<InfiniteData<ClientDbListPage>>({ queryKey: [LIST_KEY, c, s] }, (old) =>
           old && {
             ...old,
             pages: old.pages.map((page) => ({
@@ -205,7 +208,9 @@ export function useRefreshClientDbList() {
   const qc = useQueryClient();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   return () => {
-    qc.setQueryData<InfiniteData<ClientDbListPage>>([LIST_KEY, c, s], (old) =>
+    // Only the list on screen is read again; the other one (with or without version and OS) starts over when it is shown next.
+    qc.removeQueries({ queryKey: [LIST_KEY, c, s], type: 'inactive' });
+    qc.setQueriesData<InfiniteData<ClientDbListPage>>({ queryKey: [LIST_KEY, c, s] }, (old) =>
       old && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) });
     return qc.refetchQueries({ queryKey: [LIST_KEY, c, s] });
   };
