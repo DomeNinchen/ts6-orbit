@@ -5883,6 +5883,19 @@
       "failed": "Die Sicherung ist fehlgeschlagen: {{reason}}",
       "skip": "Ohne Sicherung löschen"
     },
+    "bulkUndo": {
+      "title": "Massenaktion rückgängig machen",
+      "description": "Stellt alles wieder so her, wie es vor der Massenaktion war. Was sich seitdem geändert hat, bleibt, wie es ist.",
+      "undo": "Rückgängig",
+      "until": "möglich bis {{date}}",
+      "undoneBy": "Zurückgenommen von {{user}} am {{date}}",
+      "undoOf": "Nimmt die Massenaktion „{{action}}“ zurück, die {{user}} am {{date}} ausgeführt hat.",
+      "done_one": "Für {{count}} Ziel zurückgenommen",
+      "done_other": "Für {{count}} Ziele zurückgenommen",
+      "failed": "Die Massenaktion konnte nicht zurückgenommen werden",
+      "clientDbBan": "Sperre in der Client-Datenbank",
+      "own": "Meine Massenaktionen der letzten 24 Stunden ({{count}})"
+    },
     "bulkResult": {
       "summary": "{{ok}} von {{total}} erledigt.",
       "counts": "Übersprungen: {{skipped}}, gescheitert: {{failed}}.",
@@ -7445,6 +7458,11 @@
       "avatarTooManyPixels": "Das Bild hat {{detail}} Pixel, erlaubt sind höchstens 64 Megapixel. Verkleinere es zuerst.",
       "avatarType": "Der Inhalt dieser Datei ist {{detail}}. Ein Profilbild muss PNG, JPEG oder WebP sein.",
       "avatarUnreadable": "Diese Datei ist kein lesbares PNG-, JPEG- oder WebP-Bild.",
+      "undoNotFound": "Die Daten, um diese Massenaktion zurückzunehmen, gibt es nicht mehr. Sie werden 24 Stunden aufbewahrt und früher gelöscht, wenn sich die Adresse der Serververbindung ändert.",
+      "undoNotYours": "Nur wer diese Massenaktion ausgeführt hat und Admins können sie zurücknehmen.",
+      "undoDone": "Diese Massenaktion hat {{names}} bereits zurückgenommen.",
+      "undoRunning": "Diese Massenaktion wird gerade zurückgenommen.",
+      "undoExpired": "Die 24 Stunden, um diese Massenaktion zurückzunehmen, sind vorbei.",
       "videoStreamLimit_one": "Im ganzen Manager darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
       "videoStreamLimit_other": "Im ganzen Manager dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
       "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",

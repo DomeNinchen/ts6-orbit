@@ -12,6 +12,7 @@ import { useOwnRoleSync } from '@/hooks/use-auth';
 import { useWebguiThemeSync, useWebguiBaseThemeSync, useWebguiDesignSync, useDesign } from '@/hooks/use-webgui-theme';
 import { Toaster } from 'sonner';
 import { BulkResultDialog } from '@/components/shared/BulkResultDialog';
+import { BulkUndoDialog } from '@/components/shared/BulkUndo';
 import { GlobalSearch, useGlobalSearchShortcut } from './GlobalSearch';
 
 export function AppLayout() {
@@ -45,6 +46,7 @@ export function AppLayout() {
         </main>
       </div>
       <BulkResultDialog />
+      <BulkUndoDialog />
       <GlobalSearch />
       <Toaster
         position="top-right"

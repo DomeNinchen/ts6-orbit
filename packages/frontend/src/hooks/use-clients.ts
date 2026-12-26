@@ -57,7 +57,10 @@ export function useBulkMoveClients() {
   return useMutation({
     mutationFn: ({ clids, cid }: { clids: number[]; cid: number }) =>
       clientsApi.bulkMove(c!, s!, clids, cid),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['clients'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['clients'] });
+      qc.invalidateQueries({ queryKey: ['bulk-undo'] });
+    },
   });
 }
 
@@ -77,7 +80,10 @@ export function useBulkBanClients() {
   return useMutation({
     mutationFn: ({ clids, time, banreason }: { clids: number[]; time?: number; banreason?: string }) =>
       clientsApi.bulkBan(c!, s!, clids, time, banreason),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['clients'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['clients'] });
+      qc.invalidateQueries({ queryKey: ['bulk-undo'] });
+    },
   });
 }
 
@@ -87,7 +93,10 @@ export function useBulkDescribeClients() {
   return useMutation({
     mutationFn: ({ clids, description }: { clids: number[]; description: string }) =>
       clientsApi.bulkDescribe(c!, s!, clids, description),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['clients'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['clients'] });
+      qc.invalidateQueries({ queryKey: ['bulk-undo'] });
+    },
   });
 }
 

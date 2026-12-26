@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast, type ExternalToast } from 'sonner';
 import type { TFunction } from 'i18next';
+import { Undo2 } from 'lucide-react';
 import type { BulkOutcome, BulkResult } from '@ts6/common';
+import i18n from '@/lib/i18n';
+import type { BulkUndoRef } from '@/api/bulk-undo.api';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,11 +13,13 @@ import { useBulkResultStore } from '@/stores/bulk-result.store';
 
 /**
  * Reports a bulk action (R9): a toast when every target went through, otherwise the result
- * dialog with how many did and, for each of the others, why not.
+ * dialog with how many did and, for each of the others, why not. Both offer to take the action
+ * back when it has an `undo`.
  */
-export function reportBulk(title: string, okText: string, outcomes: BulkOutcome[], toastOptions?: ExternalToast): void {
-  if (outcomes.every((o) => o.status === 'ok')) toast.success(okText, toastOptions);
-  else useBulkResultStore.getState().show(title, outcomes);
+export function reportBulk(title: string, okText: string, outcomes: BulkOutcome[], { undo, ...toastOptions }: ExternalToast & { undo?: BulkUndoRef } = {}): void {
+  const { show, startUndo } = useBulkResultStore.getState();
+  if (!outcomes.every((o) => o.status === 'ok')) show(title, outcomes, undo);
+  else toast.success(okText, undo ? { duration: 12_000, action: { label: i18n.t('components.bulkUndo.undo'), onClick: () => startUndo(undo) } } : toastOptions);
 }
 
 /** Outcomes of a loop of single requests run by the page itself (Promise.allSettled), with the error text each one got. */
@@ -89,7 +94,7 @@ export function BulkPreview({ outcomes }: { outcomes: BulkOutcome[] }) {
 
 export function BulkResultDialog() {
   const { t } = useTranslation();
-  const { title, outcomes, close } = useBulkResultStore();
+  const { title, outcomes, undo, close, startUndo } = useBulkResultStore();
   if (!outcomes) return null;
   const ok = outcomes.filter((o) => o.status === 'ok').length;
   const skipped = outcomes.filter((o) => o.status === 'skipped').length;
@@ -108,6 +113,7 @@ export function BulkResultDialog() {
         </DialogHeader>
         <OutcomeList outcomes={outcomes} />
         <DialogFooter>
+          {undo && <Button variant="outline" onClick={() => startUndo(undo)}><Undo2 className="h-4 w-4 mr-1" /> {t('components.bulkUndo.undo')}</Button>}
           <Button onClick={close}>{t('common.close')}</Button>
         </DialogFooter>
       </DialogContent>

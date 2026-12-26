@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BulkOutcome } from '@ts6/common';
+import type { BulkOutcome, BulkResult } from '@ts6/common';
 import { ArrowRightLeft, Ban, LogOut, MessageSquare, Pencil, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -58,9 +58,10 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
 
   // A client that left meanwhile comes back as "#clid"; the dialog still knows its nickname.
   const nickOf = (o: BulkOutcome) => targets.find((c) => c.clid === o.id)?.name ?? o.name;
-  const reportOutcomes = (titleKey: string, okKey: string, outcomes: BulkOutcome[]) => {
+  const reportOutcomes = (titleKey: string, okKey: string, { outcomes, undoId }: BulkResult) => {
     reportBulk(t(`pages.clients.${titleKey}`, { count: outcomes.length }), t(`pages.clients.${okKey}`, { count: outcomes.length }),
-      outcomes.map((o) => ({ ...o, name: nickOf(o) })));
+      outcomes.map((o) => ({ ...o, name: nickOf(o) })),
+      { undo: undoId ? { configId: selectedConfigId!, sid: selectedSid!, id: undoId } : undefined });
   };
   // Translates a refusal for a protected target (and known TeamSpeak errors) into the user's language.
 
@@ -107,7 +108,7 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
               disabled={!targetChannel || bulkMove.isPending || preview.loading || preview.empty}
               onClick={() => confirmBulk('move', { clids, cid: Number(targetChannel) }, 'moveFailed', () =>
                 bulkMove.mutate({ clids, cid: Number(targetChannel) }, {
-                  onSuccess: ({ outcomes }) => { reportOutcomes('moveCount', 'movedCount', outcomes); done(); },
+                  onSuccess: (result) => { reportOutcomes('moveCount', 'movedCount', result); done(); },
                   onError: bulkError('moveFailed'),
                 }))}
             >
@@ -131,7 +132,7 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
               disabled={bulkKick.isPending || preview.loading || preview.empty}
               onClick={() => confirmBulk('kick', { clids }, 'kickFailed', () =>
                 bulkKick.mutate({ clids, reasonid: 5, reasonmsg: reason || undefined }, {
-                  onSuccess: ({ outcomes }) => { reportOutcomes('kickCount', 'kickedCount', outcomes); done(); },
+                  onSuccess: (result) => { reportOutcomes('kickCount', 'kickedCount', result); done(); },
                   onError: bulkError('kickFailed'),
                 }))}
             >
@@ -162,7 +163,7 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
               disabled={bulkBan.isPending || preview.loading || preview.empty}
               onClick={() => confirmBulk('ban', { clids }, 'banFailed', () =>
                 bulkBan.mutate({ clids, time: Number(banTime) || 0, banreason: reason || undefined }, {
-                  onSuccess: ({ outcomes }) => { reportOutcomes('banCount', 'bannedCount', outcomes); done(); },
+                  onSuccess: (result) => { reportOutcomes('banCount', 'bannedCount', result); done(); },
                   onError: bulkError('banFailed'),
                 }))}
             >
@@ -186,7 +187,7 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
               disabled={!description.trim() || bulkDescribe.isPending || preview.loading || preview.empty}
               onClick={() => confirmBulk('describe', { clids, description: description.trim() }, 'descriptionUpdateFailed', () =>
                 bulkDescribe.mutate({ clids, description: description.trim() }, {
-                  onSuccess: ({ outcomes }) => { reportOutcomes('describeCount', 'descriptionUpdated', outcomes); done(); },
+                  onSuccess: (result) => { reportOutcomes('describeCount', 'descriptionUpdated', result); done(); },
                   onError: bulkError('descriptionUpdateFailed'),
                 }))}
             >

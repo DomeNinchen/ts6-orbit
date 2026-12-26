@@ -5883,6 +5883,19 @@
       "failed": "The backup failed: {{reason}}",
       "skip": "Delete without a backup"
     },
+    "bulkUndo": {
+      "title": "Take the bulk action back",
+      "description": "Everything goes back to how it was before the bulk action. What has changed since then is left as it is.",
+      "undo": "Undo",
+      "until": "possible until {{date}}",
+      "undoneBy": "Taken back by {{user}} on {{date}}",
+      "undoOf": "Takes back the bulk action \"{{action}}\" that {{user}} ran on {{date}}.",
+      "done_one": "Taken back for {{count}} target",
+      "done_other": "Taken back for {{count}} targets",
+      "failed": "The bulk action could not be taken back",
+      "clientDbBan": "Ban in the client database",
+      "own": "My bulk actions of the last 24 hours ({{count}})"
+    },
     "bulkResult": {
       "summary": "{{ok}} of {{total}} done.",
       "counts": "Skipped: {{skipped}}, failed: {{failed}}.",
@@ -7445,6 +7458,11 @@
       "avatarTooManyPixels": "The picture has {{detail}} pixels, at most 64 megapixels are allowed. Scale it down first.",
       "avatarType": "The content of this file is {{detail}}. A profile picture must be PNG, JPEG or WebP.",
       "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture.",
+      "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",
+      "undoNotYours": "Only the user who ran this bulk action and admins can take it back.",
+      "undoDone": "This bulk action was already taken back by {{names}}.",
+      "undoRunning": "This bulk action is being taken back right now.",
+      "undoExpired": "The 24 hours to take this bulk action back are over.",
       "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
       "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
       "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
