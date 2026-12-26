@@ -112,6 +112,7 @@ export function useBanProfiles() {
       // The ban list is what the highlighting is computed from, and a banned client that was online is gone.
       qc.invalidateQueries({ queryKey: ['bans'] });
       qc.invalidateQueries({ queryKey: ['clients'] });
+      qc.invalidateQueries({ queryKey: ['bulk-undo'] });
       qc.invalidateQueries({ queryKey: ['client-database-details'] });
     },
   });

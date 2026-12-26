@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { BULK_ACTION_LABEL, BulkUndoStatus } from '@/components/shared/BulkUndo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Pager } from '@/components/connection-journal/table-parts';
 import { PAGE_SIZE_OPTIONS } from '@/components/connection-journal/format';
@@ -282,6 +283,14 @@ function DiffView({ diff }: { diff: UiChangeDiff }) {
       )}
       {diff.bulk && (
         <div>
+          {diff.bulk.undoOf && (
+            <p>
+              {t('components.bulkUndo.undoOf', {
+                action: t(BULK_ACTION_LABEL[diff.bulk.undoOf.action]), user: diff.bulk.undoOf.username,
+                date: new Date(diff.bulk.undoOf.createdAt).toLocaleString(i18n.language),
+              })}
+            </p>
+          )}
           <p className="text-muted-foreground">
             {t('pages.changeLog.diff.bulk', { ok: diff.bulk.ok, skipped: diff.bulk.skipped, failed: diff.bulk.failed, shown: diff.bulk.items.length })}
           </p>
@@ -359,6 +368,11 @@ function ChangeRow({ entry, anyAvatar }: { entry: UiChangeLogEntry; anyAvatar: b
         </div>
         {entry.errorMessage && <div className="mt-1 text-destructive break-words">{entry.errorMessage}</div>}
         {entry.loggedToTeamSpeak && <div className="mt-1 text-muted-foreground">{t('pages.changeLog.tsLogged')}</div>}
+        {entry.undo && entry.changes?.bulk?.undoId && entry.serverConfigId !== null && entry.virtualServerId !== null && (
+          <div className="mt-2">
+            <BulkUndoStatus target={{ configId: entry.serverConfigId, sid: entry.virtualServerId, id: entry.changes.bulk.undoId }} undo={entry.undo} />
+          </div>
+        )}
       </td>
       <td className="px-3 py-2.5 text-xs whitespace-nowrap">
         {entry.ip ? <span className="font-mono-data">{entry.ip}</span> : <span className="text-muted-foreground">{t('pages.changeLog.ipNotRecorded')}</span>}

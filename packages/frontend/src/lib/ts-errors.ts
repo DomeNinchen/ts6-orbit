@@ -56,6 +56,11 @@ const REASON_KEYS: Record<number | string, string> = {
   AVATAR_TOO_MANY_PIXELS: 'errors.reason.avatarTooManyPixels',
   AVATAR_TYPE: 'errors.reason.avatarType',
   AVATAR_UNREADABLE: 'errors.reason.avatarUnreadable',
+  UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
+  UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
+  UNDO_DONE: 'errors.reason.undoDone',
+  UNDO_RUNNING: 'errors.reason.undoRunning',
+  UNDO_EXPIRED: 'errors.reason.undoExpired',
 };
 
 /** What really went wrong, for anything that failed: a request to this app's API, or something in the browser itself. */

@@ -89,7 +89,7 @@ const app = express();
 app.use(express.json());
 app.locals.prisma = prisma;
 app.locals.connectionPool = { getClient: () => ts };
-app.locals.serverLifecycle = { updated: async () => {} };
+app.locals.serverLifecycle = { updated: async () => {}, deleted: async () => {} };
 app.use((req, _res, next) => { (req as any).user = user; next(); });
 app.use('/api', changeLogMiddleware);
 app.use('/api/servers/:configId/vs/:sid/clients', clientRoutes);
@@ -291,6 +291,15 @@ test('a connection pointed at another address loses its undos, any other edit ke
   assert.equal((await undo(admin, body.undoId)).body.code, 'UNDO_NOT_FOUND');
   assert.equal(bans.length, 2, 'the bans with these numbers are left alone');
   await edit({ host: '127.0.0.1' });
+});
+
+test('a deleted connection takes its undos along, those of another one stay', async () => {
+  await prisma.tsServerConfig.create({ data: { id: 2, name: 'Second', host: '127.0.0.1', apiKey: '' } });
+  const kept = (await call(admin, 'POST', '/clients/bulk/ban', { clids: [11] })).body.undoId;
+  const gone = (await call(admin, 'POST', '/clients/bulk/ban', { clids: [12] }, 1, 2)).body.undoId;
+  user = admin;
+  assert.equal((await fetch(`${root}/2`, { method: 'DELETE' })).status, 204);
+  assert.deepEqual((await prisma.bulkUndo.findMany({ where: { id: { in: [kept, gone] } } })).map((u) => u.id), [kept]);
 });
 
 test('after 24 hours it is refused with the reason, and the pruner deletes only what is over', async () => {

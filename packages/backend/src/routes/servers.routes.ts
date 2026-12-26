@@ -191,6 +191,7 @@ serverRoutes.delete('/:configId', requireRole('admin'), async (req: Request, res
     // Read before the delete cascades them away: their cached data must not outlive the connection.
     const widgets = await prisma.widget.findMany({ where: { serverConfigId: id }, select: { token: true } });
     await prisma.tsServerConfig.delete({ where: { id } });
+    await prisma.bulkUndo.deleteMany({ where: { serverConfigId: id } });
 
     // The flows, SSH sessions and music bots of the connection are still running in memory.
     await lifecycle(req).deleted(id);

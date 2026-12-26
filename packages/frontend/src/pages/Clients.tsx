@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import { clientStatus } from '@/lib/client-status';
+import { BulkUndoList } from '@/components/clients/BulkUndoList';
 import { ClientActionDialog, type ClientDialogKind, type ClientTarget } from '@/components/clients/ClientActionDialog';
 import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, Pencil, X } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
@@ -36,6 +37,9 @@ export default function Clients() {
   const kickClient = useKickClient();
   const banClient = useBanClient();
   const [selected, setSelected] = useState<any[]>([]);
+  // Clears the ticks in the table, which then reports the empty selection.
+  const [selectionResetKey, setSelectionResetKey] = useState(0);
+  const clearSelection = () => setSelectionResetKey((k) => k + 1);
   // The open dialog and whom it acts on: one client from a row's menu, or the selection.
   const [dialog, setDialog] = useState<{ kind: ClientDialogKind; targets: ClientTarget[] } | null>(null);
   const openBulk = (kind: ClientDialogKind) =>
@@ -166,11 +170,13 @@ export default function Clients() {
               <Pencil className="h-3.5 w-3.5 mr-1.5" /> {t('pages.clients.describe')}
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+          <Button size="sm" variant="ghost" onClick={clearSelection}>
             <X className="h-3.5 w-3.5 mr-1.5" /> {t('common.clear')}
           </Button>
         </div>
       )}
+
+      <BulkUndoList />
 
       <DataTable
         columns={columns}
@@ -181,6 +187,7 @@ export default function Clients() {
         enableRowSelection={canBulk}
         getRowId={(c: any) => String(c.clid)}
         onSelectionChange={setSelected}
+        selectionResetKey={selectionResetKey}
       />
 
       <ClientActionDialog
@@ -189,7 +196,7 @@ export default function Clients() {
         channels={channels}
         channelsError={channelData ? null : channelsError}
         onClose={() => setDialog(null)}
-        onDone={() => setSelected([])}
+        onDone={clearSelection}
       />
     </div>
   );

@@ -58,7 +58,8 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
           const created = result.outcomes.filter((o) => o.status === 'created').length;
           // One line per profile and ban target (a profile banned by IP and by identity has two).
           reportBulk(t('pages.clientDatabase.ban.title', { count: profiles.length }), t('pages.clientDatabase.ban.done', { count: created }),
-            clientDbBanToBulk(result.outcomes));
+            clientDbBanToBulk(result.outcomes),
+            { undo: result.undoId ? { configId: selectedConfigId!, sid: selectedSid!, id: result.undoId } : undefined });
           onDone();
           onClose();
         },
