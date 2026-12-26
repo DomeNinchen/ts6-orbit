@@ -125,6 +125,9 @@ export function useDeleteProfiles() {
     onSuccess: (result) => {
       const gone = new Set(result.deleted);
       if (gone.size > 0) {
+        // A block still on its way would bring the deleted profiles back with its answer. Not awaited: "Load all"
+        // would ask for its next block in between.
+        void qc.cancelQueries({ queryKey: [LIST_KEY, c, s], predicate: (q) => !!q.state.data });
         // Drop the deleted profiles from the blocks already loaded instead of re-reading all of them.
         qc.setQueriesData<InfiniteData<ClientDbListPage>>({ queryKey: [LIST_KEY, c, s] }, (old) =>
           old && {
