@@ -282,7 +282,8 @@ test('icons: told to wait, the manager waits once, then leaves the server alone'
   Object.assign(flooding, { configId: 4, times: 99 });
   ticketsAsked.length = 0;
   assert.deepEqual(await Promise.all([get(blocked, 2757942124), get(blocked, 777005)]), [404, 404]);
-  assert.deepEqual(ticketsAsked, ['0/icon_2757942124', '0/icon_2757942124'], 'the second icon is not asked for');
+  // which of the two requests arrives first is open
+  assert.deepEqual(ticketsAsked, [ticketsAsked[0], ticketsAsked[0]], 'the second icon is not asked for');
 });
 
 test('readable path: validated, unique, lowercase, and only for a page', async () => {

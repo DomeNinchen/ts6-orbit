@@ -61,6 +61,9 @@ func newNATRelay(t *testing.T, ip string, sidecar *net.UDPAddr) *natRelay {
 	return r
 }
 
+// pionDefaultLimit is pion's own limit of unanswered checks; a pair fails once it sent one more.
+const pionDefaultLimit = 7
+
 var hostCandidate = regexp.MustCompile(`a=candidate:\S+ 1 udp \d+ (\d+\.\d+\.\d+\.\d+) (\d+) typ host`)
 
 func withoutCandidates(sdp string) string {
@@ -135,7 +138,19 @@ func connectsBehindNAT(t *testing.T, within time.Duration) bool {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	time.Sleep(100 * time.Millisecond) // the client's first packet came ~0.1 s after the burst
+	// The client's first packet comes once the default limit is used up on every pair. Not after a
+	// fixed time: two candidates close together can share one round, pion's own next one makes up for it.
+	pairs := 0
+	for _, stat := range peer.PC.GetStats() {
+		if _, ok := stat.(webrtc.ICECandidatePairStats); ok {
+			pairs++
+		}
+	}
+	for start := time.Now(); pairs == 0 || int(relay.dropped.Load()) < pairs*(pionDefaultLimit+1); time.Sleep(5 * time.Millisecond) {
+		if time.Since(start) > 5*time.Second {
+			t.Fatalf("only %d checks dropped on %d pairs", relay.dropped.Load(), pairs)
+		}
+	}
 	t.Logf("sidecar checks dropped before the viewer's first packet: %d", relay.dropped.Load())
 	front := relay.viewerSide.LocalAddr().(*net.UDPAddr)
 	mid := "0"
@@ -168,7 +183,7 @@ func TestViewerBehindNATConnectsAfterCandidateBurst(t *testing.T) {
 // otherwise the test above does not reproduce the bug.
 func TestCandidateBurstStillBreaksWithPionDefaultLimit(t *testing.T) {
 	old := iceMaxBindingRequests
-	iceMaxBindingRequests = 7
+	iceMaxBindingRequests = pionDefaultLimit
 	defer func() { iceMaxBindingRequests = old }()
 	if connectsBehindNAT(t, 8*time.Second) {
 		t.Fatal("connected with the default limit of 7: the test no longer reproduces issue #375")
