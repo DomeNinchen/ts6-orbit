@@ -2,6 +2,7 @@ package main
 
 import (
 	"net"
+	"os"
 	"os/exec"
 	"testing"
 	"time"
@@ -34,6 +35,7 @@ func TestFFmpegRTPPacketsStayWithinCap(t *testing.T) {
 	}
 	args = append(args, rtpOutputArgs(96, 11111111, port)...)
 	cmd := exec.Command(getFfmpegPath(), args...)
+	cmd.Stderr = os.Stderr
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -41,12 +43,14 @@ func TestFFmpegRTPPacketsStayWithinCap(t *testing.T) {
 
 	buf := make([]byte, 65536)
 	packets, largest := 0, 0
+	silence := 20 * time.Second // a busy machine may take long to start ffmpeg
 	for {
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		conn.SetReadDeadline(time.Now().Add(silence))
 		n, err := conn.Read(buf)
 		if err != nil {
 			break
 		}
+		silence = 2 * time.Second // from the first packet on, this long without one means the end
 		packets++
 		if n > largest {
 			largest = n
