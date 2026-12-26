@@ -84,7 +84,7 @@ flowApprovalRoutes.post('/:id/decide', requirePermission('bots.approve'), async 
     const engine = req.app.locals.botEngine as BotEngine;
     const result = await engine.decideApproval(id, decision === 'approve' ? 'approved' : 'rejected', req.user!.username);
     if (result === 'gone') throw new AppError(409, 'This approval was already decided or has expired', undefined, 'APPROVAL_GONE');
-    if (result === 'cancelled') throw new AppError(409, 'The flow was switched off while the approval waited; the execution was cancelled', undefined, 'APPROVAL_FLOW_OFF');
+    if (result === 'cancelled') throw new AppError(409, 'The execution was cancelled while the approval waited: by hand, or because the flow was switched off', undefined, 'APPROVAL_FLOW_OFF');
     res.json({ status: decision === 'approve' ? 'approved' : 'rejected' });
   } catch (err) { next(err); }
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FlowRunner, markExecutionsInterrupted, FLOW_OFF_WHILE_WAITING, runtimeExceeded } from './flow-runner.js';
+import { FlowRunner, markExecutionsInterrupted, runtimeExceeded } from './flow-runner.js';
 import { ExecutionContext } from './context.js';
 import { channelCreateLockCount } from '../utils/channel-create-lock.js';
 
@@ -73,21 +73,28 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function fakeDb() {
   const executions: any[] = [];
   const logs: any[] = [];
-  const matches = (e: any, where: any) => e.id === where.id && (typeof where.status === 'object' ? where.status.in.includes(e.status) : e.status === where.status);
+  const matches = (e: any, where: any) => (where.id === undefined || e.id === where.id) && (where.flowId === undefined || e.flowId === where.flowId)
+    && (typeof where.status === 'object' ? where.status.in.includes(e.status) : e.status === where.status);
   const prisma = {
     botExecution: {
       // startedAt like the column's default.
       create: async ({ data }: any) => { executions.push({ id: executions.length + 1, startedAt: new Date(), ...data }); return executions[executions.length - 1]; },
       update: async ({ where, data }: any) => Object.assign(executions.find((e) => e.id === where.id), data),
       // Newest log row with a node, like the real select.
-      findMany: async ({ where }: any) => executions.filter((e) => e.status === where.status).map((e) => ({
+      findMany: async ({ where }: any) => executions.filter((e) => matches(e, where)).map((e) => ({
         id: e.id,
         createdChannels: e.createdChannels ?? null,
         flow: { serverConfigId: 1, virtualServerId: 1 },
         logs: logs.filter((l) => l.executionId === e.id && l.nodeId).slice(-1).map(({ nodeId, nodeName }) => ({ nodeId, nodeName })),
       })),
-      updateMany: async ({ where, data }: any) => { for (const e of executions) if (matches(e, where)) Object.assign(e, data); },
+      findUnique: async ({ where }: any) => ({ ...executions.find((e) => e.id === where.id), flow: { serverConfigId: 1 } }),
+      updateMany: async ({ where, data }: any) => {
+        const rows = executions.filter((e) => matches(e, where));
+        for (const e of rows) Object.assign(e, data);
+        return { count: rows.length };
+      },
     },
+    flowApproval: { updateMany: async () => ({ count: 0 }) },
     botExecutionLog: { create: async ({ data }: any) => { logs.push(data); } },
   };
   return { prisma, executions, logs };
@@ -249,18 +256,20 @@ test('a waiting execution found too late after a restart is interrupted, its nex
 });
 
 test('when the Delay ends: a flow switched off cancels, a missing Delay node interrupts, an edit is followed', async () => {
-  const { executions, start, ran, loaded } = rig();
+  const { runner, executions, start, ran, loaded } = rig();
   const off = start(chain(delayNode(100), afterNode));
   const nodeGone = start(chain(delayNode(100), afterNode));
   const edited = start(chain(delayNode(100), afterNode));
   await sleep(30);
   loaded.delete(off);
+  await runner.cancelFlow(off);
+  assert.equal(executions[0].status, 'cancelled', 'at once, not when the Delay ends');
   loaded.set(nodeGone, flowOf({ nodes: [trigger, node('x', afterNode)], edges: [{ id: 'e', source: 't', target: 'x' }] }, nodeGone));
   loaded.set(edited, flowOf(chain(delayNode(100), logNode('Edited')), edited));
   await sleep(150);
 
   assert.deepEqual(executions.map((e) => e.status), ['cancelled', 'interrupted', 'completed']);
-  assert.equal(executions[0].error, FLOW_OFF_WHILE_WAITING);
+  assert.equal(executions[0].error, "Cancelled: the flow was switched off, at node 'Wait'");
   assert.match(executions[1].error, /Delay node is gone/);
   assert.deepEqual([ran(1, 'After'), ran(2, 'After'), ran(3, 'After'), ran(3, 'Edited')], [0, 0, 0, 1]);
 });

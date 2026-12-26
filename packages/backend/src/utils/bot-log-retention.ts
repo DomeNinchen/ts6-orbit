@@ -39,6 +39,9 @@ export async function pruneBotLogs(prisma: PrismaClient): Promise<number> {
     removed += (await prisma.botExecutionLog.deleteMany({ where: { id: { lt: logBoundary.id } } })).count;
   }
 
+  // Signatures of webhook calls that are too old to be accepted again anyway.
+  await prisma.usedWebhookSignature.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+
   if (removed > 0) console.log(`[BotLogs] Pruned ${removed} execution/log row(s)`);
   return removed;
 }

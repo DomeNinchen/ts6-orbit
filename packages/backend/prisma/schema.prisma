@@ -439,6 +439,8 @@ model BotFlow {
   // shown so an admin can switch the callers over (see utils/webhook-query-secret.ts).
   querySecretCalls  Int       @default(0)
   querySecretLastAt DateTime?
+  // "Missing variables are errors" (#701): a run ends before the node that reads a variable that does not exist.
+  strictVariables Boolean  @default(false)
 
   executions BotExecution[]
   approvals  FlowApproval[]
@@ -550,9 +552,23 @@ model BotExecution {
   // JSON of the channels the execution created while its query client sat in them, so the start
   // after a crash can get the query client out again (see markExecutionsInterrupted).
   createdChannels String?
+  // The trigger node that started it; null for executions from before this column.
+  triggerNodeId String?
+  // The execution this one repeats, started by hand (#701); that one may be pruned since.
+  rerunOf       Int?
 
   logs     BotExecutionLog[]
   approval FlowApproval?
+}
+
+// A signature a webhook trigger has accepted, until its timestamp is out of date: the same call sent
+// again is refused, also after a restart (see bot-engine/signature-replay.ts). Expired ones are pruned hourly.
+model UsedWebhookSignature {
+  // <flow id>:<trigger node id>:<signature>
+  key       String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 // What an Approval node (#49) asked: the execution waits as 'awaiting_approval' (state and

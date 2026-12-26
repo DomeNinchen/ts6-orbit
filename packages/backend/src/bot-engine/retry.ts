@@ -30,6 +30,24 @@ export function isTransientError(err: unknown): boolean {
   return !!e.code && TRANSIENT_NET.has(e.code);
 }
 
+/**
+ * TeamSpeak's answer that a command has nothing left to do, per command (measured on 6.0.0-beta15). On a repeated attempt it
+ * counts as success (#701): an earlier one can have got through with only its answer lost. Left out on purpose: creating a
+ * channel, banning, messages and pokes, whose answers do not say whether the first one arrived.
+ */
+const ALREADY_DONE: Record<string, (params: Record<string, any>) => number> = {
+  servergroupaddclient: () => 2561, // duplicate entry
+  servergroupdelclient: () => 2563, // empty result set
+  clientmove: () => 770, // already member of channel
+  clientkick: (p) => (String(p.reasonid) === '4' ? 770 : 512), // out of the channel: already there; off the server: nobody with that id
+  channeldelete: () => 768, // invalid channelID
+  bandel: () => 3328, // invalid ban id
+};
+
+export function isAlreadyDone(command: string, params: Record<string, any> | undefined, err: unknown): err is TSApiError {
+  return err instanceof TSApiError && ALREADY_DONE[command.toLowerCase()]?.(params ?? {}) === err.code;
+}
+
 /** Wait before attempt `next` (2 = the first retry): 2 s, 4 s, 8 s ... up to 60 s; at least 5 s after a flood answer. */
 export function retryWaitMs(next: number, err: unknown): number {
   const wait = Math.min(RETRY_BASE_WAIT_MS * 2 ** (next - 2), RETRY_MAX_WAIT_MS);

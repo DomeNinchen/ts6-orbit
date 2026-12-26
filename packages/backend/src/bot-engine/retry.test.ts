@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FlowDefinition, FlowNode, FlowTestReport } from '@ts6/common';
 import { TSApiError } from '../middleware/error-handler.js';
-import { isTransientError, retryWaitMs } from './retry.js';
-import { FlowRunner, FLOW_OFF_WHILE_WAITING } from './flow-runner.js';
+import { isAlreadyDone, isTransientError, retryWaitMs } from './retry.js';
+import { FlowRunner } from './flow-runner.js';
 import { normalizeFlowData } from './normalize-flow.js';
 
 const ts = (code: number, transport?: string) => new TSApiError(code, `ts ${code}`, undefined, transport);
@@ -51,7 +51,7 @@ function kickFlow(retryAttempts?: number): FlowDefinition {
   };
 }
 
-function rig(flowData: FlowDefinition, failures: unknown[], flowOn = () => true) {
+function rig(flowData: FlowDefinition, failures: unknown[]) {
   const sent: { command: string; params: any }[] = [];
   const send = async (_sid: number, command: string, params?: any) => {
     sent.push({ command, params });
@@ -59,12 +59,23 @@ function rig(flowData: FlowDefinition, failures: unknown[], flowOn = () => true)
     return command === 'whoami' ? [{ client_id: '1', client_channel_id: '1' }] : [];
   };
   const status: string[] = [];
+  const logs: string[] = [];
+  const open = () => ['running', 'waiting'].includes(status.at(-1)!);
   const row = async ({ data }: any = {}) => { if (data?.status) status.push(data.status); return { id: 1, startedAt: new Date(), ...data }; };
-  const prisma = { botExecution: { create: row, update: row, updateMany: row }, botExecutionLog: { create: row }, botVariable: { findFirst: async () => null } };
+  const prisma = {
+    botExecution: {
+      create: row, update: row,
+      updateMany: async (q: any) => { if (!open()) return { count: 0 }; await row(q); return { count: 1 }; },
+      findUnique: async () => ({ flowId: 1, resumeNodeId: null, flow: { serverConfigId: 1 } }),
+      findMany: async () => (open() ? [{ id: 1 }] : []),
+    },
+    flowApproval: { updateMany: async () => ({ count: 0 }) },
+    botExecutionLog: { create: async ({ data }: any) => { logs.push(data.message); } }, botVariable: { findFirst: async () => null },
+  };
   const info = { id: 1, name: 'retry', serverConfigId: 1, virtualServerId: 1, flowData };
-  const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => (flowOn() ? info : undefined));
+  const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => info);
   const kicks = () => sent.filter((c) => c.command === 'clientkick').length;
-  return { runner, sent, status, info, kicks };
+  return { runner, sent, status, logs, info, kicks };
 }
 const EVENT = { clid: '3' };
 
@@ -102,16 +113,43 @@ test('no retry for errors that do not pass: rights, not found, flood ban - one a
 });
 
 test('a flow switched off during the wait is cancelled and never tries again', async () => {
-  let on = true;
-  const r = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED')], () => on);
+  const r = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED')]);
+  const started = Date.now();
   const run = r.runner.execute(r.info, 't', 'webhook', EVENT);
   await new Promise((res) => setTimeout(res, 200));
-  on = false;
+  await r.runner.cancelFlow(1);
   await run;
+  assert.ok(Date.now() - started < 1000, 'the wait of 2 s was cut short');
   assert.equal(r.kicks(), 1);
   assert.equal(r.status.at(-1), 'cancelled');
   assert.equal(r.sent.some((c) => c.command === 'sendtextmessage' || c.command === 'clientpoke'), false);
-  assert.ok(FLOW_OFF_WHILE_WAITING.length > 0);
+});
+
+test('"done already" counts as success from the 2nd attempt on, with a note in the log; on the 1st it is an error', async () => {
+  // The answer to the first kick got lost: TeamSpeak then no longer knows the client.
+  const lost = rig(kickFlow(3), [ts(-1, 'ECONNRESET'), ts(512)]);
+  await lost.runner.execute(lost.info, 't', 'webhook', EVENT);
+  assert.equal(lost.kicks(), 2);
+  assert.deepEqual(lost.sent.filter((c) => c.command === 'clientpoke').map((c) => c.params.msg), ['ok 2']);
+  assert.ok(lost.logs.some((l) => /^Attempt 2: clientkick is done already \(ts 512\)/.test(l)), lost.logs.join('\n'));
+  // Another answer than "done already" stays the failure it is.
+  const other = rig(kickFlow(3), [ts(-1, 'ECONNRESET'), ts(2568)]);
+  await other.runner.execute(other.info, 't', 'webhook', EVENT);
+  assert.match(other.sent.find((c) => c.command === 'sendtextmessage')!.params.msg, /^failed after 2: ts 2568/);
+});
+
+test('which answer means "done already", per command as measured', () => {
+  const done: [string, object, number][] = [
+    ['servergroupaddclient', {}, 2561], ['servergroupdelclient', {}, 2563], ['clientmove', {}, 770], ['clientkick', { reasonid: 4 }, 770],
+    ['clientkick', { reasonid: '5' }, 512], ['channeldelete', {}, 768], ['bandel', {}, 3328], ['ServerGroupAddClient', {}, 2561],
+  ];
+  for (const [command, params, code] of done) assert.equal(isAlreadyDone(command, params, ts(code)), true, `${command} ${code}`);
+  const not: [string, object, unknown][] = [
+    ['servergroupaddclient', {}, ts(512)], ['servergroupaddclient', {}, ts(2563)], ['clientkick', { reasonid: 4 }, ts(512)], ['clientkick', { reasonid: 5 }, ts(770)],
+    ['channelcreate', {}, ts(771)], ['sendtextmessage', {}, ts(512)], ['clientpoke', {}, ts(512)], ['banclient', {}, ts(512)],
+    ['clientmove', {}, new Error('already member of channel')], ['toString', {}, ts(0)],
+  ];
+  for (const [command, params, err] of not) assert.equal(isAlreadyDone(command, params, err), false, command);
 });
 
 test('a test run neither waits nor retries; it notes that a real run would', async () => {

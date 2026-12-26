@@ -42,8 +42,7 @@ function rig(subflows: Record<number, any>) {
   const prisma = {
     botExecution: {
       create: async ({ data }: any) => { executions.push({ id: executions.length + 1, startedAt: new Date(), ...data }); return executions.at(-1); },
-      update: async ({ where, data }: any) => Object.assign(executions.find((x) => x.id === where.id), data),
-      updateMany: async () => ({ count: 0 }),
+      updateMany: async ({ where, data }: any) => { Object.assign(executions.find((x) => x.id === where.id), data); return { count: 1 }; },
     },
     botExecutionLog: { create: async ({ data }: any) => { logs.push(data); } },
     botVariable: { findMany: async () => [], findFirst: async () => null },
