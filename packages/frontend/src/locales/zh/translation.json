@@ -17,6 +17,7 @@
     "next": "下一步",
     "search": "搜索",
     "loading": "加载中...",
+    "loadFailed": "",
     "refresh": "刷新",
     "actions": "操作",
     "name": "名称",
@@ -357,6 +358,7 @@
       "deleted": "消息已删除",
       "sent": "消息已发送",
       "sendFailed": "发送消息失败",
+      "markReadFailed": "",
       "message": "消息",
       "noContent": "无内容",
       "loadFailed": "无法加载该消息（可能期间已被删除）",
@@ -369,7 +371,6 @@
     },
     "setup": {
       "passwordMismatch": "两次密码不一致",
-      "setupFailed": "初始化失败",
       "title": "初始设置",
       "subtitle": "创建你的管理员账户",
       "intro": "这是首次设置。创建管理员账户即可开始。",
@@ -441,6 +442,9 @@
       "createFailed": "创建机器人失败",
       "fromTemplate": "从模板创建",
       "newBot": "新建机器人",
+      "noneHereTitle": "",
+      "noneHereDescription": "",
+      "perServerHint": "",
       "noneYetTitle": "还没有机器人流程",
       "noneYetDescription": "创建你的第一个自动化流程以开始。",
       "enabled": "机器人已启用",
@@ -745,7 +749,6 @@
         "noDataYet": "尚无测量数据",
         "noDataYetHint": "连接可用时后端每 {{interval}} 存一个数据点。第一个数据点保存后图表就会出现。",
         "loadFailed": "无法加载历史",
-        "loadFailedHint": "请检查连接已启用且后端正在运行。",
         "settings": {
           "title": "录制中",
           "description": "用户数、带宽和延迟的记录频率与保留时长。适用于所有开启记录的连接（设置 → 连接）。",
@@ -1041,6 +1044,7 @@
     "connectionJournal": {
       "title": "连接日志",
       "subtitle": "谁登录了此网页界面、谁加入了 TeamSpeak 服务器、来自哪个地址以及是否成功。仅管理员可见；设置标签页中说明保留时长。",
+      "serverScope": "",
       "source": {
         "web": "网页",
         "ts": "TeamSpeak"
@@ -1189,8 +1193,6 @@
         "anySource": "任意来源",
         "country": "国家/地区",
         "anyCountry": "任意国家/地区",
-        "server": "服务器",
-        "anyServer": "任意服务器",
         "onlineNow": "当前在线",
         "removeAddress": "移除地址筛选",
         "reset": "重置筛选"
@@ -1268,8 +1270,17 @@
         "saved": "日志设置已保存",
         "saveFailed": "保存日志设置失败",
         "watchedTitle": "监控的 TeamSpeak 服务器",
-        "watchedDescription": "每个开启“记录谁加入”的连接（设置 → 连接）。有 SSH 登录时应用监听实时事件，不会遗漏；没有时每 15 秒询问一次服务器，看不到更短的访问，也看不到客户端离开的原因。",
-        "watchedNone": "当前没有监控任何 TeamSpeak 服务器：记录已关闭，或没有连接开启它。",
+        "watchedDescription": "",
+        "journalOff": "",
+        "allOn": "",
+        "allOff": "",
+        "recordOn": "",
+        "connectionDisabled": "",
+        "recordingOn": "",
+        "recordingOff": "",
+        "turnOffTitle": "",
+        "turnOffDescription": "",
+        "turnOff": "",
         "mode": {
           "events": "实时事件",
           "polling": "每 15 秒",
@@ -1288,7 +1299,7 @@
         "clearFailed": "清空日志失败",
         "openSessions_other": "现有 {{count}} 个客户端",
         "stored_other": "已存储 {{count}} 条。",
-        "clearDescription_other": "这将永久删除全部 {{count}} 条记录。",
+        "clearDescription_other": "",
         "cleared_other": "已删除 {{count}} 条"
       },
       "resultCount_other": "{{count}} 条"
@@ -1442,8 +1453,7 @@
       },
       "errors": {
         "rateLimited": "短时间内命令过多 - TeamSpeak 会封禁本应用的地址。请在 {{seconds}} 秒后重试。",
-        "noConnection": "此服务器没有活跃的网页查询连接。",
-        "generic": "无法发送命令。"
+        "noConnection": "此服务器没有活跃的网页查询连接。"
       },
       "parse": {
         "empty": "没有可运行的内容。",
@@ -1600,6 +1610,7 @@
       "start": "开始",
       "createDialogTitle": "创建虚拟服务器",
       "createDialogDescription": "在此 TeamSpeak 实例上创建新的虚拟服务器。",
+      "onConnection": "",
       "namePlaceholder": "我的 TeamSpeak 服务器",
       "portOptional": "端口（可选）",
       "portPlaceholder": "留空则使用第一个空闲端口",
@@ -1655,7 +1666,6 @@
       "scope": "服务器分组、频道分组、频道及其权限按 ID 分别对比：删除后又重新创建的分组会显示为已移除和新增。服务器设置、客户端权限和成员关系不参与对比。",
       "compare": "对比",
       "comparing": "对比中...",
-      "failed": "对比失败",
       "countLine": "{{added}} 个新增，{{removed}} 个移除，{{changed}} 个更改，{{unchanged}} 个相同",
       "noDifferences": "没有差异：两侧的分组、频道和权限完全相同。",
       "searchPlaceholder": "搜索名称、ID 或权限",
@@ -1670,7 +1680,6 @@
         "title": "恢复为快照状态",
         "resultTitle": "结果",
         "description": "勾选的权限和字段会按管理器身份拥有的权限设为快照中的值；快照中没有的权限会被移除。其他内容不会更改。",
-        "failed": "恢复失败",
         "remove": "移除",
         "running": "恢复中...",
         "confirm": "恢复",
@@ -1995,7 +2004,6 @@
         "anyGroup": "除默认分组外的任意分组",
         "run": "搜索",
         "clear": "返回列表",
-        "failed": "搜索失败",
         "hints": {
           "name": "不含 % 的文本会在昵称中任意位置匹配。TeamSpeak 最多返回 50 个匹配；下方筛选框只搜索已加载的内容。",
           "uid": "不含 % 的文本会在唯一 ID 中任意位置匹配。TeamSpeak 最多返回 50 个匹配。",
@@ -2029,9 +2037,7 @@
         "banRule": "封禁规则 #{{id}}",
         "banUntil": "直到 {{date}}",
         "banName": "名称",
-        "unavailable": "不可用（TeamSpeak 拒绝访问）。",
-        "uidCopied": "唯一 ID 已复制",
-        "copyFailed": "复制失败"
+        "unavailable": "不可用（TeamSpeak 拒绝访问）。"
       },
       "ban": {
         "banBy": "每个都创建一条封禁规则",
@@ -2288,6 +2294,18 @@
         "confirmNewPasswordPlaceholder": "重复新密码",
         "changing": "更改中..."
       },
+      "avatar": {
+        "title": "",
+        "upload": "",
+        "change": "",
+        "uploading": "",
+        "remove": "",
+        "hint": "",
+        "saved": "",
+        "removed": "",
+        "removeTitle": "",
+        "removeDescription": ""
+      },
       "twoFactor": {
         "title": "两步验证",
         "description": "在密码之上增加验证器应用（Google Authenticator、Authy 等）的一次性验证码。",
@@ -2393,7 +2411,6 @@
           "title": "连接诊断：{{name}}",
           "description": "分别检查管理器到服务器各个方向。",
           "running": "检查中…",
-          "failedToRun": "无法运行诊断。",
           "again": "重新测试",
           "copy": "复制报告",
           "copyManually": "浏览器仅允许在 HTTPS 下复制。请在此选中报告并复制：",
@@ -2644,6 +2661,7 @@
         "cookiesNotChecked": "Cookie 有效（{{size}}）— 尚未检查",
         "checking": "检查中...",
         "recheck": "重新检查",
+        "checkFailed": "",
         "uploading": "上传中...",
         "uploadCookiesFile": "上传 cookies.txt",
         "pasteCookies": "粘贴 Cookie",
@@ -2686,10 +2704,22 @@
         "liveVideoHint": "!stream 和视频标签页接受当前正在直播的频道，并以画面和声音串流，直到有人停止、跳过或频道离线。默认关闭：直播视频在运行期间会一直占用编码器和上传带宽。",
         "liveMaxLabel": "直播时长限制（分钟）",
         "liveMaxHint": "直播会一直运行，直到有人停止或频道离线。在此设置分钟数可在该时长后结束；0 表示无限制。若为机器人开启了无人在场时暂停，它也会暂停。",
+        "maxStreamsLabel": "",
+        "maxStreamsHint": "",
+        "managerLimitTitle": "",
+        "managerLimitLabel": "",
+        "managerLimitHint": "",
+        "managerLimitSaved": "",
         "restoreShippedValues": "恢复出厂值",
         "unsavedChanges": "未保存的更改",
         "streamDefaultsSaved": "串流默认值已保存",
-        "streamDefaultsSaveFailed": "保存串流默认值失败"
+        "streamDefaultsSaveFailed": "保存串流默认值失败",
+        "appliesTo": "",
+        "appliesToAll": "",
+        "differs": "",
+        "loadFailed": "",
+        "saveAllTitle": "",
+        "saveAllDescription": ""
       },
       "network": {
         "title": "访客地址",
@@ -2801,6 +2831,8 @@
         "checkingForUpdates": "正在检查更新...",
         "updateAvailable": "有可用更新",
         "allUpToDate": "全部为最新",
+        "upToDateSidecarUnknown": "",
+        "lastCheckFailed": "",
         "checkFailed": "检查更新失败",
         "comparisonHintPrefix": "将此部署与 GitHub 上的进行对比",
         "comparisonHintSuffix": "分支。仅通知 — 这里不会自动执行更新。",
@@ -2843,7 +2875,6 @@
       "deleteSelected": "删除所选",
       "unavailableTitle": "图标浏览器不可用",
       "unavailableSsh": "读取图标池需要 SSH 访问，因为 TeamSpeak 网页查询 HTTP API 不支持文件传输命令。请在服务器设置中配置 SSH 凭据（用户名和密码）。",
-      "loadFailed": "加载图标池失败。",
       "noMatching": "无匹配图标",
       "noIcons": "未上传图标",
       "noMatchingDescription": "此图标池中没有匹配的图标。",
@@ -2880,13 +2911,26 @@
       "unavailableTitle": "文件浏览器不可用",
       "unavailableSsh": "文件浏览需要 SSH 访问，因为 TeamSpeak 网页查询 HTTP API 不支持文件传输命令。请在服务器设置中配置 SSH 凭据（用户名和密码）。",
       "sshConnectFailed": "无法通过 SSH 连接 TeamSpeak 服务器。请检查服务器设置中的 SSH 凭据和端口。",
-      "loadFailed": "加载文件失败。请确保在服务器设置中配置了 SSH 凭据。",
       "ts3ErrorCode": "TS3 错误码：{{code}}",
       "colName": "名称",
       "colSize": "大小",
       "colModified": "已修改",
       "emptyDirectory": "空目录",
       "emptyDirectoryDescription": "此目录中没有文件。",
+      "banner": {
+        "make": "",
+        "remove": "",
+        "badge": "",
+        "badgeFolder": "",
+        "done": "",
+        "cleared": "",
+        "noLonger": "",
+        "clearFailed": "",
+        "removeWarning": "",
+        "replaceTitle": "",
+        "replaceDescription": "",
+        "replace": ""
+      },
       "moveToAnotherChannel": "移动到其他频道",
       "uploadFiles": "上传文件",
       "download": "下载",
@@ -2955,8 +2999,8 @@
       },
       "errors": {
         "network": "无法访问服务器，或传输过程中连接中断。",
-        "exists": "已存在同名文件。",
-        "notFound": "文件已不存在。",
+        "exists": "",
+        "notFound": "",
         "nonAscii": "TeamSpeak 服务器拒绝了这个文件名。Linux 上某些 TS6 服务器无法存储带变音符号或其他非 ASCII 字符的名称 - 请重命名后重试。",
         "io": "TeamSpeak 服务器无法写入文件（文件 I/O 错误）。请检查服务器上的剩余空间和文件权限。",
         "invalidPath": "TeamSpeak 服务器拒绝了该路径（例如文件夹不存在，或 TeamSpeak 6 不允许该名称）。",
@@ -2966,8 +3010,18 @@
         "folderBlocked": "已有同名文件阻碍创建此文件夹。",
         "folderFailed": "无法创建文件夹。",
         "folderTooLarge": "此文件夹无法作为一个 ZIP 下载：文件或文件夹过多、嵌套过深，或大于 4 GiB。请改为下载其中的部分内容。",
-        "proxyTooLarge": "上传被应用前面的反向代理拒绝（HTTP 413）。请提高其请求大小限制（nginx：client_max_body_size）。",
-        "generic": "传输失败。"
+        "proxyTooLarge": "",
+        "channelGone": "",
+        "folderGone": "",
+        "folderNotCreated": "",
+        "targetExists": "",
+        "targetChannelGone": "",
+        "targetFolderGone": "",
+        "noPermission": "",
+        "queryTimeout": "",
+        "queryLost": "",
+        "internal": "",
+        "noReason": ""
       },
       "conflict": {
         "title": "文件已存在",
@@ -3023,6 +3077,8 @@
       "noServerDescription": "请在顶部选择服务器连接以查看仪表盘。",
       "connectionFailedTitle": "连接失败",
       "connectionFailedDescription": "无法连接 TeamSpeak 服务器。请检查连接设置。",
+      "stoppedTitle": "",
+      "stoppedDescription": "",
       "widgets": "嵌入组件",
       "liveMonitoring": "实时监控",
       "onlineCount": "在线人数",
@@ -3035,6 +3091,7 @@
         "channelsPing_other": "{{count}} 个频道，{{ping}} 毫秒延迟。",
         "channelsNoPing_other": "{{count}} 个频道，当前无法测量延迟。"
       },
+      "serverMonitoring": "",
       "onlineUsers": "在线用户",
       "ofSlots": "共 {{max}} 个名额",
       "channels": "频道",
@@ -3100,6 +3157,7 @@
         "width2": "2/3",
         "width3": "完整",
         "botFlowsHint": "仅当此服务器有机器人流程时显示。",
+        "musicBotsHint": "",
         "supportQueueHint": "仅当此虚拟服务器开启了支持队列时才显示。",
         "onlineGroupsHint": "你选择的服务器分组中已连接的成员，及其所在频道。仅对可查看服务器分组的角色可见。",
         "saved": "仪表盘布局已保存",
@@ -3663,7 +3721,6 @@
       "wrongExportTypeChannel": "这是频道分组导出文件 - 请在“频道分组”页面导入",
       "notValidServerExport": "不是有效的服务器分组导出文件",
       "emptyExportFile": "文件中没有可导入的分组",
-      "createFailedFallback": "创建失败",
       "importFailedNoGroups": "无法创建任何分组",
       "importFailed": "导入失败 - {{reason}}",
       "importSummary": "已导入 {{total}} 个分组中的 {{imported}} 个，{{permCount}} 项权限",
@@ -3716,7 +3773,6 @@
       "wrongExportTypeServer": "这是服务器分组导出文件 - 请在“服务器分组”页面导入",
       "notValidChannelExport": "不是有效的频道分组导出文件",
       "emptyExportFile": "文件中没有可导入的分组",
-      "createFailedFallback": "创建失败",
       "importFailedNoGroups": "无法创建任何分组",
       "importFailed": "导入失败 - {{reason}}",
       "importSummary": "已导入 {{total}} 个分组中的 {{imported}} 个，{{permCount}} 项权限",
@@ -4593,8 +4649,8 @@
           "temporary": "临时成员，有效期至 {{until}}",
           "fromEditor": {
             "group": "带这些变更的为什么？",
-            "actor": "带这些变更的为什么？（作为执行者）",
-            "target": "带这些变更的为什么？（作为目标）",
+            "actor": "",
+            "target": "",
             "note": "已从编辑器带入。这些变更在编辑器中尚未保存。"
           },
           "check": "按 {{count}} 项已规划变更比较",
@@ -4708,7 +4764,6 @@
           "group-not-found": "此服务器分组已不存在。",
           "destination-not-found": "此频道已不存在。",
           "network": "无法访问管理器。",
-          "tsUnreachable": "无法连接 TeamSpeak 服务器。",
           "generic": "检查未通过。"
         },
         "seconds_other": "{{count}} 秒"
@@ -4882,7 +4937,17 @@
       "tabPlaylists": "播放列表",
       "tabRadio": "广播",
       "tabPermissions": "权限",
+      "status": {
+        "stopped": "",
+        "starting": "",
+        "connected": "",
+        "playing": "",
+        "paused": "",
+        "error": ""
+      },
       "shared": {
+        "noneHereTitle": "",
+        "noneHereDescription": "",
         "serverPlaceholder": "服务器...",
         "playOn": "播放于：",
         "noRunningBots": "没有运行中的机器人",
@@ -4933,7 +4998,8 @@
             "serverFull": "服务器已满。",
             "permission": "机器人缺少连接所需的权限。",
             "securityLevel": "机器人身份的安全等级低于服务器要求。请在机器人设置中提升，或导入安全等级更高的身份。",
-            "clones": "机器人的唯一 ID 已经在线（例如某个使用同一身份的 TeamSpeak 客户端），且服务器不允许以此身份建立更多连接。"
+            "clones": "机器人的唯一 ID 已经在线（例如某个使用同一身份的 TeamSpeak 客户端），且服务器不允许以此身份建立更多连接。",
+            "nickname": ""
           },
           "denied": {
             "privateMessage": "上一条私聊回复被拒绝：缺少权限 {{permission}}。机器人仍保持连接。",
@@ -4949,8 +5015,7 @@
         "bbcodeUrlLabel": "BBCode 地址（用于频道描述）",
         "jsonUrlLabel": "JSON 地址（用于网站/集成）",
         "tokenLabel": "令牌",
-        "copy": "复制",
-        "copied": "已复制！"
+        "copy": "复制"
       },
       "playSongDialog": {
         "title": "播放音乐",
@@ -5007,6 +5072,7 @@
         "botCreated": "音乐机器人已创建",
         "createFailed": "创建机器人失败",
         "botUpdated": "机器人已更新",
+        "avatarFailed": "",
         "updateFailed": "更新机器人失败",
         "editBotTitle": "编辑音乐机器人",
         "newBotTitle": "新建音乐机器人",
@@ -5434,6 +5500,8 @@
       "otherRoles": "此流程允许其他角色决定这项审批。",
       "noneTitle": "暂无待处理",
       "noneDescription": "当前没有流程在等待批准。",
+      "noneHereDescription": "",
+      "showAllServers": "",
       "recent": "最近已处理",
       "approvedToast": "已批准 — 流程继续。",
       "rejectedToast": "已拒绝 — 流程将沿“已拒绝”分支继续。",
@@ -5446,10 +5514,20 @@
         "expired": "已过期",
         "cancelled": "已取消"
       },
+      "elsewhere_other": "",
       "eventData_other": "触发数据（{{count}} 个值）"
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "",
+      "auto": "",
+      "fill": "",
+      "custom": "",
+      "pixels": "",
+      "button": "",
+      "saveFailed": ""
+    },
     "clientGroups": {
       "title": "{{name}} 的服务器分组",
       "hint": "勾选该客户端应加入的分组。每项更改都会单独保存。",
@@ -5473,8 +5551,8 @@
       "thumbnailAlt": "直播预览",
       "replayHint": "重新开始频道 - 它当前必须正在直播",
       "errors": {
-        "disabled": "直播已关闭。管理员可在“设置 → 串流”中允许。",
-        "videoDisabled": "视频直播已关闭。管理员可在“设置 → 串流”中允许。",
+        "disabled": "",
+        "videoDisabled": "",
         "offline": "此频道当前未直播。"
       },
       "ended": {
@@ -5616,6 +5694,7 @@
       "saveFailed": "保存在线人数失败"
     },
     "serverSelector": {
+      "allServers": "",
       "selectServer": "选择服务器...",
       "selectVirtualServer": "虚拟服务器..."
     },
@@ -5632,6 +5711,10 @@
     "restartNotice": {
       "title": "管理器不可达",
       "message": "它很可能正在重启，例如为了更新。一旦恢复响应，此页面会自动继续。"
+    },
+    "newVersionBanner": {
+      "message": "",
+      "reload": ""
     },
     "ytCookieBanner": {
       "message": "YouTube Cookie 已失效 — 在<1>设置 → YouTube</1>中刷新之前，年龄限制/会员专属内容和搜索可能失败。"
@@ -5719,6 +5802,7 @@
       },
       "newWidget": "新建组件",
       "noWidgets": "还没有组件。创建一个即可把服务器状态嵌入外部网站。",
+      "noneHere": "",
       "serverLabel": "服务器：{{name}} | 虚拟服务器 {{vs}}",
       "embed": "嵌入",
       "preview": "预览",
@@ -5729,6 +5813,10 @@
       "showChannelTree": "显示频道树",
       "showClients": "显示客户端",
       "hideEmptyChannels": "隐藏空频道",
+      "showBanners": "",
+      "showBannersHint": "",
+      "bannerChannels": "",
+      "bannerChannelsHint": "",
       "maxChannelDepth": "最大频道层级：{{depth}}",
       "regenerateToken": "重新生成令牌",
       "imageUrls": "图片地址",
@@ -5766,14 +5854,16 @@
         "pathInvalid": "路径只能使用 a-z、0-9 和“-”（3–40 个字符，不能以“-”开头或结尾）。",
         "addressInvalid": "只填写主机名或 IP 地址（不要端口，不要“ts3server://”）。",
         "saveFailed": "组件保存失败。",
-        "sectionsInvalid": "规则或常见问题无法保存：请检查长度，并确保每条都有问题和答案。",
+        "sectionsInvalid": "",
         "faqIncomplete": "每条常见问题都需要有问题和答案。"
       },
       "pageLinks": "公开页面的链接",
       "pageLinksHint": "要在管理器前配置域名、HTTPS 和反向代理才能发布。",
       "sections": {
-        "title": "规则与常见问题",
+        "title": "",
         "hint": "公开页面的附加区块。已关闭或为空的区块不会出现在页面的导航中。",
+        "aboutEnabled": "",
+        "about": "",
         "rulesEnabled": "显示规则",
         "rules": "规则",
         "faqEnabled": "显示常见问题",
@@ -5809,7 +5899,8 @@
           "end": "{{name}} 已放到 {{target}} 的位置。",
           "cancel": "已取消移动，{{name}} 保持在原位。"
         }
-      }
+      },
+      "elsewhere_other": ""
     },
     "videoPlayer": {
       "failedToConnect": "连接失败",
@@ -6213,7 +6304,6 @@
       "hint": "直接设置在该频道上的频道权限。留空的字段不会被设置；清空已设置的字段会移除该权限。",
       "notSet": "未设置",
       "wholeNumbers": "仅允许 -2147483647 到 2147483647 之间的整数。",
-      "loadFailed": "无法加载该频道的权限。",
       "saveFailed": "其他更改已保存，但这些权限无法设置：{{list}}",
       "createdButFailed": "频道已创建，但这些权限无法设置：{{list}}",
       "cidUnknown": "找不到新频道的 ID",
@@ -6251,7 +6341,6 @@
       "iconRemove": "移除图标",
       "iconHint": "保存为频道权限 i_icon_id，因此也会显示在“权限”中。",
       "iconSaveFailed": "频道设置已保存，但图标无法更改：{{reason}}",
-      "iconChangeFailed": "无法更改图标",
       "topic": "主题",
       "leaveEmptyToKeep": "留空则保持不变",
       "codec": "编解码器",
@@ -6287,6 +6376,7 @@
       "nav": {
         "label": "页面区块",
         "channels": "频道",
+        "about": "",
         "rules": "规则",
         "faq": "常见问题"
       },
@@ -6300,7 +6390,7 @@
       "joinChannel": "在 TeamSpeak 中加入“{{name}}”",
       "channelsTitle": "频道",
       "faqTitle": "常见问题",
-      "treeHint": "点击频道即可在 TeamSpeak 中加入。指向或轻触用户可查看其资料卡。",
+      "treeHint": "",
       "noChannels": "没有可显示的频道。",
       "address": "地址",
       "online": "在线",
@@ -6434,7 +6524,7 @@
             },
             "ignoreGroupIds": {
               "label": "忽略分组（逗号分隔，可选）",
-              "placeholder": "例如音乐机器人 / 团队服务器分组 ID —— 这些客户端永远不会收到欢迎消息"
+              "placeholder": ""
             },
             "countExcludeGroupIds": {
               "label": "",
@@ -7169,19 +7259,56 @@
   },
   "errors": {
     "protectedTarget": "处于受保护的服务器分组 - 仅管理员可执行此操作：{{names}}",
+    "reason": {
+      "timeout": "",
+      "tsRefused": "",
+      "connectionUnavailable": "",
+      "roleForbidden": "",
+      "entryGone": "",
+      "entryExists": "",
+      "systemError": "",
+      "botNotConnected": "",
+      "noVideoStream": "",
+      "videoStreamActive": "",
+      "videoSidecarOutdated": "",
+      "videoPortsFull": "",
+      "videoStreamStopped": "",
+      "sourceIsLive": "",
+      "sourceAgeRestricted": "",
+      "sourceLoginRequired": "",
+      "sourceBotCheck": "",
+      "sourceNotFound": "",
+      "sourceFailed": "",
+      "ytDlpMissing": "",
+      "cookieFileInvalid": "",
+      "githubUnreachable": "",
+      "githubTokenRejected": "",
+      "githubRateLimit": "",
+      "githubFailed": "",
+      "songFileGone": "",
+      "avatarTooLarge": "",
+      "avatarTooManyPixels": "",
+      "avatarType": "",
+      "avatarUnreadable": "",
+      "videoStreamLimit_other": "",
+      "videoStreamServerLimit_other": "",
+      "hiddenBots_other": ""
+    },
     "ts": {
-      "groupNameExists": "已存在同名分组",
+      "nothingChanged": "",
+      "duplicateEntry": "",
       "invalidGroup": "分组无效 - 可能已被删除",
-      "permAlreadySet": "此分组已设置该权限",
-      "unknownPermission": "此服务器无法识别文件中的某一项权限",
-      "cannotModifyDefaultGroup": "无法修改默认/模板分组的权限",
-      "invalidPermValueSize": "文件中的权限值大小无效",
-      "invalidPermValue": "文件中的权限值无效",
-      "insufficientModifyPower": "某个导入值的权限修改力不足",
+      "permAlreadySet": "",
+      "unknownPermission": "",
+      "cannotModifyDefaultGroup": "",
+      "invalidPermValueSize": "",
+      "invalidPermValue": "",
+      "insufficientModifyPower": "",
       "channelIconChannelPower": "此频道要求的频道权限修改力高于你账户拥有值（i_channel_needed_permission_modify_power）。",
       "channelIconMissingPermission": "你无权更改此频道的图标（客户端权限不足，在 {{permission}} 上失败）。",
       "channelIconNoRights": "你无权更改此频道的图标（客户端权限不足）。",
-      "channelIconModifyPower": "你的权限修改力不足以更改图标：此服务器对 i_icon_id 的要求高于你账户拥有值（i_permission_modify_power 对比 i_needed_modify_power_icon_id）。"
+      "channelIconModifyPower": "你的权限修改力不足以更改图标：此服务器对 i_icon_id 的要求高于你账户拥有值（i_permission_modify_power 对比 i_needed_modify_power_icon_id）。",
+      "addressBlocked": ""
     }
   }
 }

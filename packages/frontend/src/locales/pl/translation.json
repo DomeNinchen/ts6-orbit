@@ -17,6 +17,7 @@
     "next": "Następny",
     "search": "Szukaj",
     "loading": "Ładowanie...",
+    "loadFailed": "",
     "refresh": "Odśwież",
     "actions": "Akcje",
     "name": "Nazwa",
@@ -360,6 +361,7 @@
       "deleted": "Wiadomość usunięta",
       "sent": "Wiadomość wysłana",
       "sendFailed": "Nie udało się wysłać wiadomości",
+      "markReadFailed": "",
       "message": "Wiadomość",
       "noContent": "Brak treści",
       "loadFailed": "Nie udało się załadować wiadomości (być może została w międzyczasie usunięta)",
@@ -372,7 +374,6 @@
     },
     "setup": {
       "passwordMismatch": "Hasła się nie zgadzają",
-      "setupFailed": "Konfiguracja nie powiodła się",
       "title": "Wstępna konfiguracja",
       "subtitle": "Utwórz konto administratora",
       "intro": "To jest pierwsza konfiguracja. Aby rozpocząć, utwórz konto administratora.",
@@ -444,13 +445,16 @@
       "createFailed": "Nie udało się utworzyć bota",
       "fromTemplate": "Z szablonu",
       "newBot": "Nowy bot",
+      "noneHereTitle": "",
+      "noneHereDescription": "",
+      "perServerHint": "",
       "noneYetTitle": "Brak przepływów botów",
       "noneYetDescription": "Utwórz swój pierwszy przepływ automatyzacji, aby rozpocząć pracę.",
       "enabled": "Bot włączony",
       "disabled": "Bot wyłączony",
       "noDescription": "Brak opisu",
       "serverHash": "Serwer #{{id}}",
-      "serverBadge": "",
+      "serverBadge": "{{name}} · VS {{vs}}",
       "updated": "Zaktualizowano {{time}}",
       "droppedHint": "W ciągu ostatnich 24 godzin ten przepływ osiągnął już maksymalną liczbę równoczesnych wykonań; kolejne wyzwalacze nie zostały uruchomione.",
       "approvalPending": "Oczekuje na zatwierdzenie",
@@ -760,7 +764,6 @@
         "noDataYet": "Brak pomiarów",
         "noDataYetHint": "Backend zapisuje jeden punkt danych co {{interval}}, gdy połączenie jest osiągalne. Wykres pojawi się zaraz po zapisaniu pierwszego punktu.",
         "loadFailed": "Nie udało się załadować historii",
-        "loadFailedHint": "Sprawdź, czy połączenie jest włączone i czy backend działa.",
         "settings": {
           "title": "Rejestrowanie",
           "description": "Jak często rejestrowana jest liczba użytkowników, przepustowość i czas ping oraz jak długo są te dane przechowywane. Dotyczy to każdego połączenia, dla którego włączono rejestrowanie (Ustawienia → Połączenia).",
@@ -1086,6 +1089,7 @@
     "connectionJournal": {
       "title": "Dziennik połączeń",
       "subtitle": "Kto zalogował się do tego interfejsu webowego i kto dołączył do serwera TeamSpeak, z jakiego adresu oraz czy próba się powiodła. Widoczne tylko dla administratorów; w zakładce ustawień określono, jak długo te dane są przechowywane.",
+      "serverScope": "",
       "source": {
         "web": "Web",
         "ts": "TeamSpeak"
@@ -1234,8 +1238,6 @@
         "anySource": "Dowolne źródło",
         "country": "Kraj",
         "anyCountry": "Dowolny kraj",
-        "server": "Serwer",
-        "anyServer": "Dowolny serwer",
         "onlineNow": "Obecnie online",
         "removeAddress": "Usuń filtr adresów",
         "reset": "Zresetuj filtry"
@@ -1313,8 +1315,17 @@
         "saved": "Zapisano ustawienia dziennika",
         "saveFailed": "Nie udało się zapisać ustawień dziennika",
         "watchedTitle": "Monitorowane serwery TeamSpeak",
-        "watchedDescription": "Każde połączenie z włączoną opcją „rejestruj, kto dołącza” (Ustawienia → Połączenia). Przy logowaniu SSH aplikacja nasłuchuje zdarzeń na żywo i niczego nie pomija; bez SSH odpytuje serwer co 15 sekund i nie rejestruje wizyt krótszych niż ten czas ani powodu wyjścia klienta.",
-        "watchedNone": "Żaden serwer TeamSpeak nie jest obecnie monitorowany: rejestrowanie jest wyłączone lub żadne połączenie nie ma włączonej tej opcji.",
+        "watchedDescription": "",
+        "journalOff": "",
+        "allOn": "",
+        "allOff": "",
+        "recordOn": "",
+        "connectionDisabled": "",
+        "recordingOn": "",
+        "recordingOff": "",
+        "turnOffTitle": "",
+        "turnOffDescription": "",
+        "turnOff": "",
         "mode": {
           "events": "wydarzenia na żywo",
           "polling": "co 15 sekund",
@@ -1339,10 +1350,10 @@
         "stored_few": "Przechowywane są {{count}} wpisy.",
         "stored_many": "Przechowywanych jest {{count}} wpisów.",
         "stored_other": "Przechowywanych jest {{count}} wpisów.",
-        "clearDescription_one": "Spowoduje to trwałe usunięcie {{count}} zapisanego wpisu.",
-        "clearDescription_few": "Spowoduje to trwałe usunięcie wszystkich {{count}} zapisanych wpisów.",
-        "clearDescription_many": "Spowoduje to trwałe usunięcie wszystkich {{count}} zapisanych wpisów.",
-        "clearDescription_other": "Spowoduje to trwałe usunięcie wszystkich {{count}} zapisanych wpisów.",
+        "clearDescription_one": "",
+        "clearDescription_few": "",
+        "clearDescription_many": "",
+        "clearDescription_other": "",
         "cleared_one": "Usunięto {{count}} wpis",
         "cleared_few": "Usunięto {{count}} wpisy",
         "cleared_many": "Usunięto {{count}} wpisów",
@@ -1502,8 +1513,7 @@
       },
       "errors": {
         "rateLimited": "Zbyt wiele poleceń w krótkim czasie - TeamSpeak zablokowałby adres tej aplikacji. Spróbuj ponownie za {{seconds}} s.",
-        "noConnection": "Ten serwer nie ma żadnego aktywnego połączenia WebQuery.",
-        "generic": "Nie udało się wysłać polecenia."
+        "noConnection": "Ten serwer nie ma żadnego aktywnego połączenia WebQuery."
       },
       "parse": {
         "empty": "Brak polecenia do uruchomienia.",
@@ -1666,6 +1676,7 @@
       "start": "Uruchom",
       "createDialogTitle": "Utwórz serwer wirtualny",
       "createDialogDescription": "Tworzy nowy serwer wirtualny w tej instancji TeamSpeak.",
+      "onConnection": "",
       "namePlaceholder": "Mój serwer TeamSpeak",
       "portOptional": "Port (opcjonalnie)",
       "portPlaceholder": "Pozostaw puste, aby użyć pierwszego wolnego portu",
@@ -1721,7 +1732,6 @@
       "scope": "Porównywane są grupy serwera, grupy kanałów, kanały oraz ich uprawnienia, każde według ID: grupa usunięta i utworzona ponownie pojawi się jako usunięta i nowa. Ustawienia serwera, uprawnienia klientów oraz członkostwa nie są porównywane.",
       "compare": "Porównaj",
       "comparing": "Porównywanie...",
-      "failed": "Porównanie nie powiodło się",
       "countLine": "{{added}} nowych, {{removed}} usuniętych, {{changed}} zmienionych, {{unchanged}} bez zmian",
       "noDifferences": "Brak różnic: grupy, kanały oraz uprawnienia są identyczne po obu stronach.",
       "searchPlaceholder": "Szukaj nazwy, ID lub uprawnienia",
@@ -1736,7 +1746,6 @@
         "title": "Przywróć do stanu z migawki",
         "resultTitle": "Wynik",
         "description": "Zaznaczone uprawnienia i pola są ustawiane na wartości z migawki, zgodnie z uprawnieniami tożsamości menedżera; uprawnienie, którego nie zawierała migawka, zostaje usunięte. Nic więcej nie ulega zmianie.",
-        "failed": "Przywracanie nie powiodło się",
         "remove": "usuń",
         "running": "Przywracanie...",
         "confirm": "Przywrócono",
@@ -2118,7 +2127,6 @@
         "anyGroup": "Dowolna grupa z wyjątkiem grupy domyślnej",
         "run": "Szukaj",
         "clear": "Powrót do listy",
-        "failed": "Wyszukiwanie nie powiodło się",
         "hints": {
           "name": "Tekst bez znaku % pasuje do dowolnego miejsca w pseudonimie. TeamSpeak zwraca maksymalnie 50 dopasowań; poniższe pole filtru przeszukuje wszystkie już załadowane dane.",
           "uid": "Tekst bez znaku % pasuje do dowolnego miejsca w unikalnym ID. TeamSpeak zwraca maksymalnie 50 dopasowań.",
@@ -2152,9 +2160,7 @@
         "banRule": "Reguła bana #{{id}}",
         "banUntil": "do {{date}}",
         "banName": "Nazwa",
-        "unavailable": "Niedostępne (TeamSpeak odmówił dostępu).",
-        "uidCopied": "Skopiowano unikalne ID",
-        "copyFailed": "Nie udało się skopiować"
+        "unavailable": "Niedostępne (TeamSpeak odmówił dostępu)."
       },
       "ban": {
         "banBy": "Utwórz regułę bana dla każdego",
@@ -2447,6 +2453,18 @@
         "confirmNewPasswordPlaceholder": "Powtórz nowe hasło",
         "changing": "Zmienianie..."
       },
+      "avatar": {
+        "title": "",
+        "upload": "",
+        "change": "",
+        "uploading": "",
+        "remove": "",
+        "hint": "",
+        "saved": "",
+        "removed": "",
+        "removeTitle": "",
+        "removeDescription": ""
+      },
       "twoFactor": {
         "title": "Uwierzytelnianie dwuskładnikowe",
         "description": "Dodaje jednorazowy kod z aplikacji uwierzytelniającej (Google Authenticator, Authy itp.) jako dodatkowe zabezpieczenie oprócz hasła.",
@@ -2552,7 +2570,6 @@
           "title": "Diagnostyka połączenia: {{name}}",
           "description": "Niezależnie sprawdza każdy kanał połączenia z menedżera do serwera.",
           "running": "Sprawdzanie…",
-          "failedToRun": "Nie udało się uruchomić diagnostyki.",
           "again": "Testuj ponownie",
           "copy": "Kopiuj raport",
           "copyManually": "Przeglądarka zezwala na kopiowanie tylko przez HTTPS. Zaznacz raport tutaj i skopiuj go:",
@@ -2561,7 +2578,7 @@
           "okLiveSession": "OK (przez aktywną sesję zdarzeń, bez ponownego logowania).",
           "port": "Port",
           "virtualServer": "serwer wirtualny {{sid}}",
-          "reportTitle": "",
+          "reportTitle": "Diagnostyka połączenia TS6 Orbit",
           "reportTime": "Godzina",
           "reportVersion": "Wersja frontendu",
           "status": {
@@ -2732,7 +2749,7 @@
             "ranks_manage": "System rang",
             "telegram_use": "Korzystaj z bota Telegram",
             "bots_approve": "Zatwierdzanie akcji przepływów",
-            "widgets_manage": ""
+            "widgets_manage": "Osadzane widżety oraz publiczne strony serwera"
           }
         },
         "editUserTitle": "Edytuj użytkownika"
@@ -2809,6 +2826,7 @@
         "cookiesNotChecked": "Pliki cookie aktywne ({{size}}) – jeszcze nie sprawdzone",
         "checking": "Sprawdzanie...",
         "recheck": "Sprawdź ponownie",
+        "checkFailed": "",
         "uploading": "Przesyłanie...",
         "uploadCookiesFile": "Prześlij plik cookies.txt",
         "pasteCookies": "Wklej pliki cookie",
@@ -2851,10 +2869,22 @@
         "liveVideoHint": "!stream oraz zakładka „Wideo” obsługują kanały transmitowane na żywo w danej chwili i przesyłają je wraz z obrazem i dźwiękiem, dopóki ktoś nie zatrzyma lub nie pominie transmisji albo kanał nie przestanie działać. Domyślnie wyłączone: transmisja na żywo angażuje koder i proces przesyłania danych tak długo, jak długo trwa.",
         "liveMaxLabel": "Limit czasu transmisji na żywo (minuty)",
         "liveMaxHint": "Transmisja na żywo trwa do momentu, aż ktoś ją zatrzyma lub kanał przejdzie w tryb offline. Wpisz tutaj liczbę, aby zakończyć ją po upływie tylu minut; wartość 0 oznacza brak limitu. Bot wstrzymuje również odtwarzanie, gdy zostanie sam, jeśli ta opcja jest dla niego włączona.",
+        "maxStreamsLabel": "",
+        "maxStreamsHint": "",
+        "managerLimitTitle": "",
+        "managerLimitLabel": "",
+        "managerLimitHint": "",
+        "managerLimitSaved": "",
         "restoreShippedValues": "Przywróć wartości fabryczne",
         "unsavedChanges": "Niezapisane zmiany",
         "streamDefaultsSaved": "Zapisano domyślne ustawienia strumienia",
-        "streamDefaultsSaveFailed": "Nie udało się zapisać domyślnych ustawień strumienia"
+        "streamDefaultsSaveFailed": "Nie udało się zapisać domyślnych ustawień strumienia",
+        "appliesTo": "",
+        "appliesToAll": "",
+        "differs": "",
+        "loadFailed": "",
+        "saveAllTitle": "",
+        "saveAllDescription": ""
       },
       "network": {
         "title": "Adres odwiedzającego",
@@ -2907,7 +2937,7 @@
         "dangerZone": "Niebezpieczna strefa",
         "idResetHint": "Liczniki identyfikatorów w SQLite nigdy nie cofają się samoczynnie, nawet po usunięciu wszystkich danych - operacje te całkowicie czyszczą tabelę (na wszystkich serwerach, a nie tylko na tym wybranym powyżej), więc następny wpis zaczyna się od #1.",
         "resetRadioIdsLabel": "Zresetuj identyfikatory stacji radiowych",
-        "resetRadioIdsHint": "",
+        "resetRadioIdsHint": "Usuwa każdą stację radiową na każdym serwerze. Wspólna biblioteka stacji pozostaje bez zmian.",
         "reset": "Resetuj",
         "resetBotIdsLabel": "Zresetuj identyfikatory botów muzycznych",
         "resetBotIdsHint": "Zatrzymuje i usuwa wszystkie boty muzyczne na każdym serwerze.",
@@ -2928,8 +2958,8 @@
       },
       "restart": {
         "title": "Zaplanowane ponowne uruchomienie",
-        "descriptionPart1": "",
-        "descriptionPart2": "",
+        "descriptionPart1": "Okresowo uruchamia ponownie własne kontenery TS6 Orbit, aby wyczyścić pamięć i zapewnić czysty stan środowiska uruchomieniowego. Operacja ta",
+        "descriptionPart2": "ponownie uruchamia serwera TeamSpeak — wyłącznie sam panel TS6 Orbit. Wybierz co najmniej jeden kontener poniżej, aby włączyć tę opcję.",
         "restartBackendLabel": "Uruchom ponownie backend",
         "restartBackendHint": "Połączenia botów, EventBridge, stan WebSocket.",
         "restartSidecarLabel": "Uruchom ponownie Sidecar",
@@ -2972,6 +3002,8 @@
         "checkingForUpdates": "Sprawdzanie aktualizacji...",
         "updateAvailable": "Dostępna aktualizacja",
         "allUpToDate": "Wszystko jest aktualne",
+        "upToDateSidecarUnknown": "",
+        "lastCheckFailed": "",
         "checkFailed": "Nie udało się sprawdzić aktualizacji",
         "comparisonHintPrefix": "Porównuje to wdrożenie z gałęzią",
         "comparisonHintSuffix": "w serwisie GitHub. Tylko powiadomienia — nic tutaj nie uruchamia aktualizacji automatycznie.",
@@ -2986,7 +3018,7 @@
         "upToDate": "aktualne",
         "lastChecked": "Ostatnie sprawdzenie: {{date}}",
         "notCheckedYet": "Jeszcze nie sprawdzono",
-        "thirdPartyNotices": "",
+        "thirdPartyNotices": "Licencje podmiotów zewnętrznych",
         "githubTokenTitle": "Token API serwisu GitHub",
         "githubTokenDescriptionPrefix": "Opcjonalnie. To sprawdzanie odczytuje trzy małe pliki z serwisu GitHub przy każdym uruchomieniu, co mieści się w limicie 60 żądań na godzinę dla zapytań nieuwierzytelnionych — jednak limit ten jest dzielony z innymi procesami na tym serwerze korzystającymi z API GitHuba, a funkcja „Sprawdź teraz” jest ograniczona do 20 wywołań na godzinę bez tokenu, aby nie przekroczyć tego limitu. Dodaj token (zwykły",
         "githubTokenLinkText": "szczegółowy osobisty token dostępu",
@@ -3014,7 +3046,6 @@
       "deleteSelected": "Usuń zaznaczone",
       "unavailableTitle": "Przeglądarka Icon jest niedostępna",
       "unavailableSsh": "Odczytywanie puli ikon wymaga dostępu przez SSH, ponieważ interfejs API HTTP TeamSpeak WebQuery nie obsługuje poleceń transferu plików. Skonfiguruj dane logowania SSH (nazwę użytkownika i hasło) w ustawieniach serwera.",
-      "loadFailed": "Nie udało się załadować zbioru ikon.",
       "noMatching": "Brak pasujących ikon",
       "noIcons": "Nie przesłano żadnych ikon",
       "noMatchingDescription": "Żadna ikona w tym zbiorze nie pasuje do wyszukiwania.",
@@ -3075,13 +3106,26 @@
       "unavailableTitle": "Przeglądarka plików niedostępna",
       "unavailableSsh": "Przeglądanie plików wymaga dostępu przez SSH, ponieważ interfejs API HTTP TeamSpeak WebQuery nie obsługuje poleceń transferu plików. Skonfiguruj dane logowania SSH (nazwę użytkownika i hasło) w ustawieniach serwera.",
       "sshConnectFailed": "Nie udało się połączyć z serwerem TeamSpeak przez SSH. Sprawdź dane logowania do SSH oraz port w ustawieniach serwera.",
-      "loadFailed": "Nie udało się załadować plików. Upewnij się, że dane logowania do SSH są skonfigurowane w ustawieniach serwera.",
       "ts3ErrorCode": "Kod błędu TS3: {{code}}",
       "colName": "Nazwa",
       "colSize": "Rozmiar",
       "colModified": "Zmodyfikowano",
       "emptyDirectory": "Pusty folder",
       "emptyDirectoryDescription": "Brak plików w tym folderze.",
+      "banner": {
+        "make": "",
+        "remove": "",
+        "badge": "",
+        "badgeFolder": "",
+        "done": "",
+        "cleared": "",
+        "noLonger": "",
+        "clearFailed": "",
+        "removeWarning": "",
+        "replaceTitle": "",
+        "replaceDescription": "",
+        "replace": ""
+      },
       "moveToAnotherChannel": "Przenieś na inny kanał",
       "uploadFiles": "Prześlij pliki",
       "download": "Pobierz",
@@ -3180,8 +3224,8 @@
       },
       "errors": {
         "network": "Nie udało się nawiązać połączenia z serwerem lub połączenie zostało przerwane w trakcie przesyłania.",
-        "exists": "Plik o tej nazwie już istnieje.",
-        "notFound": "Plik już nie istnieje.",
+        "exists": "",
+        "notFound": "",
         "nonAscii": "Serwer TeamSpeak odrzucił tę nazwę pliku. Niektóre serwery TS6 działające w systemie Linux nie obsługują nazw zawierających umlauty lub inne znaki spoza zestawu ASCII - zmień nazwę pliku i spróbuj ponownie.",
         "io": "Serwer TeamSpeak nie mógł zapisać pliku (błąd wejścia/wyjścia pliku). Sprawdź wolne miejsce oraz uprawnienia do plików na serwerze.",
         "invalidPath": "Serwer TeamSpeak odrzucił ścieżkę (na przykład dlatego, że folder nie istnieje lub TeamSpeak 6 nie zezwala na tę nazwę).",
@@ -3191,8 +3235,18 @@
         "folderBlocked": "Na przeszkodzie stoi plik o nazwie tego folderu.",
         "folderFailed": "Nie udało się utworzyć folderu.",
         "folderTooLarge": "Tego folderu nie można pobrać jako pojedynczego pliku ZIP: zawiera on zbyt wiele plików i folderów, ma zbyt głęboką strukturę lub przekracza rozmiar 4 GiB. Zamiast tego pobierz jego części.",
-        "proxyTooLarge": "Przesyłanie zostało odrzucone przez odwrotne proxy przed aplikacją (HTTP 413). Zwiększ limit rozmiaru żądania (nginx: client_max_body_size).",
-        "generic": "Transfer nie powiódł się."
+        "proxyTooLarge": "",
+        "channelGone": "",
+        "folderGone": "",
+        "folderNotCreated": "",
+        "targetExists": "",
+        "targetChannelGone": "",
+        "targetFolderGone": "",
+        "noPermission": "",
+        "queryTimeout": "",
+        "queryLost": "",
+        "internal": "",
+        "noReason": ""
       },
       "conflict": {
         "title": "Plik już istnieje",
@@ -3272,6 +3326,8 @@
       "noServerDescription": "Wybierz połączenie z serwerem w nagłówku, aby wyświetlić panel główny.",
       "connectionFailedTitle": "Połączenie nie powiodło się",
       "connectionFailedDescription": "Nie udało się połączyć z serwerem TeamSpeak. Sprawdź ustawienia połączenia.",
+      "stoppedTitle": "",
+      "stoppedDescription": "",
       "widgets": "Widżety do osadzenia",
       "liveMonitoring": "Monitorowanie na żywo",
       "onlineCount": "Liczba użytkowników online",
@@ -3302,6 +3358,7 @@
         "channelsNoPing_many": "{{count}} kanałów, nie można obecnie zmierzyć pingu.",
         "channelsNoPing_other": "{{count}} kanałów, nie można obecnie zmierzyć pingu."
       },
+      "serverMonitoring": "",
       "onlineUsers": "Użytkownicy online",
       "ofSlots": "z {{max}} slotów",
       "channels": "Kanały",
@@ -3370,6 +3427,7 @@
         "width2": "2/3",
         "width3": "Pełna",
         "botFlowsHint": "Pojawia się tylko wtedy, gdy na tym serwerze występują przepływy botów.",
+        "musicBotsHint": "",
         "supportQueueHint": "Pojawia się tylko wtedy, gdy dla tego serwera wirtualnego włączono kolejkę wsparcia.",
         "onlineGroupsHint": "Połączeni członkowie wybranych grup serwera wraz z ich aktualnym kanałem. Tylko dla ról, które mają uprawnienie do podglądu grup serwera.",
         "saved": "Zapisano układ panelu głównego",
@@ -3939,7 +3997,6 @@
       "wrongExportTypeChannel": "To jest plik eksportu grup kanałów - zaimportuj go na stronie Grupy kanałów",
       "notValidServerExport": "Niepoprawny plik eksportu grup serwera",
       "emptyExportFile": "Plik nie zawiera żadnych grup do zaimportowania",
-      "createFailedFallback": "nie udało się utworzyć",
       "importFailedNoGroups": "nie udało się utworzyć żadnej grupy",
       "importFailed": "Import nie powiódł się – {{reason}}",
       "importSummary": "Zaimportowano {{imported}} z {{total}} grup(y), {{permCount}} uprawnień(ia)",
@@ -4004,7 +4061,6 @@
       "wrongExportTypeServer": "To jest plik eksportu grup serwera - zaimportuj go na stronie Grupy serwera",
       "notValidChannelExport": "Nieprawidłowy plik eksportu grup kanałów",
       "emptyExportFile": "Plik nie zawiera żadnych grup do zaimportowania",
-      "createFailedFallback": "nie udało się utworzyć",
       "importFailedNoGroups": "nie udało się utworzyć żadnej grupy",
       "importFailed": "Import nie powiódł się – {{reason}}",
       "importSummary": "Zaimportowano {{imported}} z {{total}} grup(y), {{permCount}} uprawnień(ia)",
@@ -4314,7 +4370,7 @@
           "initial": "Stan w momencie aktualizacji",
           "create": "Utworzono",
           "import": "Zaimportowano",
-          "duplicate": "",
+          "duplicate": "Zduplikowano",
           "save": "Zapisano",
           "restore": "Przywrócono z"
         }
@@ -4710,8 +4766,8 @@
           "storeNamesAsLabel": "Zapisz nicki jako (opcjonalnie)",
           "storeNamesAsHint": "Nicki zliczonych klientów, posortowane, po jednym w linii — puste, gdy nikogo nie ma",
           "skipAwayLabel": "Nie wliczaj klientów ze statusem nieobecności (AFK)",
-          "excludeGroupIdsLabel": "",
-          "excludeOwnMusicBotsLabel": ""
+          "excludeGroupIdsLabel": "Grupy serwera, których nie należy zliczać (ID rozdzielone przecinkami, opcjonalnie)",
+          "excludeOwnMusicBotsLabel": "Nie zliczaj botów muzycznych tego menedżera"
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "ID grup serwera, od najwyższego priorytetu",
@@ -4956,8 +5012,8 @@
           "temporary": "członkostwo tymczasowe do {{until}}",
           "fromEditor": {
             "group": "Dlaczego? z tymi zmianami",
-            "actor": "Dlaczego? Z tymi zmianami (jako wykonujący działanie)",
-            "target": "Dlaczego? Z tymi zmianami (jako cel działania)",
+            "actor": "",
+            "target": "",
             "note": "Przejęto z edytora. Zmiany nie zostały tam jeszcze zapisane."
           },
           "check": "Porównaj z {{count}} zaplanowaną(ymi) zmianą(ami)",
@@ -5071,7 +5127,6 @@
           "group-not-found": "Ta grupa serwera (już) nie istnieje.",
           "destination-not-found": "Ten kanał (już) nie istnieje.",
           "network": "Nie udało się połączyć z menedżerem.",
-          "tsUnreachable": "Nie udało się połączyć z serwerem TeamSpeak.",
           "generic": "Sprawdzanie nie powiodło się."
         },
         "seconds_one": "{{count}} sekunda",
@@ -5296,7 +5351,17 @@
       "tabPlaylists": "Playlisty",
       "tabRadio": "Radio",
       "tabPermissions": "Uprawnienia",
+      "status": {
+        "stopped": "",
+        "starting": "",
+        "connected": "",
+        "playing": "",
+        "paused": "",
+        "error": ""
+      },
       "shared": {
+        "noneHereTitle": "",
+        "noneHereDescription": "",
         "serverPlaceholder": "Serwer...",
         "playOn": "Odtwarzaj na:",
         "noRunningBots": "Brak uruchomionych botów",
@@ -5348,16 +5413,17 @@
             "banned": "Bot jest zbanowany na tym serwerze.",
             "password": "Hasło do serwera jest nieprawidłowe.",
             "serverFull": "Serwer jest pełny.",
-            "permission": "",
-            "securityLevel": "",
-            "clones": ""
+            "permission": "Bot nie posiada uprawnienia wymaganego do połączenia.",
+            "securityLevel": "Poziom bezpieczeństwa tożsamości bota jest niższy niż wymagany przez serwer. Podnieś go w ustawieniach bota lub zaimportuj tożsamość o wyższym poziomie bezpieczeństwa.",
+            "clones": "Unikalne ID bota jest już połączone (na przykład przez klienta TeamSpeak korzystającego z tej samej tożsamości), a serwer nie zezwala na kolejne połączenie z tym unikalnym ID.",
+            "nickname": ""
           },
           "denied": {
-            "privateMessage": "",
-            "channelMessage": "",
-            "joinChannel": "",
-            "other": "",
-            "raisePower": ""
+            "privateMessage": "Ostatnia prywatna odpowiedź została odrzucona: brak uprawnienia {{permission}}. Bot pozostaje połączony.",
+            "channelMessage": "Ostatnia wiadomość na czacie kanału została odrzucona: brak uprawnienia {{permission}}. Bot pozostaje połączony.",
+            "joinChannel": "Nie udało się dołączyć do kanału domyślnego: brak uprawnienia {{permission}}. Bot pozostaje na kanale domyślnym serwera.",
+            "other": "Ostatnia akcja została odrzucona: brak uprawnienia {{permission}}. Bot pozostaje połączony.",
+            "raisePower": "Wartość mocy bota jest niższa niż {{needed}} po drugiej stronie; podnieś ją."
           }
         },
         "queueCount": "Kolejka ({{count}})",
@@ -5366,8 +5432,7 @@
         "bbcodeUrlLabel": "Adres URL w formacie BBCode (do opisu kanału)",
         "jsonUrlLabel": "Adres URL JSON (dla stron internetowych/integracji)",
         "tokenLabel": "Token",
-        "copy": "Kopiuj",
-        "copied": "Skopiowano!"
+        "copy": "Kopiuj"
       },
       "playSongDialog": {
         "title": "Odtwarzaj muzykę",
@@ -5394,29 +5459,29 @@
         "sizeHint": "PNG/JPEG/GIF/WebP (obowiązuje limit rozmiaru Twojego serwera TS - zobaczysz ostrzeżenie, jeśli serwer odrzuci plik)"
       },
       "templates": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "saveHint": "",
-        "deployHint": "",
-        "deployed": "",
-        "deployFailed": "",
-        "empty": "",
-        "confirmDelete": ""
+        "button": "Szablony",
+        "title": "Szablony botów muzycznych",
+        "hint": "Boty zapisane dla całej tej instancji wraz z ich ustawieniami, awatarem i stacją autoodtwarzania. Wdrożenie tworzy nowego bota z nową tożsamością.",
+        "saveHint": "Zapisuje ustawienia, awatar oraz stację autoodtwarzania. Tożsamość, hasła, kanał domyślny oraz playlisty nie są zapisywane.",
+        "deployHint": "Nowy, niezależny bot z szablonu „{{name}}”: nowa tożsamość, dołącza do kanału domyślnego serwera, nie uruchamia się automatycznie po starcie. Hasła są ustawiane później, jeśli serwer ich wymaga.",
+        "deployed": "Utworzono bota muzycznego „{{name}}” na podstawie szablonu",
+        "deployFailed": "Nie udało się wdrożyć szablonu",
+        "empty": "Brak szablonów. Zapisz bota za pomocą przycisku zakładki na jego karcie.",
+        "confirmDelete": "Usunąć szablon „{{name}}” z biblioteki? Wdrożone z niego boty pozostaną."
       },
       "botsTab": {
         "newBot": "Nowy bot",
         "duplicate": {
-          "button": "",
-          "title": "",
-          "hint": "",
-          "copyName": "",
-          "otherVirtualServer": "",
-          "otherConnection": "",
-          "working": "",
-          "submit": "",
-          "done": "",
-          "failed": ""
+          "button": "Duplikuj",
+          "title": "Duplikuj bota muzycznego",
+          "hint": "Tworzy niezależną kopię z tymi samymi ustawieniami i awatarem. Kopia otrzymuje własną, nową tożsamość, nie uruchamia się samoczynnie i nie posiada żadnych playlist.",
+          "copyName": "{{name}} (Kopia)",
+          "otherVirtualServer": "Na innym serwerze wirtualnym kanał domyślny nie jest kopiowany: kopia dołącza do kanału domyślnego serwera, dopóki nie ustawisz własnego.",
+          "otherConnection": "Na innym połączeniu hasła serwera oraz kanału nie są kopiowane: ustaw je w kopii, jeśli serwer docelowy ich wymaga.",
+          "working": "Utworzenie nowej tożsamości może potrwać do pół minuty.",
+          "submit": "Duplikuj",
+          "done": "Zduplikowano bota muzycznego: {{name}}",
+          "failed": "Duplikowanie nie powiodło się"
         },
         "noBotsYetTitle": "Brak botów muzycznych",
         "noBotsYetDescription": "Utwórz swojego pierwszego bota głosowego, aby odtwarzać muzykę na serwerze TeamSpeak.",
@@ -5424,6 +5489,7 @@
         "botCreated": "Utworzono bota muzycznego",
         "createFailed": "Nie udało się utworzyć bota",
         "botUpdated": "Zaktualizowano bota",
+        "avatarFailed": "",
         "updateFailed": "Nie udało się zaktualizować bota",
         "editBotTitle": "Edytuj bota muzycznego",
         "newBotTitle": "Nowy bot muzyczny",
@@ -5435,38 +5501,38 @@
         "voicePortLabel": "Port głosowy",
         "nicknameLabel": "Pseudonim",
         "uidLabel": "Unikalny identyfikator (UID)",
-        "uidHint": "",
+        "uidHint": "Identyfikator, po którym TeamSpeak rozpoznaje tego bota - użyj go do przypisywania grup serwera, uprawnień lub wyjątków od banów. Nigdy się nie zmienia dla tego bota.",
         "uidMissing": "Ten bot nie ma zapisanej tożsamości, więc za każdym razem łączy się z nową losową tożsamością i nie ma stałego identyfikatora do wyświetlenia.",
         "uidCopied": "Skopiowano unikalny identyfikator",
         "uidCopyFailed": "Nie udało się skopiować - przeglądarka zezwala na to tylko przez https lub na localhost",
         "identity": {
-          "importLabel": "",
-          "createHint": "",
-          "importHint": "",
-          "placeholder": "",
-          "chooseFile": "",
-          "fileTooLarge": "",
-          "invalid": "",
-          "securityLevel": "",
-          "replaceLabel": "",
-          "replaceButton": "",
-          "replaceTitle": "",
-          "replaceWarning": "",
-          "replaceConfirm": "",
-          "replaced": "",
-          "replaceFailed": "",
-          "clonesHint": "",
-          "raiseTitle": "",
-          "raiseHint": "",
-          "start": "",
-          "stop": "",
-          "running": "",
-          "busyOther": "",
-          "startFailed": "",
+          "importLabel": "Tożsamość (opcjonalnie)",
+          "createHint": "Pozostaw puste, a bot otrzyma własną, nową tożsamość.",
+          "importHint": "Aby skorzystać z istniejącej tożsamości TeamSpeak, wczytaj jej plik eksportu (.ini) lub wklej wartość tożsamości. Klient TeamSpeak 6 nie umożliwia jeszcze eksportowania tożsamości; eksport z klienta TeamSpeak 3 działa poprawnie. Klucz prywatny jest przechowywany w postaci zaszyfrowanej i nigdy więcej nie jest wyświetlany.",
+          "placeholder": "identity=\"123V...\" lub cały plik .ini",
+          "chooseFile": "Wczytaj plik .ini",
+          "fileTooLarge": "Ten plik jest za duży jak na tożsamość TeamSpeak.",
+          "invalid": "To nie jest prawidłowy zapis tożsamości TeamSpeak. Użyj pliku eksportu tożsamości (.ini) lub wartości tożsamości („<number>V<key>”). Nic nie zostało zapisane.",
+          "securityLevel": "Poziom bezpieczeństwa",
+          "replaceLabel": "Zastąp tożsamość",
+          "replaceButton": "Zastąp tożsamość",
+          "replaceTitle": "Zastąpić tożsamość tego bota?",
+          "replaceWarning": "Bot otrzymuje unikalne ID nowej tożsamości. Grupy serwera oraz uprawnienia przypisane do starego unikalnego ID nie obowiązują dla nowego, a TS6 Orbit nie przenosi żadnego z nich — przypisz je do nowego unikalnego ID samodzielnie. Bot korzysta z nowej tożsamości od następnego połączenia.",
+          "replaceConfirm": "Zastąp",
+          "replaced": "Zastąpiono tożsamość. Nowe unikalne ID: {{uid}}",
+          "replaceFailed": "Nie udało się zastąpić tożsamości.",
+          "clonesHint": "Jeśli klient TeamSpeak jest połączony z tą samą tożsamością w tym samym czasie, serwer może odrzucić bota (uprawnienie i_client_max_clones_uid).",
+          "raiseTitle": "Podnieś poziom bezpieczeństwa",
+          "raiseHint": "Niektóre serwery wymagają wyższego poziomu bezpieczeństwa. Jego podniesienie zachowuje unikalne ID; każdy kolejny poziom zajmuje około dwa razy więcej czasu niż poprzedni na jednym rdzeniu procesora: około godziny dla poziomu 30, kilka godzin dla poziomów od 32 do 34 oraz około dwóch dni dla poziomu 36 (najwyższy poziom tutaj: {{max}}). Każdy osiągnięty poziom jest natychmiast zapisywany i używany od następnego połączenia bota. W danym momencie podnoszony jest poziom tylko jednego bota.",
+          "start": "Rozpocznij",
+          "stop": "Anuluj",
+          "running": "Podnoszenie: poziom {{level}} z {{target}}, czas trwania: {{elapsed}}.",
+          "busyOther": "Trwa podnoszenie poziomu bezpieczeństwa innego bota. Jednocześnie może działać tylko jedno takie zadanie.",
+          "startFailed": "Nie udało się rozpocząć podnoszenia poziomu bezpieczeństwa.",
           "outcome": {
-            "reached": "",
-            "cancelled": "",
-            "failed": ""
+            "reached": "Osiągnięto docelowy poziom.",
+            "cancelled": "Anulowano. Osiągnięty dotychczas poziom został zachowany.",
+            "failed": "Podnoszenie poziomu bezpieczeństwa zostało przerwane z powodu błędu; szczegóły znajdują się w dzienniku backendu. Osiągnięty dotychczas poziom został zachowany."
           }
         },
         "serverPasswordLabel": "Hasło serwera",
@@ -5583,7 +5649,7 @@
         "addToStreamQueueFailed": "Nie udało się dodać do kolejki strumienia",
         "uploadedFile": "Przesłano: {{name}}",
         "uploadFileFailed": "Nie udało się przesłać: {{name}}",
-        "uploadFileTooLarge": "",
+        "uploadFileTooLarge": "Plik {{name}} przekracza limit przesyłania wynoszący {{limit}} MB.",
         "youtubeSearchFailed": "Wyszukiwanie w serwisie YouTube nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
         "downloadFailed": "Pobieranie nie powiodło się",
@@ -5623,11 +5689,11 @@
       "radioTab": {
         "selectServerTitle": "Wybierz serwer",
         "selectServerDescription": "Wybierz serwer do zarządzania stacjami radiowymi.",
-        "presets": "",
+        "presets": "Biblioteka stacji",
         "addStation": "Dodaj stację",
         "startBotToPlayHint": "Najpierw uruchom bota muzycznego, aby odtwarzać stacje radiowe.",
         "noStationsTitle": "Brak stacji radiowych",
-        "noStationsDescription": "",
+        "noStationsDescription": "Dodaj stacje ręcznie lub z biblioteki stacji, aby rozpocząć odtwarzanie.",
         "selectRunningBotFirst": "Najpierw wybierz uruchomionego bota",
         "playingRadio": "Odtwarzanie audycji radiowych",
         "playRadioFailed": "Nie udało się odtworzyć radia",
@@ -5642,23 +5708,23 @@
         "genreLabel": "Gatunek (opcjonalnie)",
         "genrePlaceholder": "Pop, Rock, Elektroniczna...",
         "stationNamePlaceholder": "Nazwa stacji",
-        "presetsTitle": "",
-        "presetsDescription": "",
+        "presetsTitle": "Biblioteka stacji",
+        "presetsDescription": "Wbudowane i własne stacje, współdzielone przez wszystkie połączenia z serwerami. Przycisk Dodaj umieszcza stację na tym serwerze.",
         "noPresetsAvailable": "Brak dostępnych gotowych stacji.",
         "deleteStationTitle": "Usunąć stację radiową?",
         "deleteStationDescription": "Spowoduje to usunięcie tej stacji z Twojej listy.",
         "stationRemoved": "Stacja usunięta",
-        "ownStation": "",
-        "onThisServer": "",
-        "hidePreset": "",
-        "showPreset": "",
-        "hiddenPresets": "",
-        "newLibraryStation": "",
-        "libraryStationDescription": "",
-        "editLibraryStationTitle": "",
-        "libraryUrlTaken": "",
-        "deleteLibraryStationTitle": "",
-        "deleteLibraryStationDescription": ""
+        "ownStation": "Własna",
+        "onThisServer": "Dodano",
+        "hidePreset": "Ukryj dla wszystkich",
+        "showPreset": "Pokaż",
+        "hiddenPresets": "Ukryte stacje wbudowane ({{count}})",
+        "newLibraryStation": "Nowa stacja",
+        "libraryStationDescription": "Własna stacja we wspólnej bibliotece dla każdego połączenia z serwerem. Stacje dodane już wcześniej do serwera pozostają bez zmian.",
+        "editLibraryStationTitle": "Edytuj stację z biblioteki",
+        "libraryUrlTaken": "Stacja o tym adresie URL znajduje się już w bibliotece",
+        "deleteLibraryStationTitle": "Usunąć stację z biblioteki?",
+        "deleteLibraryStationDescription": "Serwery, które już ją dodały, zachowają swoją kopię."
       },
       "videoTab": {
         "noBotsTitle": "Brak dostępnych botów",
@@ -5872,6 +5938,8 @@
       "otherRoles": "Ten przepływ pozwala innym rolom podjąć decyzję w sprawie tego zatwierdzenia.",
       "noneTitle": "Brak oczekujących",
       "noneDescription": "Żaden przepływ nie oczekuje teraz na zatwierdzenie.",
+      "noneHereDescription": "",
+      "showAllServers": "",
       "recent": "Ostatnio rozpatrzone",
       "approvedToast": "Zatwierdzono — przepływ jest kontynuowany.",
       "rejectedToast": "Odrzucono — przepływ przechodzi dalej wyjściem „odrzucono”.",
@@ -5884,6 +5952,10 @@
         "expired": "Wygasło",
         "cancelled": "Anulowano"
       },
+      "elsewhere_one": "",
+      "elsewhere_few": "",
+      "elsewhere_many": "",
+      "elsewhere_other": "",
       "eventData_one": "Dane wyzwalacza ({{count}} wartość)",
       "eventData_few": "Dane wyzwalacza ({{count}} wartości)",
       "eventData_many": "Dane wyzwalacza ({{count}} wartości)",
@@ -5891,6 +5963,15 @@
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "Wysokość",
+      "auto": "Automatyczna",
+      "fill": "Wypełnij okno",
+      "custom": "Niestandardowa",
+      "pixels": "Wysokość w pikselach ({{min}}-{{max}})",
+      "button": "Wysokość elementu {{name}}",
+      "saveFailed": "Nie udało się zapisać wysokości"
+    },
     "clientGroups": {
       "title": "Grupy serwera użytkownika {{name}}",
       "hint": "Zaznacz grupy serwera, do których klient powinien należeć. Każda zmiana jest zapisywana osobno.",
@@ -5917,8 +5998,8 @@
       "thumbnailAlt": "Podgląd transmisji na żywo",
       "replayHint": "Uruchamia kanał ponownie - musi być w tej chwili nadawany na żywo",
       "errors": {
-        "disabled": "Transmisje na żywo są wyłączone. Administrator może na nie zezwolić w sekcji Ustawienia → Strumieniowanie.",
-        "videoDisabled": "Transmisje na żywo jako wideo są wyłączone. Administrator może na nie zezwolić w sekcji Ustawienia → Strumieniowanie.",
+        "disabled": "",
+        "videoDisabled": "",
         "offline": "Kanał nie nadaje w tej chwili na żywo."
       },
       "ended": {
@@ -5929,23 +6010,23 @@
     },
     "flowTemplates": {
       "duplicate": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "copyName": "",
-        "connection": "",
-        "virtualServer": "",
-        "sameServerOnly": "",
-        "sameServer": "",
-        "otherServer": "",
-        "objects": "",
-        "disabledNote": "",
-        "submit": "",
-        "done": "",
-        "failed": "",
-        "missingGlobals": "",
-        "warningsTitle": "",
-        "open": ""
+        "button": "Duplikuj",
+        "title": "Duplikuj „{{name}}”",
+        "hint": "Tworzy niezależną kopię wraz z podprzepływami. Oryginał pozostaje bez zmian.",
+        "copyName": "{{name}} (Kopia)",
+        "connection": "Połączenie",
+        "virtualServer": "Serwer wirtualny",
+        "sameServerOnly": "Kopia jest tworzona na tym samym serwerze wirtualnym. Tylko administrator może skopiować na inny serwer wirtualny.",
+        "sameServer": "Ten sam serwer wirtualny: kanały i grupy są zachowywane.",
+        "otherServer": "Inny serwer wirtualny: wybierz na nim odpowiadające kanały i grupy.",
+        "objects": "Kanały, grupy i boty muzyczne",
+        "disabledNote": "Kopia jest tworzona jako wyłączona. Podprzepływy są zawsze kopiowane jako nowe podprzepływy. Historia wersji oraz uruchomienia nie są kopiowane.",
+        "submit": "Duplikuj",
+        "done": "Utworzono „{{name}}” (wyłączony).",
+        "failed": "Duplikowanie nie powiodło się",
+        "missingGlobals": "Zmienne globalne, których jeszcze nie ma na docelowym serwerze wirtualnym: {{names}}. Przepływ tworzy je przy pierwszym zapisie lub dodaj je na karcie „Zmienne globalne”.",
+        "warningsTitle": "W tych miejscach mogą nadal znajdować się kanały lub grupy z oryginalnego serwera, które nie zostały przypisane:",
+        "open": "Otwórz przepływ"
       },
       "import": "Importuj",
       "importTitle": "Importuj szablon przepływu",
@@ -6066,6 +6147,7 @@
       "saveFailed": "Nie udało się zapisać ustawień liczby osób online"
     },
     "serverSelector": {
+      "allServers": "",
       "selectServer": "Wybierz serwer...",
       "selectVirtualServer": "Serwer wirtualny..."
     },
@@ -6082,6 +6164,10 @@
     "restartNotice": {
       "title": "Menedżer jest nieosiągalny",
       "message": "Najprawdopodobniej uruchamia się ponownie, na przykład w celu aktualizacji. Ta strona wznowi działanie samoczynnie, gdy tylko ponownie odpowie."
+    },
+    "newVersionBanner": {
+      "message": "",
+      "reload": ""
     },
     "ytCookieBanner": {
       "message": "Pliki cookie serwisu YouTube przestały działać – wyświetlanie treści z ograniczeniami wiekowymi lub dostępnych wyłącznie dla członków oraz wyszukiwanie mogą nie działać prawidłowo, dopóki nie zostaną odświeżone w <1>Ustawieniach → YouTube</1>."
@@ -6161,7 +6247,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} użytkowników",
       "uptime": "czas działania: {{uptime}}",
-      "footer": ""
+      "footer": "Widżet TS6 Orbit"
     },
     "widgetManager": {
       "title": {
@@ -6172,6 +6258,7 @@
       },
       "newWidget": "Nowy widget",
       "noWidgets": "Brak widżetów. Utwórz jeden, aby osadzić status swojego serwera na zewnętrznych stronach.",
+      "noneHere": "",
       "serverLabel": "Serwer: {{name}} | VS {{vs}}",
       "embed": "Osadź",
       "preview": "Podgląd",
@@ -6182,6 +6269,10 @@
       "showChannelTree": "Pokaż drzewo kanałów",
       "showClients": "Pokaż klientów",
       "hideEmptyChannels": "Ukryj puste kanały",
+      "showBanners": "",
+      "showBannersHint": "",
+      "bannerChannels": "",
+      "bannerChannelsHint": "",
       "maxChannelDepth": "Maksymalna głębokość kanałów: {{depth}}",
       "regenerateToken": "Wygeneruj ponownie token",
       "imageUrls": "Adresy URL obrazów",
@@ -6190,79 +6281,85 @@
       "pngLabel": "PNG (na fora / do sygnatur):",
       "htmlImgLabel": "Znacznik HTML img:",
       "bbcodeLabel": "BBCode na forum (używa PNG):",
-      "displayMode": "",
+      "displayMode": "Wyświetlanie",
       "displayModes": {
-        "simple": "",
-        "page": ""
+        "simple": "Prosty widżet",
+        "page": "Publiczna strona serwera"
       },
       "displayModeHints": {
-        "simple": "",
-        "page": ""
+        "simple": "Kompaktowy widżet do osadzania na innych stronach internetowych.",
+        "page": "Pełna strona publiczna z nawigacją, całym drzewem kanałów oraz odnośnikami do bezpośredniego dołączania do każdego kanału."
       },
-      "publicPath": "",
-      "publicPathPlaceholder": "",
-      "publicPathHint": "",
-      "publicAddress": "",
-      "publicAddressHint": "",
-      "channelVisibility": "",
+      "publicPath": "Czytelny adres ścieżki (opcjonalnie)",
+      "publicPathPlaceholder": "mój-serwer",
+      "publicPathHint": "3–40 znaków: a-z, 0-9 oraz „-”. Odnośnik z tokenem również zawsze działa.",
+      "publicAddress": "Publiczny adres dla odnośników dołączania (opcjonalnie)",
+      "publicAddressHint": "Nazwa hosta lub adres IP, z którym łączą się odwiedzający. Puste = adres połączenia z serwerem.",
+      "channelVisibility": "Widoczne kanały",
       "visibility": {
-        "all": "",
-        "selected": ""
+        "all": "Wszystkie kanały",
+        "selected": "Wybrane kanały"
       },
-      "visibilityHint": "",
-      "channelsLoadFailed": "",
-      "selectAllChannels": "",
-      "selectNoChannels": "",
-      "channelsSelected": "",
+      "visibilityHint": "Tylko zaznaczone kanały oraz znajdujący się na nich użytkownicy są widoczni publicznie — dotyczy to również ich awatarów i ikon. Kanały utworzone później pozostają ukryte, dopóki ich nie zaznaczysz.",
+      "channelsLoadFailed": "Nie udało się wczytać listy kanałów.",
+      "selectAllChannels": "Zaznacz wszystkie",
+      "selectNoChannels": "Odznacz wszystkie",
+      "channelsSelected": "Zaznaczono {{count}} z {{total}}",
       "errors": {
-        "pathTaken": "",
-        "pathInvalid": "",
-        "addressInvalid": "",
-        "saveFailed": "",
-        "sectionsInvalid": "",
-        "faqIncomplete": ""
+        "pathTaken": "Inny widżet korzysta już z tej ścieżki.",
+        "pathInvalid": "Ścieżka może zawierać wyłącznie znaki a-z, 0-9 oraz „-” (3–40 znaków, nie może zaczynać się ani kończyć znakiem „-”).",
+        "addressInvalid": "Wpisz wyłącznie nazwę hosta lub adres IP (bez portu i bez „ts3server://”).",
+        "saveFailed": "Nie udało się zapisać widżetu.",
+        "sectionsInvalid": "Nie udało się zapisać sekcji O nas, Regulamin lub FAQ: sprawdź długość tekstów oraz czy każdy wpis zawiera pytanie i odpowiedź.",
+        "faqIncomplete": "Każdy wpis w FAQ musi zawierać pytanie oraz odpowiedź."
       },
-      "pageLinks": "",
-      "pageLinksHint": "",
+      "pageLinks": "Odnośniki do strony publicznej",
+      "pageLinksHint": "Skonfiguruj domenę, HTTPS oraz odwrotne proxy (reverse proxy) przed menedżerem, aby opublikować stronę.",
       "sections": {
-        "title": "",
-        "hint": "",
-        "rulesEnabled": "",
-        "rules": "",
-        "faqEnabled": "",
-        "answer": "",
-        "faqEntry": "",
-        "questionPlaceholder": "",
-        "addEntry": "",
-        "removeEntry": "",
-        "moveEarlier": "",
-        "moveLater": "",
-        "dragHandle": "",
-        "write": "",
-        "preview": "",
-        "previewEmpty": "",
+        "title": "O nas, regulamin i FAQ",
+        "hint": "Dodatkowe sekcje strony publicznej. Sekcja wyłączona lub pusta nie pojawia się w nawigacji strony.",
+        "aboutEnabled": "Pokaż sekcję O nas",
+        "about": "O nas",
+        "rulesEnabled": "Pokaż regulamin",
+        "rules": "Regulamin",
+        "faqEnabled": "Pokaż FAQ",
+        "answer": "Odpowiedź",
+        "faqEntry": "Wpis {{n}}",
+        "questionPlaceholder": "Pytanie",
+        "addEntry": "Dodaj pytanie",
+        "removeEntry": "Usuń {{name}}",
+        "moveEarlier": "Przesuń {{name}} w górę",
+        "moveLater": "Przesuń {{name}} w dół",
+        "dragHandle": "Przenieś {{name}}",
+        "write": "Edytuj",
+        "preview": "Podgląd",
+        "previewEmpty": "Nie ma jeszcze nic do wyświetlenia.",
         "format": {
-          "label": "",
-          "heading": "",
-          "bold": "",
-          "italic": "",
-          "list": "",
-          "ordered": "",
-          "link": "",
+          "label": "Formatowanie pola {{field}}",
+          "heading": "Nagłówek",
+          "bold": "Pogrubienie",
+          "italic": "Kursywa",
+          "list": "Lista punktowana",
+          "ordered": "Lista numerowana",
+          "link": "Odnośnik (tylko http lub https)",
           "sample": {
-            "bold": "",
-            "italic": "",
-            "link": ""
+            "bold": "pogrubiony tekst",
+            "italic": "tekst kursywą",
+            "link": "tekst odnośnika"
           }
         },
         "dnd": {
-          "instructions": "",
-          "start": "",
-          "over": "",
-          "end": "",
-          "cancel": ""
+          "instructions": "Naciśnij spację lub Enter, aby podnieść pytanie. Przesuwaj je klawiszami strzałek, upuść spacją lub Enterem, anuluj klawiszem Escape.",
+          "start": "Podniesiono {{name}}.",
+          "over": "Element {{name}} znajduje się teraz w miejscu {{target}}.",
+          "end": "Upuszczono {{name}} w miejsce {{target}}.",
+          "cancel": "Anulowano przenoszenie, element {{name}} pozostaje na swoim miejscu."
         }
-      }
+      },
+      "elsewhere_one": "",
+      "elsewhere_few": "",
+      "elsewhere_many": "",
+      "elsewhere_other": ""
     },
     "videoPlayer": {
       "failedToConnect": "Nie udało się połączyć",
@@ -6311,29 +6408,29 @@
       "kick": "Wyrzuć"
     },
     "flowLibrary": {
-      "tab": "",
-      "builtInTab": "",
-      "hint": "",
-      "empty": "",
-      "byOn": "",
-      "unknownUser": "",
-      "deploy": "",
-      "deployTitle": "",
-      "deployAdminOnly": "",
-      "takeFile": "",
-      "saveTitle": "",
-      "saveHint": "",
-      "saveAs": "",
-      "saveNew": "",
-      "replace": "",
-      "save": "",
-      "saved": "",
-      "saveFailed": "",
-      "deleteTitle": "",
-      "confirmDelete": "",
-      "deleted": "",
-      "deleteFailed": "",
-      "loadFailed": ""
+      "tab": "Moje szablony",
+      "builtInTab": "Wbudowane",
+      "hint": "Szablony zapisane dla całej tej instancji. Pozostają na miejscu nawet po usunięciu oryginalnego przepływu lub jego serwera.",
+      "empty": "Brak szablonów. Zapisz przepływ za pomocą przycisku zakładki na liście przepływów.",
+      "byOn": "przez {{name}}, {{date}}",
+      "unknownUser": "usunięty użytkownik",
+      "deploy": "Wdróż",
+      "deployTitle": "Wdróż szablon",
+      "deployAdminOnly": "Szablon może wdrożyć wyłącznie administrator, podobnie jak w przypadku importu.",
+      "takeFile": "Dodaj plik",
+      "saveTitle": "Zapisz jako szablon",
+      "saveHint": "Zapisuje przepływ wraz z podprzepływami w bibliotece szablonów. Tajne klucze są czyszczone, a kanały i grupy wybiera się ponownie podczas wdrażania.",
+      "saveAs": "Zapisz jako",
+      "saveNew": "Nowy szablon",
+      "replace": "Zastąp „{{name}}” (v{{version}})",
+      "save": "Zapisz",
+      "saved": "Zapisano szablon „{{name}}” (v{{version}})",
+      "saveFailed": "Nie udało się zapisać szablonu",
+      "deleteTitle": "Usuń szablon",
+      "confirmDelete": "Usunąć szablon „{{name}}” z biblioteki? Wdrożone z niego przepływy pozostaną.",
+      "deleted": "Szablon został usunięty",
+      "deleteFailed": "Nie udało się usunąć szablonu",
+      "loadFailed": "Nie udało się wczytać szablonu"
     },
     "templateGallery": {
       "title": "Szablony przepływów",
@@ -6666,7 +6763,6 @@
       "hint": "Uprawnienia kanału ustawione bezpośrednio na samym kanale. Puste pole oznacza brak ustawienia; wyczyszczenie ustawionego wcześniej pola usuwa to uprawnienie.",
       "notSet": "nie ustawiono",
       "wholeNumbers": "Dozwolone są wyłącznie liczby całkowite od -2147483647 do 2147483647.",
-      "loadFailed": "Nie udało się wczytać uprawnień kanału.",
       "saveFailed": "Pozostałe zmiany zostały zapisane, ale nie udało się ustawić tych uprawnień: {{list}}",
       "createdButFailed": "Kanał został utworzony, ale nie udało się ustawić tych uprawnień: {{list}}",
       "cidUnknown": "nie udało się odnaleźć ID nowego kanału",
@@ -6707,7 +6803,6 @@
       "iconRemove": "Usuń ikonę",
       "iconHint": "Zapisywane jako uprawnienie kanału i_icon_id, więc pojawia się również w sekcji Uprawnienia.",
       "iconSaveFailed": "Ustawienia kanału zostały zapisane, ale nie udało się zmienić ikony: {{reason}}",
-      "iconChangeFailed": "Nie udało się zmienić ikony",
       "topic": "Temat",
       "leaveEmptyToKeep": "Pozostaw puste, aby zachować bieżący",
       "codec": "Kodek",
@@ -6741,29 +6836,30 @@
     },
     "publicPage": {
       "nav": {
-        "label": "",
-        "channels": "",
-        "rules": "",
-        "faq": ""
+        "label": "Sekcje strony",
+        "channels": "Kanały",
+        "about": "O nas",
+        "rules": "Regulamin",
+        "faq": "FAQ"
       },
       "status": {
-        "online": "",
-        "away": "",
-        "idle": "",
-        "muted": ""
+        "online": "Online",
+        "away": "Nieobecny (AFK)",
+        "idle": "Bezczynny",
+        "muted": "Wyciszony"
       },
-      "passwordChannel": "",
-      "joinChannel": "",
-      "channelsTitle": "",
-      "faqTitle": "",
+      "passwordChannel": "Chroniony hasłem: dołącz do niego z poziomu klienta TeamSpeak",
+      "joinChannel": "Dołącz do „{{name}}” w TeamSpeak",
+      "channelsTitle": "Kanały",
+      "faqTitle": "Często zadawane pytania (FAQ)",
       "treeHint": "",
-      "noChannels": "",
-      "address": "",
-      "online": "",
-      "onlineCount": "",
-      "joinServer": "",
-      "alreadyConnected": "",
-      "projectLink": ""
+      "noChannels": "Brak kanałów do wyświetlenia.",
+      "address": "Adres",
+      "online": "Online",
+      "onlineCount": "{{count}} / {{max}}",
+      "joinServer": "Dołącz do serwera",
+      "alreadyConnected": "Jesteś już połączony z tym serwerem? W takim razie przełącz kanał bezpośrednio w kliencie TeamSpeak — TeamSpeak ignoruje odnośniki do serwera, z którym jest już połączony.",
+      "projectLink": "TS6 Orbit — Beyond Server Management (GitHub, otwiera się w nowej karcie)"
     }
   },
   "data": {
@@ -6873,7 +6969,7 @@
           "description": "Wysyła wiadomość powitalną lub zaczepkę po dołączeniu klienta do serwera, z poleceniem rezygnacji oraz wykluczeniami grup serwera.",
           "variablesHint": [
             "{{event.client_nickname}} - pseudonim dołączającego klienta",
-            "",
+            "{{temp.onlineCount}} — klienci głosowi aktualnie online (połączenia Query nigdy nie są wliczane; grupy oraz boty muzyczne można wykluczyć poniżej)",
             "{{temp.dbInfo.0.client_totalconnections}} - łączna liczba połączeń tego klienta",
             "{{temp.teamOnline}} - członkowie zespołu online w tej chwili (działa tylko wtedy, gdy poniżej ustawiono Grupy zespołu)"
           ],
@@ -6890,17 +6986,17 @@
             },
             "ignoreGroupIds": {
               "label": "Ignorowane grupy (oddzielone przecinkami, opcjonalnie)",
-              "placeholder": "np. ID grup serwera Bota Muzycznego / Zespołu — ci klienci nigdy nie otrzymują wiadomości powitalnej"
-            },
-            "countExcludeGroupIds": {
-              "label": "",
               "placeholder": ""
             },
+            "countExcludeGroupIds": {
+              "label": "Grupy nieuwzględniane w {{temp.onlineCount}} (rozdzielone przecinkami, opcjonalnie)",
+              "placeholder": "np. 10,11 — te grupy nadal otrzymają wiadomość"
+            },
             "countExcludeMusicBots": {
-              "label": "",
+              "label": "Boty muzyczne tego menedżera w {{temp.onlineCount}}",
               "options": {
-                "0": "",
-                "1": ""
+                "0": "Wliczaj je",
+                "1": "Nie wliczaj ich"
               }
             },
             "teamGroupIds": {
@@ -7208,20 +7304,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "",
+          "description": "Sprawdza łączących się klientów za pomocą API wykrywania VPN oraz wyrzuca z serwera lub banuje użytkowników korzystających z VPN. Wysyła adres IP każdego klienta do wybranego dostawcy — upewnij się, że jest to zgodne z Twoimi obowiązkami dotyczącymi prywatności (wiki: Prywatność i hosting).",
           "fields": {
             "provider": {
-              "label": "",
-              "custom": ""
+              "label": "Dostawca",
+              "custom": "Własny dostawca"
             },
             "apiSecret": {
-              "label": ""
+              "label": "Tajny klucz przechowujący klucz API (opcjonalnie; utwórz go na karcie Tajne klucze i zezwól na hosta dostawcy)"
             },
             "apiUrl": {
-              "label": ""
+              "label": "Adres URL API (użyj zmiennej {{ip}}, a klucza jako {{secret.name}})"
             },
             "condition": {
-              "label": ""
+              "label": "Warunek wykrycia VPN (odpowiedź pod temp.vpn)"
             },
             "action": {
               "label": "Działanie dla VPN",
@@ -7625,19 +7721,65 @@
   },
   "errors": {
     "protectedTarget": "W chronionej grupie serwera - tylko administrator może to zrobić: {{names}}",
+    "reason": {
+      "timeout": "",
+      "tsRefused": "",
+      "connectionUnavailable": "",
+      "roleForbidden": "",
+      "entryGone": "",
+      "entryExists": "",
+      "systemError": "",
+      "botNotConnected": "",
+      "noVideoStream": "",
+      "videoStreamActive": "",
+      "videoSidecarOutdated": "",
+      "videoPortsFull": "",
+      "videoStreamStopped": "",
+      "sourceIsLive": "",
+      "sourceAgeRestricted": "",
+      "sourceLoginRequired": "",
+      "sourceBotCheck": "",
+      "sourceNotFound": "",
+      "sourceFailed": "",
+      "ytDlpMissing": "",
+      "cookieFileInvalid": "",
+      "githubUnreachable": "",
+      "githubTokenRejected": "",
+      "githubRateLimit": "",
+      "githubFailed": "",
+      "songFileGone": "",
+      "avatarTooLarge": "",
+      "avatarTooManyPixels": "",
+      "avatarType": "",
+      "avatarUnreadable": "",
+      "videoStreamLimit_one": "",
+      "videoStreamLimit_few": "",
+      "videoStreamLimit_many": "",
+      "videoStreamLimit_other": "",
+      "videoStreamServerLimit_one": "",
+      "videoStreamServerLimit_few": "",
+      "videoStreamServerLimit_many": "",
+      "videoStreamServerLimit_other": "",
+      "hiddenBots_one": "",
+      "hiddenBots_few": "",
+      "hiddenBots_many": "",
+      "hiddenBots_other": ""
+    },
     "ts": {
-      "groupNameExists": "Grupa o tej nazwie już istnieje",
+      "nothingChanged": "",
+      "duplicateEntry": "",
       "invalidGroup": "Nieprawidłowa grupa - mogła zostać usunięta",
-      "permAlreadySet": "To uprawnienie jest już ustawione w tej grupie",
-      "unknownPermission": "Ten serwer nie rozpoznaje jednego z uprawnień w pliku",
-      "cannotModifyDefaultGroup": "Nie można modyfikować uprawnień w grupie domyślnej/szablonowej",
-      "invalidPermValueSize": "Nieprawidłowy rozmiar wartości uprawnienia w pliku",
-      "invalidPermValue": "Nieprawidłowa wartość uprawnienia w pliku",
-      "insufficientModifyPower": "Niewystarczająca moc modyfikacji uprawnień dla jednej z zaimportowanych wartośc",
+      "permAlreadySet": "",
+      "unknownPermission": "",
+      "cannotModifyDefaultGroup": "",
+      "invalidPermValueSize": "",
+      "invalidPermValue": "",
+      "insufficientModifyPower": "",
       "channelIconChannelPower": "Twoja moc modyfikacji uprawnień jest zbyt niska, aby zmienić ikony: ten serwer wymaga wyższej wartości dla i_icon_id niż ta, którą posiada Twoje konto (i_permission_modify_power wobec i_needed_modify_power_icon_id).",
       "channelIconMissingPermission": "Nie masz uprawnień do zmiany ikony tego kanału (niewystarczające uprawnienia klienta, błąd przy {{permission}}).",
       "channelIconNoRights": "Nie masz uprawnień do zmiany ikony tego kanału (niewystarczające uprawnienia klienta).",
-      "channelIconModifyPower": "Twoja moc modyfikacji uprawnień jest zbyt niska, aby zmienić ikony: ten serwer wymaga wyższej wartości dla i_icon_id niż ta, którą posiada Twoje konto (i_permission_modify_power wobec i_needed_modify_power_icon_id)."
+      "channelIconModifyPower": "Twoja moc modyfikacji uprawnień jest zbyt niska, aby zmienić ikony: ten serwer wymaga wyższej wartości dla i_icon_id niż ta, którą posiada Twoje konto (i_permission_modify_power wobec i_needed_modify_power_icon_id).",
+      "addressBlocked": ""
     }
   }
 }
