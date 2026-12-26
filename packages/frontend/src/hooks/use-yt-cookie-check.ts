@@ -8,6 +8,7 @@ export function useYtCookieCheck() {
     queryFn: ytCookieCheckApi.get,
     staleTime: 60 * 60 * 1000, // backend itself only re-checks every 6h - no point polling more often than this
     refetchOnWindowFocus: false,
+    refetchInterval: (q) => (q.state.data && !q.state.data.checkedAt && !q.state.data.failure ? 5000 : false), // a backend that has just started is still checking
   });
 }
 

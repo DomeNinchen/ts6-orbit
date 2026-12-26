@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { LoungeHeader } from './LoungeHeader';
+import { NewVersionBanner } from './RestartNotice';
 import { ServerListError } from './ServerSelector';
 import { UpdateBanner } from './UpdateBanner';
 import { YtCookieBanner } from './YtCookieBanner';
@@ -32,6 +33,7 @@ export function AppLayout() {
     <div className="flex h-screen overflow-hidden">
       {!lounge && <Sidebar />}
       <div className="flex flex-1 flex-col overflow-hidden">
+        <NewVersionBanner />
         <UpdateBanner />
         <YtCookieBanner />
         {lounge ? <LoungeHeader /> : <Header />}
