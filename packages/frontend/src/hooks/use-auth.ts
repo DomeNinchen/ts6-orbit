@@ -50,9 +50,10 @@ export function useVerifyTotp() {
 }
 
 /**
- * Keeps the signed-in user's role and what it may do current: the admin can change a role's
- * permissions at any time and the backend applies that to the next request, so the UI asks
- * again every minute (and when the window gets focus).
+ * Keeps the signed-in user's role, what it may do and the profile picture current: the admin can
+ * change a role's permissions at any time and the backend applies that to the next request, so the
+ * UI asks again every minute (and when the window gets focus). The picture can be changed by the
+ * admin or in another tab; after a change of one's own, AvatarEditor asks at once.
  */
 export function useOwnRoleSync() {
   const authenticated = useAuthStore((s) => !!s.accessToken);
@@ -60,7 +61,7 @@ export function useOwnRoleSync() {
   const { data } = useQuery({ queryKey: ['auth-me'], queryFn: authApi.me, enabled: authenticated, refetchInterval: 60_000 });
   useEffect(() => {
     const me = data?.user;
-    if (me) updateUser({ role: me.role, permissions: me.permissions, roleName: me.roleName });
+    if (me) updateUser({ role: me.role, permissions: me.permissions, roleName: me.roleName, avatarVersion: me.avatarVersion });
   }, [data, updateUser]);
 }
 

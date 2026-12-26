@@ -14,6 +14,8 @@ interface UserInfo {
   authProvider?: 'local' | 'oidc';
   totpEnabled?: boolean;
   language?: string | null;
+  /** The profile picture's version, part of its address (components/shared/UserAvatar.tsx). Null without a picture. */
+  avatarVersion?: number | null;
 }
 
 interface AuthStore {

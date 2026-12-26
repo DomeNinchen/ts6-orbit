@@ -18,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserAvatar } from '@/components/shared/UserAvatar';
+import { AvatarEditor } from '@/components/settings/AvatarEditor';
 import { NetworkTab } from '@/components/settings/NetworkTab';
 import { RolePermissions } from '@/components/settings/RolePermissions';
 import { useRoleSetup } from '@/hooks/use-roles';
@@ -142,6 +144,7 @@ export default function Settings() {
 
 function AccountTab() {
   const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -173,6 +176,15 @@ function AccountTab() {
   return (
     <div className="max-w-md lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
       <Card className="card-hero">
+        <CardHeader>
+          <CardTitle className="text-sm font-medium">{t('pages.settings.avatar.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {user && <AvatarEditor userId={user.id} version={user.avatarVersion} name={user.displayName} />}
+        </CardContent>
+      </Card>
+
+      <Card className="card-hero mt-4 lounge:mt-0">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.account.changePasswordTitle')}</CardTitle>
         </CardHeader>
@@ -974,6 +986,8 @@ function UsersTab() {
     if (!q) return userList;
     return userList.filter((u: any) => u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q));
   }, [userList, search]);
+  // Without any picture the list needs no column for them; with one, the other rows get the default symbol so the names stay aligned.
+  const anyAvatar = userList.some((u: any) => u.avatarVersion !== null);
   const { data: servers, error: serversError } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const serverList = useMemo(() => (Array.isArray(servers) ? servers : []), [servers]);
   // For the role preview: which connections have no protected server group yet.
@@ -1067,6 +1081,7 @@ function UsersTab() {
                 <tr key={u.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-3 py-2.5 font-mono-data text-xs">
                     <div className="flex items-center gap-1.5">
+                      {anyAvatar && <UserAvatar userId={u.id} version={u.avatarVersion} size={24} />}
                       {u.username}
                       {u.authProvider === 'oidc' && <Badge variant="outline" className="text-[9px]">{t('pages.settings.users.ssoBadge')}</Badge>}
                     </div>
@@ -1214,6 +1229,10 @@ function UsersTab() {
           <DialogHeader><DialogTitle className="text-sm">{t('pages.settings.users.editUserTitle')}</DialogTitle></DialogHeader>
           {editUser && (
             <div className="space-y-3">
+              <div>
+                <Label className="text-xs mb-1.5 block">{t('pages.settings.avatar.title')}</Label>
+                <AvatarEditor userId={editUser.id} version={userList.find((u: any) => u.id === editUser.id)?.avatarVersion} name={editUser.displayName} />
+              </div>
               <div><Label className="text-xs">{t('common.username')}</Label><Input value={editUser.username} onChange={(e) => setEditUser({ ...editUser, username: e.target.value })} /></div>
               <div><Label className="text-xs">{t('pages.settings.users.colDisplayName')}</Label><Input value={editUser.displayName} onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })} /></div>
             </div>

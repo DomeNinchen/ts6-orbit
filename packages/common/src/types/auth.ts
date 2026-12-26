@@ -9,6 +9,9 @@ export type UserRole = 'admin' | 'server-admin' | 'moderator' | 'viewer' | 'bot-
 /** A role the admin defined (permissions.ts: CustomRoleKey). */
 export type CustomRoleKey = `custom:${number}`;
 
+/** How large a web user's profile picture may be (PNG, JPEG or WebP). */
+export const USER_AVATAR_MAX_BYTES = 1024 * 1024;
+
 export interface JwtPayload {
   id: number;
   username: string;

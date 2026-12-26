@@ -44,6 +44,17 @@ model User {
   settings       UserSetting[]
   userTemplates  UserTemplate[]
   telegramLink   TelegramLink?
+  avatar         UserAvatar?
+}
+
+// A web user's profile picture (#679). Its own table, because the whole User row is read on every
+// login, token refresh and /auth/me: only updatedAt (the picture's version) is read along with it.
+model UserAvatar {
+  userId    Int      @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mimeType  String
+  updatedAt DateTime @updatedAt
 }
 
 // Per-user settings that follow the account to every browser (dashboard layout, ...): one row

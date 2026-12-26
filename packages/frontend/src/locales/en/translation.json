@@ -2346,6 +2346,18 @@
         "confirmNewPasswordPlaceholder": "Repeat new password",
         "changing": "Changing..."
       },
+      "avatar": {
+        "title": "Profile Picture",
+        "upload": "Upload",
+        "change": "Change",
+        "uploading": "Uploading...",
+        "remove": "Remove",
+        "hint": "PNG, JPEG or WebP, up to 1 MB. Shown round, cut to its middle. Everyone who can sign in here sees it.",
+        "saved": "Profile picture saved",
+        "removed": "Profile picture removed",
+        "removeTitle": "Remove Profile Picture",
+        "removeDescription": "The picture will be deleted. The default symbol is shown again in its place."
+      },
       "twoFactor": {
         "title": "Two-Factor Authentication",
         "description": "Adds a one-time code from an authenticator app (Google Authenticator, Authy, ...) on top of your password.",
@@ -7428,7 +7440,11 @@
       "githubTokenRejected": "GitHub rejected the saved token. It may have expired or been revoked.",
       "githubRateLimit": "GitHub's hourly request limit for this server's address is used up. A token under Settings → Update Status raises it, or try again later.",
       "githubFailed": "GitHub did not deliver the versions ({{detail}}).",
-      "songFileGone": "The file of this song no longer exists on the server."
+      "songFileGone": "The file of this song no longer exists on the server.",
+      "avatarTooLarge": "The picture is larger than 1 MB. Choose a smaller one.",
+      "avatarTooManyPixels": "The picture has {{detail}} pixels, at most 64 megapixels are allowed. Scale it down first.",
+      "avatarType": "The content of this file is {{detail}}. A profile picture must be PNG, JPEG or WebP.",
+      "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture."
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { ServerSelector } from './ServerSelector';
 import { GlobalSearchButton } from './GlobalSearch';
 import { useVisibleNavSections } from './Sidebar';
@@ -75,10 +76,17 @@ export function LoungeHeader() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-8 gap-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sidebar-accent-foreground text-xs font-bold text-sidebar">
-                  {user?.displayName?.[0]?.toUpperCase() ?? '?'}
-                </span>
-                <span className="hidden text-sm sm:inline">{user?.displayName}</span>
+                <UserAvatar
+                  userId={user?.id}
+                  version={user?.avatarVersion}
+                  size={24}
+                  fallback={(
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sidebar-accent-foreground text-xs font-bold text-sidebar">
+                      {user?.displayName?.[0]?.toUpperCase() ?? '?'}
+                    </span>
+                  )}
+                />
+                <span className="text-sm max-sm:sr-only">{user?.displayName}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">

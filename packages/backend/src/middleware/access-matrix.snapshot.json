@@ -3500,6 +3500,24 @@
     "server-admin": "403",
     "moderator": "403"
   },
+  "PUT /api/users/:userId/avatar": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "403",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
+  "DELETE /api/users/:userId/avatar": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "403",
+    "bot-operator": "403",
+    "music-operator": "403",
+    "server-admin": "403",
+    "moderator": "403"
+  },
   "GET /api/users/:userId/sessions": {
     "portal": "401",
     "admin": "ok",
@@ -3544,6 +3562,15 @@
     "music-operator": "403",
     "server-admin": "403",
     "moderator": "403"
+  },
+  "GET /api/user-avatars/:userId/:version": {
+    "portal": "401",
+    "admin": "ok",
+    "viewer": "ok",
+    "bot-operator": "ok",
+    "music-operator": "ok",
+    "server-admin": "ok",
+    "moderator": "ok"
   },
   "GET /api/user-settings": {
     "portal": "401",

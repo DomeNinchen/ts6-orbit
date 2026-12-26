@@ -52,6 +52,10 @@ const REASON_KEYS: Record<number | string, string> = {
   GITHUB_TOKEN_REJECTED: 'errors.reason.githubTokenRejected',
   GITHUB_RATE_LIMIT: 'errors.reason.githubRateLimit',
   GITHUB_FAILED: 'errors.reason.githubFailed',
+  AVATAR_TOO_LARGE: 'errors.reason.avatarTooLarge',
+  AVATAR_TOO_MANY_PIXELS: 'errors.reason.avatarTooManyPixels',
+  AVATAR_TYPE: 'errors.reason.avatarType',
+  AVATAR_UNREADABLE: 'errors.reason.avatarUnreadable',
 };
 
 /** What really went wrong, for anything that failed: a request to this app's API, or something in the browser itself. */
@@ -65,6 +69,7 @@ export function errorReason(err: any, t: TFunction): string {
   const data = response.data;
   if (!data?.error && data?.code === undefined) {
     // Not the backend's JSON: a proxy in front of it answered in its place
+    if (response.status === 413) return t('pages.files.errors.proxyTooLarge');
     return [502, 503, 504].includes(response.status)
       ? t('pages.permissions.why.error.network')
       : t('pages.files.errors.noReason', { status: response.status });
