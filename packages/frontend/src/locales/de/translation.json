@@ -5850,6 +5850,10 @@
       "title": "Der Manager ist nicht erreichbar",
       "message": "Wahrscheinlich startet er gerade neu, zum Beispiel für ein Update. Diese Seite macht von selbst weiter, sobald er wieder antwortet."
     },
+    "newVersionBanner": {
+      "message": "Neue Version geladen. Nicht gespeicherte Eingaben gehen beim Neuladen der Seite verloren.",
+      "reload": "Seite neu laden"
+    },
     "ytCookieBanner": {
       "message": "YouTube-Cookies funktionieren nicht mehr — altersbeschränkte/mitgliederexklusive Inhalte und Suchen können fehlschlagen, bis sie unter <1>Einstellungen → YouTube</1> aktualisiert wurden."
     },
