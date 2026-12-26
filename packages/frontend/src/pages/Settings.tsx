@@ -39,7 +39,7 @@ import { useUiStore } from '@/stores/ui.store';
 import { useLanguagePreference } from '@/hooks/use-language';
 import i18n, { SUPPORTED_LANGUAGES, nativeLanguageName } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
+import { settingsTabsFor, resolveSettingsTab, SETTINGS_CARDS } from '@/lib/settings-tabs';
 import { checkFailureReason, errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -174,7 +174,7 @@ function AccountTab() {
   };
 
   return (
-    <div className="max-w-md lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.avatar.title')}</CardTitle>
@@ -184,7 +184,7 @@ function AccountTab() {
         </CardContent>
       </Card>
 
-      <Card className="card-hero mt-4 lounge:mt-0">
+      <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.account.changePasswordTitle')}</CardTitle>
         </CardHeader>
@@ -263,7 +263,7 @@ function TwoFactorCard() {
 
   return (
     <>
-      <Card className="card-hero mt-4 lounge:mt-0">
+      <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t('pages.settings.twoFactor.title')}</CardTitle>
           <Badge variant={user?.totpEnabled ? 'default' : 'secondary'} className="text-[10px]">
@@ -478,7 +478,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.webgui.language.title')}</CardTitle>
@@ -1539,7 +1539,7 @@ function YouTubeTab() {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.youtube.title')}</CardTitle>
@@ -1714,7 +1714,7 @@ function DebugTab() {
   if (error && !flags) return <LoadError error={error} />;
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.debug.loggingTitle')}</CardTitle>
@@ -1868,16 +1868,16 @@ function RestartTab() {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.settings.restart.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            {t('pages.settings.restart.descriptionPart1')} <strong>{t('pages.settings.restart.notEmphasis')}</strong> {t('pages.settings.restart.descriptionPart2')}
-          </p>
+    <Card className="card-hero">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">{t('pages.settings.restart.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="max-w-3xl text-xs text-muted-foreground">
+          {t('pages.settings.restart.descriptionPart1')} <strong>{t('pages.settings.restart.notEmphasis')}</strong> {t('pages.settings.restart.descriptionPart2')}
+        </p>
 
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-x-8 gap-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
               <Label className="text-xs">{t('pages.settings.restart.restartBackendLabel')}</Label>
@@ -1921,17 +1921,17 @@ function RestartTab() {
               ))}
             </div>
           </div>
+        </div>
 
-          <Button
-            size="sm"
-            disabled={!draft || save.isPending}
-            onClick={() => draft && save.mutate(draft)}
-          >
-            {save.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <Button
+          size="sm"
+          disabled={!draft || save.isPending}
+          onClick={() => draft && save.mutate(draft)}
+        >
+          {save.isPending ? t('common.saving') : t('common.save')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1958,16 +1958,16 @@ function SsoTab() {
   const update = (patch: Partial<OidcSettingsInput>) => setDraft({ ...active, ...patch });
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.settings.sso.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            {t('pages.settings.sso.descriptionPart1')} <strong>{t('pages.settings.sso.viewerEmphasis')}</strong> {t('pages.settings.sso.descriptionPart2')}
-          </p>
+    <Card className="card-hero">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">{t('pages.settings.sso.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="max-w-3xl text-xs text-muted-foreground">
+          {t('pages.settings.sso.descriptionPart1')} <strong>{t('pages.settings.sso.viewerEmphasis')}</strong> {t('pages.settings.sso.descriptionPart2')}
+        </p>
 
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2 xl:grid-cols-3">
           <div className="flex items-center justify-between gap-4">
             <div>
               <Label className="text-xs">{t('common.enabled')}</Label>
@@ -2012,13 +2012,13 @@ function SsoTab() {
             <p className="text-[11px] text-muted-foreground">{t('pages.settings.sso.redirectUriHint')}</p>
             <p className="text-[11px] font-mono-data mt-0.5 break-all">{window.location.origin}/api/auth/oidc/callback</p>
           </div>
+        </div>
 
-          <Button size="sm" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>
-            {save.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <Button size="sm" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>
+          {save.isPending ? t('common.saving') : t('common.save')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -2061,7 +2061,7 @@ function UpdateStatusTab() {
   ];
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t('pages.settings.updateStatus.title')}</CardTitle>

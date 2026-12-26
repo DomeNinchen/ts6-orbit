@@ -40,7 +40,7 @@ export function TelegramLinkCard() {
 
   if (error && !data) {
     return (
-      <Card className="card-hero mt-4 lounge:mt-0">
+      <Card className="card-hero">
         <CardHeader><CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle></CardHeader>
         <CardContent><LoadError error={error} /></CardContent>
       </Card>
@@ -51,7 +51,7 @@ export function TelegramLinkCard() {
   const openCode = data.link ? null : code;
 
   return (
-    <Card className="card-hero mt-4 lounge:mt-0">
+    <Card className="card-hero">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle>
         <Badge variant={data.link ? 'default' : 'secondary'} className="text-[10px]">

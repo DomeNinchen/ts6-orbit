@@ -105,8 +105,10 @@ export function LoungeHeader() {
       </div>
 
       {/* Row one: the sections. A tab opens the section's first page; a section with a single
-          page is named after that page. */}
+          page is named after that page. The space on the left grows like the box around Settings,
+          which keeps the sections on the window's axis. */}
       <nav className={cn('flex items-end gap-1 px-3 sm:px-5', NO_SCROLLBAR)}>
+        <span className="flex-1 max-sm:hidden" />
         {sections.map((section) => (
           <NavLink
             key={section.label}
@@ -116,9 +118,11 @@ export function LoungeHeader() {
             {section.items.length === 1 ? section.items[0].label : section.label}
           </NavLink>
         ))}
-        <NavLink to="/settings" className={cn(tabClass(isActive('/settings')), 'ml-auto')}>
-          {t('common.settings')}
-        </NavLink>
+        <div className="flex flex-1 justify-end">
+          <NavLink to="/settings" className={tabClass(isActive('/settings'))}>
+            {t('common.settings')}
+          </NavLink>
+        </div>
       </nav>
 
       {/* Row two: every page of the active section, always in view - one click, no menus. */}
@@ -130,7 +134,7 @@ export function LoungeHeader() {
               to={link.to}
               aria-current={link.active ? 'page' : undefined}
               className={cn(
-                '-mb-px shrink-0 border-b-2 py-2.5 text-sm transition-colors',
+                '-mb-px shrink-0 border-b-2 py-2.5 text-sm transition-colors first:ml-auto last:mr-auto',
                 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                 link.active
                   ? 'border-primary font-semibold text-foreground'
