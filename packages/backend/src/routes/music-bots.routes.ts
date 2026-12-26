@@ -899,7 +899,7 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const progress = bot.playbackProgress;
-    res.json({
+    const state = {
       status: bot.status,
       connection: manager.getConnectionInfo(bot.id),
       deniedAction: bot.deniedAction,
@@ -907,7 +907,7 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
       position: progress?.position ?? 0,
       duration: progress?.duration ?? 0,
       volume: bot.currentConfig.volume,
-      queue: await withAvatars(req.app.locals.prisma, bot.queue.getAll(), (i) => ({ id: webUserId(i.requestedBy) })),
+      queue: bot.queue.getAll(),
       currentIndex: bot.queue.index,
       shuffle: bot.queue.shuffle,
       fair: bot.queue.fair,
@@ -916,7 +916,8 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
       videoStream: bot.videoStreamStatus,
       lastLiveEnd: bot.lastLiveEnd,
       voteSkip: manager.getVoteSkipStatus(bot.id),
-    });
+    };
+    res.json({ ...state, queue: await withAvatars(req.app.locals.prisma, state.queue, (i) => ({ id: webUserId(i.requestedBy) })) });
   } catch (err) { next(err); }
 });
 

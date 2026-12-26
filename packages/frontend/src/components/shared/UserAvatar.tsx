@@ -43,7 +43,8 @@ export function UserAvatar({ userId, version, size, fallback = <DefaultAvatar si
       src={picture.url}
       alt={alt}
       style={{ width: size, height: size }}
-      className="shrink-0 rounded-full object-cover"
+      // max-w-none: the default max-width of an <img> would let a narrow table column forget the picture's width
+      className="max-w-none shrink-0 rounded-full object-cover"
       onError={() => setPicture(null)}
     />
   );
@@ -52,8 +53,8 @@ export function UserAvatar({ userId, version, size, fallback = <DefaultAvatar si
 /** A web user's name in running text, with the picture right before it if there is one. */
 export function UserName({ avatar, name }: { avatar: UserAvatarRef | undefined; name: string }) {
   if (!avatar) return name;
-  // Only the first word is tied to the picture, so that a long name still wraps
-  const first = name.split(' ', 1)[0];
+  // Only the first character is tied to the picture: the name wraps as it does without one
+  const [first = ''] = name;
   return (
     <>
       <span className="whitespace-nowrap">
