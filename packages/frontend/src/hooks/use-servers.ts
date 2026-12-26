@@ -138,7 +138,8 @@ export function useCreateVirtualServer(configId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: any) => serversApi.createVirtual(configId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['virtual-servers', configId] }),
+    // Of every connection: two of them can lead to the same TeamSpeak server.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['virtual-servers'] }),
   });
 }
 

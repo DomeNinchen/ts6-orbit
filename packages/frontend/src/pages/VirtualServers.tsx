@@ -111,7 +111,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
 
   const all = connection !== undefined;
   const heading = all && (
-    <div className="min-w-0"><ServerHeading server={{ configId, connection, sid: null, name: connection, state: 'unknown', stats: null }} /></div>
+    <div className="min-w-0"><ServerHeading server={{ configId, connection, sid: selectedConfigId === configId ? selectedSid : null, name: connection, state: 'unknown', stats: null }} /></div>
   );
   // On its own a connection without WebQuery never gets here (WebQueryRoute).
   if (!hasWebQuery) return <>{heading}<p className="text-sm text-muted-foreground">{t('pages.settings.connections.noWebQueryHint')}</p></>;
@@ -127,7 +127,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
     try {
       await serversApi.startVirtual(configId, sid);
       toast.success(t('pages.virtualServers.started'));
-      qc.invalidateQueries({ queryKey: ['virtual-servers', configId] });
+      qc.invalidateQueries({ queryKey: ['virtual-servers'] });
     } catch (err) { toast.error(t('pages.virtualServers.startFailed'), { description: errorReason(err, t) }); }
   };
 
@@ -135,7 +135,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
     try {
       await serversApi.stopVirtual(configId, sid);
       toast.success(t('pages.virtualServers.stopped'));
-      qc.invalidateQueries({ queryKey: ['virtual-servers', configId] });
+      qc.invalidateQueries({ queryKey: ['virtual-servers'] });
     } catch (err) { toast.error(t('pages.virtualServers.stopFailed'), { description: errorReason(err, t) }); }
   };
 
@@ -166,7 +166,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
       if (code === 'SERVER_NOT_FOUND') { setToDelete(null); setTypedName(''); setBackupFailed(null); }
     } finally {
       setDeleting(false);
-      qc.invalidateQueries({ queryKey: ['virtual-servers', configId] });
+      qc.invalidateQueries({ queryKey: ['virtual-servers'] });
     }
   };
 
