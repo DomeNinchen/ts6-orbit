@@ -3,7 +3,7 @@
 // the normal interface - everything the query console's own trail (console.ts)
 // does not cover.
 
-import type { BulkOutcome } from './bulk.js';
+import type { BulkOutcome, BulkUndoAction } from './bulk.js';
 import type { UserAvatarRef } from './auth.js';
 
 /** The methods that change something; a GET never produces a row. */
@@ -57,6 +57,8 @@ export interface UiChangeLogEntry {
   errorMessage: string | null;
   durationMs: number | null;
   loggedToTeamSpeak: boolean;
+  /** A bulk action that can still be taken back (`until`), or was taken back. Times are ISO 8601. */
+  undo?: { until: string } | { undoneAt: string; undoneBy: string };
 }
 
 /** One field of an edited target. `null` is "not set" (a permission the target did not have, or no longer has). */
@@ -79,7 +81,13 @@ export interface UiChangeDiff {
   /** Several deleted targets (all bans at once): how many, and the first of them. */
   deletedList?: { count: number; items: Record<string, string>[] };
   /** A bulk action (R9): how many targets ended which way, and the first of them. */
-  bulk?: { ok: number; skipped: number; failed: number; items: BulkOutcome[] };
+  bulk?: {
+    ok: number; skipped: number; failed: number; items: BulkOutcome[];
+    /** What takes this action back (R9 stage 4). */
+    undoId?: number;
+    /** This entry took another bulk action back: which one, and who ran it when (ISO 8601). */
+    undoOf?: { id: number; action: BulkUndoAction; username: string; createdAt: string };
+  };
   /** The state before could not be read (the server did not answer in time, ...); the change itself went ahead. */
   unavailable?: string;
 }

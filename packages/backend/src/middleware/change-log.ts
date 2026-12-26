@@ -148,7 +148,7 @@ export function changeLogMiddleware(req: Request, res: Response, next: NextFunct
   const before: Promise<Before> = rule ? readBefore(req, prisma, rule, target) : Promise.resolve(null);
   const changesOf = async (httpStatus: number): Promise<string | null> => {
     // A bulk action (R9) left its per-target outcomes: one entry with the result list.
-    if (httpStatus < 400 && res.locals.bulkOutcomes) return bulkDiffJson(res.locals.bulkOutcomes);
+    if (httpStatus < 400 && res.locals.bulkOutcomes) return bulkDiffJson(res.locals.bulkOutcomes, res.locals.bulkUndo);
     if (!rule || httpStatus >= 400) return null;
     const b = await before;
     if (b) b.ctx.result = res.locals.changeLogResult;

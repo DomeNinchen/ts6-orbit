@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { BULK_MAX, type BulkOutcome, type BulkResult, type BulkSkipReason } from '@ts6/common';
+import { BULK_MAX, type BulkOutcome, type BulkResult, type BulkSkipReason, type BulkUndoOffer } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
 import { targetIds } from './protected-groups.js';
 
@@ -35,6 +35,13 @@ export function sendPreview(res: Response, outcomes: BulkOutcome[]): void {
   res.json({ outcomes, dryRun: true } satisfies BulkResult);
 }
 
+/** Thrown by a target's run that finds it has to be left out after all. */
+export class BulkSkip extends Error {
+  constructor(public readonly reason: BulkSkipReason) {
+    super(reason);
+  }
+}
+
 /** Runs `run` once per target that has no skip reason and reports every target's own outcome, in the given order. */
 export async function runPerTarget(targets: BulkTarget[], run: (id: number) => Promise<unknown>): Promise<BulkOutcome[]> {
   const outcomes = planned(targets);
@@ -46,6 +53,11 @@ export async function runPerTarget(targets: BulkTarget[], run: (id: number) => P
       try {
         await run(o.id);
       } catch (err) {
+        if (err instanceof BulkSkip) {
+          o.status = 'skipped';
+          o.reason = err.reason;
+          continue;
+        }
         o.status = 'failed';
         o.message = err instanceof Error ? err.message : String(err);
       }
@@ -56,7 +68,7 @@ export async function runPerTarget(targets: BulkTarget[], run: (id: number) => P
 }
 
 /** Answers with the outcomes and leaves them for the change log, which keeps one entry for the whole action. */
-export function sendBulk(res: Response, outcomes: BulkOutcome[]): void {
+export function sendBulk(res: Response, outcomes: BulkOutcome[], undo: BulkUndoOffer = {}): void {
   res.locals.bulkOutcomes = outcomes;
-  res.json({ outcomes } satisfies BulkResult);
+  res.json({ outcomes, ...undo } satisfies BulkResult);
 }

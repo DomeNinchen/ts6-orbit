@@ -2201,6 +2201,36 @@
     "moderator": "403",
     "moderator (no grant)": "403"
   },
+  "GET /api/servers/:configId/vs/:sid/bulk-undo": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "ok",
+    "viewer (no grant)": "403",
+    "bot-operator": "ok",
+    "bot-operator (no grant)": "403",
+    "music-operator": "ok",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "ok",
+    "moderator (no grant)": "403"
+  },
+  "POST /api/servers/:configId/vs/:sid/bulk-undo/:id": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
   "GET /api/servers/:configId/vs/:sid/tokens": {
     "portal": "401",
     "admin": "ok",
