@@ -32,7 +32,8 @@ export function JournalSettings() {
   const [recordOwnBots, setRecordOwnBots] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  // The form follows what the server holds - first load, and after a save.
+  // The form follows what the server holds - first load, and after a save. Not `data` as a whole: its row count
+  // changes all the time, and every refetch would undo what is typed.
   useEffect(() => {
     if (!data) return;
     setEnabled(data.enabled);
@@ -40,7 +41,7 @@ export function JournalSettings() {
     setMaxRows(String(data.maxRows));
     setRecordQueryClients(data.recordQueryClients);
     setRecordOwnBots(data.recordOwnBots);
-  }, [data]);
+  }, [data?.enabled, data?.retentionDays, data?.maxRows, data?.recordQueryClients, data?.recordOwnBots]);
 
   const days = Number(retentionDays);
   const rows = Number(maxRows);

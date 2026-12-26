@@ -63,27 +63,29 @@ export function serverCapabilities(server: any | undefined) {
 }
 
 /**
- * The connection chosen in the header, with what it can do - what the sidebar and the route guards hide pages by.
+ * The connection chosen in the header, unless another one is given, with what it can do - what the sidebar and the route guards hide pages by.
  * `loaded` is false until the server list has arrived: until then nothing is known about the connection, and
  * whatever asks WebQuery on its behalf has to wait (after a reload the chosen connection is remembered, the list is not).
  */
-export function useSelectedServer() {
+export function useSelectedServer(given?: number) {
   const { selectedConfigId } = useServerStore();
+  const configId = given ?? selectedConfigId;
   const { data: servers, isFetched } = useServers();
-  const server = Array.isArray(servers) ? servers.find((s: any) => s.id === selectedConfigId) : undefined;
+  const server = Array.isArray(servers) ? servers.find((s: any) => s.id === configId) : undefined;
   // isFetched rather than !isPending: a page that asks for a failed list again would otherwise be taken away by its own loader, forever.
   return { server, loaded: isFetched, ...serverCapabilities(server) };
 }
 
-/** `untilLoaded` keeps asking every 10 seconds as long as there is no list, so a page notices when an unreachable server is back. */
-export function useVirtualServers({ untilLoaded = false } = {}) {
+/** Of the selected connection, unless another one is given. `untilLoaded` keeps asking every 10 seconds as long as there is no list, so a page notices when an unreachable server is back. */
+export function useVirtualServers({ configId: given, untilLoaded = false }: { configId?: number; untilLoaded?: boolean } = {}) {
   const { selectedConfigId } = useServerStore();
+  const configId = given ?? selectedConfigId;
   // The virtual server list is a WebQuery call: a connection without one has nothing to list.
-  const { hasWebQuery, loaded } = useSelectedServer();
+  const { hasWebQuery, loaded } = useSelectedServer(given);
   return useQuery({
-    queryKey: ['virtual-servers', selectedConfigId],
-    queryFn: () => serversApi.listVirtual(selectedConfigId!),
-    enabled: !!selectedConfigId && loaded && hasWebQuery,
+    queryKey: ['virtual-servers', configId],
+    queryFn: () => serversApi.listVirtual(configId!),
+    enabled: !!configId && loaded && hasWebQuery,
     refetchInterval: (query) => (untilLoaded && query.state.data === undefined ? 10_000 : false),
   });
 }
@@ -132,12 +134,12 @@ export function useCreateServer() {
   });
 }
 
-export function useCreateVirtualServer() {
+export function useCreateVirtualServer(configId: number) {
   const qc = useQueryClient();
-  const { selectedConfigId } = useServerStore();
   return useMutation({
-    mutationFn: (data: any) => serversApi.createVirtual(selectedConfigId!, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['virtual-servers', selectedConfigId] }),
+    mutationFn: (data: any) => serversApi.createVirtual(configId, data),
+    // Of every connection: two of them can lead to the same TeamSpeak server.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['virtual-servers'] }),
   });
 }
 

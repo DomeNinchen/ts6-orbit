@@ -70,7 +70,7 @@ api.interceptors.response.use(
     // Nobody answered, or a proxy in front of the backend could not reach it: maybe a restart
     const status = error.response?.status;
     if (error.code === 'ERR_NETWORK' || status === 502 || status === 503 || status === 504) {
-      useRestartStore.getState().suspect();
+      void useRestartStore.getState().suspect();
     }
     return Promise.reject(error);
   },

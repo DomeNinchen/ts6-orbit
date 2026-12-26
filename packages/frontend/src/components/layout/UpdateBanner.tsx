@@ -3,6 +3,7 @@ import { Download, Copy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUpdateCheck } from '@/hooks/use-update-check';
 import { copy } from '@/lib/copy';
+import { useRestartStore } from '@/stores/restart.store';
 import { useUpdateBannerStore, type UpdateComponent } from '@/stores/update-banner.store';
 
 // What an admin copies to update: pull the new code, rebuild and restart the stack.
@@ -26,10 +27,12 @@ export function UpdateBanner() {
   const { data } = useUpdateCheck();
   const dismissedFor = useUpdateBannerStore((s) => s.dismissedFor);
   const dismiss = useUpdateBannerStore((s) => s.dismiss);
+  const newVersion = useRestartStore((s) => s.newVersion);
 
   if (!data) return null;
 
-  const frontendUpdateAvailable = !!(data.frontendLatest && compareVersions(data.frontendLatest, __APP_VERSION__) > 0);
+  // While a newer page waits for the reload, this tab's own version is not the installed one
+  const frontendUpdateAvailable = !newVersion && !!(data.frontendLatest && compareVersions(data.frontendLatest, __APP_VERSION__) > 0);
 
   const candidates: OutdatedComponent[] = [
     data.backend.updateAvailable && data.backend.current && data.backend.latest

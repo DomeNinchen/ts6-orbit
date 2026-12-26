@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useVirtualServers, useCreateVirtualServer } from '@/hooks/use-servers';
+import { useAllServers, useCreateVirtualServer, useSelectedServer, useServers, useVirtualServers } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { ServerHeading } from '@/components/dashboard/ServersOverview';
+import { LoadError, LoadingSpinner, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime, cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -67,11 +68,13 @@ function DeleteCleanupList({ result }: { result: VirtualServerDeleteResult }) {
   );
 }
 
-export default function VirtualServers() {
+/** The virtual servers of one connection with everything that can be done to them. `connection` is its name, given only with "All servers". */
+function ConnectionServers({ configId, connection }: { configId: number; connection?: string }) {
   const { t } = useTranslation();
-  const { selectedConfigId, selectedSid, setSid } = useServerStore();
-  const { data, isLoading, error } = useVirtualServers();
-  const createVirtual = useCreateVirtualServer();
+  const { selectedConfigId, selectedSid, setServer, setSid } = useServerStore();
+  const { hasWebQuery } = useSelectedServer(configId);
+  const { data, isLoading, error } = useVirtualServers({ configId });
+  const createVirtual = useCreateVirtualServer(configId);
   const qc = useQueryClient();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -106,13 +109,23 @@ export default function VirtualServers() {
     return { online, offline, autostartCount: autostartServers.length, totalSlots, autostartSlots };
   }, [servers]);
 
-  if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.noServerSelected')} />;
-  if (isLoading) return <PageLoader />;
-  if (error && !data) return <LoadError error={error} />;
+  const all = connection !== undefined;
+  const heading = all && (
+    <div className="min-w-0"><ServerHeading server={{ configId, connection, sid: selectedConfigId === configId ? selectedSid : null, name: connection, state: 'unknown', stats: null }} /></div>
+  );
+  // On its own a connection without WebQuery never gets here (WebQueryRoute).
+  if (!hasWebQuery) return <>{heading}<p className="text-sm text-muted-foreground">{t('pages.settings.connections.noWebQueryHint')}</p></>;
+  if (isLoading) return heading ? <>{heading}<LoadingSpinner className="py-6" /></> : <PageLoader />;
+  if (error && !data) return <>{heading}<LoadError error={error} /></>;
+
+  const isSelectedServer = (sid: number | string) => selectedConfigId === configId && Number(selectedSid) === Number(sid);
+  const onConnection = all && (
+    <span className="mt-1 block break-words font-medium text-foreground">{t('pages.virtualServers.onConnection', { name: connection })}</span>
+  );
 
   const handleStart = async (sid: number) => {
     try {
-      await serversApi.startVirtual(selectedConfigId, sid);
+      await serversApi.startVirtual(configId, sid);
       toast.success(t('pages.virtualServers.started'));
       qc.invalidateQueries({ queryKey: ['virtual-servers'] });
     } catch (err) { toast.error(t('pages.virtualServers.startFailed'), { description: errorReason(err, t) }); }
@@ -120,7 +133,7 @@ export default function VirtualServers() {
 
   const handleStop = async (sid: number) => {
     try {
-      await serversApi.stopVirtual(selectedConfigId, sid);
+      await serversApi.stopVirtual(configId, sid);
       toast.success(t('pages.virtualServers.stopped'));
       qc.invalidateQueries({ queryKey: ['virtual-servers'] });
     } catch (err) { toast.error(t('pages.virtualServers.stopFailed'), { description: errorReason(err, t) }); }
@@ -136,10 +149,10 @@ export default function VirtualServers() {
     setDeleting(true);
     setBackupFailed(null);
     try {
-      setDeleteResult(await serversApi.deleteVirtual(selectedConfigId, toDelete.sid, skipBackup));
+      setDeleteResult(await serversApi.deleteVirtual(configId, toDelete.sid, skipBackup));
       toast.success(t('pages.virtualServers.deleted', { name: toDelete.name }));
       // The server selector then picks the first remaining server.
-      if (Number(selectedSid) === toDelete.sid) setSid(null);
+      if (isSelectedServer(toDelete.sid)) setSid(null);
     } catch (err: any) {
       const code = err?.response?.data?.code;
       // Nothing was deleted; the dialog says why and offers to go on without the backup.
@@ -178,8 +191,8 @@ export default function VirtualServers() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('nav.items.virtualServers')}</h1>
+      <div className="flex items-center justify-between gap-3">
+        {heading || <h1 className="text-xl font-semibold">{t('nav.items.virtualServers')}</h1>}
         <Button size="sm" onClick={() => setShowCreate(true)}>
           <Plus className="h-4 w-4 mr-1" /> {t('pages.virtualServers.createServer')}
         </Button>
@@ -197,7 +210,7 @@ export default function VirtualServers() {
       <TooltipProvider>
       <div className="grid gap-3">
         {servers.map((vs: any) => {
-          const isSelected = String(selectedSid) === String(vs.virtualserver_id);
+          const isSelected = isSelectedServer(vs.virtualserver_id);
           // "online virtual" = stopped, only held open for a query client (no voice clients); the backend stops it before deleting.
           const isStopped = vs.virtualserver_status === 'offline' || vs.virtualserver_status === 'online virtual';
           return (
@@ -215,7 +228,7 @@ export default function VirtualServers() {
                       <Server className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className={cn('flex items-center gap-2', all && 'flex-wrap')}>
                         <span className="font-medium">{vs.virtualserver_name}</span>
                         <Badge variant={vs.virtualserver_status === 'online' ? 'success' : 'secondary'} className="text-[10px]">
                           {vs.virtualserver_status?.toUpperCase()}
@@ -240,7 +253,7 @@ export default function VirtualServers() {
                         {t('pages.virtualServers.deselect')}
                       </Button>
                     ) : (
-                      <Button variant="outline" size="sm" onClick={() => setSid(vs.virtualserver_id)}>
+                      <Button variant="outline" size="sm" onClick={() => setServer(configId, vs.virtualserver_id)}>
                         <Check className="h-3 w-3 mr-1" /> {t('common.select')}
                       </Button>
                     )}
@@ -257,7 +270,7 @@ export default function VirtualServers() {
                       // TeamSpeak deletes only a stopped server; the wrapper keeps the hint reachable by keyboard and hover.
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span tabIndex={0} aria-label={t('pages.virtualServers.deleteStopFirst')} data-testid={`vs-delete-${vs.virtualserver_id}`}>
+                          <span tabIndex={0} aria-label={t('pages.virtualServers.deleteStopFirst')} data-testid={`vs-delete-${configId}-${vs.virtualserver_id}`}>
                             <Button variant="outline" size="sm" disabled className="pointer-events-none">
                               <Trash2 className="h-3 w-3 mr-1" /> {t('common.delete')}
                             </Button>
@@ -267,7 +280,7 @@ export default function VirtualServers() {
                       </Tooltip>
                     ) : (
                       <Button
-                        variant="outline" size="sm" data-testid={`vs-delete-${vs.virtualserver_id}`}
+                        variant="outline" size="sm" data-testid={`vs-delete-${configId}-${vs.virtualserver_id}`}
                         className="text-destructive hover:text-destructive"
                         onClick={() => setToDelete({ sid: Number(vs.virtualserver_id), name: String(vs.virtualserver_name ?? '') })}
                       >
@@ -292,6 +305,7 @@ export default function VirtualServers() {
                 <DialogTitle>{t('pages.virtualServers.deleted', { name: toDelete?.name })}</DialogTitle>
                 <DialogDescription>
                   {deleteResult.backup ? t('pages.virtualServers.deleteResultBackup', { name: deleteResult.backup }) : t('pages.virtualServers.deleteResultNoBackup')}
+                  {onConnection}
                 </DialogDescription>
               </DialogHeader>
               <DeleteCleanupList result={deleteResult} />
@@ -302,7 +316,7 @@ export default function VirtualServers() {
           ) : (<>
           <DialogHeader>
             <DialogTitle>{t('pages.virtualServers.deleteDialogTitle')}</DialogTitle>
-            <DialogDescription>{t('pages.virtualServers.deleteDialogDescription', { name: toDelete?.name, sid: toDelete?.sid })}</DialogDescription>
+            <DialogDescription>{t('pages.virtualServers.deleteDialogDescription', { name: toDelete?.name, sid: toDelete?.sid })}{onConnection}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <p>{t('pages.virtualServers.deleteWhatGoes')}</p>
@@ -352,7 +366,7 @@ export default function VirtualServers() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('pages.virtualServers.createDialogTitle')}</DialogTitle>
-            <DialogDescription>{t('pages.virtualServers.createDialogDescription')}</DialogDescription>
+            <DialogDescription>{t('pages.virtualServers.createDialogDescription')}{onConnection}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -380,6 +394,33 @@ export default function VirtualServers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+export default function VirtualServers() {
+  const { t } = useTranslation();
+  const all = useAllServers();
+  const { selectedConfigId } = useServerStore();
+  const { data: connections, error } = useServers();
+
+  const none = <EmptyState icon={Server} title={t('pages.noServerSelected')} />;
+  if (!all) return selectedConfigId ? <ConnectionServers configId={selectedConfigId} /> : none;
+  // Why there is no list stands above the page (ServerListError).
+  if (!Array.isArray(connections)) return error ? null : <PageLoader />;
+  if (connections.length === 0) return none;
+  return (
+    <div className="space-y-5">
+      <h1 className="text-xl font-semibold">{t('nav.items.virtualServers')}</h1>
+      <div className="space-y-5 lounge:space-y-12">
+        {connections.map((c: { id: number; name: string }) => (
+          <Card key={c.id}>
+            <CardContent className="space-y-4 p-4 sm:p-5 lounge:px-0 lounge:pb-0 lounge:pt-4">
+              <ConnectionServers configId={c.id} connection={c.name} />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

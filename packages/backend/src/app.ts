@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import express, { type Express, type Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -73,6 +74,9 @@ import { recordRateLimitHit } from './utils/connection-journal.js';
 export const PORTAL_SIGN_IN_LIMIT = 20;
 export const PORTAL_REFRESH_LIMIT = 120;
 
+/** Lets an open page notice that another backend process answers now. Random, because anyone may read it. */
+const BOOT_ID = randomUUID();
+
 export function createApp(): Express {
   const app = express();
 
@@ -101,7 +105,7 @@ export function createApp(): Express {
 
   // Health check
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', timestamp: new Date().toISOString(), bootId: BOOT_ID });
   });
 
   // H1: Rate limiting on auth endpoints

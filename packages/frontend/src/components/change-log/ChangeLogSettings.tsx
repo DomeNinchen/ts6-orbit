@@ -27,7 +27,8 @@ export function ChangeLogSettings() {
   const [maxRows, setMaxRows] = useState('100000');
   const [confirmClear, setConfirmClear] = useState(false);
 
-  // The form follows what the server holds - first load, and after a save.
+  // The form follows what the server holds - first load, and after a save. Not `data` as a whole: its row count
+  // changes all the time, and every refetch would undo what is typed.
   useEffect(() => {
     if (!data) return;
     setEnabled(data.enabled);
@@ -35,7 +36,7 @@ export function ChangeLogSettings() {
     setWriteToTsLog(data.writeToTsLog);
     setRetentionDays(String(data.retentionDays));
     setMaxRows(String(data.maxRows));
-  }, [data]);
+  }, [data?.enabled, data?.recordIp, data?.writeToTsLog, data?.retentionDays, data?.maxRows]);
 
   const days = Number(retentionDays);
   const rows = Number(maxRows);
