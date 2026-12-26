@@ -53,7 +53,7 @@ export async function removeAvatar(prisma: PrismaClient, userId: number): Promis
 
 /** The id in the address, or one that no account has: a number too large for the database would be an error 500. */
 export function userIdParam(value: unknown): number {
-  const id = Number(value);
+  const id = /^\d+$/.test(String(value)) ? Number(value) : 0;
   return Number.isSafeInteger(id) ? id : 0;
 }
 

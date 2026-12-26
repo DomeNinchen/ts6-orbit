@@ -3084,7 +3084,7 @@
         "folderBlocked": "A file with the name of this folder is in the way.",
         "folderFailed": "The folder could not be created.",
         "folderTooLarge": "This folder can't be downloaded as one ZIP: it holds too many files and folders, is nested too deeply, or is larger than 4 GiB. Download parts of it instead.",
-        "proxyTooLarge": "The upload was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
+        "proxyTooLarge": "The request was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
         "channelGone": "The channel no longer exists.",
         "folderGone": "The parent folder no longer exists.",
         "folderNotCreated": "The TeamSpeak server reported success but did not create the folder.",
