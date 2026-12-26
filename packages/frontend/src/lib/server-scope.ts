@@ -1,7 +1,7 @@
 import { matchPath } from 'react-router';
 
-/** The pages that can show all servers at once (Issues #577, #596, #653). Every other page keeps working on a single one. */
-const ALL_SERVERS_PAGES = ['/dashboard', '/bots', '/bots/approvals', '/connection-journal', '/server-stats', '/music-bots'];
+/** The pages that can show all servers at once (Issues #577, #596, #653, #682). Every other page keeps working on a single one. */
+const ALL_SERVERS_PAGES = ['/dashboard', '/bots', '/bots/approvals', '/connection-journal', '/servers', '/server-stats', '/music-bots'];
 
 /** `search` is the address's query string: of the settings only the Streaming tab is about servers. */
 export const canShowAllServers = (pathname: string, search = ''): boolean =>

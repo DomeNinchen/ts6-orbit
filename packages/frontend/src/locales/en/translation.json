@@ -1632,6 +1632,7 @@
       "start": "Start",
       "createDialogTitle": "Create Virtual Server",
       "createDialogDescription": "Creates a new virtual server on this TeamSpeak instance.",
+      "onConnection": "Connection: {{name}}",
       "namePlaceholder": "My TeamSpeak Server",
       "portOptional": "Port (optional)",
       "portPlaceholder": "Leave empty for first free port",
