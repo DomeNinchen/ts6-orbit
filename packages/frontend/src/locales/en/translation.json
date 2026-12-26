@@ -5647,8 +5647,6 @@
       "noneTitle": "Nothing waiting",
       "noneDescription": "No flow is waiting for an approval right now.",
       "noneHereDescription": "No flow of the chosen server is waiting for an approval right now.",
-      "elsewhere_one": "{{count}} approval is waiting on another server.",
-      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "showAllServers": "Show all servers",
       "recent": "Recently decided",
       "approvedToast": "Approved - the flow goes on.",
@@ -5662,6 +5660,8 @@
         "expired": "Expired",
         "cancelled": "Cancelled"
       },
+      "elsewhere_one": "{{count}} approval is waiting on another server.",
+      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "eventData_one": "Trigger data ({{count}} value)",
       "eventData_other": "Trigger data ({{count}} values)"
     }
@@ -5955,8 +5955,6 @@
       "newWidget": "New Widget",
       "noWidgets": "No widgets yet. Create one to embed your server status on external sites.",
       "noneHere": "No widgets on this server.",
-      "elsewhere_one": "{{count}} widget is on another server.",
-      "elsewhere_other": "{{count}} widgets are on other servers.",
       "serverLabel": "Server: {{name}} | VS {{vs}}",
       "embed": "Embed",
       "preview": "Preview",
@@ -6053,7 +6051,9 @@
           "end": "{{name}} dropped in the place of {{target}}.",
           "cancel": "Moving cancelled, {{name}} stays where it was."
         }
-      }
+      },
+      "elsewhere_one": "{{count}} widget is on another server.",
+      "elsewhere_other": "{{count}} widgets are on other servers."
     },
     "videoPlayer": {
       "failedToConnect": "Failed to connect",
@@ -7424,12 +7424,6 @@
       "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
       "noVideoStream": "The bot has no video stream running.",
       "videoStreamActive": "The bot is already streaming a video.",
-      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "hiddenBots_one": "a music bot on another virtual server",
-      "hiddenBots_other": "{{count}} music bots on other virtual servers",
       "videoSidecarOutdated": "The streaming sidecar ({{detail}}) is too old for several video streams at a time. Update it to 4.1.0 or newer; until then only one stream can run.",
       "videoPortsFull": "No UDP port is free for another viewer. An admin can widen the port range: ICE_UDP_PORT_MIN and ICE_UDP_PORT_MAX as environment variables of the sidecar in the compose file, plus the ports published there and the firewall.",
       "videoStreamStopped": "The stream was stopped while the video was still loading.",
@@ -7449,7 +7443,13 @@
       "avatarTooLarge": "The picture is larger than 1 MB. Choose a smaller one.",
       "avatarTooManyPixels": "The picture has {{detail}} pixels, at most 64 megapixels are allowed. Scale it down first.",
       "avatarType": "The content of this file is {{detail}}. A profile picture must be PNG, JPEG or WebP.",
-      "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture."
+      "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture.",
+      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "hiddenBots_one": "a music bot on another virtual server",
+      "hiddenBots_other": "{{count}} music bots on other virtual servers"
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

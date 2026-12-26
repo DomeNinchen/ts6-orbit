@@ -17,6 +17,7 @@
     "next": "Próximo",
     "search": "Pesquisar",
     "loading": "Carregando...",
+    "loadFailed": "Não foi possível carregar:",
     "refresh": "Atualizar",
     "actions": "Ações",
     "name": "Nome",
@@ -105,8 +106,8 @@
         "client": "Cliente",
         "channels": "Canais",
         "channel": "Canal",
-        "serverGroup": "Grupo do servidor",
-        "channelGroup": "Grupo do canal",
+        "serverGroup": "Grupo de servidor",
+        "channelGroup": "Grupo de canal",
         "flow": "Fluxo de bot",
         "musicBot": "Bot de música",
         "offlineClients": "Clientes offline",
@@ -129,7 +130,7 @@
       "channels": "Canais",
       "clients": "Clientes",
       "clientDatabase": "Banco de dados de clientes",
-      "serverGroups": "Grupos do servidor",
+      "serverGroups": "Grupos de servidor",
       "channelGroups": "Grupos de canal",
       "permissions": "Permissões",
       "bans": "Banimentos",
@@ -139,9 +140,9 @@
       "backups": "Backups",
       "files": "Arquivos",
       "icons": "Ícones",
-      "complaints": "Reclamações",
+      "complaints": "Denúncias",
       "support": "Fila de suporte",
-      "raidProtection": "Proteção contra flood",
+      "raidProtection": "Proteção contra raid",
       "portal": "Portal de autoatendimento",
       "messages": "Mensagens",
       "serverLogs": "Logs do servidor",
@@ -173,7 +174,7 @@
         "description": "Atribua a si mesmo os grupos de servidor que o administrador deixou selecionáveis, e remova-os quando quiser."
       },
       "rank": {
-        "name": "Classificação",
+        "name": "Ranking",
         "description": "Os usuários veem o próprio tempo ativo, o nível deles e quanto falta para o próximo; opcionalmente, os 10 primeiros."
       }
     },
@@ -358,6 +359,7 @@
       "deleted": "Mensagem excluída",
       "sent": "Mensagem enviada",
       "sendFailed": "Falha ao enviar mensagem",
+      "markReadFailed": "Não foi possível marcar a mensagem como lida",
       "message": "Mensagem",
       "noContent": "Sem conteúdo",
       "loadFailed": "Não foi possível carregar a mensagem (ela pode ter sido excluída nesse meio tempo)",
@@ -370,7 +372,6 @@
     },
     "setup": {
       "passwordMismatch": "As senhas não coincidem",
-      "setupFailed": "Falha na configuração",
       "title": "Configuração inicial",
       "subtitle": "Crie sua conta de administrador",
       "intro": "Esta é a primeira configuração. Crie uma conta de administrador para começar.",
@@ -442,13 +443,16 @@
       "createFailed": "Falha ao criar bot",
       "fromTemplate": "A partir de modelo",
       "newBot": "Novo bot",
+      "noneHereTitle": "Nenhum fluxo de bot neste servidor",
+      "noneHereDescription": "Há fluxos em outros servidores: escolha \"Todos os servidores\" no seletor de servidor para vê-los.",
+      "perServerHint": "Os cartões que pertencem a um único servidor, como as variáveis globais, aparecem quando você escolhe um no seletor de servidor.",
       "noneYetTitle": "Ainda não há fluxos de bot",
       "noneYetDescription": "Crie seu primeiro fluxo de automação para começar.",
       "enabled": "Bot ativado",
       "disabled": "Bot desativado",
       "noDescription": "Sem descrição",
       "serverHash": "Servidor nº {{id}}",
-      "serverBadge": "",
+      "serverBadge": "{{name}} · SV {{vs}}",
       "updated": "Atualizado {{time}}",
       "droppedHint": "Nas últimas 24 horas, este fluxo já estava executando o número máximo de execuções simultâneas; os gatilhos seguintes não foram executados.",
       "approvalPending": "Aprovação pendente",
@@ -484,8 +488,8 @@
       },
       "retention": {
         "title": "Execuções: retenção e limite",
-        "maxRuntimeHint": "De 0 a {{max}}; 0 = sem limite. Contado a partir do início, mesmo após uma reinicialização. Uma execução que dure mais que isso termina como falha antes do próximo nó ou quando um Delay acabar; um comando WebQuery ou chamada HTTP já em andamento ainda será concluído.",
-        "maxRuntimeLabel": "Tempo máximo de execução de uma execução (minutos)",
+        "maxRuntimeHint": "De 0 a {{max}}; 0 = sem limite. Contado a partir do início, mesmo após uma reinicialização. Uma execução que dure mais que isso termina como falha antes do próximo nó ou quando um nó Atraso terminar; um comando WebQuery ou chamada HTTP já em andamento ainda será concluído.",
+        "maxRuntimeLabel": "Duração máxima de uma execução (minutos)",
         "description": "Por quanto tempo o histórico de execuções de cada fluxo de bot (execuções e suas linhas de log) é mantido. Vale para toda a instância; o que for mais antigo é removido a cada hora.",
         "retentionLabel": "Retenção (dias)",
         "retentionHint": "Entre {{min}} e {{max}} dias.",
@@ -528,8 +532,8 @@
         "templateChannelDefaultGroup": "Grupo modelo padrão de canal",
         "templateChannelAdminGroup": "Grupo modelo de administrador de canal",
         "filetransferPort": "Porta de transferência de arquivos",
-        "floodCommands": "Comandos de flood",
-        "floodTime": "Tempo de flood (s)",
+        "floodCommands": "Limite de comandos (flood)",
+        "floodTime": "Janela de tempo do flood (s)",
         "floodBanTime": "Tempo de banimento por flood (s)"
       },
       "version": "Versão",
@@ -548,7 +552,7 @@
       "ipBindings": "Vinculações de IP",
       "subsystem": {
         "voice": "Voz",
-        "query": "Consulta",
+        "query": "Query",
         "filetransfer": "Transferência de arquivos"
       }
     },
@@ -691,7 +695,7 @@
             "current": "Último",
             "peak": "Pico",
             "average": "Média",
-            "timeouts": "Tempos limite",
+            "timeouts": "Timeouts",
             "timeoutsCount_one": "{{count}} ping sem resposta",
             "timeoutsCount_other": "{{count}} pings sem resposta"
           },
@@ -706,7 +710,7 @@
           "legend": {
             "mean": "Ping (média)",
             "peak": "Pico",
-            "timeout": "Tempo limite de ping"
+            "timeout": "Timeout de ping"
           },
           "note": "Mede quanto tempo leva para abrir uma conexão TCP com o alvo de ping desta conexão. Sem resposta conta como timeout: marcado em vermelho, nunca contado como 0 ms."
         },
@@ -750,7 +754,6 @@
         "noDataYet": "Ainda não há medições",
         "noDataYetHint": "O backend guarda um ponto de dados a cada {{interval}} enquanto a conexão estiver acessível. O gráfico aparece assim que o primeiro for salvo.",
         "loadFailed": "Não foi possível carregar o histórico",
-        "loadFailedHint": "Verifique se a conexão está ativada e se o backend está em execução.",
         "settings": {
           "title": "Registro",
           "description": "Com que frequência a contagem de usuários, a largura de banda e o ping são registrados e por quanto tempo são mantidos. Vale para toda conexão com o registro ativado (Configurações → Conexões).",
@@ -860,7 +863,7 @@
       "perPage": "{{count}} por página",
       "settings": {
         "title": "Registro e retenção",
-        "description": "Para cada alteração feita pela interface, o histórico guarda a hora, o usuário e seu papel, a área e o alvo, os valores enviados (segredos apenas como \"alterado\"), o resultado e, se ativado, o endereço. Em muitos casos, endereços são dados pessoais: guarde-os somente pelo tempo necessário. Isto não é aconselhamento jurídico.",
+        "description": "Para cada alteração feita pela interface, o histórico guarda a hora, o usuário e a função dele, a área e o alvo, os valores enviados (segredos apenas como \"alterado\"), o resultado e, se ativado, o endereço. Em muitos casos, endereços são dados pessoais: guarde-os somente pelo tempo necessário. Isto não é aconselhamento jurídico.",
         "enabledLabel": "Registrar alterações",
         "enabledHint": "Desativado, nada novo é registrado; o que já está guardado permanece até ser removido ou apagado. Ativado, uma alteração em usuários, conexões de servidor, instância ou configurações do app é recusada se a entrada não puder ser gravada.",
         "recordIpLabel": "Guardar o endereço do usuário web",
@@ -1056,6 +1059,7 @@
     "connectionJournal": {
       "title": "Diário de conexões",
       "subtitle": "Quem entrou nesta interface web e quem entrou em um servidor TeamSpeak, de qual endereço, e se deu certo. Visível apenas para administradores; a aba de configurações informa por quanto tempo é mantido.",
+      "serverScope": "Entradas do TeamSpeak apenas de {{name}}. Os logins nesta interface web não pertencem a nenhum servidor e sempre aparecem.",
       "source": {
         "web": "Web",
         "ts": "TeamSpeak"
@@ -1178,7 +1182,7 @@
           "setBy": "Definido por",
           "setAt": "Definido em",
           "ends": "Termina em",
-          "turnedAway": "Recusado"
+          "turnedAway": "Recusas"
         },
         "lastBlocked": "última vez {{date}}",
         "lift": "Remover",
@@ -1204,8 +1208,6 @@
         "anySource": "Qualquer origem",
         "country": "País",
         "anyCountry": "Qualquer país",
-        "server": "Servidor",
-        "anyServer": "Qualquer servidor",
         "onlineNow": "Online agora",
         "removeAddress": "Remover o filtro de endereço",
         "reset": "Redefinir filtros"
@@ -1283,8 +1285,17 @@
         "saved": "Configurações do diário salvas",
         "saveFailed": "Não foi possível salvar as configurações do diário",
         "watchedTitle": "Servidores TeamSpeak monitorados",
-        "watchedDescription": "Cada conexão com \"registrar quem entra\" ativado (Configurações → Conexões). Com um login SSH, o app escuta os eventos ao vivo e não perde nenhum; sem ele, consulta o servidor a cada 15 segundos e não vê uma visita mais curta que isso, nem o motivo de a saída de um cliente.",
-        "watchedNone": "Nenhum servidor TeamSpeak está sendo monitorado agora: o registro está desativado, ou nenhuma conexão o tem ativado.",
+        "watchedDescription": "Liga ou desliga o registro das entradas. A opção pertence à conexão, portanto vale para todos os servidores virtuais dela; é a mesma que está em Configurações → Conexões. Com um login SSH, o app escuta os eventos ao vivo e não perde nada; sem ele, consulta o servidor a cada 15 segundos e não vê uma visita mais curta que isso, nem por que um cliente saiu.",
+        "journalOff": "O diário está desativado acima, então nada é registrado, independentemente do que as opções aqui indiquem.",
+        "allOn": "Registrar em todos",
+        "allOff": "Não registrar em nenhum",
+        "recordOn": "Registrar quem entra em {{name}}",
+        "connectionDisabled": "Esta conexão está desativada, por isso não é monitorada.",
+        "recordingOn": "As entradas são registradas: {{names}}",
+        "recordingOff": "As entradas não são mais registradas: {{names}}",
+        "turnOffTitle": "Parar de registrar quem entra?",
+        "turnOffDescription": "Ninguém que entrar será mais registrado em: {{names}}. A proteção contra raid também deixa de funcionar ali, porque depende dessas entradas. O que já está armazenado permanece.",
+        "turnOff": "Parar registro",
         "mode": {
           "events": "eventos ao vivo",
           "polling": "a cada 15 segundos",
@@ -1305,8 +1316,8 @@
         "openSessions_other": "{{count}} clientes presentes agora",
         "stored_one": "{{count}} entrada armazenada.",
         "stored_other": "{{count}} entradas armazenadas.",
-        "clearDescription_one": "Isto exclui definitivamente a {{count}} entrada armazenada.",
-        "clearDescription_other": "Isto exclui definitivamente todas as {{count}} entradas armazenadas.",
+        "clearDescription_one": "Isto exclui definitivamente a {{count}} entrada armazenada, seja qual for o servidor escolhido acima.",
+        "clearDescription_other": "Isto exclui definitivamente todas as {{count}} entradas armazenadas: de todos os servidores e todos os logins nesta interface web, seja qual for o servidor escolhido acima.",
         "cleared_one": "{{count}} entrada excluída",
         "cleared_other": "{{count}} entradas excluídas"
       },
@@ -1399,7 +1410,7 @@
           "stopped": "Escuta interrompida.",
           "notListening": "Não está escutando nada.",
           "pickChannel": "Escolha antes o canal cujo chat você quer escutar.",
-          "channelNeedsId": "Uso: servernotifyregister event=textchannel ‘id’=<channel> — este console precisa do canal, porque o TeamSpeak entrega o chat do canal em que o ouvinte está.",
+          "channelNeedsId": "Uso: servernotifyregister event=textchannel id=<channel> — este console precisa do canal, porque o TeamSpeak entrega o chat do canal em que o ouvinte está.",
           "channelAll": "Eventos de canal sempre cobrem todos os canais aqui.",
           "usage": "Uso: servernotifyregister event=<server|channel|textserver|textchannel|textprivate|bans>, e servernotifyunregister [event=...]."
         },
@@ -1426,7 +1437,7 @@
           "channelEdited": "Canal {{cid}} foi editado por {{invokername}}",
           "channelDescription": "A descrição do canal {{cid}} mudou",
           "channelPassword": "A senha do canal {{cid}} mudou",
-          "channelMoved": "Canal {{cid}} foi movido abaixo do canal {{cpid}} por {{invokername}}",
+          "channelMoved": "Canal {{cid}} foi movido para dentro do canal {{cpid}} por {{invokername}}",
           "channelDeleted": "Canal {{cid}} foi excluído por {{invokername}}",
           "textServer": "{{invokername}} (chat do servidor): {{msg}}",
           "textChannel": "{{invokername}} (chat do canal): {{msg}}",
@@ -1462,8 +1473,7 @@
       },
       "errors": {
         "rateLimited": "Comandos demais em pouco tempo - o TeamSpeak bloquearia o endereço deste app. Tente de novo em {{seconds}} s.",
-        "noConnection": "Este servidor não tem uma conexão WebQuery ativa.",
-        "generic": "Não foi possível enviar o comando."
+        "noConnection": "Este servidor não tem uma conexão WebQuery ativa."
       },
       "parse": {
         "empty": "Nada para executar.",
@@ -1489,7 +1499,7 @@
         "orOther": "ou outros valores",
         "permissions": "Permissões que ele verifica",
         "unknownTopic": "Não existe um comando chamado \"{{name}}\".",
-        "intro": "{{count}} Comandos ServerQuery são conhecidos. Digite \"help <command>\" para ver o uso de um, ou clique em um abaixo para começar a digitá-lo.",
+        "intro": "{{count}} comandos ServerQuery são conhecidos. Digite \"help <command>\" para ver o uso de um, ou clique em um abaixo para começar a digitá-lo.",
         "introHelp": "help e use são próprios do console: o WebQuery não tem nenhum dos dois.",
         "introUse": "use sid=<id> troca o servidor virtual em que os comandos são executados; use sid=0 é a própria instância.",
         "introKeys": "Ctrl+Espaço lista o que cabe na posição do cursor: parâmetros, valores fixos e os canais, clientes ou grupos que um ID pode representar.",
@@ -1622,6 +1632,7 @@
       "start": "Iniciar",
       "createDialogTitle": "Criar servidor virtual",
       "createDialogDescription": "Cria um novo servidor virtual nesta instância do TeamSpeak.",
+      "onConnection": "",
       "namePlaceholder": "Meu servidor TeamSpeak",
       "portOptional": "Porta (opcional)",
       "portPlaceholder": "Deixe vazio para a primeira porta livre",
@@ -1652,7 +1663,7 @@
       "cleanupFlows": "Fluxos desativados: {{names}}",
       "cleanupNothing": "O gerenciador não tinha configurações armazenadas para este servidor.",
       "cleanupWidgets": "Estes widgets de incorporação ainda apontam para o servidor excluído e mostram erro até você editá-los ou excluí-los: {{names}}",
-      "cleanupHistory": "O histórico (log de alterações, estatísticas, diário de conexões, incidentes de raid, casos de suporte) permanece até o fim da retenção.",
+      "cleanupHistory": "O histórico (histórico de alterações, estatísticas, diário de conexões, incidentes de raid, casos de suporte) permanece até o fim da retenção.",
       "cleanupFailed": "O servidor foi excluído, mas a limpeza dos dados do gerenciador para ele falhou: {{reason}}",
       "cleanupRanks": "Sistema de ranking desligado (os tempos contados permanecem)"
     },
@@ -1677,7 +1688,6 @@
       "scope": "Grupos de servidor, grupos de canal, canais e suas permissões são comparados, cada um pelo ID: um grupo excluído e criado de novo aparece como removido e novo. Configurações do servidor, permissões de clientes e participações não são comparadas.",
       "compare": "Comparar",
       "comparing": "Comparando...",
-      "failed": "A comparação falhou",
       "countLine": "{{added}} novos, {{removed}} removidos, {{changed}} alterados, {{unchanged}} iguais",
       "noDifferences": "Sem diferenças: grupos, canais e permissões são iguais nos dois lados.",
       "searchPlaceholder": "Pesquisar nome, ID ou permissão",
@@ -1692,7 +1702,6 @@
         "title": "Voltar ao snapshot",
         "resultTitle": "Resultado",
         "description": "As permissões e campos marcados são definidos com o valor do snapshot, com os direitos da identidade do gerenciador; uma permissão que o snapshot não tinha é removida. Nada mais é alterado.",
-        "failed": "Falha ao restaurar",
         "remove": "remover",
         "running": "Restaurando...",
         "confirm": "Restaurar",
@@ -1859,7 +1868,7 @@
       "country": "País",
       "idle": "Ocioso",
       "away": "Ausente",
-      "muted": "Silenciado",
+      "muted": "Mutado",
       "poke": "Cutucar",
       "kickedName": "{{name}} foi expulso",
       "kickFromServer": "Expulsar do servidor",
@@ -2036,7 +2045,6 @@
         "anyGroup": "Qualquer grupo, exceto o padrão",
         "run": "Pesquisar",
         "clear": "Voltar à lista",
-        "failed": "A pesquisa falhou",
         "hints": {
           "name": "Texto sem % corresponde em qualquer parte do apelido. O TeamSpeak retorna no máximo 50 resultados; o campo de filtro abaixo pesquisa tudo o que já foi carregado.",
           "uid": "Texto sem % corresponde em qualquer parte do ID único. O TeamSpeak retorna no máximo 50 resultados.",
@@ -2070,9 +2078,7 @@
         "banRule": "Regra de banimento nº {{id}}",
         "banUntil": "até {{date}}",
         "banName": "Nome",
-        "unavailable": "Não disponível (o TeamSpeak recusou o acesso).",
-        "uidCopied": "ID único copiado",
-        "copyFailed": "Não foi possível copiar"
+        "unavailable": "Não disponível (o TeamSpeak recusou o acesso)."
       },
       "ban": {
         "banBy": "Criar uma regra de banimento para cada um",
@@ -2202,8 +2208,8 @@
       "reservedSlots": "Vagas reservadas",
       "codecEncryption": "Criptografia de codec",
       "perChannelSetting": "Configuração por canal",
-      "forcedOff": "Forçado desligado",
-      "forcedOn": "Forçado ligado",
+      "forcedOff": "Desativada para todos os canais",
+      "forcedOn": "Ativada para todos os canais",
       "showOnGlobalWeblist": "Mostrar na lista global de servidores",
       "complaintsBeforeBan": "Denúncias antes do banimento",
       "banDurationSeconds": "Duração do banimento (s)",
@@ -2234,7 +2240,7 @@
     },
     "complaints": {
       "from": "De",
-      "about": "Sobre",
+      "about": "Denunciado",
       "when": "Quando",
       "searchPlaceholder": "Pesquisar denúncias..."
     },
@@ -2322,7 +2328,7 @@
         "streaming": "Transmissão",
         "network": "Rede",
         "debug": "Depuração",
-        "restart": "Reiniciar",
+        "restart": "Reinício",
         "sso": "SSO",
         "updateStatus": "Status da atualização",
         "telegram": "Telegram"
@@ -2340,6 +2346,18 @@
         "confirmNewPasswordLabel": "Confirmar nova senha",
         "confirmNewPasswordPlaceholder": "Repita a nova senha",
         "changing": "Alterando..."
+      },
+      "avatar": {
+        "title": "",
+        "upload": "",
+        "change": "",
+        "uploading": "",
+        "remove": "",
+        "hint": "",
+        "saved": "",
+        "removed": "",
+        "removeTitle": "",
+        "removeDescription": ""
       },
       "twoFactor": {
         "title": "Autenticação de dois fatores",
@@ -2446,7 +2464,6 @@
           "title": "Diagnóstico da conexão: {{name}}",
           "description": "Verifica cada caminho do gerenciador para o servidor separadamente.",
           "running": "Verificando…",
-          "failedToRun": "Não foi possível executar o diagnóstico.",
           "again": "Testar novamente",
           "copy": "Copiar relatório",
           "copyManually": "O navegador só permite copiar em HTTPS. Selecione o relatório aqui e copie:",
@@ -2455,7 +2472,7 @@
           "okLiveSession": "OK (pela sessão de eventos em execução, sem novo login).",
           "port": "Porta",
           "virtualServer": "servidor virtual {{sid}}",
-          "reportTitle": "",
+          "reportTitle": "Diagnóstico de conexão do TS6 Orbit",
           "reportTime": "Hora",
           "reportVersion": "Versão do frontend",
           "status": {
@@ -2465,7 +2482,7 @@
           },
           "steps": {
             "webquery": "WebQuery",
-            "ssh": "Consulta SSH",
+            "ssh": "Query SSH",
             "filetransfer": "Transferência de arquivos",
             "voice": "Voz",
             "sidecar": "Sidecar de vídeo"
@@ -2475,7 +2492,7 @@
               "not-configured": "Nenhuma chave de API utilizável: sem WebQuery, só os bots de música funcionam. Uma chave guardada que não pode ser descriptografada é indicada nos detalhes."
             },
             "ssh": {
-              "refused": "Conexão recusada: nada escuta nesta porta. Verifique a porta de query SSH e se o query SSH está ativado no TeamSpeak.",
+              "refused": "Conexão recusada: nada escuta nesta porta. Verifique a porta de query SSH e se a query SSH está ativado no TeamSpeak.",
               "timeout": "Sem resposta da porta de query SSH. Provavelmente um firewall a bloqueia; verifique a porta e o firewall.",
               "not-configured": "Nenhuma credencial SSH utilizável. Sem SSH não há eventos ao vivo para fluxos de bot nem acesso a arquivos."
             },
@@ -2547,7 +2564,7 @@
         "noIdentityDescription": "Opcional: dê aos fluxos de bot uma identidade ServerQuery separada, para que as ações deles (por exemplo, renomear um canal) apareçam sob este nome nos logs do próprio TeamSpeak, sem se misturar às suas ações manuais neste app. Nada muda para os fluxos de bot até você criar uma.",
         "scopeFixHint": "As ações de fluxo de bot falham com erro de permissão ou \"fora do escopo\"? Esta identidade pode ter sido criada antes de uma correção de escopo - use \"Corrigir permissões\" abaixo para reemitir a chave sem alterar mais nada.",
         "displayNameLabel": "Nome de exibição",
-        "displayNamePlaceholder": "Cuidador",
+        "displayNamePlaceholder": "Zelador",
         "fixing": "Corrigindo...",
         "fixPermissions": "Corrigir permissões",
         "createBotIdentityButton": "Criar identidade do bot"
@@ -2626,7 +2643,7 @@
             "ranks_manage": "Sistema de ranking",
             "telegram_use": "Usar o bot do Telegram",
             "bots_approve": "Aprovar ações de fluxos",
-            "widgets_manage": ""
+            "widgets_manage": "Widgets de incorporação e páginas públicas de servidor"
           }
         },
         "editUserTitle": "Editar usuário"
@@ -2699,6 +2716,7 @@
         "cookiesNotChecked": "Cookies ativos ({{size}}) — ainda não verificados",
         "checking": "Verificando...",
         "recheck": "Verificar novamente",
+        "checkFailed": "Não foi possível verificar os cookies:",
         "uploading": "Enviando...",
         "uploadCookiesFile": "Enviar cookies.txt",
         "pasteCookies": "Colar cookies",
@@ -2741,10 +2759,22 @@
         "liveVideoHint": "!stream e a aba Vídeo aceitam um canal que está ao vivo agora e o transmitem com imagem e som até alguém parar ou pular, ou até o canal sair do ar. Desativado por padrão: uma transmissão ao vivo de vídeo mantém o codificador e o envio ocupados enquanto estiver rodando.",
         "liveMaxLabel": "Limite de transmissão ao vivo (minutos)",
         "liveMaxHint": "Uma transmissão ao vivo roda até alguém a parar ou o canal sair do ar. Defina um número aqui para encerrá-la após essa quantidade de minutos; 0 significa sem limite. O bot também pausa quando fica sozinho, se isso estiver ativado para ele.",
+        "maxStreamsLabel": "Transmissões de vídeo simultâneas nesta conexão",
+        "maxStreamsHint": "Quantos bots de música desta conexão podem transmitir vídeo ao mesmo tempo. 0 significa sem limite próprio, então só conta o limite do gerenciador inteiro. Esse limite também vale quando este número é maior.",
+        "managerLimitTitle": "Limite do gerenciador inteiro",
+        "managerLimitLabel": "Transmissões de vídeo simultâneas",
+        "managerLimitHint": "Quantos bots de música podem transmitir vídeo ao mesmo tempo, somando todos os servidores. Cada transmissão precisa da própria capacidade de CPU: cerca de um núcleo e meio para 1080p a 60 quadros, cerca de um para 720p. A largura de banda de envio para cada espectador vem além disso. Um limite menor não encerra transmissões em andamento.",
+        "managerLimitSaved": "Limite de transmissões de vídeo salvo",
         "restoreShippedValues": "Restaurar os valores de fábrica",
         "unsavedChanges": "Alterações não salvas",
         "streamDefaultsSaved": "Padrões de transmissão salvos",
-        "streamDefaultsSaveFailed": "Falha ao salvar os padrões de transmissão"
+        "streamDefaultsSaveFailed": "Falha ao salvar os padrões de transmissão",
+        "appliesTo": "Para os bots de música desta conexão: {{names}}. Escolha outra, ou todos os servidores, no topo da página.",
+        "appliesToAll": "Para os bots de música de todas as conexões: {{names}}. Um campo em que elas não coincidem mostra \"difere\". Salvar define apenas o que você alterou aqui.",
+        "differs": "difere",
+        "loadFailed": "Não foi possível carregar os padrões de transmissão.",
+        "saveAllTitle": "Salvar em todas as conexões?",
+        "saveAllDescription": "Estas configurações recebem o mesmo valor em: {{names}}. Todo o resto permanece como está em cada conexão."
       },
       "network": {
         "title": "Endereço do visitante",
@@ -2797,7 +2827,7 @@
         "dangerZone": "Zona de perigo",
         "idResetHint": "Os contadores de ID do SQLite nunca voltam sozinhos, mesmo depois de apagar tudo - estas ações limpam uma tabela inteira (em todos os servidores, não só no selecionado acima), para que o próximo registro comece de novo em #1.",
         "resetRadioIdsLabel": "Redefinir IDs das estações de rádio",
-        "resetRadioIdsHint": "",
+        "resetRadioIdsHint": "Exclui todas as estações de rádio de todos os servidores. A biblioteca de estações compartilhada permanece.",
         "reset": "Redefinir",
         "resetBotIdsLabel": "Redefinir IDs dos bots de música",
         "resetBotIdsHint": "Para e exclui todos os bots de música de todos os servidores.",
@@ -2814,8 +2844,8 @@
       },
       "restart": {
         "title": "Reinício agendado",
-        "descriptionPart1": "",
-        "descriptionPart2": "",
+        "descriptionPart1": "Reinicia periodicamente os contêineres do próprio TS6 Orbit para liberar memória e garantir um estado de execução limpo. Isto",
+        "descriptionPart2": "reinicia o seu servidor TeamSpeak — apenas o próprio TS6 Orbit. Escolha pelo menos um contêiner abaixo para ativar.",
         "restartBackendLabel": "Reiniciar backend",
         "restartBackendHint": "Conexões de bots, EventBridge, estado do WebSocket.",
         "restartSidecarLabel": "Reiniciar sidecar",
@@ -2858,6 +2888,8 @@
         "checkingForUpdates": "Verificando atualizações...",
         "updateAvailable": "Atualização disponível",
         "allUpToDate": "Tudo atualizado",
+        "upToDateSidecarUnknown": "Backend e frontend estão atualizados; não foi possível ler a versão do sidecar",
+        "lastCheckFailed": "A última verificação não funcionou:",
         "checkFailed": "Falha ao verificar atualizações",
         "comparisonHintPrefix": "Compara esta instalação com o branch",
         "comparisonHintSuffix": "do GitHub. Apenas notifica - nada aqui executa uma atualização automaticamente.",
@@ -2900,7 +2932,6 @@
       "deleteSelected": "Excluir selecionados",
       "unavailableTitle": "Navegador de ícones indisponível",
       "unavailableSsh": "Ler o conjunto de ícones exige acesso SSH, porque a API HTTP do WebQuery do TeamSpeak não oferece comandos de transferência de arquivos. Configure as credenciais SSH (usuário e senha) nas configurações do servidor.",
-      "loadFailed": "Falha ao carregar o conjunto de ícones.",
       "noMatching": "Nenhum ícone corresponde",
       "noIcons": "Nenhum ícone enviado",
       "noMatchingDescription": "Nenhum ícone deste conjunto corresponde à sua pesquisa.",
@@ -2945,13 +2976,26 @@
       "unavailableTitle": "Navegador de arquivos indisponível",
       "unavailableSsh": "A navegação de arquivos exige acesso SSH, porque a API HTTP do WebQuery do TeamSpeak não oferece comandos de transferência de arquivos. Configure as credenciais SSH (usuário e senha) nas configurações do servidor.",
       "sshConnectFailed": "Não foi possível conectar ao servidor TeamSpeak por SSH. Verifique as credenciais e a porta SSH nas configurações do servidor.",
-      "loadFailed": "Falha ao carregar os arquivos. Verifique se as credenciais SSH estão configuradas nas configurações do servidor.",
       "ts3ErrorCode": "Código de erro do TS3: {{code}}",
       "colName": "Nome",
       "colSize": "Tamanho",
       "colModified": "Modificado",
       "emptyDirectory": "Pasta vazia",
       "emptyDirectoryDescription": "Nenhum arquivo nesta pasta.",
+      "banner": {
+        "make": "Definir como banner do canal",
+        "remove": "Remover banner do canal",
+        "badge": "Banner do canal",
+        "badgeFolder": "Contém o banner",
+        "done": "{{name}} agora é o banner do canal",
+        "cleared": "O banner do canal foi removido.",
+        "noLonger": "Este arquivo não é mais o banner do canal, então nada foi alterado.",
+        "clearFailed": "Não foi possível remover o banner do canal, que agora aponta para um arquivo inexistente. Limpe-o nas configurações do canal.",
+        "removeWarning": "Isto remove o banner do canal: depois disso, o canal ficará sem banner.",
+        "replaceTitle": "Substituir o banner do canal?",
+        "replaceDescription": "O canal já tem um banner que não é um arquivo deste canal. \"{{name}}\" substituirá este endereço:",
+        "replace": "Substituir"
+      },
       "moveToAnotherChannel": "Mover para outro canal",
       "uploadFiles": "Enviar arquivos",
       "download": "Baixar",
@@ -2977,7 +3021,7 @@
         "adjustLabel": "Use um nome simples em ASCII",
         "keepWarning": "Os clientes do TeamSpeak podem não conseguir baixar este arquivo (\"arquivo não encontrado\").",
         "keepWarningFolder": "Os clientes do TeamSpeak podem não conseguir baixar estes arquivos (\"arquivo não encontrado\").",
-        "bannerTitle": "Umlauts ou outros caracteres não ASCII nos nomes",
+        "bannerTitle": "Acentos ou outros caracteres não ASCII nos nomes",
         "adjustAll": "Ajustar todos",
         "keepAll": "Manter todos os nomes",
         "duplicate": "Outro item desta lista acaba com o mesmo nome.",
@@ -2985,8 +3029,8 @@
         "uploadEmpty": "Enviar",
         "adjustLabelFolder_one": "Use nomes simples em ASCII (afeta {{count}} arquivo)",
         "adjustLabelFolder_other": "Use nomes simples em ASCII (afeta {{count}} arquivos)",
-        "banner_one": "O nome de {{count}} arquivo ou pasta tem umlauts ou outros caracteres não ASCII (no caso de uma pasta: o próprio nome ou um nome dentro dela). Os clientes do TeamSpeak podem não conseguir baixar esses arquivos depois (\"arquivo não encontrado\"). Com nomes simples em ASCII isso não acontece: ä vira ae, ö vira oe, ü vira ue, ß vira ss.",
-        "banner_other": "Os nomes de {{count}} arquivos ou pastas têm umlauts ou outros caracteres não ASCII (no caso de uma pasta: o próprio nome ou um nome dentro dela). Os clientes do TeamSpeak podem não conseguir baixar esses arquivos depois (\"arquivo não encontrado\"). Com nomes simples em ASCII isso não acontece: ä vira ae, ö vira oe, ü vira ue, ß vira ss.",
+        "banner_one": "O nome de {{count}} arquivo ou pasta tem acentos ou outros caracteres não ASCII (no caso de uma pasta: o próprio nome ou um nome dentro dela). Os clientes do TeamSpeak podem não conseguir baixar esses arquivos depois (\"arquivo não encontrado\"). Com nomes simples em ASCII isso não acontece: ä vira ae, ö vira oe, ü vira ue, ß vira ss.",
+        "banner_other": "Os nomes de {{count}} arquivos ou pastas têm acentos ou outros caracteres não ASCII (no caso de uma pasta: o próprio nome ou um nome dentro dela). Os clientes do TeamSpeak podem não conseguir baixar esses arquivos depois (\"arquivo não encontrado\"). Com nomes simples em ASCII isso não acontece: ä vira ae, ö vira oe, ü vira ue, ß vira ss.",
         "summary_one": "{{count}} arquivo, {{size}}",
         "summary_other": "{{count}} arquivos, {{size}}",
         "folderEmpty_one": "{{count}} pasta vazia",
@@ -3026,13 +3070,13 @@
         "dot-segment": "\".\" e \"..\" não são nomes válidos.",
         "name-too-long": "O nome é longo demais (no máximo 255 bytes).",
         "path-too-long": "O caminho é longo demais.",
-        "windows-name": "TeamSpeak 6 does not allow this name: no : * ? \" < > |, no dot or space at the end, and no device name such as CON, NUL, COM1 or LPT1 (with or without an extension)."
+        "windows-name": "O TeamSpeak 6 não permite este nome: não use : * ? \" < > |, nem ponto ou espaço no final, nem nomes de dispositivo como CON, NUL, COM1 ou LPT1 (com ou sem extensão)."
       },
       "errors": {
         "network": "Não foi possível alcançar o servidor, ou a conexão caiu durante a transferência.",
-        "exists": "Já existe um arquivo com este nome.",
-        "notFound": "O arquivo não existe mais.",
-        "nonAscii": "O servidor TeamSpeak recusou este nome de arquivo. Alguns servidores TS6 em Linux não conseguem guardar nomes com umlauts ou outros caracteres não ASCII - renomeie o arquivo e tente de novo.",
+        "exists": "Já existe um arquivo ou uma pasta com este nome.",
+        "notFound": "O arquivo ou a pasta não existe mais.",
+        "nonAscii": "O servidor TeamSpeak recusou este nome de arquivo. Alguns servidores TS6 em Linux não conseguem guardar nomes com acentos ou outros caracteres não ASCII - renomeie o arquivo e tente de novo.",
         "io": "O servidor TeamSpeak não conseguiu gravar o arquivo (erro de entrada/saída). Verifique o espaço livre e as permissões do arquivo no servidor.",
         "invalidPath": "O servidor TeamSpeak recusou o caminho (por exemplo, porque a pasta não existe ou porque o TeamSpeak 6 não permite o nome).",
         "invalidName": "O servidor TeamSpeak rejeitou o nome do arquivo.",
@@ -3041,14 +3085,24 @@
         "folderBlocked": "Há um arquivo com o nome desta pasta no caminho.",
         "folderFailed": "Não foi possível criar a pasta.",
         "folderTooLarge": "Esta pasta não pode ser baixada como um único ZIP: tem arquivos e pastas demais, está aninhada em profundidade demais ou é maior que 4 GiB. Baixe partes dela.",
-        "proxyTooLarge": "O envio foi rejeitado por um proxy reverso na frente do app (HTTP 413). Aumente o limite de tamanho de requisição dele (nginx: client_max_body_size).",
-        "generic": "A transferência falhou."
+        "proxyTooLarge": "",
+        "channelGone": "O canal não existe mais.",
+        "folderGone": "A pasta pai não existe mais.",
+        "folderNotCreated": "O servidor TeamSpeak informou sucesso, mas não criou a pasta.",
+        "targetExists": "O canal de destino já tem um arquivo ou uma pasta com este nome.",
+        "targetChannelGone": "O canal de destino não existe mais.",
+        "targetFolderGone": "O canal de destino não tem a pasta {{folder}}. Crie-a lá primeiro.",
+        "noPermission": "O login de query desta conexão de servidor não tem a permissão necessária no servidor TeamSpeak, ou o valor dela é baixo demais: {{permission}}",
+        "queryTimeout": "O servidor TeamSpeak não respondeu a tempo. Recarregue a página e verifique se a ação foi executada mesmo assim.",
+        "queryLost": "A conexão SSH com o servidor TeamSpeak caiu antes da resposta. Recarregue a página e verifique se a ação foi executada mesmo assim.",
+        "internal": "Ocorreu um erro inesperado no backend. A causa exata está no log do backend.",
+        "noReason": "O servidor respondeu com HTTP {{status}} sem informar o motivo."
       },
       "conflict": {
         "title": "O arquivo já existe",
         "description": "\"{{name}}\" já existe nesta pasta. Substituir só troca o arquivo quando o novo estiver totalmente recebido - se o envio falhar, o arquivo antigo permanece como está.",
         "applyToAll": "Fazer o mesmo para todos os arquivos restantes deste envio",
-        "skip": "Pular",
+        "skip": "Ignorar",
         "overwrite": "Substituir"
       },
       "transfers": {
@@ -3077,8 +3131,8 @@
         "summaryCanceled_one": "{{count}} cancelado",
         "summaryCanceled_other": "{{count}} cancelados"
       },
-      "createDirectory": "Criar diretório",
-      "directoryName": "Nome do diretório",
+      "createDirectory": "Criar pasta",
+      "directoryName": "Nome da pasta",
       "newFolderPlaceholder": "Nova pasta",
       "moveTitle": "Mover \"{{name}}\"",
       "moveHint": "Movido totalmente no servidor - os bytes do arquivo nunca passam por este app.",
@@ -3089,8 +3143,8 @@
       "deleteFileDescription": "Tem certeza de que deseja excluir \"{{name}}\"? Isto não pode ser desfeito.",
       "deleteFolderTitle": "Excluir pasta",
       "deleteFolderDescription": "Tem certeza de que deseja excluir a pasta \"{{name}}\" e tudo o que há nela? Isto não pode ser desfeito.",
-      "directoryCreated": "Diretório criado",
-      "directoryCreateFailed": "Falha ao criar diretório",
+      "directoryCreated": "Pasta criada",
+      "directoryCreateFailed": "Falha ao criar pasta",
       "fileDeleted": "Arquivo excluído",
       "fileDeleteFailed": "Falha ao excluir arquivo",
       "fileMoved": "Arquivo movido",
@@ -3106,9 +3160,11 @@
       "noServerDescription": "Selecione uma conexão com servidor no cabeçalho para ver o painel.",
       "connectionFailedTitle": "Falha na conexão",
       "connectionFailedDescription": "Não foi possível conectar ao servidor TeamSpeak. Verifique as configurações de conexão.",
+      "stoppedTitle": "O servidor virtual está parado",
+      "stoppedDescription": "Ele não está em execução no momento. Assim que for iniciado, o painel volta sozinho.",
       "widgets": "Widgets de incorporação",
       "liveMonitoring": "Monitoramento ao vivo",
-      "onlineCount": "Contagem de online",
+      "onlineCount": "Usuários online",
       "lead": {
         "nobodyHere": "Ninguém está aqui agora",
         "peopleHere_one": "{{count}} pessoa está aqui agora",
@@ -3124,6 +3180,7 @@
         "channelsNoPing_one": "{{count}} canal, ping não mensurável agora.",
         "channelsNoPing_other": "{{count}} canais, ping não mensurável agora."
       },
+      "serverMonitoring": "Monitoramento do servidor",
       "onlineUsers": "Usuários online",
       "ofSlots": "de {{max}} vagas",
       "channels": "Canais",
@@ -3188,15 +3245,16 @@
         "widthLabel": "Largura",
         "width1": "1/3",
         "width2": "2/3",
-        "width3": "Total",
+        "width3": "Inteira",
         "botFlowsHint": "Aparece somente quando este servidor tem fluxos de bot.",
+        "musicBotsHint": "Aparece somente quando este servidor tem bots de música. Só para funções que podem gerenciar bots de música.",
         "supportQueueHint": "Aparece somente quando este servidor virtual tem uma fila de suporte ativada.",
         "onlineGroupsHint": "Os membros conectados dos grupos de servidor escolhidos, com o canal deles. Só para funções que podem ver grupos de servidor.",
         "saved": "Layout do painel salvo",
         "saveFailed": "Não foi possível salvar o layout",
         "dnd": {
           "instructions": "Pressione espaço ou Enter para pegar o bloco. Mova-o com as setas, solte com espaço ou Enter, cancele com Esc.",
-          "start": "{{name}} pego.",
+          "start": "{{name}} selecionado para mover.",
           "over": "{{name}} agora está em {{target}}.",
           "end": "{{name}} solto no lugar de {{target}}.",
           "cancel": "Movimento cancelado, {{name}} continua onde estava."
@@ -3205,7 +3263,7 @@
     },
     "raid": {
       "acting": "Agindo",
-      "actOn": "Agir sobre invasões",
+      "actOn": "Agir contra raids",
       "actOff": "Apenas observar",
       "actingNote": "A proteção contra raid age: clientes que entram durante um pico recebem a ação das regras que os pegaram. Membros, grupos isentos, atendentes, bots e clientes conectados antes nunca são afetados.",
       "actionsDisabled": "RAID_ACTIONS_DISABLED está definido no servidor: nada é feito com nenhum cliente, independentemente das configurações.",
@@ -3263,9 +3321,9 @@
         "journal-off": "A proteção contra raid lê as entradas do diário de conexões, e o diário não registra esta conexão.",
         "unreachable": "O diário de conexões não consegue ler este servidor virtual agora. Nada é avaliado até que consiga de novo."
       },
-      "journalOff": "Ative \"Registrar diário de conexões\" para esta conexão em Configurações -> Conexões, senão a proteção contra raid nunca verá uma entrada.",
+      "journalOff": "Ative \"Registrar quem entra no diário de conexões\" para esta conexão em Configurações -> Conexões, senão a proteção contra raid nunca verá uma entrada.",
       "paused": {
-        "server-start": "Pausado até {{time}}: o servidor TeamSpeak foi iniciado há pouco tempo, e todos reconectando não são uma invasão.",
+        "server-start": "Pausado até {{time}}: o servidor TeamSpeak foi iniciado há pouco tempo, e todos reconectando não são um raid.",
         "watching-again": "Pausado até {{time}}: o gerenciador voltou a ver este servidor depois de um reinício ou uma falha, e todos que ele não viu chegam de uma vez."
       },
       "observeUntil": "Período de apenas observar até {{date}}: os incidentes mostram o que agir teria feito.",
@@ -3291,7 +3349,7 @@
       "clientsCaption": "Clientes do incidente nº {{id}}",
       "columns": {
         "action": "Ação",
-        "wouldAction": "Seria",
+        "wouldAction": "Ação prevista",
         "nickname": "Apelido",
         "joined": "Entrou",
         "ip": "Endereço",
@@ -3343,16 +3401,16 @@
         "restrictGroup": "Grupo de servidor de restrição",
         "chooseGroup": "Escolha um grupo",
         "restrictGroupHint": "Prepare um grupo com poucos direitos (por exemplo, sem falar, sem criar canais). Ele é retirado automaticamente depois, como um grupo temporário.",
-        "restrictMinutes": "Restringir por minutos",
+        "restrictMinutes": "Restringir por (minutos)",
         "kickReason": "Motivo da expulsão",
         "kickReasonHint": "No máximo {{max}} caracteres (TeamSpeak). {server} é preenchido automaticamente.",
-        "banMinutes": "Banir por minutos",
+        "banMinutes": "Banir por (minutos)",
         "banMinutesHint": "Um banimento curto da identidade, de 10 a 60 minutos.",
         "banReason": "Motivo do banimento",
         "banIp": "Banir também o endereço",
         "banIpHint": "Desativado por padrão.",
         "banIpWarning": "Um banimento de endereço atinge todos atrás do mesmo endereço: redes móveis, escritórios, residências estudantis e provedores com CGNAT dividem um endereço entre muitas pessoas. Use somente se conhecer seus usuários.",
-        "maxActionsPerMin": "No máximo de ações por minuto",
+        "maxActionsPerMin": "Máximo de ações por minuto",
         "maxActionsPerMinHint": "O restante aguarda o próximo minuto (proteção contra flood do TeamSpeak).",
         "open": "Configurações",
         "title": "Proteção contra raid",
@@ -3363,7 +3421,7 @@
         "preset": "Predefinição",
         "presetHint": "As predefinições são pontos de partida; confira-as com o número de entradas que seu servidor costuma ter.",
         "count": "Entradas",
-        "windowSec": "Em segundos",
+        "windowSec": "Janela (segundos)",
         "sharePct": "Parcela em %",
         "exemptTitle": "Quem nunca conta",
         "exemptGroups": "Grupos de servidor isentos",
@@ -3755,7 +3813,6 @@
       "wrongExportTypeChannel": "Este é um arquivo de exportação de grupos de canal - importe-o na página Grupos de canal",
       "notValidServerExport": "Não é um arquivo de exportação de grupos de servidor válido",
       "emptyExportFile": "O arquivo não contém grupos para importar",
-      "createFailedFallback": "falha ao criar",
       "importFailedNoGroups": "nenhum grupo pôde ser criado",
       "importFailed": "Falha na importação - {{reason}}",
       "importSummary": "{{imported}} de {{total}} grupo(s) importado(s), {{permCount}} permissão(ões)",
@@ -3812,7 +3869,6 @@
       "wrongExportTypeServer": "Este é um arquivo de exportação de grupos de servidor - importe-o na página Grupos de servidor",
       "notValidChannelExport": "Não é um arquivo de exportação de grupos de canal válido",
       "emptyExportFile": "O arquivo não contém grupos para importar",
-      "createFailedFallback": "falha ao criar",
       "importFailedNoGroups": "nenhum grupo pôde ser criado",
       "importFailed": "Falha na importação - {{reason}}",
       "importSummary": "{{imported}} de {{total}} grupo(s) importado(s), {{permCount}} permissão(ões)",
@@ -3835,7 +3891,7 @@
     "channels": {
       "selectChannel": "Selecionar canal",
       "useAsTemplate": "Usar como modelo",
-      "query": "Consulta",
+      "query": "Query",
       "status": {
         "query": "Cliente de query",
         "active": "Ativo",
@@ -3843,7 +3899,7 @@
         "awayWith": "Ausente: {{message}}",
         "inputMuted": "Microfone mutado",
         "outputMuted": "Alto-falantes mutados",
-        "recording": "Gravação",
+        "recording": "Gravando",
         "idle_one": "Ocioso há {{count}} minuto",
         "idle_other": "Ocioso há {{count}} minutos",
         "moreGroups_one": "Mais {{count}} grupo. Todos os grupos: {{names}}",
@@ -4078,7 +4134,7 @@
           "initial": "Estado na atualização",
           "create": "Criado",
           "import": "Importado",
-          "duplicate": "",
+          "duplicate": "Duplicado",
           "save": "Salvo",
           "restore": "Restaurado de"
         }
@@ -4119,7 +4175,7 @@
         "action_supportEnqueue": "Colocar na fila de suporte",
         "action_animatedChannel": "Canal animado",
         "condition": "Condição",
-        "switch": "Trocar",
+        "switch": "Switch (casos)",
         "rateLimit": "Limite de taxa",
         "debounce": "Antirrebote",
         "loop": "Loop",
@@ -4336,7 +4392,7 @@
         },
         "actionRankCheck": {
           "ranksLabel": "Níveis (JSON)",
-          "ranksHint": "Array de {hours, groupId} - o rank mais alto elegível é atribuído",
+          "ranksHint": "Array de {hours, groupId} - o nível mais alto elegível é atribuído",
           "hoursMeasuredAsLabel": "Horas medidas como",
           "accumulatedTimeOption": "Tempo online real (acumulado entre sessões)",
           "firstConnectionAgeOption": "Tempo desde a primeira conexão (idade de membro)",
@@ -4472,8 +4528,8 @@
           "storeNamesAsLabel": "Salvar nomes como (opcional)",
           "storeNamesAsHint": "Apelidos dos clientes contados, em ordem, um por linha - vazio quando ninguém:",
           "skipAwayLabel": "Não contar clientes marcados como ausentes",
-          "excludeGroupIdsLabel": "",
-          "excludeOwnMusicBotsLabel": ""
+          "excludeGroupIdsLabel": "Grupos de servidor a não contar (IDs, separados por vírgula, opcional)",
+          "excludeOwnMusicBotsLabel": "Não contar os bots de música deste gerenciador"
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "IDs dos grupos de servidor, da maior para a menor prioridade",
@@ -4518,7 +4574,7 @@
           "listNameLabel": "Nome da lista",
           "listNameHintPrefix": "Persiste após reinícios. Verifique a participação em outro lugar com: contains(var.",
           "listNameHintSuffix": ", ...)",
-          "listNameHintGlobal": "Compartilhada por todos os fluxos deste servidor virtual. Verifique a associação em outro lugar com: contains(global.{{name}}, ...)",
+          "listNameHintGlobal": "Compartilhada por todos os fluxos deste servidor virtual. Verifique a participação em outro lugar com: contains(global.{{name}}, ...)",
           "addOption": "Adicionar",
           "removeOption": "Remover"
         },
@@ -4554,7 +4610,7 @@
           "paramType": "Tipo do parâmetro",
           "removeParam": "Remover parâmetro",
           "addParam": "Adicionar parâmetro",
-          "startHint": "The caller fills these in. Inside the subflow they are event.<name>, so Kick, Move and Message act on a parameter called clid. A value that does not fit its type ends the call on the caller's error output.",
+          "startHint": "Quem chama preenche estes valores. Dentro do subfluxo eles são event.<nome>, então Expulsar, Mover e Mensagem agem sobre um parâmetro chamado clid. Um valor que não corresponde ao tipo encerra a chamada na saída de erro de quem chamou.",
           "exitName": "Nome da saída",
           "defaultExit": "Concluído",
           "valuesLabel": "Valores de retorno",
@@ -4562,13 +4618,13 @@
           "valueValue": "Valor",
           "removeValue": "Remover valor de retorno",
           "addValue": "Adicionar valor de retorno",
-          "exitHint": "Ends the subflow. The caller goes on at the output with this name and finds the return values in temp.<store as>.<name>.",
+          "exitHint": "Encerra o subfluxo. Quem chamou continua na saída com este nome e encontra os valores de retorno em temp.<salvar como>.<nome>.",
           "subflowLabel": "Subfluxo",
           "choose": "Escolha um subfluxo",
           "noneYet": "Este servidor virtual ainda não tem outro subfluxo. Crie um em Fluxos de bot, tipo Subfluxo.",
           "storeAs": "Salvar resultados como (temp.*)",
           "timeout": "Limite de tempo (segundos)",
-          "callHint": "Runs the subflow inside this execution and waits for it. One output per exit; temp.{{storeAs}}.exit holds the exit's name, temp.{{storeAs}}.<name> its return values. The error output (temp.lastError) is taken when the subflow fails, runs past the time limit, is missing or nests more than 5 deep; without it the execution fails."
+          "callHint": "Executa o subfluxo dentro desta execução e espera por ele. Há uma saída do nó para cada saída do subfluxo; temp.{{storeAs}}.exit guarda o nome da saída, e temp.{{storeAs}}.<nome>, os valores de retorno. A saída de erro (temp.lastError) é usada quando o subfluxo falha, ultrapassa o limite de tempo, não existe ou tem mais de 5 níveis de aninhamento; sem ela, a execução falha."
         },
         "testResponse": {
           "label": "Resposta de teste (somente no modo de teste)",
@@ -4576,7 +4632,7 @@
             "none": "Nenhuma (a resposta continua desconhecida)",
             "success": "Sucesso",
             "httpError": "Status de erro",
-            "timeout": "Tempo limite",
+            "timeout": "Tempo esgotado",
             "networkError": "Sem conexão"
           },
           "status": "Código de status",
@@ -4584,9 +4640,9 @@
           "hint": "O que o teste finge que o endereço respondeu, para testar os próximos nós e a saída de erro. Salvo junto com o fluxo; uma execução real sempre envia a requisição, e a exportação de modelo deixa isso de fora."
         },
         "approval": {
-          "out_approved": "approved",
-          "out_rejected": "rejected",
-          "out_expired": "expired",
+          "out_approved": "aprovado",
+          "out_rejected": "rejeitado",
+          "out_expired": "expirado",
           "textLabel": "Texto para quem decide (opcional)",
           "textPlaceholder": "Expulsar {{event.client_nickname}}? Motivo: {{temp.reason}}",
           "timeoutLabel": "Aguardar no máximo (minutos)",
@@ -4714,8 +4770,8 @@
           "temporary": "participação temporária até {{until}}",
           "fromEditor": {
             "group": "Por quê? com estas alterações",
-            "actor": "Por quê? com estas alterações (como quem age)",
-            "target": "Por quê? com estas alterações (como alvo)",
+            "actor": "Por quê? como quem age",
+            "target": "Por quê? como alvo",
             "note": "Importado do editor. As alterações ainda não foram salvas lá."
           },
           "check": "Comparar com {{count}} alteração planejada",
@@ -4829,7 +4885,6 @@
           "group-not-found": "Este grupo de servidor não existe mais.",
           "destination-not-found": "Este canal não existe mais.",
           "network": "Não foi possível alcançar o gerenciador.",
-          "tsUnreachable": "Não foi possível alcançar o servidor TeamSpeak.",
           "generic": "A verificação falhou."
         },
         "seconds_one": "{{count}} segundo",
@@ -5020,7 +5075,17 @@
       "tabPlaylists": "Playlists",
       "tabRadio": "Rádio",
       "tabPermissions": "Permissões",
+      "status": {
+        "stopped": "Parado",
+        "starting": "Iniciando",
+        "connected": "Conectado",
+        "playing": "Tocando",
+        "paused": "Pausado",
+        "error": "Erro"
+      },
       "shared": {
+        "noneHereTitle": "Nenhum bot de música neste servidor",
+        "noneHereDescription": "Há bots de música em outros servidores: escolha \"Todos os servidores\" no seletor de servidor para vê-los.",
         "serverPlaceholder": "Servidor...",
         "playOn": "Tocar em:",
         "noRunningBots": "Nenhum bot em execução",
@@ -5071,8 +5136,9 @@
             "password": "A senha do servidor está errada.",
             "serverFull": "O servidor está lotado.",
             "permission": "O bot não tem uma permissão necessária para se conectar.",
-            "securityLevel": "",
-            "clones": ""
+            "securityLevel": "O nível de segurança da identidade do bot é menor do que o servidor exige. Aumente-o nas configurações do bot ou importe uma identidade com um nível maior.",
+            "clones": "O ID único do bot já está conectado (por exemplo, por um cliente TeamSpeak que usa a mesma identidade), e o servidor não permite outra conexão com ele.",
+            "nickname": "O apelido do bot é curto ou longo demais: o TeamSpeak permite de 3 a 30 caracteres e descarta algumas letras decoradas (por exemplo, 𝕄𝕦𝕤𝕚𝕜)."
           },
           "denied": {
             "privateMessage": "A última resposta privada foi recusada: falta a permissão {{permission}}. O bot continua conectado.",
@@ -5088,8 +5154,7 @@
         "bbcodeUrlLabel": "URL BBCode (para descrição do canal)",
         "jsonUrlLabel": "URL JSON (para sites/integrações)",
         "tokenLabel": "Token",
-        "copy": "Copiar",
-        "copied": "Copiado!"
+        "copy": "Copiar"
       },
       "playSongDialog": {
         "title": "Tocar música",
@@ -5116,29 +5181,29 @@
         "sizeHint": "PNG/JPEG/GIF/WebP (vale o limite de tamanho do seu servidor TS - você verá um aviso se ele recusar o arquivo)"
       },
       "templates": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "saveHint": "",
-        "deployHint": "",
-        "deployed": "",
-        "deployFailed": "",
-        "empty": "",
-        "confirmDelete": ""
+        "button": "Modelos",
+        "title": "Modelos de bot de música",
+        "hint": "Bots salvos para toda esta instância, com as configurações, o avatar e a estação de reprodução automática deles. Implantar cria um novo bot com uma nova identidade.",
+        "saveHint": "Salva as configurações, o avatar e a estação de reprodução automática. A identidade, as senhas, o canal padrão e as playlists não são salvos.",
+        "deployHint": "Um bot novo e independente a partir de \"{{name}}\": nova identidade, entra no canal padrão do servidor e não inicia automaticamente com o servidor. As senhas são definidas depois, se o servidor precisar delas.",
+        "deployed": "Bot de música \"{{name}}\" criado a partir do modelo",
+        "deployFailed": "Não foi possível implantar o modelo",
+        "empty": "Nenhum modelo ainda. Salve um bot com o botão de marcador no cartão dele.",
+        "confirmDelete": "Excluir o modelo \"{{name}}\" da biblioteca? Os bots criados a partir dele permanecem."
       },
       "botsTab": {
         "newBot": "Novo bot",
         "duplicate": {
-          "button": "",
-          "title": "",
-          "hint": "",
-          "copyName": "",
-          "otherVirtualServer": "",
-          "otherConnection": "",
-          "working": "",
-          "submit": "",
-          "done": "",
-          "failed": ""
+          "button": "Duplicar",
+          "title": "Duplicar bot de música",
+          "hint": "Cria uma cópia independente com as mesmas configurações e o mesmo avatar. A cópia recebe uma nova identidade própria, não inicia sozinha e não tem playlists.",
+          "copyName": "{{name}} (cópia)",
+          "otherVirtualServer": "Em outro servidor virtual, o canal padrão não é copiado: a cópia entra no canal padrão do servidor até você definir um.",
+          "otherConnection": "Em outra conexão, as senhas do servidor e do canal não são copiadas: defina-as na cópia se o destino precisar delas.",
+          "working": "Criar a nova identidade pode levar até meio minuto.",
+          "submit": "Duplicar",
+          "done": "Bot de música duplicado: {{name}}",
+          "failed": "Falha ao duplicar"
         },
         "noBotsYetTitle": "Nenhum bot de música ainda",
         "noBotsYetDescription": "Crie seu primeiro bot de voz para tocar música no seu servidor TeamSpeak.",
@@ -5146,6 +5211,7 @@
         "botCreated": "Bot de música criado",
         "createFailed": "Falha ao criar bot",
         "botUpdated": "Bot atualizado",
+        "avatarFailed": "Não foi possível alterar o avatar",
         "updateFailed": "Falha ao atualizar bot",
         "editBotTitle": "Editar bot de música",
         "newBotTitle": "Novo bot de música",
@@ -5157,38 +5223,38 @@
         "voicePortLabel": "Porta de voz",
         "nicknameLabel": "Apelido",
         "uidLabel": "ID único (UID)",
-        "uidHint": "",
+        "uidHint": "O ID pelo qual o TeamSpeak conhece este bot - use-o para atribuições de grupos de servidor, permissões ou exceções de banimento. Ele só muda quando você substitui a identidade.",
         "uidMissing": "Este bot não tem identidade guardada, então se conecta com uma nova identidade aleatória a cada vez e não há um ID fixo para mostrar.",
         "uidCopied": "ID único copiado",
         "uidCopyFailed": "Não foi possível copiar - o navegador só permite isso em https ou em localhost",
         "identity": {
-          "importLabel": "",
-          "createHint": "",
-          "importHint": "",
-          "placeholder": "",
-          "chooseFile": "",
-          "fileTooLarge": "",
-          "invalid": "",
-          "securityLevel": "",
-          "replaceLabel": "",
-          "replaceButton": "",
-          "replaceTitle": "",
-          "replaceWarning": "",
-          "replaceConfirm": "",
-          "replaced": "",
-          "replaceFailed": "",
-          "clonesHint": "",
-          "raiseTitle": "",
-          "raiseHint": "",
-          "start": "",
-          "stop": "",
-          "running": "",
-          "busyOther": "",
-          "startFailed": "",
+          "importLabel": "Identidade (opcional)",
+          "createHint": "Deixe vazio para o bot receber uma nova identidade própria.",
+          "importHint": "Para usar uma identidade existente do TeamSpeak, carregue o arquivo exportado (.ini) ou cole o valor da identidade. O cliente TeamSpeak 6 ainda não consegue exportar identidades; a exportação do cliente TeamSpeak 3 funciona. A chave privada é guardada criptografada e nunca mais é mostrada.",
+          "placeholder": "identity=\"123V...\" ou o arquivo .ini inteiro",
+          "chooseFile": "Carregar arquivo .ini",
+          "fileTooLarge": "Este arquivo é grande demais para uma identidade do TeamSpeak.",
+          "invalid": "Esta não é uma identidade legível do TeamSpeak. Use a exportação da identidade (.ini) ou o valor dela (\"<número>V<chave>\"). Nada foi salvo.",
+          "securityLevel": "Nível de segurança",
+          "replaceLabel": "Substituir identidade",
+          "replaceButton": "Substituir identidade",
+          "replaceTitle": "Substituir a identidade deste bot?",
+          "replaceWarning": "O bot recebe o ID único da nova identidade. Os grupos de servidor e as permissões dados ao ID único antigo não valem para o novo, e o TS6 Orbit não transfere nenhum deles - atribua-os você mesmo ao novo ID único. O bot usa a nova identidade a partir da próxima conexão.",
+          "replaceConfirm": "Substituir",
+          "replaced": "Identidade substituída. Novo ID único: {{uid}}",
+          "replaceFailed": "Não foi possível substituir a identidade.",
+          "clonesHint": "Se um cliente TeamSpeak estiver conectado com a mesma identidade ao mesmo tempo, o servidor pode recusar o bot (permissão i_client_max_clones_uid).",
+          "raiseTitle": "Aumentar nível de segurança",
+          "raiseHint": "Alguns servidores exigem um nível de segurança maior. Aumentá-lo mantém o ID único; cada nível leva cerca do dobro do tempo do anterior, em um núcleo de CPU: cerca de uma hora para 30, várias horas para 32 a 34, cerca de dois dias para 36 (o máximo aqui: {{max}}). Cada nível alcançado é salvo na hora e usado a partir da próxima conexão do bot. Só um bot por vez pode ter o nível aumentado.",
+          "start": "Iniciar",
+          "stop": "Cancelar",
+          "running": "Aumentando: nível {{level}} de {{target}}, em execução há {{elapsed}}.",
+          "busyOther": "O nível de segurança de outro bot está sendo aumentado. Só um por vez é possível.",
+          "startFailed": "Não foi possível começar a aumentar o nível de segurança.",
           "outcome": {
-            "reached": "",
-            "cancelled": "",
-            "failed": ""
+            "reached": "Nível desejado alcançado.",
+            "cancelled": "Cancelado. O nível alcançado até agora é mantido.",
+            "failed": "O aumento do nível de segurança parou com um erro; o log do backend tem os detalhes. O nível alcançado até agora é mantido."
           }
         },
         "serverPasswordLabel": "Senha do servidor",
@@ -5303,7 +5369,7 @@
         "addToStreamQueueFailed": "Falha ao adicionar à fila de transmissão",
         "uploadedFile": "Enviado: {{name}}",
         "uploadFileFailed": "Falha ao enviar: {{name}}",
-        "uploadFileTooLarge": "",
+        "uploadFileTooLarge": "{{name}} é maior que o limite de envio de {{limit}} MB.",
         "youtubeSearchFailed": "Falha na pesquisa do YouTube",
         "downloadStarted": "Download iniciado",
         "downloadFailed": "Falha no download",
@@ -5337,11 +5403,11 @@
       "radioTab": {
         "selectServerTitle": "Selecione um servidor",
         "selectServerDescription": "Escolha um servidor para gerenciar as estações de rádio.",
-        "presets": "",
+        "presets": "Biblioteca de estações",
         "addStation": "Adicionar estação",
         "startBotToPlayHint": "Inicie primeiro um bot de música para tocar estações de rádio.",
         "noStationsTitle": "Nenhuma estação de rádio",
-        "noStationsDescription": "",
+        "noStationsDescription": "Adicione estações manualmente ou a partir da biblioteca de estações para começar a transmitir.",
         "selectRunningBotFirst": "Selecione primeiro um bot em execução",
         "playingRadio": "Tocando rádio",
         "playRadioFailed": "Falha ao tocar a rádio",
@@ -5356,23 +5422,23 @@
         "genreLabel": "Gênero (opcional)",
         "genrePlaceholder": "Pop, Rock, Eletrônica...",
         "stationNamePlaceholder": "Nome da estação",
-        "presetsTitle": "",
-        "presetsDescription": "",
+        "presetsTitle": "Biblioteca de estações",
+        "presetsDescription": "Estações integradas e próprias, compartilhadas por todas as conexões de servidor. Adicionar coloca uma estação neste servidor.",
         "noPresetsAvailable": "Nenhuma predefinição disponível.",
         "deleteStationTitle": "Excluir estação de rádio?",
         "deleteStationDescription": "Isto removerá esta estação da sua lista.",
         "stationRemoved": "Estação removida",
-        "ownStation": "",
-        "onThisServer": "",
-        "hidePreset": "",
-        "showPreset": "",
-        "hiddenPresets": "",
-        "newLibraryStation": "",
-        "libraryStationDescription": "",
-        "editLibraryStationTitle": "",
-        "libraryUrlTaken": "",
-        "deleteLibraryStationTitle": "",
-        "deleteLibraryStationDescription": ""
+        "ownStation": "Própria",
+        "onThisServer": "Adicionada",
+        "hidePreset": "Ocultar para todos",
+        "showPreset": "Mostrar",
+        "hiddenPresets": "Estações integradas ocultas ({{count}})",
+        "newLibraryStation": "Nova estação",
+        "libraryStationDescription": "Uma estação própria na biblioteca compartilhada, para todas as conexões de servidor. As estações já adicionadas a um servidor permanecem como estão.",
+        "editLibraryStationTitle": "Editar estação da biblioteca",
+        "libraryUrlTaken": "Já existe uma estação com esta URL na biblioteca",
+        "deleteLibraryStationTitle": "Excluir a estação da biblioteca?",
+        "deleteLibraryStationDescription": "Os servidores que já a adicionaram mantêm a cópia deles."
       },
       "videoTab": {
         "noBotsTitle": "Nenhum bot disponível",
@@ -5397,7 +5463,7 @@
         "removeFromQueue": "Remover da fila"
       },
       "permissionsTab": {
-        "adminBypassGroups": "Grupos com passagem de administrador",
+        "adminBypassGroups": "Grupos com acesso de administrador",
         "adminBypassHint": "Membros de qualquer grupo marcado aqui podem usar todos os comandos de chat abaixo, independentemente da restrição individual de cada um.",
         "noWebQueryTitle": "Sem acesso ao WebQuery nesta conexão",
         "noWebQueryHint": "Sem uma chave de API do WebQuery, o bot não consegue consultar os grupos de servidor de quem envia, então os grupos não podem ser atribuídos aqui. Os comandos abertos a todos (!play, !stream, !np) funcionam para todos os usuários; todos os demais continuam recusados.",
@@ -5407,8 +5473,8 @@
         "permissionUpdated": "Permissão atualizada",
         "permissionUpdateFailed": "Falha ao atualizar a permissão",
         "adminGroupsUpdateFailed": "Falha ao atualizar os grupos de administradores",
-        "openByDefaultHint": "Deixe tudo desmarcado para permitir a todos (padrão deste comando). Caso contrário, somente os grupos marcados (e qualquer grupo de passagem de administrador acima) podem usá-lo.",
-        "restrictedHint": "Este comando não pode ser usado por ninguém até que pelo menos um grupo esteja marcado aqui - deixá-lo desmarcado equivale a não tê-lo ativado ainda. Somente os grupos marcados (e qualquer grupo de passagem de administrador acima) podem usá-lo."
+        "openByDefaultHint": "Deixe tudo desmarcado para permitir a todos (padrão deste comando). Caso contrário, somente os grupos marcados (e qualquer grupo com acesso de administrador acima) podem usá-lo.",
+        "restrictedHint": "Este comando não pode ser usado por ninguém até que pelo menos um grupo esteja marcado aqui - deixá-lo desmarcado equivale a não tê-lo ativado ainda. Somente os grupos marcados (e qualquer grupo com acesso de administrador acima) podem usá-lo."
       }
     },
     "ranks": {
@@ -5424,7 +5490,7 @@
       "groupError": "O TeamSpeak recusou o grupo {{group}}: {{note}}. Não será tentado de novo até que as configurações sejam salvas.",
       "oldFlows": {
         "title": "Fluxos antigos de ranking",
-        "intro": "Estes fluxos de bot contam o tempo online com o nó Verificar ranking. Os tempos deles podem ser assumidos uma única vez; os fluxos são desligados na mesma etapa, porque, junto com o sistema de ranking, entregariam os grupos que ele tira.",
+        "intro": "Estes fluxos de bot contam o tempo online com o nó Verificação de ranking. Os tempos deles podem ser assumidos uma única vez; os fluxos são desligados na mesma etapa, porque, junto com o sistema de ranking, entregariam os grupos que ele tira.",
         "running": "em execução",
         "stopped": "desligado",
         "nothingToTake": "conta a idade da identidade, nada a assumir",
@@ -5458,7 +5524,7 @@
         "add": "Adicionar nível"
       },
       "removeLowerTiers": "Remover os grupos dos níveis inferiores",
-      "removeLowerTiersHint": "Um grupo de nível por vez. Um grupo de nível superior dado manualmente e as associações temporárias em andamento nunca são removidos.",
+      "removeLowerTiersHint": "Um grupo de nível por vez. Um grupo de nível superior dado manualmente e as participações temporárias em andamento nunca são removidos.",
       "active": {
         "title": "O que conta como ativo",
         "hint": "Clientes de query nunca contam.",
@@ -5525,7 +5591,7 @@
       },
       "adjust": {
         "title": "Corrigir o tempo de {{name}}",
-        "description": "Agora {{hours}} h. A mudança e o motivo vão para o log de alterações, e o grupo de nível do cliente acompanha imediatamente - também para baixo.",
+        "description": "Agora {{hours}} h. A mudança e o motivo vão para o histórico de alterações, e o grupo de nível do cliente acompanha imediatamente - também para baixo.",
         "mode": "Correção",
         "add": "Adicionar ou remover horas",
         "set": "Definir horas",
@@ -5580,6 +5646,8 @@
       "otherRoles": "Este fluxo permite que outras funções decidam esta aprovação.",
       "noneTitle": "Nada aguardando",
       "noneDescription": "Nenhum fluxo está aguardando aprovação agora.",
+      "noneHereDescription": "Nenhum fluxo do servidor escolhido está aguardando aprovação agora.",
+      "showAllServers": "Mostrar todos os servidores",
       "recent": "Decididas recentemente",
       "approvedToast": "Aprovado - o fluxo continua.",
       "rejectedToast": "Rejeitado - o fluxo continua em \"rejeitado\".",
@@ -5592,11 +5660,22 @@
         "expired": "Expirado",
         "cancelled": "Cancelado"
       },
+      "elsewhere_one": "{{count}} aprovação está aguardando em outro servidor.",
+      "elsewhere_other": "{{count}} aprovações estão aguardando em outros servidores.",
       "eventData_one": "Dados do gatilho ({{count}} valor)",
       "eventData_other": "Dados do gatilho ({{count}} valores)"
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "Altura",
+      "auto": "Automática",
+      "fill": "Preencher a janela",
+      "custom": "Personalizada",
+      "pixels": "Altura em pixels ({{min}}-{{max}})",
+      "button": "Altura de {{name}}",
+      "saveFailed": "Não foi possível salvar a altura"
+    },
     "clientGroups": {
       "title": "Grupos de servidor de {{name}}",
       "hint": "Marque os grupos em que o cliente deve estar. Cada alteração é salva separadamente.",
@@ -5621,8 +5700,8 @@
       "thumbnailAlt": "Prévia da transmissão ao vivo",
       "replayHint": "Inicia o canal de novo - ele precisa estar ao vivo agora",
       "errors": {
-        "disabled": "As transmissões ao vivo estão desativadas. Um administrador pode permiti-las em Configurações → Transmissão.",
-        "videoDisabled": "As transmissões ao vivo em vídeo estão desativadas. Um administrador pode permiti-las em Configurações → Transmissão.",
+        "disabled": "As transmissões ao vivo estão desativadas. Um administrador pode permiti-las para esta conexão de servidor em Configurações → Transmissão.",
+        "videoDisabled": "As transmissões ao vivo como vídeo estão desativadas. Um administrador pode permiti-las para esta conexão de servidor em Configurações → Transmissão.",
         "offline": "O canal não está ao vivo agora."
       },
       "ended": {
@@ -5633,23 +5712,23 @@
     },
     "flowTemplates": {
       "duplicate": {
-        "button": "",
-        "title": "",
-        "hint": "",
-        "copyName": "",
-        "connection": "",
-        "virtualServer": "",
-        "sameServerOnly": "",
-        "sameServer": "",
-        "otherServer": "",
-        "objects": "",
-        "disabledNote": "",
-        "submit": "",
-        "done": "",
-        "failed": "",
-        "missingGlobals": "",
-        "warningsTitle": "",
-        "open": ""
+        "button": "Duplicar",
+        "title": "Duplicar \"{{name}}\"",
+        "hint": "Cria uma cópia independente com os subfluxos. O original permanece inalterado.",
+        "copyName": "{{name}} (cópia)",
+        "connection": "Conexão",
+        "virtualServer": "Servidor virtual",
+        "sameServerOnly": "A cópia é criada no mesmo servidor virtual. Somente um administrador pode copiar para outro servidor virtual.",
+        "sameServer": "Mesmo servidor virtual: canais e grupos são mantidos.",
+        "otherServer": "Outro servidor virtual: escolha lá os canais e grupos correspondentes.",
+        "objects": "Canais, grupos e bots de música",
+        "disabledNote": "A cópia começa desligada. Os subfluxos são sempre copiados como novos subfluxos. O histórico de versões e as execuções não são copiados.",
+        "submit": "Duplicar",
+        "done": "\"{{name}}\" foi criado (desligado).",
+        "failed": "Falha ao duplicar",
+        "missingGlobals": "Variáveis globais que ainda não existem no servidor virtual de destino: {{names}}. O fluxo as cria na primeira gravação, ou você pode adicioná-las no cartão Variáveis globais.",
+        "warningsTitle": "Estes lugares ainda podem conter canais ou grupos do servidor original e não foram mapeados:",
+        "open": "Abrir fluxo"
       },
       "import": "Importar",
       "importTitle": "Importar modelo de fluxo",
@@ -5737,7 +5816,7 @@
         "expression": "condição",
         "event-filter": "filtro de evento",
         "webquery": "comando WebQuery",
-        "rank-list": "lista de ranks",
+        "rank-list": "lista de níveis",
         "support-queue": "fila de suporte"
       },
       "secretMapTitle": "Segredos usados por este modelo",
@@ -5766,6 +5845,7 @@
       "saveFailed": "Falha ao salvar a contagem de online"
     },
     "serverSelector": {
+      "allServers": "Todos os servidores",
       "selectServer": "Selecione o servidor...",
       "selectVirtualServer": "Servidor virtual..."
     },
@@ -5782,6 +5862,10 @@
     "restartNotice": {
       "title": "O gerenciador não está acessível",
       "message": "Provavelmente está reiniciando, por exemplo para uma atualização. Esta página continua sozinha assim que ele responder de novo."
+    },
+    "newVersionBanner": {
+      "message": "",
+      "reload": ""
     },
     "ytCookieBanner": {
       "message": "Os cookies do YouTube pararam de funcionar - conteúdo com restrição de idade ou exclusivo para membros, e buscas, podem falhar até serem atualizados em <1>Configurações → YouTube</1>."
@@ -5854,12 +5938,12 @@
     },
     "widget": {
       "away": "ausente",
-      "muted": "silenciado",
+      "muted": "mutado",
       "clickToJoin": "Clique para entrar no servidor",
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} usuários",
       "uptime": "{{uptime}} de atividade",
-      "footer": ""
+      "footer": "TS6 Orbit Widget"
     },
     "widgetManager": {
       "title": {
@@ -5870,6 +5954,7 @@
       },
       "newWidget": "Novo widget",
       "noWidgets": "Nenhum widget ainda. Crie um para incorporar o status do seu servidor em sites externos.",
+      "noneHere": "Nenhum widget neste servidor.",
       "serverLabel": "Servidor: {{name}} | SV {{vs}}",
       "embed": "Incorporar",
       "preview": "Prévia",
@@ -5880,6 +5965,10 @@
       "showChannelTree": "Mostrar árvore de canais",
       "showClients": "Mostrar clientes",
       "hideEmptyChannels": "Ocultar canais vazios",
+      "showBanners": "Mostrar banners dos canais",
+      "showBannersHint": "No widget ao vivo e na página pública, mas não nas imagens SVG/PNG. Mostra imagens armazenadas no servidor ou em um endereço https, de até 2 MB: as que um convidado também vê no TeamSpeak e as que estão em canais que você liberar para isso.",
+      "bannerChannels": "Canais liberados para banners",
+      "bannerChannelsHint": "Toda imagem nos arquivos de um canal marcado pode aparecer publicamente como banner, inclusive as que convidados não podem baixar no TeamSpeak. O que conta é o canal em que a imagem está armazenada, não o que a exibe. Canais cujos arquivos os convidados podem baixar não precisam ser marcados. Arquivos de canais com senha (cadeado) nunca aparecem.",
       "maxChannelDepth": "Profundidade máxima de canais: {{depth}}",
       "regenerateToken": "Gerar token novamente",
       "imageUrls": "URLs de imagem",
@@ -5888,79 +5977,83 @@
       "pngLabel": "PNG (para fóruns / assinaturas):",
       "htmlImgLabel": "Tag img HTML:",
       "bbcodeLabel": "BBCode de fórum (usa PNG):",
-      "displayMode": "",
+      "displayMode": "Exibição",
       "displayModes": {
-        "simple": "",
-        "page": ""
+        "simple": "Widget simples",
+        "page": "Página pública do servidor"
       },
       "displayModeHints": {
-        "simple": "",
-        "page": ""
+        "simple": "O widget compacto para incorporar em outros sites.",
+        "page": "Uma página pública completa, com navegação, a árvore de canais inteira e links de entrada por canal."
       },
-      "publicPath": "",
-      "publicPathPlaceholder": "",
-      "publicPathHint": "",
-      "publicAddress": "",
-      "publicAddressHint": "",
-      "channelVisibility": "",
+      "publicPath": "Caminho legível (opcional)",
+      "publicPathPlaceholder": "meu-servidor",
+      "publicPathHint": "De 3 a 40 caracteres: a-z, 0-9 e \"-\". O link com token também continua sempre funcionando.",
+      "publicAddress": "Endereço público para os links de entrada (opcional)",
+      "publicAddressHint": "O nome de host ou endereço IP ao qual os visitantes se conectam. Vazio = o endereço da conexão de servidor.",
+      "channelVisibility": "Canais visíveis",
       "visibility": {
-        "all": "",
-        "selected": ""
+        "all": "Todos os canais",
+        "selected": "Canais selecionados"
       },
-      "visibilityHint": "",
-      "channelsLoadFailed": "",
-      "selectAllChannels": "",
-      "selectNoChannels": "",
-      "channelsSelected": "",
+      "visibilityHint": "Somente os canais marcados e os usuários deles aparecem publicamente, inclusive nas imagens. Canais criados depois ficam ocultos até você marcá-los.",
+      "channelsLoadFailed": "Não foi possível carregar a lista de canais.",
+      "selectAllChannels": "Selecionar todos",
+      "selectNoChannels": "Desmarcar todos",
+      "channelsSelected": "{{count}} de {{total}} selecionados",
       "errors": {
-        "pathTaken": "",
-        "pathInvalid": "",
-        "addressInvalid": "",
-        "saveFailed": "",
-        "sectionsInvalid": "",
-        "faqIncomplete": ""
+        "pathTaken": "Outro widget já usa este caminho.",
+        "pathInvalid": "O caminho só pode usar a-z, 0-9 e \"-\" (3-40 caracteres, sem começar nem terminar com \"-\").",
+        "addressInvalid": "Digite apenas um nome de host ou endereço IP (sem porta, sem \"ts3server://\").",
+        "saveFailed": "Não foi possível salvar o widget.",
+        "sectionsInvalid": "Não foi possível salvar Sobre nós, as regras ou o FAQ: verifique os tamanhos e se cada item tem uma pergunta e uma resposta.",
+        "faqIncomplete": "Cada item do FAQ precisa de uma pergunta e uma resposta."
       },
-      "pageLinks": "",
-      "pageLinksHint": "",
+      "pageLinks": "Links para a página pública",
+      "pageLinksHint": "Coloque um domínio, HTTPS e o seu proxy reverso na frente do gerenciador para publicá-la.",
       "sections": {
-        "title": "",
-        "hint": "",
-        "rulesEnabled": "",
-        "rules": "",
-        "faqEnabled": "",
-        "answer": "",
-        "faqEntry": "",
-        "questionPlaceholder": "",
-        "addEntry": "",
-        "removeEntry": "",
-        "moveEarlier": "",
-        "moveLater": "",
-        "dragHandle": "",
-        "write": "",
-        "preview": "",
-        "previewEmpty": "",
+        "title": "Sobre nós, regras e FAQ",
+        "hint": "Seções extras da página pública. Uma seção desativada ou vazia não aparece na navegação da página.",
+        "aboutEnabled": "Mostrar Sobre nós",
+        "about": "Sobre nós",
+        "rulesEnabled": "Mostrar regras",
+        "rules": "Regras",
+        "faqEnabled": "Mostrar FAQ",
+        "answer": "Resposta",
+        "faqEntry": "Item {{n}}",
+        "questionPlaceholder": "Pergunta",
+        "addEntry": "Adicionar pergunta",
+        "removeEntry": "Remover {{name}}",
+        "moveEarlier": "Mover {{name}} para cima",
+        "moveLater": "Mover {{name}} para baixo",
+        "dragHandle": "Mover {{name}}",
+        "write": "Escrever",
+        "preview": "Prévia",
+        "previewEmpty": "Nada para mostrar ainda.",
         "format": {
-          "label": "",
-          "heading": "",
-          "bold": "",
-          "italic": "",
-          "list": "",
-          "ordered": "",
-          "link": "",
+          "label": "Formatação de {{field}}",
+          "heading": "Título",
+          "bold": "Negrito",
+          "italic": "Itálico",
+          "list": "Lista com marcadores",
+          "ordered": "Lista numerada",
+          "link": "Link (somente http ou https)",
           "sample": {
-            "bold": "",
-            "italic": "",
-            "link": ""
+            "bold": "texto em negrito",
+            "italic": "texto em itálico",
+            "link": "texto do link"
           }
         },
         "dnd": {
-          "instructions": "",
-          "start": "",
-          "over": "",
-          "end": "",
-          "cancel": ""
+          "instructions": "Pressione espaço ou Enter para pegar a pergunta. Mova-a com as setas, solte com espaço ou Enter, cancele com Esc.",
+          "start": "{{name}} selecionado para mover.",
+          "over": "{{name}} agora está em {{target}}.",
+          "end": "{{name}} solto no lugar de {{target}}.",
+          "cancel": "Movimento cancelado, {{name}} continua onde estava."
         }
-      }
+      },
+      "elsewhere_one": "{{count}} widget está em outro servidor.",
+      "elsewhere_other": "{{count}} widgets estão em outros servidores."
     },
     "videoPlayer": {
       "failedToConnect": "Falha ao conectar",
@@ -6009,29 +6102,29 @@
       "kick": "Expulsar"
     },
     "flowLibrary": {
-      "tab": "",
-      "builtInTab": "",
-      "hint": "",
-      "empty": "",
-      "byOn": "",
-      "unknownUser": "",
-      "deploy": "",
-      "deployTitle": "",
-      "deployAdminOnly": "",
-      "takeFile": "",
-      "saveTitle": "",
-      "saveHint": "",
-      "saveAs": "",
-      "saveNew": "",
-      "replace": "",
-      "save": "",
-      "saved": "",
-      "saveFailed": "",
-      "deleteTitle": "",
-      "confirmDelete": "",
-      "deleted": "",
-      "deleteFailed": "",
-      "loadFailed": ""
+      "tab": "Meus modelos",
+      "builtInTab": "Integrados",
+      "hint": "Modelos salvos para toda esta instância. Eles permanecem quando o fluxo original ou o servidor dele é removido.",
+      "empty": "Nenhum modelo ainda. Salve um fluxo com o botão de marcador na lista de fluxos.",
+      "byOn": "por {{name}}, {{date}}",
+      "unknownUser": "usuário excluído",
+      "deploy": "Implantar",
+      "deployTitle": "Implantar modelo",
+      "deployAdminOnly": "Somente um administrador implanta um modelo, assim como em uma importação.",
+      "takeFile": "Adicionar arquivo",
+      "saveTitle": "Salvar como modelo",
+      "saveHint": "Salva o fluxo e os subfluxos dele na biblioteca de modelos. Os segredos são esvaziados, e os canais e grupos são escolhidos de novo na implantação.",
+      "saveAs": "Salvar como",
+      "saveNew": "Novo modelo",
+      "replace": "Substituir \"{{name}}\" (v{{version}})",
+      "save": "Salvar",
+      "saved": "Modelo \"{{name}}\" salvo (v{{version}})",
+      "saveFailed": "Não foi possível salvar o modelo",
+      "deleteTitle": "Excluir modelo",
+      "confirmDelete": "Excluir o modelo \"{{name}}\" da biblioteca? Os fluxos criados a partir dele permanecem.",
+      "deleted": "Modelo excluído",
+      "deleteFailed": "Não foi possível excluir o modelo",
+      "loadFailed": "Não foi possível carregar o modelo"
     },
     "templateGallery": {
       "title": "Modelos de fluxo",
@@ -6047,10 +6140,10 @@
       "dialogIntro": "Use <1>{{placeholder}}</1> em qualquer campo de texto. Os valores são resolvidos em tempo de execução.",
       "tabs": {
         "event": "Evento",
-        "time": "Hora",
+        "time": "Data e hora",
         "var": "Variáveis",
         "temp": "Temp",
-        "exec": "Executar",
+        "exec": "Execução",
         "filter": "Filtro",
         "functions": "Funções",
         "templates": "Modelos"
@@ -6364,14 +6457,13 @@
       "hint": "Permissões de canal definidas no próprio canal. Um campo vazio não é definido; esvaziar um campo que estava definido remove a permissão.",
       "notSet": "não definido",
       "wholeNumbers": "Só são permitidos números inteiros de -2147483647 a 2147483647.",
-      "loadFailed": "Não foi possível carregar as permissões do canal.",
       "saveFailed": "As demais alterações foram salvas, mas estas permissões não puderam ser definidas: {{list}}",
       "createdButFailed": "Canal criado, mas estas permissões não puderam ser definidas: {{list}}",
       "cidUnknown": "não foi possível encontrar o ID do novo canal",
       "bulkHint": "Um campo preenchido é gravado em todos os canais selecionados; um campo vazio fica como está em todos. Para remover uma permissão, use a caixa de edição de um canal específico.",
       "perms": {
         "i_channel_needed_join_power": "Poder necessário: entrar",
-        "i_channel_needed_subscribe_power": "Poder necessário: assinar",
+        "i_channel_needed_subscribe_power": "Poder necessário: inscrever-se",
         "i_channel_description_view_power": "Poder: ver descrição",
         "i_channel_needed_modify_power": "Poder necessário: modificar",
         "i_channel_needed_delete_power": "Poder necessário: excluir",
@@ -6381,8 +6473,8 @@
         "i_ft_needed_file_rename_power": "Poder necessário: renomear arquivos",
         "i_ft_needed_directory_create_power": "Poder necessário: criar pastas"
       },
-      "filledCount_one": "{{count}} definido(s)",
-      "filledCount_other": "{{count}} definido(s)"
+      "filledCount_one": "{{count}} definido",
+      "filledCount_other": "{{count}} definidos"
     },
     "editChannelDialog": {
       "title": "Editar canal",
@@ -6403,7 +6495,6 @@
       "iconRemove": "Remover ícone",
       "iconHint": "Salvo como a permissão de canal i_icon_id, então também aparece em Permissões.",
       "iconSaveFailed": "As configurações do canal foram salvas, mas o ícone não pôde ser alterado: {{reason}}",
-      "iconChangeFailed": "O ícone não pôde ser alterado",
       "topic": "Tópico",
       "leaveEmptyToKeep": "Deixe vazio para manter o atual",
       "codec": "Codec",
@@ -6415,7 +6506,7 @@
         "semipermanent": "Semipermanente",
         "temporary": "Temporário"
       },
-      "deleteDelay": "Atraso para exclusão (segundos quando vazio)",
+      "deleteDelay": "Atraso para excluir quando vazio (segundos)",
       "defaultChannel": "Canal padrão",
       "defaultChannelHint": "Um servidor tem apenas um canal padrão - ativar isto remove a marcação do canal que a tiver agora.",
       "maxClients": "Máx. de clientes",
@@ -6426,7 +6517,7 @@
       "maxFamilyClientsHint": "Limita os clientes deste canal e de todos os seus subcanais somados.",
       "neededTalkPower": "Poder de fala necessário",
       "sortPosition": "Posição de ordenação",
-      "sortPositionHint": "O ID do canal que este deve ficar logo abaixo entre seus irmãos (0 = primeiro). Os IDs aparecem como \"#id\" na árvore de canais.",
+      "sortPositionHint": "O ID do canal logo abaixo do qual este deve ficar, entre os canais do mesmo nível (0 = primeiro). Os IDs aparecem como \"#id\" na árvore de canais.",
       "phoneticName": "Nome fonético",
       "phoneticNamePlaceholder": "Como o texto para voz deve pronunciar o nome deste canal",
       "bannerImageUrl": "URL da imagem de banner",
@@ -6437,29 +6528,30 @@
     },
     "publicPage": {
       "nav": {
-        "label": "",
-        "channels": "",
-        "rules": "",
-        "faq": ""
+        "label": "Seções da página",
+        "channels": "Canais",
+        "about": "Sobre nós",
+        "rules": "Regras",
+        "faq": "FAQ"
       },
       "status": {
-        "online": "",
-        "away": "",
-        "idle": "",
-        "muted": ""
+        "online": "Online",
+        "away": "Ausente",
+        "idle": "Ocioso",
+        "muted": "Mutado"
       },
-      "passwordChannel": "",
-      "joinChannel": "",
-      "channelsTitle": "",
-      "faqTitle": "",
-      "treeHint": "",
-      "noChannels": "",
-      "address": "",
-      "online": "",
-      "onlineCount": "",
-      "joinServer": "",
-      "alreadyConnected": "",
-      "projectLink": ""
+      "passwordChannel": "Protegido por senha: entre nele pelo TeamSpeak",
+      "joinChannel": "Entrar em \"{{name}}\" no TeamSpeak",
+      "channelsTitle": "Canais",
+      "faqTitle": "Perguntas frequentes",
+      "treeHint": "Clique em um canal para abrir o cartão dele com o link de entrada. Passe o mouse ou toque em um usuário para ver o cartão dele.",
+      "noChannels": "Nenhum canal para mostrar.",
+      "address": "Endereço",
+      "online": "Online",
+      "onlineCount": "{{count}} / {{max}}",
+      "joinServer": "Entrar no servidor",
+      "alreadyConnected": "Já está conectado a este servidor? Então troque de canal no próprio TeamSpeak - ele ignora links para um servidor ao qual já está conectado.",
+      "projectLink": "TS6 Orbit — Beyond Server Management (GitHub, abre em uma nova aba)"
     }
   },
   "data": {
@@ -6569,7 +6661,7 @@
           "description": "Envia uma mensagem de boas-vindas ou um cutucão quando um cliente entra no servidor, com um comando para desativar e exclusões por grupo de servidor.",
           "variablesHint": [
             "{{event.client_nickname}} - nome do cliente que entrou",
-            "",
+            "{{temp.onlineCount}} - clientes de voz online agora (conexões de query nunca contam; grupos e bots de música podem ser excluídos abaixo)",
             "{{temp.dbInfo.0.client_totalconnections}} - total de conexões deste cliente",
             "{{temp.teamOnline}} - membros da equipe online agora (só resolve se Grupos da equipe estiver definido abaixo)"
           ],
@@ -6586,17 +6678,17 @@
             },
             "ignoreGroupIds": {
               "label": "Grupos ignorados (separados por vírgula, opcional)",
-              "placeholder": "ex.: IDs dos grupos do Music Bot / da equipe - estes clientes nunca recebem a mensagem de boas-vindas"
+              "placeholder": "ex.: 5,8 - estes nunca recebem a mensagem"
             },
             "countExcludeGroupIds": {
-              "label": "",
-              "placeholder": ""
+              "label": "Grupos não contados em {{temp.onlineCount}} (separados por vírgula, opcional)",
+              "placeholder": "ex.: 10,11 - estes ainda recebem a mensagem"
             },
             "countExcludeMusicBots": {
-              "label": "",
+              "label": "Bots de música deste gerenciador em {{temp.onlineCount}}",
               "options": {
-                "0": "",
-                "1": ""
+                "0": "Contar",
+                "1": "Não contar"
               }
             },
             "teamGroupIds": {
@@ -6642,7 +6734,7 @@
               "label": "Como enviar mensagem ao usuário",
               "options": [
                 "Cutucão",
-                "Bate-papo"
+                "Chat"
               ]
             },
             "userMessage": {
@@ -6904,20 +6996,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "",
+          "description": "Verifica os clientes que se conectam em uma API de detecção de VPN e expulsa ou bane usuários de VPN. Envia o endereço IP de cada cliente ao provedor escolhido – verifique se isso está de acordo com as suas obrigações de privacidade (wiki: Privacy and Hosting).",
           "fields": {
             "provider": {
-              "label": "",
-              "custom": ""
+              "label": "Provedor",
+              "custom": "Provedor personalizado"
             },
             "apiSecret": {
-              "label": ""
+              "label": "Segredo que contém a chave de API (opcional; crie-o no cartão Segredos e permita o host do provedor)"
             },
             "apiUrl": {
-              "label": ""
+              "label": "URL da API (use o marcador {{ip}} e uma chave como {{secret.name}})"
             },
             "condition": {
-              "label": ""
+              "label": "Condição para VPN (resposta em temp.vpn)"
             },
             "action": {
               "label": "Ação para VPN",
@@ -7011,7 +7103,7 @@
               "label": "ID do bot de música"
             },
             "entries": {
-              "label": "Switch times, one per line: HH:MM playlist <ID> or HH:MM radio <ID> (max. 12)"
+              "label": "Horários de troca, um por linha: HH:MM playlist <ID> ou HH:MM radio <ID> (máx. 12)"
             }
           }
         },
@@ -7321,19 +7413,59 @@
   },
   "errors": {
     "protectedTarget": "Em um grupo de servidor protegido - somente um administrador pode fazer isto: {{names}}",
+    "reason": {
+      "timeout": "O gerenciador não respondeu a tempo. Ele ainda pode estar processando - recarregue a página e verifique se a ação foi executada mesmo assim.",
+      "tsRefused": "O TeamSpeak recusou: {{message}} (erro {{code}})",
+      "connectionUnavailable": "A conexão de query com este servidor não está ativa: a conexão de servidor está desativada ou não tem chave de API do WebQuery.",
+      "roleForbidden": "A sua função neste app não permite isto.",
+      "entryGone": "Esta entrada não existe mais. Recarregue a página.",
+      "entryExists": "Já existe uma entrada com estes valores.",
+      "systemError": "O sistema operacional do gerenciador informou um erro: {{detail}}",
+      "botNotConnected": "O bot não está conectado ao servidor TeamSpeak. Inicie-o primeiro.",
+      "noVideoStream": "O bot não tem nenhuma transmissão de vídeo em andamento.",
+      "videoStreamActive": "O bot já está transmitindo um vídeo.",
+      "videoSidecarOutdated": "O sidecar de transmissão ({{detail}}) é antigo demais para várias transmissões de vídeo simultâneas. Atualize-o para a versão 4.1.0 ou mais recente; até lá, só uma transmissão por vez é possível.",
+      "videoPortsFull": "Nenhuma porta UDP está livre para mais um espectador. Um administrador pode ampliar o intervalo de portas: ICE_UDP_PORT_MIN e ICE_UDP_PORT_MAX como variáveis de ambiente do sidecar no arquivo compose, além das portas publicadas ali e do firewall.",
+      "videoStreamStopped": "A transmissão foi interrompida enquanto o vídeo ainda estava carregando.",
+      "sourceIsLive": "Esta é uma transmissão ao vivo. Ela pode ser tocada, mas não salva na biblioteca.",
+      "sourceAgeRestricted": "Este vídeo tem restrição de idade. Um administrador pode adicionar um arquivo de cookies de uma conta conectada em Configurações → YouTube. (yt-dlp: {{detail}})",
+      "sourceLoginRequired": "Este vídeo exige uma conta conectada (privado, ou só para inscritos ou membros). Um administrador pode adicionar um arquivo de cookies em Configurações → YouTube. (yt-dlp: {{detail}})",
+      "sourceBotCheck": "O YouTube acha que este servidor é um bot e exige login. Um administrador pode adicionar um arquivo de cookies de uma conta conectada em Configurações → YouTube. (yt-dlp: {{detail}})",
+      "sourceNotFound": "Este canal ou vídeo não existe. (yt-dlp: {{detail}})",
+      "sourceFailed": "O yt-dlp não conseguiu carregar isto: {{detail}}",
+      "ytDlpMissing": "Não foi possível iniciar o yt-dlp: {{detail}}",
+      "cookieFileInvalid": "Este não é um arquivo cookies.txt no formato Netscape. Exporte-o de novo com a extensão do navegador.",
+      "githubUnreachable": "O gerenciador não conseguiu acessar o GitHub ({{detail}}).",
+      "githubTokenRejected": "O GitHub rejeitou o token salvo. Ele pode ter expirado ou sido revogado.",
+      "githubRateLimit": "O limite de requisições por hora do GitHub para o endereço deste servidor se esgotou. Um token em Configurações → Status da atualização aumenta esse limite, ou tente de novo mais tarde.",
+      "githubFailed": "O GitHub não forneceu as versões ({{detail}}).",
+      "songFileGone": "O arquivo desta música não existe mais no servidor.",
+      "avatarTooLarge": "",
+      "avatarTooManyPixels": "",
+      "avatarType": "",
+      "avatarUnreadable": "",
+      "videoStreamLimit_one": "Só uma transmissão de vídeo por vez é possível em todo o gerenciador. Já transmitindo: {{names}}. Pare transmissões até haver espaço de novo, ou peça a um administrador para aumentar o limite em Configurações → Transmissão.",
+      "videoStreamLimit_other": "No máximo {{count}} transmissões de vídeo simultâneas são possíveis em todo o gerenciador. Já transmitindo: {{names}}. Pare transmissões até haver espaço de novo, ou peça a um administrador para aumentar o limite em Configurações → Transmissão.",
+      "videoStreamServerLimit_one": "Só uma transmissão de vídeo por vez é possível nesta conexão de servidor. Já transmitindo: {{names}}. Pare transmissões até haver espaço de novo, ou peça a um administrador para aumentar o limite em Configurações → Transmissão.",
+      "videoStreamServerLimit_other": "No máximo {{count}} transmissões de vídeo simultâneas são possíveis nesta conexão de servidor. Já transmitindo: {{names}}. Pare transmissões até haver espaço de novo, ou peça a um administrador para aumentar o limite em Configurações → Transmissão.",
+      "hiddenBots_one": "um bot de música em outro servidor virtual",
+      "hiddenBots_other": "{{count}} bots de música em outros servidores virtuais"
+    },
     "ts": {
-      "groupNameExists": "Já existe um grupo com este nome",
+      "nothingChanged": "O TeamSpeak não alterou nada: a entrada não existe mais lá, ou já estava assim",
+      "duplicateEntry": "O TeamSpeak já tem uma entrada com este nome ou esta senha",
       "invalidGroup": "Grupo inválido - ele pode ter sido excluído",
-      "permAlreadySet": "Essa permissão já está definida neste grupo",
-      "unknownPermission": "Este servidor não reconhece uma das permissões do arquivo",
-      "cannotModifyDefaultGroup": "Não é possível alterar permissões de um grupo padrão/modelo",
-      "invalidPermValueSize": "Tamanho inválido do valor de permissão no arquivo",
-      "invalidPermValue": "Valor de permissão inválido no arquivo",
-      "insufficientModifyPower": "Poder de alteração de permissão insuficiente para um dos valores importados",
+      "permAlreadySet": "O TeamSpeak já tem esta entrada (entrada duplicada)",
+      "unknownPermission": "Este servidor não conhece uma destas permissões",
+      "cannotModifyDefaultGroup": "O TeamSpeak não permite isto para um grupo padrão ou modelo",
+      "invalidPermValueSize": "Tamanho inválido do valor da permissão",
+      "invalidPermValue": "Valor de permissão inválido",
+      "insufficientModifyPower": "O poder de alteração de permissões do login de query é baixo demais para uma destas permissões (i_permission_modify_power)",
       "channelIconChannelPower": "Este canal exige mais poder de alteração de permissão de canal do que sua conta tem (i_channel_needed_permission_modify_power).",
       "channelIconMissingPermission": "Você não tem permissão para alterar o ícone deste canal (permissões de cliente insuficientes, falhou em {{permission}}).",
       "channelIconNoRights": "Você não tem permissão para alterar o ícone deste canal (permissões de cliente insuficientes).",
-      "channelIconModifyPower": "Seu poder de alteração de permissões é baixo demais para mudar ícones: este servidor exige mais para i_icon_id do que sua conta tem (i_permission_modify_power contra i_needed_modify_power_icon_id)."
+      "channelIconModifyPower": "Seu poder de alteração de permissões é baixo demais para mudar ícones: este servidor exige mais para i_icon_id do que sua conta tem (i_permission_modify_power contra i_needed_modify_power_icon_id).",
+      "addressBlocked": "O TeamSpeak está recusando todas as queries do endereço deste gerenciador no momento. Ou o endereço está banido, ou a proteção contra flood agiu após queries demais em pouco tempo - esse bloqueio termina sozinho. (TeamSpeak: {{detail}})"
     }
   }
 }
