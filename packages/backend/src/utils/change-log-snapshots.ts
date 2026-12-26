@@ -232,11 +232,15 @@ export function diffJson(rule: SnapshotRule, snapshot: Snapshot, ctx: SnapshotCo
   return json.length > DIFF_MAX_LENGTH ? JSON.stringify({ unavailable: 'too large to keep' }) : json;
 }
 
+/** What links a bulk entry to its undo (R9 stage 4), left by the handler in res.locals.bulkUndo. */
+export type BulkUndoLink = Pick<NonNullable<UiChangeDiff['bulk']>, 'undoId' | 'undoOf'>;
+
 /** A bulk action's outcomes as one entry (R9): the counts, and the first targets - the ones that did not go through first. */
-export function bulkDiffJson(outcomes: BulkOutcome[]): string {
+export function bulkDiffJson(outcomes: BulkOutcome[], undo?: BulkUndoLink): string {
   const count = (s: BulkOutcome['status']) => outcomes.filter((o) => o.status === s).length;
   const notOk = outcomes.filter((o) => o.status !== 'ok');
   const bulk = {
+    ...undo,
     ok: count('ok'), skipped: count('skipped'), failed: count('failed'),
     items: [...notOk, ...outcomes.filter((o) => o.status === 'ok')].slice(0, DELETED_LIST_MAX),
   };

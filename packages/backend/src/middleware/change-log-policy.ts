@@ -45,6 +45,8 @@ export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   'files', 'icons', 'complaints', 'messages', 'logs', 'dashboard', 'statistics', 'temporary-groups', 'support-queue', 'raid-protection', 'portal', 'ranks', 'global-variables', 'bot-secrets',
   // a deletion dialog's "back up now" (R9): only adds a before-bulk backup, nobody can read it there
   'bulk-backup',
+  // taking a bulk action back (R9 stage 4)
+  'bulk-undo',
   // under /servers/:configId/
   'virtual-servers', 'console', 'instance', 'command-permissions', 'music-library', 'radio-stations', 'music-requests',
   // the connection itself (add, edit, delete, identity, bot-identity, global message)

@@ -67,6 +67,7 @@ import { connectionJournalRoutes } from './routes/connection-journal.routes.js';
 import { roleRoutes } from './routes/roles.routes.js';
 import { changeLogRoutes } from './routes/change-log.routes.js';
 import { backupRoutes, backupDownloadRoutes } from './routes/backups.routes.js';
+import { bulkUndoRoutes } from './routes/bulk-undo.routes.js';
 import { changeLogMiddleware } from './middleware/change-log.js';
 import { recordRateLimitHit } from './utils/connection-journal.js';
 
@@ -293,6 +294,11 @@ export function createApp(): Express {
     { method: '*', path: '/groups', permission: 'groups.edit' },
     { method: '*', path: '/channels', permission: 'channels.delete' },
     { method: '*', path: '/profiles', permission: 'clients.database' },
+  ]);
+  // Taking a bulk action back (R9 stage 4): the right of the action itself, and only its own user or an admin - checked in the route, which knows the action.
+  serverScoped('vs/:sid/bulk-undo', bulkUndoRoutes, [
+    { method: 'GET', path: '/', permission: SIGNED_IN },
+    { method: 'POST', path: '/:id', permission: SIGNED_IN },
   ]);
   serverScoped('vs/:sid/tokens', tokenRoutes, [{ method: '*', path: '/*', permission: 'tokens.manage' }]);
   serverScoped('vs/:sid/files', fileRoutes, [{ method: '*', path: '/*', permission: 'files.manage' }]);

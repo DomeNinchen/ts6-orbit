@@ -169,6 +169,11 @@ serverRoutes.put('/:configId', requireRole('admin'), async (req: Request, res: R
     // sent counts as changed.
     const changed = new Set(Object.keys(data).filter((field) => field === 'apiKey' || field === 'sshPassword' || before[field] !== server[field]));
 
+    // Another address can be another TeamSpeak server, where the same ban and
+    // profile ids belong to someone else: bulk actions from before cannot be
+    // taken back there.
+    if (changed.has('host') || changed.has('webqueryPort')) await prisma.bulkUndo.deleteMany({ where: { serverConfigId: id } });
+
     // Pool clients (re-applying the nicknames), bot flows and their SSH
     // sessions, music bots, console listeners: whoever was built from the old
     // row hears about what changed - see ServerLifecycle.

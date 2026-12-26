@@ -27,6 +27,7 @@ import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { assertProfilesNotProtected } from '../utils/protected-groups.js';
 import { isDryRun, planned, sendPreview } from '../utils/bulk.js';
 import { backupBeforeDeleting } from '../utils/bulk-backup.js';
+import { rememberUndo } from '../utils/bulk-undo.js';
 
 // Everything about the profiles a virtual server has ever seen (its client database), mounted at
 // .../clients/database. Admin-only as a whole: the rows carry each client's last IP address, which
@@ -415,37 +416,49 @@ clientDatabaseRoutes.post('/ban', async (req: Request, res: Response, next) => {
     const dryRun = isDryRun(req);
 
     const outcomes: ClientDbBanOutcome[] = [];
-    for (const cldbid of cldbids) {
-      const row = await readInfoRow(client, sid, cldbid);
-      if (!row) {
-        for (const target of targets) outcomes.push({ cldbid, nickname: '', target, status: 'skipped', message: 'not-found' });
-        continue;
-      }
-      const profile = toProfile(row);
-      for (const target of targets) {
-        const value = banRuleValue(target, profile);
-        if (!value) {
-          outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'skipped', message: 'no-value' });
+    const remember = () => rememberUndo(req, res, {
+      action: 'clientdb-ban',
+      items: cldbids.flatMap((id) => {
+        const made = outcomes.filter((o) => o.cldbid === id && o.banid);
+        return made.length ? [{ id, name: made[0].nickname || `#${id}`, banids: made.map((o) => o.banid!) }] : [];
+      }),
+    });
+    try {
+      for (const cldbid of cldbids) {
+        const row = await readInfoRow(client, sid, cldbid);
+        if (!row) {
+          for (const target of targets) outcomes.push({ cldbid, nickname: '', target, status: 'skipped', message: 'not-found' });
           continue;
         }
-        if (dryRun) {
-          outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'created' }); // would be created
-          continue;
-        }
-        try {
-          const created = rows(await client.executePost(sid, 'banadd', {
-            [target]: value, time, banreason: reason || undefined, lastnickname: profile.nickname || undefined,
-          }));
-          outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'created', banid: toNumber(created[0]?.banid) });
-        } catch (err) {
-          if (!isTsRefusal(err)) throw err;
-          outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'failed', message: err.message });
+        const profile = toProfile(row);
+        for (const target of targets) {
+          const value = banRuleValue(target, profile);
+          if (!value) {
+            outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'skipped', message: 'no-value' });
+            continue;
+          }
+          if (dryRun) {
+            outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'created' }); // would be created
+            continue;
+          }
+          try {
+            const created = rows(await client.executePost(sid, 'banadd', {
+              [target]: value, time, banreason: reason || undefined, lastnickname: profile.nickname || undefined,
+            }));
+            outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'created', banid: toNumber(created[0]?.banid) });
+          } catch (err) {
+            if (!isTsRefusal(err)) throw err;
+            outcomes.push({ cldbid, nickname: profile.nickname, target, status: 'failed', message: err.message });
+          }
         }
       }
+    } catch (err) {
+      await remember(); // the server stopped answering halfway: the bans made so far can still be taken back
+      throw err;
     }
     if (dryRun) return sendPreview(res, clientDbBanToBulk(outcomes));
     res.locals.bulkOutcomes = clientDbBanToBulk(outcomes); // one change-log entry with the result list
-    res.json({ outcomes } satisfies ClientDbBanResult);
+    res.json({ outcomes, ...await remember() } satisfies ClientDbBanResult);
   } catch (err) { next(err); }
 });
 

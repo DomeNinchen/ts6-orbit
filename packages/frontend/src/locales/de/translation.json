@@ -5897,7 +5897,8 @@
         "already-there": "Bereits in diesem Kanal",
         "online": "Gerade verbunden - TeamSpeak löscht das Profil nicht",
         "no-value": "Nichts zu sperren (z. B. keine IP bekannt)",
-        "not-found": "Nicht (mehr) vorhanden"
+        "not-found": "Nicht (mehr) vorhanden",
+        "changed": "Seitdem geändert - bleibt, wie es ist"
       },
       "unknownError": "Unbekannter Fehler",
       "preview": {

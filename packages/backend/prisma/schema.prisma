@@ -915,6 +915,27 @@ model UiChangeLog {
   @@index([serverConfigId, createdAt])
 }
 
+// What a bulk action (R9) changed, kept for 24 hours so that it can be taken back
+// once (utils/bulk-undo.ts); an hourly job deletes the row after that. Plain ids
+// without relations: an admin can still take the action back when the user who ran
+// it is gone.
+model BulkUndo {
+  id             Int       @id @default(autoincrement())
+  createdAt      DateTime  @default(now())
+  expiresAt      DateTime
+  userId         Int
+  username       String
+  serverConfigId Int
+  sid            Int
+  // "move" | "ban" | "describe" | "clientdb-ban" (BulkUndoAction in common)
+  action         String
+  // The targets that went through and how they were before, as JSON (UndoData).
+  data           String
+  // undoneBy alone: an undo is running. Both: it took at least one target back.
+  undoneAt       DateTime?
+  undoneBy       String?
+}
+
 // === Dashboard metric history ===
 // One row per bandwidth/ping measurement taken by BandwidthSampler. This
 // exists so the dashboard's charts can show a full time window the moment

@@ -4,10 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.21.0 · frontend 4.30.3 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.22.0 · frontend 4.30.4 · sidecar 4.1.0**
 
 ### New Features
 
+- **Take a bulk action back within 24 hours (API)** — Moving, banning or describing several online clients and banning client-database profiles can now be taken back for 24 hours, once, by the user who ran it and by every admin, each with the permission of the action itself: clients go back to their channel, exactly the bans it made are deleted, and the old descriptions return, also for clients that are offline by now. Whoever moved on or was changed since is left alone and listed with the reason, and `dryRun: true` shows beforehand what would happen. The change log says who took what back. For now this is the route `vs/<sid>/bulk-undo/<id>` with the `undoId` from the action's answer; the buttons in the web interface follow. *backend 4.22.0, frontend 4.30.4* PRLINK, requested in [#698](https://github.com/DomeNinchen/ts6-orbit/issues/698)
 - **Profile picture for your account** — Under **Settings → Account** everyone who signs in can upload a picture of their own (PNG, JPEG or WebP, up to 1 MB); it shows round at the top right in both layouts and wherever an account is named, for example in the user list, the change log, the connection journal, backups and flow approvals. An admin can set or remove the picture of any account under **Settings → Users**. Everyone who can sign in sees the pictures, the public pages and widgets never show them, and TeamSpeak clients never get one; without one everything looks as before. *backend 4.21.0, frontend 4.30.0* [#688](https://github.com/DomeNinchen/ts6-orbit/pull/688), [#690](https://github.com/DomeNinchen/ts6-orbit/pull/690), requested in [#679](https://github.com/DomeNinchen/ts6-orbit/issues/679)
 - **Virtual servers of every connection on one page** — **All servers** in the server selector now works on the **Virtual Servers** page too: every connection gets a section of its own with its counters, its servers and its own **Create Server** button, and an action only affects the connection it belongs to. **Select** makes a server the current one for the other pages; this page stays on **All servers** and marks it. The dialogs for creating and deleting name the connection. With a single connection chosen everything is as before. *frontend 4.28.0* [#687](https://github.com/DomeNinchen/ts6-orbit/pull/687), requested in [#682](https://github.com/DomeNinchen/ts6-orbit/issues/682)
 - **Channel icons in the public page, the live widget and the widget image** — A channel with an icon of its own now shows it left of its name in place of the `#`, like in the TeamSpeak 6 client: on the public server page, in the live widget and in the SVG and PNG image. Spacers show none, as in the client, and the icons built into TeamSpeak keep the `#`, because only the client has their pictures. Like the group icons this needs the SSH login of the server connection; without it the `#` stays. The icons are fetched one after the other and then kept in memory, so a page with many of them fills up within a few seconds the first time. *backend 4.19.0, frontend 4.27.0* [#676](https://github.com/DomeNinchen/ts6-orbit/pull/676), requested in [#671](https://github.com/DomeNinchen/ts6-orbit/issues/671)
@@ -195,6 +196,10 @@ Versions at the end of the month: **backend 4.21.0 · frontend 4.30.3 · sidecar
 - Fixed downloading and importing a bot flow that uses the **Recording Started/Stopped** trigger, which failed with `unknown node type "trigger_recording"`; the allowed server groups and channels of the trigger now become import fields like other server ids. *backend 2.137.1, frontend 3.162.1* [#480](https://github.com/DomeNinchen/ts6forkmanager/pull/480), reported in [#475](https://github.com/DomeNinchen/ts6forkmanager/discussions/475)
 
 ### Upgrade Notes
+
+**Bulk actions**
+
+- To be able to take a bulk move, ban or description back, the manager keeps for 24 hours which clients it hit (their names) and how they were before (channel, description, ban IDs), also while the change log is off; after that it is deleted. Pointing a connection at another address deletes it right away. The database gets a new table at the first start (backed up before, as with every migration). PRLINK
 
 **Streaming**
 

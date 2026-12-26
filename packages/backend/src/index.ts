@@ -25,6 +25,7 @@ import { startPlayedSongCleanup } from './voice/audio/played-song-cleanup.js';
 import { startJournalPruner } from './utils/connection-journal.js';
 import { flushChangeLog, startChangeLogPruner } from './utils/change-log.js';
 import { startBotLogPruner } from './utils/bot-log-retention.js';
+import { startBulkUndoPruner } from './utils/bulk-undo.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
@@ -89,6 +90,7 @@ async function main() {
   startJournalPruner(prisma);
   startChangeLogPruner(prisma);
   startBotLogPruner(prisma);
+  startBulkUndoPruner(prisma);
   await loadWebhookSettings(prisma);
   startYtCookieChecker();
 

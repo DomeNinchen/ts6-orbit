@@ -2,6 +2,8 @@
 // The backend normalises TeamSpeak's all-strings ServerQuery rows into these (numbers are numbers,
 // missing fields are empty strings), so the page never has to guess at raw field names.
 
+import type { BulkUndoOffer } from './bulk.js';
+
 /** One profile in a virtual server's client database (from clientdblist / clientdbinfo). */
 export interface ClientDbProfile {
   cldbid: number;
@@ -128,7 +130,7 @@ export interface ClientDbBanOutcome {
   message?: string;
 }
 
-export interface ClientDbBanResult {
+export interface ClientDbBanResult extends BulkUndoOffer {
   outcomes: ClientDbBanOutcome[];
 }
 

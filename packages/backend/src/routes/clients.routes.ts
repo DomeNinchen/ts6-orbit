@@ -6,6 +6,7 @@ import { clientDatabaseRoutes } from './client-database.routes.js';
 import type { BulkSkipReason } from '@ts6/common';
 import { assertClientsNotProtected, protectedAmong, targetIds } from '../utils/protected-groups.js';
 import { bulkIds, isDryRun, planned, runPerTarget, sendBulk, sendPreview } from '../utils/bulk.js';
+import { readDescription, rememberUndo } from '../utils/bulk-undo.js';
 
 export const clientRoutes: Router = Router({ mergeParams: true });
 
@@ -38,7 +39,7 @@ clientRoutes.use('/database', clientDatabaseRoutes);
 // clid="bulk" (the same ordering gotcha as elsewhere in this codebase).
 // Each answers one outcome per client (utils/bulk.ts); a protected client is skipped, not a 403 for all.
 
-/** The named clients, read once: nickname, and why one is left out (gone, protected, already in the channel). */
+/** The named clients, read once: nickname, profile (and whether it has no other connection) and channel, and why one is left out (gone, protected, already in the channel). */
 async function bulkTargets(req: Request, ids: number[], opts: { protect: boolean; cid?: number }) {
   const list = await getClient(req).execute(getSid(req), 'clientlist', { '-groups': '' }) as Array<Record<string, unknown>>;
   const rows = Array.isArray(list) ? list : [];
@@ -51,7 +52,9 @@ async function bulkTargets(req: Request, ids: number[], opts: { protect: boolean
       : protectedIds.has(id) ? 'protected'
       : opts.cid !== undefined && Number(c.cid) === opts.cid ? 'already-there'
       : undefined;
-    return { id, name: c ? String(c.client_nickname ?? id) : `#${id}`, reason };
+    const cldbid = Number(c?.client_database_id);
+    const alone = rows.filter((x) => Number(x.client_database_id) === cldbid).length === 1;
+    return { id, name: c ? String(c.client_nickname ?? id) : `#${id}`, reason, cldbid, alone, cid: Number(c?.cid) };
   });
 }
 
@@ -61,7 +64,11 @@ clientRoutes.post('/bulk/move', requirePermission('clients.move'), async (req: R
     const { cid, cpw } = req.body as { cid: number; cpw?: string };
     const targets = await bulkTargets(req, ids, { protect: true, cid: Number(cid) });
     if (isDryRun(req)) return sendPreview(res, planned(targets));
-    sendBulk(res, await runPerTarget(targets, (clid) => getClient(req).execute(getSid(req), 'clientmove', { clid: String(clid), cid, cpw })));
+    const outcomes = await runPerTarget(targets, (clid) => getClient(req).execute(getSid(req), 'clientmove', { clid: String(clid), cid, cpw }));
+    const moved = targets.filter((_, i) => outcomes[i].status === 'ok');
+    sendBulk(res, outcomes, await rememberUndo(req, res, {
+      action: 'move', cid: Number(cid), items: moved.map((m) => ({ id: m.id, name: m.name, cldbid: m.cldbid, cid: m.cid, alone: m.alone })),
+    }));
   } catch (err) { next(err); }
 });
 
@@ -82,8 +89,15 @@ clientRoutes.post('/bulk/ban', requirePermission('clients.ban'), async (req: Req
     const { time, banreason } = req.body as { time?: number; banreason?: string };
     const targets = await bulkTargets(req, ids, { protect: true });
     if (isDryRun(req)) return sendPreview(res, planned(targets));
-    sendBulk(res, await runPerTarget(targets, (clid) =>
-      getClient(req).execute(getSid(req), 'banclient', { clid: String(clid), time: time || 0, banreason })));
+    // One ban per address, unique ID and myTeamSpeak ID of the client; TeamSpeak answers with their ids.
+    const banids = new Map<number, number[]>();
+    const outcomes = await runPerTarget(targets, async (clid) => {
+      const made = await getClient(req).execute(getSid(req), 'banclient', { clid: String(clid), time: time || 0, banreason });
+      if (Array.isArray(made)) banids.set(clid, made.map((b) => Number(b.banid)).filter((n) => n > 0));
+    });
+    sendBulk(res, outcomes, await rememberUndo(req, res, {
+      action: 'ban', items: targets.filter((x) => banids.get(x.id)?.length).map((x) => ({ id: x.id, name: x.name, banids: banids.get(x.id)! })),
+    }));
   } catch (err) { next(err); }
 });
 
@@ -94,8 +108,22 @@ clientRoutes.post('/bulk/describe', requirePermission('clients.manage'), async (
     const { description } = req.body as { description: string };
     const targets = await bulkTargets(req, ids, { protect: false });
     if (isDryRun(req)) return sendPreview(res, planned(targets));
-    sendBulk(res, await runPerTarget(targets, (clid) =>
-      getClient(req).execute(getSid(req), 'clientedit', { clid: String(clid), client_description: description })));
+    const client = getClient(req);
+    const sid = getSid(req);
+    const profiles = new Map(targets.map((x) => [x.id, x.cldbid]));
+    const before = new Map<number, string>();
+    // What TeamSpeak made of the text (it drops line breaks, for one): the undo compares with that.
+    let stored: string | undefined;
+    const outcomes = await runPerTarget(targets, async (clid) => {
+      const old = await readDescription(client, sid, profiles.get(clid)!).catch(() => undefined);
+      await client.execute(sid, 'clientedit', { clid: String(clid), client_description: description });
+      stored ??= await readDescription(client, sid, profiles.get(clid)!).catch(() => undefined);
+      if (old !== undefined) before.set(clid, old);
+    });
+    sendBulk(res, outcomes, await rememberUndo(req, res, {
+      action: 'describe', text: stored ?? '',
+      items: stored === undefined ? [] : targets.filter((x) => before.has(x.id)).map((x) => ({ id: x.id, name: x.name, cldbid: x.cldbid, text: before.get(x.id)! })),
+    }));
   } catch (err) { next(err); }
 });
 

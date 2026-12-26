@@ -115,6 +115,10 @@ const model = (name: string) => new Proxy({}, {
     // Portal identities: 1 on virtual server 1 (portal on), 2 on virtual server 2 (portal off).
     if (name === 'portalUser' && op === 'findUnique' && [1, 2].includes(args.where.id)) return { id: args.where.id, serverConfigId: GRANTED_CONFIG, sid: args.where.id };
     if (name === 'portalSettings' && op === 'findUnique' && args.where.serverConfigId_sid?.sid === 1) return { settings: JSON.stringify({ enabled: true }) };
+    // A bulk ban (clients.ban) to take back, run by the server admin: only that user and the admin may.
+    if (name === 'bulkUndo' && op === 'findFirst') {
+      return { id: 3, action: 'ban', userId: args.where.sid === 2 ? RESTRICTED_USER : ROLES.indexOf('server-admin') + 1 };
+    }
     if (op === 'findMany') return [];
     if (op === 'count') return 0;
     if (op === 'create' || op === 'update' || op === 'upsert') return { id: 1 };

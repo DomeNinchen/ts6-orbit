@@ -5897,7 +5897,8 @@
         "already-there": "Already in that channel",
         "online": "Connected right now - TeamSpeak does not delete the profile",
         "no-value": "Nothing to ban (e.g. no IP known)",
-        "not-found": "Does not exist (any more)"
+        "not-found": "Does not exist (any more)",
+        "changed": "Changed since then - left as it is"
       },
       "unknownError": "Unknown error",
       "preview": {

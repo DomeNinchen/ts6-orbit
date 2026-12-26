@@ -197,6 +197,8 @@ export async function listChangeLog(
     prisma.tsServerConfig.findMany({ select: { id: true, name: true } }),
   ]);
   const names = new Map(servers.map((s) => [s.id, s.name]));
+  const changes = new Map(rows.map((row) => [row.id, parseDiff(row.changes)]));
+  const undos = await undoStates(prisma, [...changes.values()].flatMap((c) => c?.bulk?.undoId ?? []), rows.at(-1)?.createdAt);
   const entries: UiChangeLogEntry[] = rows.map((row) => ({
     id: row.id,
     createdAt: row.createdAt.toISOString(),
@@ -212,14 +214,35 @@ export async function listChangeLog(
     virtualServerId: row.virtualServerId,
     targetId: row.targetId,
     body: row.body,
-    changes: parseDiff(row.changes),
+    changes: changes.get(row.id) ?? null,
     status: row.status as UiChangeStatus,
     httpStatus: row.httpStatus,
     errorMessage: row.errorMessage,
     durationMs: row.durationMs,
     loggedToTeamSpeak: row.loggedToTeamSpeak,
+    undo: undos.get(changes.get(row.id)?.bulk?.undoId ?? 0),
   }));
   return { entries, total, page, pageSize };
+}
+
+/**
+ * For bulk actions, by their undo id: how long each can still be taken back, or who took it back. The
+ * latter comes from the log itself, so an entry keeps saying it after the undo data is deleted.
+ * `since` (the oldest of the entries) keeps that lookup from reading the whole log.
+ */
+async function undoStates(prisma: PrismaClient, ids: number[], since?: Date): Promise<Map<number, UiChangeLogEntry['undo']>> {
+  const states = new Map<number, UiChangeLogEntry['undo']>();
+  if (ids.length === 0) return states;
+  const [open, undone] = await Promise.all([
+    prisma.bulkUndo.findMany({ where: { id: { in: ids }, undoneAt: null, expiresAt: { gt: new Date() } }, select: { id: true, expiresAt: true } }),
+    prisma.uiChangeLog.findMany({ where: { createdAt: { gte: since }, area: 'bulk-undo', status: 'ok', targetId: { in: ids.map(String) } }, select: { targetId: true, username: true, createdAt: true, changes: true } }),
+  ]);
+  for (const o of open) states.set(o.id, { until: o.expiresAt.toISOString() });
+  for (const u of undone) {
+    // An attempt that took nothing back leaves the action open.
+    if (parseDiff(u.changes)?.bulk?.ok) states.set(Number(u.targetId), { undoneAt: u.createdAt.toISOString(), undoneBy: u.username });
+  }
+  return states;
 }
 
 function parseDiff(json: string | null): UiChangeDiff | null {
