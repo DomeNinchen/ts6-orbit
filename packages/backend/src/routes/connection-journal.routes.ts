@@ -40,6 +40,7 @@ import type { TsBanLookup } from '../utils/ts-ip-ban.js';
 import { geoIpRoutes } from './geoip.routes.js';
 import { ipBanRoutes } from './ip-bans.routes.js';
 import { logLine } from '../utils/log-line.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 /**
  * The connection journal. Mounted behind the admin check (app.ts): the rows
@@ -133,7 +134,9 @@ connectionJournalRoutes.get('/', async (req: Request, res: Response, next) => {
     const order = oneOf(req.query.order, ['asc', 'desc'] as const, 'order') ?? 'desc';
     const page = positiveInt(req.query.page, 'page', 1, 1_000_000);
     const pageSize = positiveInt(req.query.pageSize, 'pageSize', DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    res.json(await listJournal(req.app.locals.prisma, parseFilters(req), sort, order, page, pageSize, banSources(req)));
+    const { prisma } = req.app.locals;
+    const journal = await listJournal(prisma, parseFilters(req), sort, order, page, pageSize, banSources(req));
+    res.json({ ...journal, entries: await withAvatars(prisma, journal.entries, (e) => ({ id: e.userId })) });
   } catch (err) { next(err); }
 });
 

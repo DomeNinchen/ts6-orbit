@@ -7,6 +7,7 @@ import { assertSubflowCalls, calledSubflowIds, callersOf, loadCallGraph, reachab
 import { assertSecretFields, assertSecretsExist, missingSecrets } from '../utils/bot-secrets.js';
 import { flowVersionsKept, recordFlowVersion } from '../utils/flow-versions.js';
 import { globalVariableUses } from '../utils/global-variable-uses.js';
+import { withAvatars } from '../utils/user-avatar.js';
 import {
   FLOW_VERSION_NOTE_MAX,
   FLOW_TEST_MAX_FLOW_BYTES, FLOW_TEST_MAX_FORCED, flowToTemplate, renameFlowSecrets, SECRET_NAME_PATTERN, flowTemplateUpdate, flowTemplateWarnings, parseFlowTemplate, templateNodes, templateToFlowData,
@@ -82,7 +83,7 @@ botRoutes.get('/', async (req: Request, res: Response, next) => {
       const count = Number(JSON.parse(row.triggerData || '{}').dropped) || 0;
       dropped.set(row.flowId, (dropped.get(row.flowId) || 0) + count);
     }
-    res.json(bots.map((b: any) => ({
+    const list = bots.map((b: any) => ({
       id: b.id, name: b.name, description: b.description,
       serverConfigId: b.serverConfigId, virtualServerId: b.virtualServerId,
       enabled: b.enabled, kind: b.kind, version: b.version, createdAt: b.createdAt, updatedAt: b.updatedAt,
@@ -90,7 +91,8 @@ botRoutes.get('/', async (req: Request, res: Response, next) => {
       executionCount: b._count.executions,
       droppedLast24h: dropped.get(b.id) || 0,
       querySecretCalls: b.querySecretCalls, querySecretLastAt: b.querySecretLastAt,
-    })));
+    }));
+    res.json(await withAvatars(prisma, list, (b: any) => ({ name: b.approvedBy, at: b.approvedAt })));
   } catch (err) { next(err); }
 });
 
@@ -269,8 +271,9 @@ const versionSummary = (v: any) => ({ id: v.id, createdAt: v.createdAt, createdB
 botRoutes.get('/:botId/versions', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const { bot } = await flowAndVersion(req);
-    const rows = await req.app.locals.prisma.botFlowVersion.findMany({ where: { flowId: bot.id }, orderBy: { id: 'desc' } });
-    res.json(rows.map(versionSummary));
+    const { prisma } = req.app.locals;
+    const rows = await prisma.botFlowVersion.findMany({ where: { flowId: bot.id }, orderBy: { id: 'desc' } });
+    res.json(await withAvatars(prisma, rows.map(versionSummary), (v: any) => ({ name: v.createdBy, at: v.createdAt })));
   } catch (err) { next(err); }
 });
 

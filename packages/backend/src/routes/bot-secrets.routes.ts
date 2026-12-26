@@ -6,6 +6,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { parseAllowedHosts } from '../utils/bot-secrets.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // Secrets of one virtual server that bot flows send out as {{secret.name}}: list, create, replace,
 // delete. The value is written encrypted and never read back: no answer carries it. The request
@@ -80,7 +81,7 @@ botSecretRoutes.get('/', requirePermission('secrets.manage'), async (req: Reques
         usedBy: uses.filter((u) => u.names.includes(r.name)).map((u) => u.flow),
       };
     });
-    res.json(body);
+    res.json(await withAvatars(prisma, body, (s) => ({ name: s.updatedBy, at: s.updatedAt })));
   } catch (err) { next(err); }
 });
 

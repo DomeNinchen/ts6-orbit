@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserName } from '@/components/shared/UserAvatar';
 import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { DiffView } from '@/components/bots/FlowTemplateDialogs';
 import { cn } from '@/lib/utils';
@@ -100,7 +101,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
                 <span className="block text-[10px] text-muted-foreground">
                   {t(`pages.botEditor.versions.source.${v.source}`, { defaultValue: v.source })}
                   {v.source === 'restore' && v.restoredFrom && ` #${v.restoredFrom}`}
-                  {v.createdBy && ` · ${v.createdBy}`}
+                  {v.createdBy && <> · <UserName avatar={v.userAvatar} name={v.createdBy} /></>}
                   {` · #${v.id}`}
                 </span>
               </button>

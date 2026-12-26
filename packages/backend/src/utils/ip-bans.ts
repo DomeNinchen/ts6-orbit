@@ -19,6 +19,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { clientIpOf } from './connection-journal.js';
 import type { GeoIpService } from './geoip.js';
 import { addressScope, normalizeAddress } from './trust-proxy.js';
+import { withAvatars } from './user-avatar.js';
 
 /**
  * Addresses the web interface turns away. A ban answers every request from the address with
@@ -203,7 +204,7 @@ export class IpBanService {
   }
 
   /** Admin accounts that completed a sign-in from this address in the last week. */
-  private async adminsFrom(ip: string, canonical: string): Promise<string[]> {
+  private async adminsFrom(ip: string, canonical: string): Promise<BanCheck['adminAccounts']> {
     const admins = await this.prisma.user.findMany({ where: { role: 'admin' }, select: { username: true } });
     if (admins.length === 0) return [];
     const rows = await this.prisma.connectionJournalEntry.findMany({
@@ -219,7 +220,7 @@ export class IpBanService {
     });
     // "Password right, second factor still needed" is not yet a sign-in.
     const names = rows.filter((r) => !(r.event === 'login' && r.reason === 'totp-required')).map((r) => r.username as string);
-    return Array.from(new Set(names));
+    return withAvatars(this.prisma, Array.from(new Set(names), (name) => ({ name })), ({ name }) => ({ name, at: new Date() }));
   }
 
   /** Throws the answer the interface words when this address must not (or not without a second yes) be banned. */
@@ -232,7 +233,7 @@ export class IpBanService {
       case 'private': throw banError(403, 'ban-protected-private', 'This is an address in a private network; behind a proxy that is not set up right, every visitor looks like this');
     }
     if (check.adminAccounts.length > 0 && !confirmAdmin) {
-      throw banError(409, 'ban-confirm-admin', `An admin (${check.adminAccounts.join(', ')}) signed in from this address in the last ${ADMIN_ADDRESS_DAYS} days`);
+      throw banError(409, 'ban-confirm-admin', `An admin (${check.adminAccounts.map((a) => a.name).join(', ')}) signed in from this address in the last ${ADMIN_ADDRESS_DAYS} days`);
     }
     return check;
   }

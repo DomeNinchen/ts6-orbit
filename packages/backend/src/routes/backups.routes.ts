@@ -47,6 +47,7 @@ import {
 import { archiveSize } from '../utils/zip-stream.js';
 import { OPENSSL_DECRYPT_COMMAND, encryptedSize, encryptor } from '../utils/backup-crypt.js';
 import { logLine } from '../utils/log-line.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 /**
  * The Backups page (R7). Mounted behind the admin check (app.ts): a backup holds password
@@ -61,9 +62,15 @@ async function overview(req: Request): Promise<BackupOverview> {
   const [settings, lastRun] = await Promise.all([getBackupSettings(prisma), getLastRun(prisma)]);
   const dbFile = databaseFile();
   const now = new Date();
+  const [[pendingRestore], [lastRestore], backups] = await Promise.all([
+    withAvatars(prisma, [pendingRestoreView()].filter((r) => r !== null), (r) => ({ name: r.requestedBy, at: r.requestedAt })),
+    withAvatars(prisma, [lastRestoreView()].filter((r) => r !== null), (r) => ({ name: r.requestedBy, at: r.at })),
+    // An uploaded file can come from another installation, whose accounts are not these.
+    withAvatars(prisma, listBackups(), (b) => ({ name: b.kind === 'uploaded' ? null : b.createdBy, at: b.createdAt })),
+  ]);
   return {
     serverTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`,
-    backups: listBackups(),
+    backups,
     settings,
     lastRun,
     freeBytes: freeBytes(path.dirname(dbFile)),
@@ -73,8 +80,8 @@ async function overview(req: Request): Promise<BackupOverview> {
       uploadMbMin: BACKUP_UPLOAD_MB_MIN, uploadMbMax: BACKUP_UPLOAD_MB_MAX,
       bulkThresholdMin: BULK_THRESHOLD_MIN, bulkThresholdMax: BULK_THRESHOLD_MAX,
     },
-    pendingRestore: pendingRestoreView(),
-    lastRestore: lastRestoreView(),
+    pendingRestore: pendingRestore ?? null,
+    lastRestore: lastRestore ?? null,
     passphraseSet: await hasPassphrase(prisma),
     target: settings.targetDir
       ? (() => { const error = checkTargetDir(settings.targetDir); return { ok: error === null, error, freeBytes: error ? null : freeBytes(settings.targetDir) }; })()

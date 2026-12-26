@@ -2,6 +2,8 @@
 // in line. The backend reads the client list every few seconds and moves each case along from what it
 // sees in TeamSpeak; a supporter can also take a case in the web UI.
 
+import type { UserAvatarRef } from './auth.js';
+
 /**
  * - `waiting`: in the waiting channel (or away from it for less than the grace period).
  * - `in-progress`: taken - the client is in a channel with a supporter, or was taken in the web UI.
@@ -74,6 +76,8 @@ export interface SupportCaseEntry {
   takenVia: 'teamspeak' | 'web' | null;
   /** The web user who took, removed or closed it. */
   actedBy: string | null;
+  /** That user's, not the client's. */
+  userAvatar?: UserAvatarRef;
   /** The room created for a web take-over. */
   roomCid: number | null;
   /** In a VIP group: waits before everyone who is not (stage 4). Frozen once the case stops waiting. */

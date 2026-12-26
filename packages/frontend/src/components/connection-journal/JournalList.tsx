@@ -12,6 +12,7 @@ import {
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { Badge } from '@/components/ui/badge';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { formatDuration } from '@/lib/utils';
 import { BanBadges } from './BanBadges';
 import type { BanTarget } from './BanDialog';
@@ -66,6 +67,7 @@ export function JournalList({
   if (isLoading) return <PageLoader />;
   if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
 
+  const anyAvatar = data.entries.some((entry) => entry.userAvatar);
   const header = (column: JournalSortColumn, labelKey: string) => (
     <SortHeader column={column} label={t(labelKey)} sort={sort} order={order} onSort={onSort} />
   );
@@ -92,7 +94,7 @@ export function JournalList({
                 <td colSpan={8} className="h-24 text-center text-muted-foreground">{t('pages.connectionJournal.empty')}</td>
               </tr>
             ) : (
-              data.entries.map((entry) => <JournalRow key={entry.id} entry={entry} onFilterIp={onFilterIp} onBan={onBan} />)
+              data.entries.map((entry) => <JournalRow key={entry.id} entry={entry} anyAvatar={anyAvatar} onFilterIp={onFilterIp} onBan={onBan} />)
             )}
           </tbody>
         </table>
@@ -122,9 +124,11 @@ export function JournalList({
 const shortVersion = (version: string | null) => (version ? version.split(' [')[0] : null);
 
 function JournalRow({
-  entry, onFilterIp, onBan,
+  entry, anyAvatar, onFilterIp, onBan,
 }: {
   entry: ConnectionJournalEntryDto;
+  /** A row of the page has a profile picture: the other accounts get the default symbol, so the names stay aligned. */
+  anyAvatar: boolean;
   onFilterIp: (ip: string) => void;
   onBan: (target: BanTarget) => void;
 }) {
@@ -147,17 +151,23 @@ function JournalRow({
         </Badge>
       </td>
       <td className="px-3 py-2.5 align-middle">
-        {entry.username ? (
-          <span className="font-mono-data break-all" title={unknownAccount ? t('pages.connectionJournal.unknownAccountHint') : undefined}>
-            {entry.username}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">–</span>
-        )}
-        {unknownAccount && <Badge variant="warning" className="ml-2">{t('pages.connectionJournal.unknownAccount')}</Badge>}
-        {entry.ts?.uid && (
-          <div className="font-mono-data text-[11px] text-muted-foreground" title={entry.ts.uid}>{entry.ts.uid.slice(0, 12)}…</div>
-        )}
+        <div className="flex gap-2">
+          {/* A TeamSpeak client and a name that no account has get a gap, not the symbol of a user */}
+          {anyAvatar && (entry.userId === null ? <span className="w-5 shrink-0" /> : <UserAvatar userId={entry.userId} version={entry.userAvatar?.version} size={20} />)}
+          <div>
+            {entry.username ? (
+              <span className="font-mono-data break-all" title={unknownAccount ? t('pages.connectionJournal.unknownAccountHint') : undefined}>
+                {entry.username}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">–</span>
+            )}
+            {unknownAccount && <Badge variant="warning" className="ml-2">{t('pages.connectionJournal.unknownAccount')}</Badge>}
+            {entry.ts?.uid && (
+              <div className="font-mono-data text-[11px] text-muted-foreground" title={entry.ts.uid}>{entry.ts.uid.slice(0, 12)}…</div>
+            )}
+          </div>
+        </div>
       </td>
       <td className="px-3 py-2.5 align-middle whitespace-nowrap">
         {addressKnown ? (

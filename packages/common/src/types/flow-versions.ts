@@ -1,5 +1,7 @@
 // Version history of bot flows (#48): bounds shared by backend and frontend, and a list entry.
 
+import type { UserAvatarRef } from './auth.js';
+
 /** Versions kept per flow (setting on the bot-log card). */
 export const FLOW_VERSIONS_KEPT_DEFAULT = 50;
 export const FLOW_VERSIONS_KEPT_MIN = 5;
@@ -13,6 +15,7 @@ export interface FlowVersionSummary {
   id: number;
   createdAt: string;
   createdBy: string | null;
+  userAvatar?: UserAvatarRef;
   source: FlowVersionSource;
   restoredFrom: number | null;
   note: string | null;

@@ -1,5 +1,7 @@
 // Shapes exchanged between the backend's connection-journal routes and the Connection journal page.
 
+import type { UserAvatarRef } from './auth.js';
+
 /** Where a journal row comes from: `web` is the sign-in of this app, `ts` a client on a TeamSpeak virtual server. */
 export const JOURNAL_SOURCES = ['web', 'ts'] as const;
 export type JournalSource = (typeof JOURNAL_SOURCES)[number];
@@ -50,6 +52,7 @@ export interface ConnectionJournalEntryDto {
   reason: JournalReason | null;
   username: string | null;
   userId: number | null;
+  userAvatar?: UserAvatarRef;
   ip: string;
   userAgent: string | null;
   scope: JournalAddressScope;
@@ -269,7 +272,7 @@ export interface BanCheck {
   /** Null = it may be banned; otherwise it is refused, and why. */
   protection: BanProtection | null;
   /** Admin accounts that signed in from this address in the last 7 days. Not empty = banning needs a second confirmation. */
-  adminAccounts: string[];
+  adminAccounts: { name: string; userAvatar?: UserAvatarRef }[];
   /** The web ban that already covers it, if any. */
   webBan: JournalBanState['web'];
   /** IP_BANS_DISABLED is set: the web interface turns nobody away, and a web ban cannot be set. */
@@ -298,6 +301,7 @@ export interface WebIpBanDto {
   /** ISO 8601; null = until an admin lifts it. */
   expiresAt: string | null;
   createdBy: string;
+  userAvatar?: UserAvatarRef;
   /** Requests it has turned away. */
   blockedCount: number;
   /** ISO 8601 of the last one; null if it never turned one away. */

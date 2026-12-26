@@ -15,6 +15,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
 import { applyRevokeResult, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // Temporary server group memberships (R13): the same right as giving a group for good.
 export const temporaryGroupRoutes: Router = Router({ mergeParams: true });
@@ -88,7 +89,8 @@ temporaryGroupRoutes.get('/', requirePermission('groups.members'), async (req: R
       orderBy: history ? { endedAt: 'desc' } : { expiresAt: 'asc' },
       ...(history ? { take: HISTORY_MAX } : {}),
     });
-    res.json(rows.map(toTempGroupEntry));
+    const named = await withAvatars(prisma, rows, (r) => ({ id: r.grantedByUserId }));
+    res.json(named.map((r) => ({ ...toTempGroupEntry(r), userAvatar: r.userAvatar })));
   } catch (err) { next(err); }
 });
 

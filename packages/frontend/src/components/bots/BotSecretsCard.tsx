@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserName } from '@/components/shared/UserAvatar';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { timeAgo } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -66,7 +67,7 @@ export function BotSecretsCard({ configId, sid }: { configId: number; sid: numbe
         {error && !data ? <LoadError error={error} /> : isLoading || !data ? <LoadingSpinner /> : data.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t('pages.botList.secrets.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-muted-foreground text-left">
                 <tr>
@@ -93,7 +94,7 @@ export function BotSecretsCard({ configId, sid }: { configId: number; sid: numbe
                         : s.usedBy.map((f, i) => <span key={f.id}>{i > 0 && ', '}<Link className="underline underline-offset-2" to={`/bots/${f.id}`}>{f.name}</Link></span>)}
                     </td>
                     <td className="py-1.5 pr-3 whitespace-nowrap text-muted-foreground">
-                      {timeAgo(new Date(s.updatedAt).getTime() / 1000)}{s.updatedBy && ` · ${s.updatedBy}`}
+                      {timeAgo(new Date(s.updatedAt).getTime() / 1000)}{s.updatedBy && <> · <UserName avatar={s.userAvatar} name={s.updatedBy} /></>}
                     </td>
                     <td className="py-1.5 whitespace-nowrap text-right">
                       <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('pages.botList.secrets.edit', { name: s.name })} title={t('pages.botList.secrets.edit', { name: s.name })}

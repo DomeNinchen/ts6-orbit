@@ -3,6 +3,7 @@
 
 import type { DangerReason } from '../serverquery/classification.js';
 import type { QueryParseError, QueryParseWarning } from '../serverquery/syntax.js';
+import type { UserAvatarRef } from './auth.js';
 
 export interface ConsoleExecuteRequest {
   /** Virtual server the command runs on; 0 means the instance itself, without a virtual server. */
@@ -72,6 +73,7 @@ export interface ConsoleAuditEntry {
   createdAt: string;
   userId: number | null;
   username: string;
+  userAvatar?: UserAvatarRef;
   serverConfigId: number;
   serverName: string;
   virtualServerId: number;

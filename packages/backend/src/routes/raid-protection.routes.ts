@@ -6,6 +6,7 @@ import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
 import { actionsDisabled, toIncidentEntry, toRaidConfig, type RaidProtectionService } from '../utils/raid-protection.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // Raid protection (R15): seen by whoever may kick (his decision 11), set up by admins only.
 export const raidProtectionRoutes: Router = Router({ mergeParams: true });
@@ -36,7 +37,8 @@ raidProtectionRoutes.get('/', requirePermission('clients.kick'), async (req: Req
   try {
     const { prisma, raid, serverConfigId, sid } = scope(req);
     const row = await prisma.raidProtection.findUnique({ where: { serverConfigId_sid: { serverConfigId, sid } } });
-    const view: RaidProtectionView = { config: toRaidConfig(row), status: raid.status(serverConfigId, sid) };
+    const [config] = await withAvatars(prisma, [toRaidConfig(row)], (c) => ({ name: c.stoppedBy, at: c.stoppedAt }));
+    const view: RaidProtectionView = { config, status: raid.status(serverConfigId, sid) };
     res.json(view);
   } catch (err) { next(err); }
 });

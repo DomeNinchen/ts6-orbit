@@ -13,6 +13,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { groupBlocked, readServerGroupFacts, type ServerGroupFacts } from '../utils/portal-groups.js';
 import { importMax, rankCheckModes } from '../utils/rank-logic.js';
 import { parseRankSettings, type RankSystemService } from '../utils/rank-system.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // The rank system's settings page (roadmap #38/#39). Everything here needs ranks.manage: it decides
 // which server groups the manager gives out (an escalating permission, R8).
@@ -224,8 +225,9 @@ rankSystemRoutes.get('/members/:cldbid/history', requirePermission('ranks.manage
     const { prisma, serverConfigId, sid } = scope(req);
     const cldbid = cldbidOf(req);
     const list = await prisma.rankAdjustment.findMany({ where: { serverConfigId, sid, cldbid }, orderBy: { id: 'desc' }, take: 50 });
-    res.json(list.map((a): RankAdjustmentEntry => ({
-      id: a.id, deltaHours: a.deltaSeconds / 3600, source: a.source as RankAdjustmentSource, reason: a.reason, username: a.username, createdAt: a.createdAt.toISOString(),
+    const named = await withAvatars(prisma, list, (a) => ({ id: a.userId }));
+    res.json(named.map((a): RankAdjustmentEntry => ({
+      id: a.id, deltaHours: a.deltaSeconds / 3600, source: a.source as RankAdjustmentSource, reason: a.reason, username: a.username, userAvatar: a.userAvatar, createdAt: a.createdAt.toISOString(),
     })));
   } catch (err) { next(err); }
 });

@@ -8,6 +8,7 @@ import type { BackupCheckResult, BackupEntry, BackupOverview, BackupSettings } f
 import { backupsApi } from '@/api/backups.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserAvatar, UserSentence } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -93,6 +94,7 @@ export default function Backups() {
 
   const busy = (m: { isPending: boolean; variables?: BackupEntry }, entry: BackupEntry) => m.isPending && m.variables?.name === entry.name;
   const last = data.lastRestore && Date.now() - Date.parse(data.lastRestore.at) < RESTORE_NOTICE_MS ? data.lastRestore : null;
+  const anyAvatar = data.backups.some((entry) => entry.userAvatar);
 
   return (
     <div className="space-y-5">
@@ -105,7 +107,13 @@ export default function Backups() {
         <div className="flex flex-wrap items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="status" data-testid="backup-pending-restore">
           <Info className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-500 mt-0.5" />
           <div className="flex-1 min-w-[200px]">
-            <p className="font-medium">{t('pages.backups.restore.pending', { time: new Date(data.pendingRestore.requestedAt).toLocaleString(i18n.language), user: data.pendingRestore.requestedBy })}</p>
+            <p className="font-medium">
+              <UserSentence
+                avatar={data.pendingRestore.userAvatar}
+                name={data.pendingRestore.requestedBy}
+                text={(user) => t('pages.backups.restore.pending', { time: new Date(data.pendingRestore!.requestedAt).toLocaleString(i18n.language), user })}
+              />
+            </p>
             <p className="text-xs text-muted-foreground break-all">{data.pendingRestore.name}</p>
             <p className="text-xs text-muted-foreground">{t('pages.backups.restore.pendingHint')}</p>
           </div>
@@ -126,7 +134,7 @@ export default function Backups() {
           <div className="min-w-0">
             <p className="font-medium">
               {last.ok
-                ? t('pages.backups.restore.lastOk', { time: new Date(last.at).toLocaleString(i18n.language), user: last.requestedBy })
+                ? <UserSentence avatar={last.userAvatar} name={last.requestedBy} text={(user) => t('pages.backups.restore.lastOk', { time: new Date(last.at).toLocaleString(i18n.language), user })} />
                 : last.rolledBack
                   ? t('pages.backups.restore.lastRolledBack', { time: new Date(last.at).toLocaleString(i18n.language) })
                   : t('pages.backups.restore.lastFailed', { time: new Date(last.at).toLocaleString(i18n.language) })}
@@ -217,7 +225,12 @@ export default function Backups() {
                 <tr key={`${entry.kind}/${entry.name}`} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors" data-testid="backup-row" data-kind={entry.kind}>
                   <td className="px-3 py-2.5 whitespace-nowrap font-mono-data text-xs">
                     {new Date(entry.createdAt).toLocaleString(i18n.language)}
-                    {entry.createdBy && <div className="text-[11px] text-muted-foreground">{entry.createdBy}</div>}
+                    {entry.createdBy && (
+                      <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                        {anyAvatar && <UserAvatar userId={entry.userAvatar?.userId} version={entry.userAvatar?.version} size={14} />}
+                        {entry.createdBy}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
                     <Badge variant="outline">{t(`pages.backups.kind.${entry.kind}`)}</Badge>

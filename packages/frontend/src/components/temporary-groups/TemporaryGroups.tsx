@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserSentence } from '@/components/shared/UserAvatar';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { cn } from '@/lib/utils';
 
@@ -440,7 +441,7 @@ export function TemporaryGroupsPanel({ groups }: { groups: Array<{ sgid: number 
                   <td className="px-3 py-2.5">{groupName(e.sgid)}</td>
                   <td className="px-3 py-2.5 text-xs whitespace-nowrap">
                     <div>{formatTempDate(e.grantedAt)}</div>
-                    <div className="text-muted-foreground">{t('pages.temporaryGroups.by', { name: e.grantedBy })}</div>
+                    <div className="text-muted-foreground"><UserSentence avatar={e.userAvatar} name={e.grantedBy} text={(name) => t('pages.temporaryGroups.by', { name })} /></div>
                   </td>
                   <td className="px-3 py-2.5 text-xs whitespace-nowrap">
                     {scope === 'open' ? (

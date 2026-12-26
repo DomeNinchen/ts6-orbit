@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserSentence } from '@/components/shared/UserAvatar';
 
 // The backend judges joins as they come; the page looks every 5 s (incidents every 10 s).
 const REFRESH_MS = 5000;
@@ -135,7 +136,9 @@ export default function RaidProtection() {
               </div>
             )}
             {config.stoppedAt && !config.acting && (
-              <p className="text-muted-foreground">{t('pages.raid.stop.last', { time: formatTempDate(config.stoppedAt), user: config.stoppedBy ?? '' })}</p>
+              <p className="text-muted-foreground">
+                <UserSentence avatar={config.userAvatar} name={config.stoppedBy ?? ''} text={(user) => t('pages.raid.stop.last', { time: formatTempDate(config.stoppedAt!), user })} />
+              </p>
             )}
             <p className="text-muted-foreground">{t(`pages.raid.detectionHint.${status.detection}`)}</p>
             {status.detection === 'journal-off' && (

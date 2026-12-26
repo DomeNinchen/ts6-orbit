@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { UserAvatar } from '@/components/shared/UserAvatar';
+import { UserAvatar, UserSentence } from '@/components/shared/UserAvatar';
 import { AvatarEditor } from '@/components/settings/AvatarEditor';
 import { NetworkTab } from '@/components/settings/NetworkTab';
 import { RolePermissions } from '@/components/settings/RolePermissions';
@@ -29,7 +29,7 @@ import { TelegramTab } from '@/components/settings/TelegramTab';
 import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
-import { compareVersions, type CheckFailure, type ConnectionDiagnosis } from '@ts6/common';
+import { compareVersions, type CheckFailure, type ConnectionDiagnosis, type UserAvatarRef } from '@ts6/common';
 import { ConnectionDiagnosisDialog } from '@/components/shared/ConnectionDiagnosisDialog';
 import { useUpdateCheck, useRecheckUpdate } from '@/hooks/use-update-check';
 import { useYtCookieCheck, useRecheckYtCookies } from '@/hooks/use-yt-cookie-check';
@@ -988,6 +988,10 @@ function UsersTab() {
   }, [userList, search]);
   // Without any picture the list needs no column for them; with one, the other rows get the default symbol so the names stay aligned.
   const anyAvatar = userList.some((u: any) => u.avatarVersion !== null);
+  const avatarOf = (userId: number | null | undefined): UserAvatarRef | undefined => {
+    const version = userList.find((u: any) => u.id === userId)?.avatarVersion;
+    return userId && version ? { userId, version } : undefined;
+  };
   const { data: servers, error: serversError } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const serverList = useMemo(() => (Array.isArray(servers) ? servers : []), [servers]);
   // For the role preview: which connections have no protected server group yet.
@@ -1169,7 +1173,7 @@ function UsersTab() {
       <Dialog open={pendingRole !== null} onOpenChange={(v) => { if (!v) setPendingRole(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm">{t('pages.settings.users.permissions.changeRoleTitle', { username: pendingRole?.username })}</DialogTitle>
+            <DialogTitle className="text-sm"><UserSentence avatar={avatarOf(pendingRole?.id)} name={pendingRole?.username ?? ''} text={(username) => t('pages.settings.users.permissions.changeRoleTitle', { username })} /></DialogTitle>
           </DialogHeader>
           <p className="text-sm font-medium">{roles.nameOf(pendingRole?.role)}</p>
           {pendingRole && (rolesError && !roles.data
@@ -1192,7 +1196,7 @@ function UsersTab() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              {t('pages.settings.users.setNewPasswordFor', { username: userList.find((u: any) => u.id === resetPwUserId)?.username })}
+              <UserSentence avatar={avatarOf(resetPwUserId)} name={userList.find((u: any) => u.id === resetPwUserId)?.username ?? ''} text={(username) => t('pages.settings.users.setNewPasswordFor', { username })} />
             </p>
             <div>
               <Label className="text-xs">{t('pages.settings.account.newPasswordLabel')}</Label>
@@ -1250,6 +1254,7 @@ function UsersTab() {
         <ServerAccessDialog
           userId={accessUserId}
           username={userList.find((u: any) => u.id === accessUserId)?.username ?? ''}
+          avatar={avatarOf(accessUserId)}
           servers={serverList}
           serversError={servers ? null : serversError}
           onClose={() => setAccessUserId(null)}
@@ -1260,6 +1265,7 @@ function UsersTab() {
         <SessionsDialog
           userId={sessionsUserId}
           username={userList.find((u: any) => u.id === sessionsUserId)?.username ?? ''}
+          avatar={avatarOf(sessionsUserId)}
           isSelf={sessionsUserId === currentUser?.id}
           onClose={() => setSessionsUserId(null)}
         />
@@ -1268,7 +1274,7 @@ function UsersTab() {
   );
 }
 
-function ServerAccessDialog({ userId, username, servers, serversError, onClose }: { userId: number; username: string; servers: any[]; serversError: unknown; onClose: () => void }) {
+function ServerAccessDialog({ userId, username, avatar, servers, serversError, onClose }: { userId: number; username: string; avatar: UserAvatarRef | undefined; servers: any[]; serversError: unknown; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
@@ -1306,7 +1312,7 @@ function ServerAccessDialog({ userId, username, servers, serversError, onClose }
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('pages.settings.serverAccess.title', { username })}</DialogTitle>
+          <DialogTitle><UserSentence avatar={avatar} name={username} text={(name) => t('pages.settings.serverAccess.title', { username: name })} /></DialogTitle>
         </DialogHeader>
         {isLoading ? (
           <PageLoader />
@@ -1388,7 +1394,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   );
 }
 
-function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number; username: string; isSelf: boolean; onClose: () => void }) {
+function SessionsDialog({ userId, username, avatar, isSelf, onClose }: { userId: number; username: string; avatar: UserAvatarRef | undefined; isSelf: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
@@ -1413,7 +1419,7 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('pages.settings.sessions.title', { username })}</DialogTitle>
+          <DialogTitle><UserSentence avatar={avatar} name={username} text={(name) => t('pages.settings.sessions.title', { username: name })} /></DialogTitle>
         </DialogHeader>
         <p className="text-xs text-muted-foreground -mt-2">
           {t('pages.settings.sessions.description')}

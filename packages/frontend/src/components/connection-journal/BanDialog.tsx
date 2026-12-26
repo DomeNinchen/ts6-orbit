@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -11,6 +11,7 @@ import { connectionJournalApi } from '@/api/connection-journal.api';
 import { serversApi } from '@/api/servers.api';
 import { serverCapabilities, useServers } from '@/hooks/use-servers';
 import { LoadError } from '@/components/shared/LoadingSpinner';
+import { UserName } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,6 +78,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
 
   const refused = check?.protection ?? null;
   const needsConfirm = !!check && check.adminAccounts.length > 0;
+  const [beforeAdmins, afterAdmins] = t('pages.connectionJournal.ban.adminWarning', { names: '\n' }).split('\n');
   const webPossible = !!check && !check.disabled;
   const doWeb = web && webPossible;
   const doTs = tsOn && effectiveConfigId !== null;
@@ -220,7 +222,9 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
             <label className="flex items-start gap-2.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 cursor-pointer" data-testid="ban-confirm-admin">
               <Checkbox className="mt-0.5" checked={confirmAdmin} onCheckedChange={(v) => setConfirmAdmin(!!v)} data-testid="ban-confirm-admin-box" />
               <span className="text-xs text-amber-800 dark:text-amber-400">
-                {t('pages.connectionJournal.ban.adminWarning', { names: check!.adminAccounts.join(', ') })}
+                {beforeAdmins}
+                {check!.adminAccounts.map((a, i) => <Fragment key={a.name}>{i > 0 && ', '}<UserName avatar={a.userAvatar} name={a.name} /></Fragment>)}
+                {afterAdmins}
               </span>
             </label>
           )}

@@ -10,6 +10,7 @@ import { useServerStore } from '@/stores/server.store';
 import { botsApi } from '@/api/bots.api';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { UserSentence } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,7 +41,9 @@ function ApprovalCard({ item, server, onDecide, busy }: { item: FlowApprovalItem
         <Badge variant="outline" className="w-fit max-w-full text-[10px]" title={server}><span className="truncate">{server}</span></Badge>
         <p className="text-xs text-muted-foreground">
           {t('pages.flowApprovals.asked', { time: time(item.createdAt), trigger: item.triggeredBy })}
-          {item.decidedAt && item.status !== 'pending' && ` · ${t('pages.flowApprovals.decided', { time: time(item.decidedAt), by: item.decidedBy ?? '' })}`}
+          {item.decidedAt && item.status !== 'pending' && (
+            <> · <UserSentence avatar={item.userAvatar} name={item.decidedBy ?? ''} text={(by) => t('pages.flowApprovals.decided', { time: time(item.decidedAt!), by })} /></>
+          )}
         </p>
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
