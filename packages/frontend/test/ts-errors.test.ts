@@ -26,7 +26,8 @@ test('no usable answer: timeout, manager gone, proxy page and errors of the brow
   assert.equal(errorReason({ isAxiosError: true, code: 'ECONNABORTED', message: 'timeout of 15000ms exceeded' }, t), 'errors.reason.timeout');
   assert.equal(errorReason({ isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' }, t), 'pages.permissions.why.error.network');
   assert.equal(errorReason(answer(502, '<html>'), t), 'pages.permissions.why.error.network');
-  assert.equal(errorReason(answer(413, '<html>'), t), 'pages.files.errors.noReason {"status":413}');
+  assert.equal(errorReason(answer(404, '<html>'), t), 'pages.files.errors.noReason {"status":404}');
+  assert.equal(errorReason(answer(413, '<html>'), t), 'pages.files.errors.proxyTooLarge');
   assert.equal(errorReason(answer(500, { error: 'Internal server error' }), t), 'pages.files.errors.internal');
   assert.equal(errorReason(new Error('The file could not be read'), t), 'The file could not be read');
   assert.ok(errorReason(undefined, t));

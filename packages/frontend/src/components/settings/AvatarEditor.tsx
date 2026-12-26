@@ -42,7 +42,7 @@ export function AvatarEditor({ userId, version, name }: { userId: number; versio
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div role="group" aria-label={t(`${k}.title`)} className="flex items-center gap-4">
       <UserAvatar userId={userId} version={version} size={64} alt={name} />
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap gap-2">

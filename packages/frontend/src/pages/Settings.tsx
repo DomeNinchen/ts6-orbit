@@ -1229,12 +1229,12 @@ function UsersTab() {
           <DialogHeader><DialogTitle className="text-sm">{t('pages.settings.users.editUserTitle')}</DialogTitle></DialogHeader>
           {editUser && (
             <div className="space-y-3">
+              <div><Label className="text-xs">{t('common.username')}</Label><Input value={editUser.username} onChange={(e) => setEditUser({ ...editUser, username: e.target.value })} /></div>
+              <div><Label className="text-xs">{t('pages.settings.users.colDisplayName')}</Label><Input value={editUser.displayName} onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })} /></div>
               <div>
                 <Label className="text-xs mb-1.5 block">{t('pages.settings.avatar.title')}</Label>
                 <AvatarEditor userId={editUser.id} version={userList.find((u: any) => u.id === editUser.id)?.avatarVersion} name={editUser.displayName} />
               </div>
-              <div><Label className="text-xs">{t('common.username')}</Label><Input value={editUser.username} onChange={(e) => setEditUser({ ...editUser, username: e.target.value })} /></div>
-              <div><Label className="text-xs">{t('pages.settings.users.colDisplayName')}</Label><Input value={editUser.displayName} onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })} /></div>
             </div>
           )}
           <DialogFooter>

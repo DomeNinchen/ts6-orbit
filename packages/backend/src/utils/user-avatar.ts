@@ -10,7 +10,8 @@ import { MAX_PREVIEW_PIXELS, sniffImage } from './image-sniff.js';
 
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: USER_AVATAR_MAX_BYTES, files: 1 } }).single('file');
+// Every signed-in user gets here, and multer keeps text fields in memory without a limit on their number: none allowed.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: USER_AVATAR_MAX_BYTES, files: 1, fields: 0 } }).single('file');
 
 /** Takes the uploaded file into memory, up to the size limit. */
 export const receiveAvatar: RequestHandler = (req, res, next) => {
@@ -48,6 +49,12 @@ export async function saveAvatar(prisma: PrismaClient, userId: number, file: Exp
 
 export async function removeAvatar(prisma: PrismaClient, userId: number): Promise<void> {
   await prisma.userAvatar.deleteMany({ where: { userId } });
+}
+
+/** The id in the address, or one that no account has: a number too large for the database would be an error 500. */
+export function userIdParam(value: unknown): number {
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : 0;
 }
 
 /** For a query of User: reads what the version needs and leaves the picture where it is. */

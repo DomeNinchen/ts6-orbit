@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { AppError } from '../middleware/error-handler.js';
-import { avatarVersionOf } from '../utils/user-avatar.js';
+import { avatarVersionOf, userIdParam } from '../utils/user-avatar.js';
 
 export const userAvatarRoutes: Router = Router();
 
@@ -9,7 +9,7 @@ export const userAvatarRoutes: Router = Router();
 // picture, only not for keeps.
 userAvatarRoutes.get('/:userId/:version', async (req: Request, res: Response, next) => {
   try {
-    const avatar = await req.app.locals.prisma.userAvatar.findUnique({ where: { userId: parseInt(String(req.params.userId)) || 0 } });
+    const avatar = await req.app.locals.prisma.userAvatar.findUnique({ where: { userId: userIdParam(req.params.userId) } });
     // The same answer for an account that does not exist: this route must not tell which ids do.
     if (!avatar) throw new AppError(404, 'No profile picture');
     const current = String(avatarVersionOf(avatar)) === req.params.version;

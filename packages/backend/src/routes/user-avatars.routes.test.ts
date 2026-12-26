@@ -105,6 +105,10 @@ test('only PNG, JPEG and WebP by content, up to exactly 1 MB; a refused file lea
     }
   }
   assert.equal((await call('PUT', '/auth/avatar', VIEWER, {})).status, 400, 'no file at all');
+  const withText = new FormData();
+  withText.append('note', 'x');
+  withText.append('file', new Blob([new Uint8Array(png())]), 'me.png');
+  assert.equal((await call('PUT', '/auth/avatar', VIEWER, withText)).json.code, 'LIMIT_FIELD_COUNT', 'text fields would pile up in memory');
   assert.deepEqual(await prisma.userAvatar.findUniqueOrThrow({ where: { userId: 3 } }), before);
 });
 
@@ -119,7 +123,7 @@ test('everybody changes their own picture, only an admin changes that of others'
   assert.equal((await call('DELETE', '/users/2/avatar', ADMIN)).status, 204);
   assert.equal((await call('DELETE', '/users/2/avatar', ADMIN)).status, 204, 'nothing left to remove');
   assert.equal(await prisma.userAvatar.count({ where: { userId: 2 } }), 0);
-  for (const id of ['99', 'abc']) {
+  for (const id of ['99', 'abc', '9'.repeat(23)]) {
     assert.equal((await upload(`/users/${id}/avatar`, ADMIN, png())).status, 404, id);
     assert.equal((await call('DELETE', `/users/${id}/avatar`, ADMIN)).status, 404, id);
   }
@@ -140,6 +144,7 @@ test('the picture needs a login, keeps the security headers and does not tell wh
   const [without, unknown] = [await call('GET', `/user-avatars/2/${avatarVersion}`, VIEWER), await call('GET', `/user-avatars/99/${avatarVersion}`, VIEWER)];
   assert.equal(without.status, 404);
   assert.deepEqual([unknown.status, unknown.text], [without.status, without.text]);
+  assert.equal((await call('GET', `/user-avatars/${'9'.repeat(23)}/1`, VIEWER)).text, without.text);
 });
 
 test('avatarVersion comes with every login answer, /auth/me and the user list, the picture with none', async () => {

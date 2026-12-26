@@ -5,7 +5,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { validatePassword } from '../utils/validate-password.js';
 import { sameLogin } from '../utils/issue-tokens.js';
 import { isAssignableRole } from '../utils/role-table.js';
-import { WITH_AVATAR_VERSION, avatarVersionOf, receiveAvatar, removeAvatar, saveAvatar } from '../utils/user-avatar.js';
+import { WITH_AVATAR_VERSION, avatarVersionOf, receiveAvatar, removeAvatar, saveAvatar, userIdParam } from '../utils/user-avatar.js';
 
 
 export const userRoutes: Router = Router();
@@ -120,7 +120,7 @@ userRoutes.delete('/:userId', async (req: Request, res: Response, next) => {
 
 /** The account a picture is set or removed for. */
 async function avatarOwnerId(req: Request): Promise<number> {
-  const user = await req.app.locals.prisma.user.findUnique({ where: { id: parseInt(String(req.params.userId)) || 0 }, select: { id: true } });
+  const user = await req.app.locals.prisma.user.findUnique({ where: { id: userIdParam(req.params.userId) }, select: { id: true } });
   if (!user) throw new AppError(404, 'User not found');
   return user.id;
 }
