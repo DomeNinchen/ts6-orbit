@@ -10,6 +10,7 @@ import { issueTokensForUser, sameLogin } from '../utils/issue-tokens.js';
 import { recordWebEvent } from '../utils/connection-journal.js';
 import { roleInfo } from '../utils/role-table.js';
 import { encrypt, decrypt, decryptOrNull } from '../utils/crypto.js';
+import { WITH_AVATAR_VERSION, avatarVersionOf, receiveAvatar, removeAvatar, saveAvatar } from '../utils/user-avatar.js';
 import {
   generateTotpSecret, generateTotpQrCode, verifyTotpCode,
   generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode,
@@ -26,7 +27,7 @@ authRoutes.post('/login', async (req: Request, res: Response, next) => {
     if (!username || !password) throw new AppError(400, 'Username and password required');
 
     const prisma = req.app.locals.prisma;
-    const user = await prisma.user.findUnique({ where: { username } });
+    const user = await prisma.user.findUnique({ where: { username }, include: WITH_AVATAR_VERSION });
 
     // Every refusal below answers the same way, whatever the reason - the
     // reason only goes into the connection journal, for the admin.
@@ -61,7 +62,7 @@ authRoutes.post('/login', async (req: Request, res: Response, next) => {
           const { accessToken, refreshToken } = await issueTokensForUser(prisma, user);
           res.json({
             accessToken, refreshToken,
-            user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, ...roleInfo(user.role), authProvider: user.authProvider, totpEnabled: user.totpEnabled, language: user.language },
+            user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, ...roleInfo(user.role), authProvider: user.authProvider, totpEnabled: user.totpEnabled, language: user.language, avatarVersion: avatarVersionOf(user.avatar) },
           });
           return;
         }
@@ -90,6 +91,7 @@ authRoutes.post('/login', async (req: Request, res: Response, next) => {
         authProvider: user.authProvider,
         totpEnabled: user.totpEnabled,
         language: user.language,
+        avatarVersion: avatarVersionOf(user.avatar),
       },
     });
   } catch (err) { next(err); }
@@ -113,7 +115,7 @@ authRoutes.post('/login/verify-totp', async (req: Request, res: Response, next) 
     }
 
     const prisma = req.app.locals.prisma;
-    const user = await prisma.user.findUnique({ where: { id: payload.userId } });
+    const user = await prisma.user.findUnique({ where: { id: payload.userId }, include: WITH_AVATAR_VERSION });
     if (!user || !user.enabled || !user.totpEnabled || !user.totpSecret) {
       recordWebEvent(req, {
         event: 'totp', result: 'failure', reason: user && !user.enabled ? 'disabled' : 'ticket-invalid',
@@ -161,7 +163,7 @@ authRoutes.post('/login/verify-totp', async (req: Request, res: Response, next) 
       accessToken,
       refreshToken,
       deviceToken,
-      user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, ...roleInfo(user.role), totpEnabled: user.totpEnabled, language: user.language },
+      user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, ...roleInfo(user.role), totpEnabled: user.totpEnabled, language: user.language, avatarVersion: avatarVersionOf(user.avatar) },
     });
   } catch (err) { next(err); }
 });
@@ -236,7 +238,7 @@ authRoutes.post('/logout', async (req: Request, res: Response, next) => {
 authRoutes.get('/me', authMiddleware, async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: WITH_AVATAR_VERSION });
     if (!user) throw new AppError(404, 'User not found');
 
     res.json({
@@ -249,6 +251,7 @@ authRoutes.get('/me', authMiddleware, async (req: Request, res: Response, next) 
         authProvider: user.authProvider,
         totpEnabled: user.totpEnabled,
         language: user.language,
+        avatarVersion: avatarVersionOf(user.avatar),
       },
     });
   } catch (err) { next(err); }
@@ -268,6 +271,20 @@ authRoutes.put('/language', authMiddleware, async (req: Request, res: Response, 
     const user = await prisma.user.update({ where: { id: req.user!.id }, data: { language } });
 
     res.json({ language: user.language });
+  } catch (err) { next(err); }
+});
+
+// The signed-in user's own profile picture; an admin changes anybody's through /api/users.
+authRoutes.put('/avatar', authMiddleware, receiveAvatar, async (req: Request, res: Response, next) => {
+  try {
+    res.json(await saveAvatar(req.app.locals.prisma, req.user!.id, req.file));
+  } catch (err) { next(err); }
+});
+
+authRoutes.delete('/avatar', authMiddleware, async (req: Request, res: Response, next) => {
+  try {
+    await removeAvatar(req.app.locals.prisma, req.user!.id);
+    res.status(204).send();
   } catch (err) { next(err); }
 });
 

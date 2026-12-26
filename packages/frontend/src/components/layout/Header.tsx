@@ -1,9 +1,10 @@
-import { LogOut, Menu, User } from 'lucide-react';
+import { LogOut, Menu } from 'lucide-react';
 import { useUiStore } from '@/stores/ui.store';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { ServerSelector } from './ServerSelector';
 import { GlobalSearchButton } from './GlobalSearch';
 import { useAuthStore } from '@/stores/auth.store';
@@ -42,10 +43,8 @@ export function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="gap-2 h-8">
-              <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center">
-                <User className="h-3 w-3 text-primary" />
-              </div>
-              <span className="hidden text-xs sm:inline">{user?.displayName}</span>
+              <UserAvatar userId={user?.id} version={user?.avatarVersion} size={24} />
+              <span className="text-xs max-sm:sr-only">{user?.displayName}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">

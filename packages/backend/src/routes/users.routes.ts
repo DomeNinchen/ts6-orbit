@@ -5,6 +5,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { validatePassword } from '../utils/validate-password.js';
 import { sameLogin } from '../utils/issue-tokens.js';
 import { isAssignableRole } from '../utils/role-table.js';
+import { WITH_AVATAR_VERSION, avatarVersionOf, receiveAvatar, removeAvatar, saveAvatar, userIdParam } from '../utils/user-avatar.js';
 
 
 export const userRoutes: Router = Router();
@@ -15,10 +16,10 @@ userRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const users = await prisma.user.findMany({
-      select: { id: true, username: true, email: true, authProvider: true, displayName: true, role: true, enabled: true, createdAt: true, lastLoginAt: true },
+      select: { id: true, username: true, email: true, authProvider: true, displayName: true, role: true, enabled: true, createdAt: true, lastLoginAt: true, ...WITH_AVATAR_VERSION },
       orderBy: { id: 'asc' },
     });
-    res.json(users);
+    res.json(users.map(({ avatar, ...user }: any) => ({ ...user, avatarVersion: avatarVersionOf(avatar) })));
   } catch (err) { next(err); }
 });
 
@@ -113,6 +114,26 @@ userRoutes.delete('/:userId', async (req: Request, res: Response, next) => {
     }
 
     await prisma.user.delete({ where: { id } });
+    res.status(204).send();
+  } catch (err) { next(err); }
+});
+
+/** The account a picture is set or removed for. */
+async function avatarOwnerId(req: Request): Promise<number> {
+  const user = await req.app.locals.prisma.user.findUnique({ where: { id: userIdParam(req.params.userId) }, select: { id: true } });
+  if (!user) throw new AppError(404, 'User not found');
+  return user.id;
+}
+
+userRoutes.put('/:userId/avatar', receiveAvatar, async (req: Request, res: Response, next) => {
+  try {
+    res.json(await saveAvatar(req.app.locals.prisma, await avatarOwnerId(req), req.file));
+  } catch (err) { next(err); }
+});
+
+userRoutes.delete('/:userId/avatar', async (req: Request, res: Response, next) => {
+  try {
+    await removeAvatar(req.app.locals.prisma, await avatarOwnerId(req));
     res.status(204).send();
   } catch (err) { next(err); }
 });

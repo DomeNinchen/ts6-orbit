@@ -2347,6 +2347,18 @@
         "confirmNewPasswordPlaceholder": "Neues Passwort wiederholen",
         "changing": "Wird geändert..."
       },
+      "avatar": {
+        "title": "Profilbild",
+        "upload": "Hochladen",
+        "change": "Ändern",
+        "uploading": "Wird hochgeladen...",
+        "remove": "Entfernen",
+        "hint": "PNG, JPEG oder WebP, höchstens 1 MB. Wird rund und auf die Mitte zugeschnitten angezeigt. Alle, die sich hier anmelden können, sehen es.",
+        "saved": "Profilbild gespeichert",
+        "removed": "Profilbild entfernt",
+        "removeTitle": "Profilbild entfernen",
+        "removeDescription": "Das Bild wird gelöscht. An seiner Stelle erscheint wieder das Standardsymbol."
+      },
       "twoFactor": {
         "title": "Zwei-Faktor-Authentifizierung",
         "description": "Fügt zusätzlich zu deinem Passwort einen Einmalcode aus einer Authenticator-App (Google Authenticator, Authy, ...) hinzu.",
@@ -3073,7 +3085,7 @@
         "folderBlocked": "Eine Datei mit dem Namen dieses Ordners steht im Weg.",
         "folderFailed": "Der Ordner konnte nicht angelegt werden.",
         "folderTooLarge": "Dieser Ordner lässt sich nicht als eine ZIP-Datei herunterladen: Er enthält zu viele Dateien und Ordner, ist zu tief verschachtelt oder größer als 4 GiB. Lade stattdessen Teile davon herunter.",
-        "proxyTooLarge": "Der Upload wurde von einem Reverse-Proxy vor der App abgelehnt (HTTP 413). Erhöhe dessen Größenlimit für Anfragen (nginx: client_max_body_size).",
+        "proxyTooLarge": "Die Anfrage wurde von einem Reverse-Proxy vor der App abgelehnt (HTTP 413). Erhöhe dessen Größenlimit für Anfragen (nginx: client_max_body_size).",
         "channelGone": "Der Channel existiert nicht mehr.",
         "folderGone": "Der übergeordnete Ordner existiert nicht mehr.",
         "folderNotCreated": "Der TeamSpeak-Server hat Erfolg gemeldet, den Ordner aber nicht angelegt.",
@@ -7433,7 +7445,11 @@
       "githubTokenRejected": "GitHub hat den gespeicherten Token abgelehnt. Vielleicht ist er abgelaufen oder wurde widerrufen.",
       "githubRateLimit": "Das stündliche Anfragelimit von GitHub für die Adresse dieses Servers ist aufgebraucht. Ein Token unter Einstellungen → Update-Status erhöht es, sonst versuche es später erneut.",
       "githubFailed": "GitHub hat die Versionen nicht geliefert ({{detail}}).",
-      "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr."
+      "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr.",
+      "avatarTooLarge": "Das Bild ist größer als 1 MB. Wähle ein kleineres.",
+      "avatarTooManyPixels": "Das Bild hat {{detail}} Pixel, erlaubt sind höchstens 64 Megapixel. Verkleinere es zuerst.",
+      "avatarType": "Der Inhalt dieser Datei ist {{detail}}. Ein Profilbild muss PNG, JPEG oder WebP sein.",
+      "avatarUnreadable": "Diese Datei ist kein lesbares PNG-, JPEG- oder WebP-Bild."
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",

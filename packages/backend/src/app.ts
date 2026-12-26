@@ -43,6 +43,7 @@ import { botRoutes } from './routes/bots.routes.js';
 import { userTemplateRoutes } from './routes/user-templates.routes.js';
 import { flowApprovalRoutes } from './routes/flow-approvals.routes.js';
 import { userRoutes } from './routes/users.routes.js';
+import { userAvatarRoutes } from './routes/user-avatars.routes.js';
 import { userSettingsRoutes } from './routes/user-settings.routes.js';
 import { telegramRoutes } from './routes/telegram.routes.js';
 import { musicBotRoutes } from './routes/music-bots.routes.js';
@@ -361,6 +362,8 @@ export function createApp(): Express {
     { method: 'DELETE', path: '/flows/:id', permission: 'bots.manage' },
   ]), userTemplateRoutes);
   app.use('/api/users', userRoutes);
+  // The profile pictures: every signed-in user may see them, changing them is under /api/auth (own) and /api/users.
+  app.use('/api/user-avatars', adminExcept([{ method: 'GET', path: '/:userId/:version', permission: SIGNED_IN }]), userAvatarRoutes);
   // A user's own settings (dashboard layout, ...): every role, but only ever the caller's rows.
   app.use('/api/user-settings', adminExcept([
     { method: 'GET', path: '/', permission: SIGNED_IN },
