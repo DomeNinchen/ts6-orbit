@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { isPublicPagePath } from '@/lib/public-page';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Loader2, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
@@ -10,6 +10,9 @@ import { checkBackend, useRestartStore } from '@/stores/restart.store';
 
 const CHECK_MS = 15_000;
 const POLL_MS = 2000;
+
+/** Reads everything again except a flow that is already open: its editor would put the stored one over unsaved changes. */
+const refreshAll = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'bot' || q.state.data === undefined });
 
 /**
  * Whether the page this tab runs is still the one the server hands out: 'changed' after an
@@ -49,7 +52,7 @@ function RestartWatch() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated());
 
   useEffect(() => {
-    if (restarts) void qc.invalidateQueries();
+    if (restarts) void refreshAll(qc);
   }, [restarts, qc]);
 
   useEffect(() => {
@@ -127,7 +130,7 @@ function RestartOverlay() {
       if (state === 'changed' || state === 'foreign') return window.location.reload();
       if (state === 'same') {
         useRestartStore.setState({ down: false });
-        void qc.invalidateQueries();
+        void refreshAll(qc);
         return;
       }
       timer = setTimeout(tick, POLL_MS);
