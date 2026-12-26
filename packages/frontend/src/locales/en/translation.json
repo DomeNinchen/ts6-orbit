@@ -5851,6 +5851,10 @@
       "title": "The manager is not reachable",
       "message": "It is most likely restarting, for example for an update. This page carries on by itself as soon as it answers again."
     },
+    "newVersionBanner": {
+      "message": "New version loaded. Anything you have not saved is lost when the page reloads.",
+      "reload": "Reload page"
+    },
     "ytCookieBanner": {
       "message": "YouTube cookies stopped working — age-restricted/member-only content and searches may fail until they're refreshed in <1>Settings → YouTube</1>."
     },
