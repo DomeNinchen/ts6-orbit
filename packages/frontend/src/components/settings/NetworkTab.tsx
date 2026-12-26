@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { SETTINGS_CARDS } from '@/lib/settings-tabs';
 import { errorReason } from '@/lib/ts-errors';
 
 type ChainEntry = ClientIpDiagnostics['chain'][number];
@@ -45,7 +46,7 @@ export function NetworkTab() {
     index < clientIndex ? 'proxy' : index === clientIndex ? 'client' : 'ignored';
 
   return (
-    <div className="max-w-2xl space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t('pages.settings.network.title')}</CardTitle>

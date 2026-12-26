@@ -55,7 +55,7 @@ export default function MusicRequests() {
     if (isLoading) return <PageLoader />;
 
     return (
-        <div className="space-y-4 max-w-5xl mx-auto">
+        <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-semibold flex items-center gap-2">
@@ -94,7 +94,7 @@ export default function MusicRequests() {
                     </div>
                 ) : (
                     <ScrollArea className="h-full">
-                        <div className="p-4 grid grid-cols-1 gap-3">
+                        <div className="p-4 grid grid-cols-1 gap-3 2xl:grid-cols-2">
                             {requests.map((req) => {
                                 const loading = pending?.url === req.url ? (pending.mode ?? 'now') : null;
                                 return (

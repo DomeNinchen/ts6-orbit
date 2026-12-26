@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { SETTINGS_CARDS } from '@/lib/settings-tabs';
 import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegram';
@@ -75,7 +76,7 @@ export function TelegramTab() {
   const stateVariant = status.state === 'running' ? 'default' : status.state === 'error' ? 'destructive' : 'secondary';
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle>

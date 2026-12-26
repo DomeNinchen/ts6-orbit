@@ -38,3 +38,6 @@ export function settingsTabsFor(isAdmin: boolean): SettingsTab[] {
 export function resolveSettingsTab(requested: string | null, isAdmin: boolean): string {
   return settingsTabsFor(isAdmin).some((tab) => tab.value === requested) ? requested! : DEFAULT_SETTINGS_TAB;
 }
+
+/** The cards of a settings tab side by side, over the whole width of the page. */
+export const SETTINGS_CARDS = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4 lounge:grid-cols-1 lounge:gap-x-10 lounge:gap-y-6 lounge:xl:grid-cols-2 [&_p]:max-w-3xl';

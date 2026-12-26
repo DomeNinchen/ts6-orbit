@@ -126,34 +126,34 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
   );
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 lounge:gap-x-10 lounge:gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="break-words text-xs font-medium" data-testid="stream-scope">
+          <p className="max-w-3xl break-words text-xs font-medium" data-testid="stream-scope">
             {t(targets.length > 1 ? `${k}.appliesToAll` : `${k}.appliesTo`, { names })}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="max-w-3xl text-xs text-muted-foreground">
             {t(`${k}.descriptionLead`)} <code className="text-[11px]">!stream &lt;url&gt;</code> {t(`${k}.descriptionUsage`, { names: presets.map((p) => p.name).join(', ') })}
           </p>
 
-          <div className="space-y-2">
-            <Label className="text-xs">{t(LABELS.preset)}</Label>
-            <div className="flex gap-2">
-              {presets.map((p) => (
-                <Button key={p.name} variant={active.preset === p.name ? 'default' : 'outline'} size="sm" onClick={() => pickPreset(p)}>
-                  {p.name}
-                </Button>
-              ))}
+          <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2 min-[112rem]:grid-cols-3">
+            <div className="space-y-2">
+              <Label className="text-xs">{t(LABELS.preset)}</Label>
+              <div className="flex gap-2">
+                {presets.map((p) => (
+                  <Button key={p.name} variant={active.preset === p.name ? 'default' : 'outline'} size="sm" onClick={() => pickPreset(p)}>
+                    {p.name}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {selected ? t(`${k}.pixelsSuffix`, { width: selected.width, height: selected.height }) : t(`${k}.differs`)}
+              </p>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              {selected ? t(`${k}.pixelsSuffix`, { width: selected.width, height: selected.height }) : t(`${k}.differs`)}
-            </p>
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
             {numberField('framerate', 'stream-framerate', `${k}.frameRateHint`, 1, 120)}
             <div className="space-y-2">
               <Label className="text-xs" htmlFor="stream-bitrate">{t(LABELS.bitrate)}</Label>
@@ -167,15 +167,15 @@ function StreamingForm({ targets }: { targets: Connection[] }) {
                 {t(`${k}.bitrateHintPrefix`)} <code className="text-[11px]">6000k</code>.
               </p>
             </div>
-          </div>
 
-          {numberField('volume', 'stream-volume', `${k}.volumeHint`, 0, 100, 'max-w-[8rem]')}
-          {numberField('idleStopMinutes', 'stream-idle-stop', `${k}.idleStopHint`, 0, 1440, 'max-w-[8rem]')}
-          {numberField('maxVideoMinutes', 'stream-max-video', `${k}.maxVideoHint`, 1, 240, 'max-w-[8rem]')}
-          {switchField('liveAudioEnabled', 'stream-live-audio', `${k}.liveAudioHint`)}
-          {switchField('liveVideoEnabled', 'stream-live-video', `${k}.liveVideoHint`)}
-          {numberField('liveMaxMinutes', 'stream-live-max', `${k}.liveMaxHint`, 0, 1440, 'max-w-[8rem]')}
-          {numberField('maxStreams', 'stream-max-streams', `${k}.maxStreamsHint`, 0, 20, 'max-w-[8rem]')}
+            {numberField('volume', 'stream-volume', `${k}.volumeHint`, 0, 100, 'max-w-[8rem]')}
+            {numberField('idleStopMinutes', 'stream-idle-stop', `${k}.idleStopHint`, 0, 1440, 'max-w-[8rem]')}
+            {numberField('maxVideoMinutes', 'stream-max-video', `${k}.maxVideoHint`, 1, 240, 'max-w-[8rem]')}
+            {switchField('liveAudioEnabled', 'stream-live-audio', `${k}.liveAudioHint`)}
+            {switchField('liveVideoEnabled', 'stream-live-video', `${k}.liveVideoHint`)}
+            {numberField('liveMaxMinutes', 'stream-live-max', `${k}.liveMaxHint`, 0, 1440, 'max-w-[8rem]')}
+            {numberField('maxStreams', 'stream-max-streams', `${k}.maxStreamsHint`, 0, 20, 'max-w-[8rem]')}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
