@@ -5125,7 +5125,7 @@
             "permission": "The bot lacks a permission it needs to connect.",
             "securityLevel": "The security level of the bot's identity is lower than the server requires. Raise it in the bot's settings, or import an identity with a higher level.",
             "clones": "The bot's unique ID is already connected (for example by a TeamSpeak client using the same identity), and the server allows no further connection with it.",
-            "nickname": "The bot's nickname is too short or too long: TeamSpeak allows 3 to 30 characters and leaves out some decorated letters (for example 𝕄𝕦𝕤𝕚𝕜)."
+            "nickname": ""
           },
           "denied": {
             "privateMessage": "The last private reply was refused: missing permission {{permission}}. The bot stays connected.",
@@ -5634,8 +5634,6 @@
       "noneTitle": "Nothing waiting",
       "noneDescription": "No flow is waiting for an approval right now.",
       "noneHereDescription": "No flow of the chosen server is waiting for an approval right now.",
-      "elsewhere_one": "{{count}} approval is waiting on another server.",
-      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "showAllServers": "Show all servers",
       "recent": "Recently decided",
       "approvedToast": "Approved - the flow goes on.",
@@ -5649,6 +5647,8 @@
         "expired": "Expired",
         "cancelled": "Cancelled"
       },
+      "elsewhere_one": "{{count}} approval is waiting on another server.",
+      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "eventData_one": "Trigger data ({{count}} value)",
       "eventData_other": "Trigger data ({{count}} values)"
     }
@@ -5851,8 +5851,8 @@
       "message": "It is most likely restarting, for example for an update. This page carries on by itself as soon as it answers again."
     },
     "newVersionBanner": {
-      "message": "New version loaded. Anything you have not saved is lost when the page reloads.",
-      "reload": "Reload page"
+      "message": "",
+      "reload": ""
     },
     "ytCookieBanner": {
       "message": "YouTube cookies stopped working — age-restricted/member-only content and searches may fail until they're refreshed in <1>Settings → YouTube</1>."
@@ -5942,8 +5942,6 @@
       "newWidget": "New Widget",
       "noWidgets": "No widgets yet. Create one to embed your server status on external sites.",
       "noneHere": "No widgets on this server.",
-      "elsewhere_one": "{{count}} widget is on another server.",
-      "elsewhere_other": "{{count}} widgets are on other servers.",
       "serverLabel": "Server: {{name}} | VS {{vs}}",
       "embed": "Embed",
       "preview": "Preview",
@@ -6040,7 +6038,9 @@
           "end": "{{name}} dropped in the place of {{target}}.",
           "cancel": "Moving cancelled, {{name}} stays where it was."
         }
-      }
+      },
+      "elsewhere_one": "{{count}} widget is on another server.",
+      "elsewhere_other": "{{count}} widgets are on other servers."
     },
     "videoPlayer": {
       "failedToConnect": "Failed to connect",
@@ -7411,12 +7411,6 @@
       "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
       "noVideoStream": "The bot has no video stream running.",
       "videoStreamActive": "The bot is already streaming a video.",
-      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "hiddenBots_one": "a music bot on another virtual server",
-      "hiddenBots_other": "{{count}} music bots on other virtual servers",
       "videoSidecarOutdated": "The streaming sidecar ({{detail}}) is too old for several video streams at a time. Update it to 4.1.0 or newer; until then only one stream can run.",
       "videoPortsFull": "No UDP port is free for another viewer. An admin can widen the port range: ICE_UDP_PORT_MIN and ICE_UDP_PORT_MAX as environment variables of the sidecar in the compose file, plus the ports published there and the firewall.",
       "videoStreamStopped": "The stream was stopped while the video was still loading.",
@@ -7432,7 +7426,13 @@
       "githubTokenRejected": "GitHub rejected the saved token. It may have expired or been revoked.",
       "githubRateLimit": "GitHub's hourly request limit for this server's address is used up. A token under Settings → Update Status raises it, or try again later.",
       "githubFailed": "GitHub did not deliver the versions ({{detail}}).",
-      "songFileGone": "The file of this song no longer exists on the server."
+      "songFileGone": "The file of this song no longer exists on the server.",
+      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "hiddenBots_one": "a music bot on another virtual server",
+      "hiddenBots_other": "{{count}} music bots on other virtual servers"
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

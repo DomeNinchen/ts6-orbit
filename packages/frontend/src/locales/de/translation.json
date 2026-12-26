@@ -5125,7 +5125,7 @@
             "permission": "Dem Bot fehlt ein Recht, das er zum Verbinden braucht.",
             "securityLevel": "Das Sicherheitslevel der Identität des Bots ist niedriger, als der Server verlangt. Hebe es in den Einstellungen des Bots an oder importiere eine Identität mit höherem Level.",
             "clones": "Die eindeutige ID des Bots ist schon verbunden (zum Beispiel durch einen TeamSpeak-Client mit derselben Identität), und der Server erlaubt keine weitere Verbindung damit.",
-            "nickname": "Der Nickname des Bots ist zu kurz oder zu lang: TeamSpeak erlaubt 3 bis 30 Zeichen und lässt manche verzierten Buchstaben (zum Beispiel 𝕄𝕦𝕤𝕚𝕜) weg."
+            "nickname": ""
           },
           "denied": {
             "privateMessage": "Die letzte private Antwort wurde abgelehnt: fehlendes Recht {{permission}}. Der Bot bleibt verbunden.",
@@ -5634,8 +5634,6 @@
       "noneTitle": "Nichts offen",
       "noneDescription": "Gerade wartet kein Flow auf eine Freigabe.",
       "noneHereDescription": "Gerade wartet kein Flow des gewählten Servers auf eine Freigabe.",
-      "elsewhere_one": "{{count}} Freigabe wartet auf einem anderen Server.",
-      "elsewhere_other": "{{count}} Freigaben warten auf anderen Servern.",
       "showAllServers": "Alle Server zeigen",
       "recent": "Zuletzt entschieden",
       "approvedToast": "Bestätigt - der Flow läuft weiter.",
@@ -5649,6 +5647,8 @@
         "expired": "Abgelaufen",
         "cancelled": "Abgebrochen"
       },
+      "elsewhere_one": "{{count}} Freigabe wartet auf einem anderen Server.",
+      "elsewhere_other": "{{count}} Freigaben warten auf anderen Servern.",
       "eventData_one": "Daten des Auslösers ({{count}} Wert)",
       "eventData_other": "Daten des Auslösers ({{count}} Werte)"
     }
@@ -5851,8 +5851,8 @@
       "message": "Wahrscheinlich startet er gerade neu, zum Beispiel für ein Update. Diese Seite macht von selbst weiter, sobald er wieder antwortet."
     },
     "newVersionBanner": {
-      "message": "Neue Version geladen. Nicht gespeicherte Eingaben gehen beim Neuladen der Seite verloren.",
-      "reload": "Seite neu laden"
+      "message": "",
+      "reload": ""
     },
     "ytCookieBanner": {
       "message": "YouTube-Cookies funktionieren nicht mehr — altersbeschränkte/mitgliederexklusive Inhalte und Suchen können fehlschlagen, bis sie unter <1>Einstellungen → YouTube</1> aktualisiert wurden."
@@ -5942,8 +5942,6 @@
       "newWidget": "Neues Widget",
       "noWidgets": "Noch keine Widgets. Erstelle eins, um deinen Serverstatus auf externen Seiten einzubetten.",
       "noneHere": "Keine Widgets auf diesem Server.",
-      "elsewhere_one": "{{count}} Widget ist auf einem anderen Server.",
-      "elsewhere_other": "{{count}} Widgets sind auf anderen Servern.",
       "serverLabel": "Server: {{name}} | VS {{vs}}",
       "embed": "Einbetten",
       "preview": "Vorschau",
@@ -6040,7 +6038,9 @@
           "end": "{{name}} auf den Platz von {{target}} gelegt.",
           "cancel": "Verschieben abgebrochen, {{name}} bleibt an ihrem Platz."
         }
-      }
+      },
+      "elsewhere_one": "{{count}} Widget ist auf einem anderen Server.",
+      "elsewhere_other": "{{count}} Widgets sind auf anderen Servern."
     },
     "videoPlayer": {
       "failedToConnect": "Verbindung fehlgeschlagen",
@@ -7411,12 +7411,6 @@
       "botNotConnected": "Der Bot ist nicht mit dem TeamSpeak-Server verbunden. Starte ihn zuerst.",
       "noVideoStream": "Beim Bot läuft kein Videostream.",
       "videoStreamActive": "Der Bot streamt bereits ein Video.",
-      "videoStreamLimit_one": "Im ganzen Manager darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamLimit_other": "Im ganzen Manager dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamServerLimit_other": "Auf dieser Serververbindung dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "hiddenBots_one": "ein Musikbot auf einem anderen virtuellen Server",
-      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern",
       "videoSidecarOutdated": "Der Streaming-Sidecar ({{detail}}) ist zu alt für mehrere Videostreams gleichzeitig. Aktualisiere ihn auf 4.1.0 oder neuer; bis dahin läuft immer nur ein Stream.",
       "videoPortsFull": "Für einen weiteren Zuschauer ist kein UDP-Port mehr frei. Ein Admin kann den Portbereich vergrößern: ICE_UDP_PORT_MIN und ICE_UDP_PORT_MAX als Umgebungsvariablen des Sidecars in der Compose-Datei, dazu die dort freigegebenen Ports und die Firewall.",
       "videoStreamStopped": "Der Stream wurde gestoppt, während das Video noch geladen wurde.",
@@ -7432,7 +7426,13 @@
       "githubTokenRejected": "GitHub hat den gespeicherten Token abgelehnt. Vielleicht ist er abgelaufen oder wurde widerrufen.",
       "githubRateLimit": "Das stündliche Anfragelimit von GitHub für die Adresse dieses Servers ist aufgebraucht. Ein Token unter Einstellungen → Update-Status erhöht es, sonst versuche es später erneut.",
       "githubFailed": "GitHub hat die Versionen nicht geliefert ({{detail}}).",
-      "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr."
+      "songFileGone": "Die Datei dieses Songs gibt es auf dem Server nicht mehr.",
+      "videoStreamLimit_one": "Im ganzen Manager darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamLimit_other": "Im ganzen Manager dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamServerLimit_other": "Auf dieser Serververbindung dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "hiddenBots_one": "ein Musikbot auf einem anderen virtuellen Server",
+      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern"
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",
