@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { assertServerAccess, flowAsTemplate } from './bots.routes.js';
+import { withAvatars } from '../utils/user-avatar.js';
 import { checkFlowTemplate, parseFlowTemplate, stripFlowSecrets, templateNodes, type FlowTemplateFile } from '@ts6/common';
 
 /**
@@ -55,7 +56,9 @@ async function store(req: Request, template: FlowTemplateFile, replace?: { id: n
 
 userTemplateRoutes.get('/flows', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
-    res.json(await req.app.locals.prisma.userTemplate.findMany({ where: { kind: 'flow' }, orderBy: { name: 'asc' }, select: LIST_FIELDS }));
+    const { prisma } = req.app.locals;
+    const entries = await prisma.userTemplate.findMany({ where: { kind: 'flow' }, orderBy: { name: 'asc' }, select: LIST_FIELDS });
+    res.json(await withAvatars(prisma, entries, (e: { createdById: number | null }) => ({ id: e.createdById })));
   } catch (err) { next(err); }
 });
 

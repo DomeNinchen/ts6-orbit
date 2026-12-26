@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, Copy, BookmarkPlus, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserSentence } from '@/components/shared/UserAvatar';
 import { ServerPicker } from '@/components/shared/ServerPicker';
 import { TemplateGallery } from '@/components/bots/TemplateGallery';
 import { DuplicateFlowDialog, ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
@@ -200,7 +201,7 @@ export default function BotList() {
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                     <ShieldCheck className="h-3 w-3" aria-hidden />
                     {bot.approvedBy
-                      ? t('pages.botList.approvedBy', { user: bot.approvedBy, date: new Date(bot.approvedAt).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })
+                      ? <span><UserSentence avatar={bot.userAvatar} name={bot.approvedBy} text={(user) => t('pages.botList.approvedBy', { user, date: new Date(bot.approvedAt).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })} /></span>
                       : t('pages.botList.approved')}
                   </p>
                 )}

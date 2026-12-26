@@ -3,6 +3,8 @@
 // network, from one country, with similar names, or with identities the server has never seen.
 // Stage 1 only observes and tells an admin group; it never acts on a client.
 
+import type { UserAvatarRef } from './auth.js';
+
 export const RAID_RULE_KINDS = ['total', 'subnet', 'country', 'name', 'new'] as const;
 export type RaidRuleKind = (typeof RAID_RULE_KINDS)[number];
 
@@ -292,6 +294,7 @@ export interface RaidProtectionConfig {
   /** The last emergency stop: when and by whom. */
   stoppedAt: string | null;
   stoppedBy: string | null;
+  userAvatar?: UserAvatarRef;
   settings: RaidSettings;
 }
 

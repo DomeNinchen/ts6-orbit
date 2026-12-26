@@ -12,6 +12,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { config } from '../config.js';
 import { encrypt } from '../utils/crypto.js';
 import { flushChangeLog } from '../utils/change-log.js';
+import { withAvatars } from '../utils/user-avatar.js';
 import { generateTotpSecret, hashRecoveryCode } from '../utils/totp.js';
 import { freshDatabase } from './bot-routes.test-helpers.js';
 
@@ -199,6 +200,67 @@ test('the change log names who changed whose picture, without the picture', asyn
     [3, 'DELETE', 'auth', '/auth/avatar', null, 'ok', null, null],
   ]);
   assert.ok(!JSON.stringify(rows).includes(MARKER));
+});
+
+test('rows that name a user get the picture by id, or by the name of an account older than the row', async () => {
+  const { json: { avatarVersion } } = await upload('/auth/avatar', VIEWER, png());
+  await prisma.user.update({ where: { id: 3 }, data: { createdAt: new Date('2026-03-01T00:00:00Z') } });
+  let queries = 0;
+  const counting = { userAvatar: { findMany: (args: any) => { queries++; return prisma.userAvatar.findMany(args); } } } as unknown as PrismaClient;
+  const viewer = { userId: 3, version: avatarVersion };
+
+  const ids = [{ id: 3 }, { id: 2 }, { id: null }, { id: 99 }, ...Array.from({ length: 50 }, () => ({ id: 3 }))];
+  const byId = await withAvatars(counting, ids, (r) => r);
+  assert.equal(queries, 1);
+  assert.deepEqual(byId[0], { id: 3, userAvatar: viewer });
+  assert.deepEqual(byId.at(-1), { id: 3, userAvatar: viewer });
+  // No picture, a deleted account, an id that no account has: the very same row
+  for (const i of [1, 2, 3]) assert.equal(byId[i], ids[i]);
+  assert.ok(!('userAvatar' in ids[0]), 'the row of the caller is not changed');
+
+  const names = [
+    { name: 'testviewer', at: '2026-03-01T00:00:00Z' },
+    { name: 'testviewer', at: new Date('2026-04-01T00:00:00Z') },
+    { name: 'testviewer', at: '2026-02-28T23:59:59Z' }, // somebody else had the name back then
+    { name: 'testviewer', at: null },
+    { name: 'Viewer', at: '2026-04-01T00:00:00Z' }, // the display name
+    { name: 'testadmin', at: '2099-01-01T00:00:00Z' },
+    { name: null, at: '2026-04-01T00:00:00Z' },
+  ];
+  const byName = await withAvatars(counting, names, (r) => r);
+  assert.equal(queries, 2);
+  assert.deepEqual(byName.map((r) => r.userAvatar), [viewer, viewer, undefined, undefined, undefined, undefined, undefined]);
+  assert.ok(!JSON.stringify([byId, byName]).includes(MARKER));
+
+  await withAvatars(counting, [{ id: null }], (r) => r);
+  assert.equal(queries, 2, 'nobody to look for');
+});
+
+test('the lists say whose picture belongs to a name only where they give the name', async () => {
+  const { json: { avatarVersion } } = await upload('/auth/avatar', VIEWER, png());
+  const viewer = { userId: 3, version: avatarVersion };
+  const now = new Date();
+
+  await prisma.userServerAccess.create({ data: { userId: 3, serverConfigId: 1, allVirtualServers: true } });
+  const queue = await prisma.supportQueue.create({ data: { serverConfigId: 1, sid: 1, channelId: 5, settings: '{}' } });
+  await prisma.supportCase.create({ data: { queueId: queue.id, clientUid: 'uid', cldbid: 7, nickname: 'Guest', state: 'done', actedBy: 'testviewer', takenAt: now, endedAt: now } });
+  const history = '/servers/1/vs/1/support-queue/history';
+  assert.deepEqual((await call('GET', history, ADMIN)).json[0].userAvatar, viewer);
+  const [hidden] = (await call('GET', history, VIEWER)).json;
+  assert.deepEqual([hidden.actedBy, 'userAvatar' in hidden], [null, false], 'the viewer does not learn who acted');
+
+  // The music queue goes by the key: a TeamSpeak client may call itself like a user
+  const queued = [{ key: 'web:3', name: 'testviewer' }, { key: 'ts:uid=', name: 'testviewer' }, { key: 'web:2', name: 'testbotop' }, undefined].map((requestedBy, i) => ({ id: String(i), requestedBy }));
+  app.locals.voiceBotManager = {
+    getBot: () => ({ id: 1, currentConfig: { volume: 50 }, queue: { getAll: () => queued }, serverConfigId: 1 }),
+    getConnectionInfo: () => null,
+    getVoteSkipStatus: () => null,
+  };
+  await prisma.musicBot.create({ data: { id: 1, name: 'Music', serverConfigId: 1 } });
+  const state = await call('GET', '/music-bots/1/state', ADMIN);
+  assert.equal(state.status, 200, state.text);
+  assert.deepEqual(state.json.queue.map((i: any) => i.userAvatar), [viewer, undefined, undefined, undefined]);
+  assert.ok(!('userAvatar' in queued[0]));
 });
 
 test('the picture goes with the account', async () => {

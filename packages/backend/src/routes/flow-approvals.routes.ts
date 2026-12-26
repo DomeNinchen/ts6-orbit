@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express';
 import type { FlowApprovalItem } from '@ts6/common';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
+import { withAvatars } from '../utils/user-avatar.js';
 import { grantCovers, grantOf, type Grant } from '../utils/vs-access.js';
 import type { BotEngine } from '../bot-engine/engine.js';
 
@@ -63,8 +64,12 @@ flowApprovalRoutes.get('/', requirePermission('bots.approve'), async (req: Reque
     const role = req.user!.role;
     const pending = await visible(req, { status: 'pending' });
     const on = { serverConfigId: idParam(req.query.configId, 'configId'), virtualServerId: idParam(req.query.sid, 'sid') };
-    const recent = await visible(req, { status: { not: 'pending' } }, RECENT_DECIDED, on);
-    res.json({ pending: pending.map((r) => toItem(r, role)), recent: recent.map((r) => toItem(r, role)) });
+    const recent = (await visible(req, { status: { not: 'pending' } }, RECENT_DECIDED, on)).map((r) => toItem(r, role));
+    res.json({
+      pending: pending.map((r) => toItem(r, role)),
+      // An approval that ran out carries 'System', which is nobody's username here.
+      recent: await withAvatars(req.app.locals.prisma, recent, (i) => ({ name: i.decidedBy === 'System' ? null : i.decidedBy, at: i.decidedAt })),
+    });
   } catch (err) { next(err); }
 });
 

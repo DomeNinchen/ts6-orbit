@@ -18,6 +18,7 @@ import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
 import { nextMinor } from './user-templates.routes.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // The real limit is the TS server's own i_client_max_avatar_filesize
 // permission (server-configurable, no fixed official value) - enforced
@@ -68,6 +69,8 @@ function onCallersServers(req: Request) {
 
 /** The web user who adds a track - their turn in a fair queue. */
 const webRequester = (req: Request): Requester => ({ key: `web:${req.user!.id}`, name: req.user!.username });
+/** The account behind a track, by the key only: a TeamSpeak client may have any name. */
+const webUserId = (requester?: Requester) => (requester?.key.startsWith('web:') ? Number(requester.key.slice(4)) : null);
 
 // GET / — List all music bots
 musicBotRoutes.get('/', async (req: Request, res: Response, next) => {
@@ -215,7 +218,9 @@ async function usableTarget(req: Request, serverConfigId: unknown, voicePort: un
 
 musicBotRoutes.get('/templates', async (req: Request, res: Response, next) => {
   try {
-    res.json(await req.app.locals.prisma.userTemplate.findMany({ where: { kind: 'musicBot' }, orderBy: { name: 'asc' }, select: TEMPLATE_LIST }));
+    const { prisma } = req.app.locals;
+    const entries = await prisma.userTemplate.findMany({ where: { kind: 'musicBot' }, orderBy: { name: 'asc' }, select: TEMPLATE_LIST });
+    res.json(await withAvatars(prisma, entries, (e: { createdById: number | null }) => ({ id: e.createdById })));
   } catch (err) { next(err); }
 });
 
@@ -894,7 +899,7 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const progress = bot.playbackProgress;
-    res.json({
+    const state = {
       status: bot.status,
       connection: manager.getConnectionInfo(bot.id),
       deniedAction: bot.deniedAction,
@@ -911,7 +916,8 @@ musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
       videoStream: bot.videoStreamStatus,
       lastLiveEnd: bot.lastLiveEnd,
       voteSkip: manager.getVoteSkipStatus(bot.id),
-    });
+    };
+    res.json({ ...state, queue: await withAvatars(req.app.locals.prisma, state.queue, (i) => ({ id: webUserId(i.requestedBy) })) });
   } catch (err) { next(err); }
 });
 

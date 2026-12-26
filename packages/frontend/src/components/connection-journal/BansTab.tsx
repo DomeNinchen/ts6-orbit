@@ -10,6 +10,7 @@ import type { WebIpBanDto } from '@ts6/common';
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { CountryCell } from './CountryCell';
 
@@ -38,6 +39,7 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
 
   if (isLoading) return <PageLoader />;
   if (isError || !data) return <p className="text-sm text-destructive">{t('pages.connectionJournal.loadFailed')} {errorReason(error, t)}</p>;
+  const anyAvatar = data.bans.some((ban) => ban.userAvatar);
 
   return (
     <div className="space-y-3">
@@ -84,7 +86,12 @@ export function BansTab({ onFilterIp }: { onFilterIp: (ip: string) => void }) {
                     <CountryCell country={ban.geo?.country ?? null} region={ban.geo?.region ?? null} city={ban.geo?.city ?? null} scope={ban.scope} />
                   </td>
                   <td className="px-3 py-2.5 align-middle text-xs max-w-[240px] break-words">{ban.reason ?? <span className="text-muted-foreground">–</span>}</td>
-                  <td className="px-3 py-2.5 align-middle text-xs">{ban.createdBy}</td>
+                  <td className="px-3 py-2.5 align-middle text-xs">
+                    <div className="flex items-center gap-1.5">
+                      {anyAvatar && <UserAvatar userId={ban.userAvatar?.userId} version={ban.userAvatar?.version} size={16} />}
+                      {ban.createdBy}
+                    </div>
+                  </td>
                   <td className="px-3 py-2.5 align-middle whitespace-nowrap font-mono-data text-xs">{new Date(ban.createdAt).toLocaleString(i18n.language)}</td>
                   <td className="px-3 py-2.5 align-middle whitespace-nowrap font-mono-data text-xs">
                     {ban.expiresAt ? new Date(ban.expiresAt).toLocaleString(i18n.language) : t('common.duration.permanent')}

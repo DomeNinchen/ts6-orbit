@@ -1,5 +1,7 @@
 /** The Telegram bot (issue #506): a small remote control in a private Telegram chat. */
 
+import type { UserAvatarRef } from './auth.js';
+
 export const TELEGRAM_DEFAULT_API_BASE = 'https://api.telegram.org';
 /** A link code is valid this long, once. */
 export const TELEGRAM_LINK_CODE_TTL_MS = 10 * 60_000;
@@ -32,6 +34,7 @@ export interface TelegramBotStatus {
 export interface TelegramLinkInfo {
   userId: number;
   username: string;
+  userAvatar?: UserAvatarRef;
   telegramUsername: string | null;
   telegramName: string;
   createdAt: string;

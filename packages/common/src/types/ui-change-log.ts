@@ -4,6 +4,7 @@
 // does not cover.
 
 import type { BulkOutcome } from './bulk.js';
+import type { UserAvatarRef } from './auth.js';
 
 /** The methods that change something; a GET never produces a row. */
 export const UI_CHANGE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -31,6 +32,7 @@ export interface UiChangeLogEntry {
   createdAt: string;
   userId: number | null;
   username: string;
+  userAvatar?: UserAvatarRef;
   /** The caller's role at the time. */
   role: string;
   /** The visitor's address; null when IP recording is off. */

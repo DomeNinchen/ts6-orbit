@@ -2,6 +2,8 @@
 // point in time, and the backend takes the group away again once it has passed. TeamSpeak
 // itself has no expiry for a membership, so the manager keeps the deadline.
 
+import type { UserAvatarRef } from './auth.js';
+
 /**
  * Where a temporary membership stands.
  * - `active`: in force, waits for its expiry.
@@ -76,6 +78,8 @@ export interface TemporaryGroupEntry {
   expiresAt: string;
   grantedAt: string;
   grantedBy: string;
+  /** That user's, not the client's. */
+  userAvatar?: UserAvatarRef;
   via: TempGroupVia;
   /** The client was already in the group when the deadline was set ("set deadline" on a member). */
   wasMember: boolean;

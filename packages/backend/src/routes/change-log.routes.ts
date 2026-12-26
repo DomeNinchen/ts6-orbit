@@ -28,6 +28,7 @@ import {
   pruneChangeLog,
   type ChangeLogFilters,
 } from '../utils/change-log.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 /** The change log. Mounted behind the admin check (app.ts): the rows show who changed what, and from which address. */
 export const changeLogRoutes: Router = Router();
@@ -88,7 +89,9 @@ changeLogRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
     const page = positiveInt(req.query.page, 'page', 1, 1_000_000);
     const pageSize = positiveInt(req.query.pageSize, 'pageSize', DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    res.json(await listChangeLog(req.app.locals.prisma, parseFilters(req), page, pageSize));
+    const { prisma } = req.app.locals;
+    const log = await listChangeLog(prisma, parseFilters(req), page, pageSize);
+    res.json({ ...log, entries: await withAvatars(prisma, log.entries, (e) => ({ id: e.userId })) });
   } catch (err) { next(err); }
 });
 

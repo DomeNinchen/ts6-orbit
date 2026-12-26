@@ -5,6 +5,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { clientIpOf } from '../utils/connection-journal.js';
 import { type IpBanService } from '../utils/ip-bans.js';
 import { banOnTeamSpeak, type TsBanLookup } from '../utils/ts-ip-ban.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 /**
  * Bans from the connection journal: addresses the web interface turns away, and a ban on a
@@ -25,7 +26,10 @@ function addressOf(raw: unknown): string {
 
 // GET /api/connection-journal/bans - the bans in force, with what each has turned away
 ipBanRoutes.get('/', async (req: Request, res: Response, next) => {
-  try { res.json(await bansOf(req).list()); } catch (err) { next(err); }
+  try {
+    const list = await bansOf(req).list();
+    res.json({ ...list, bans: await withAvatars(req.app.locals.prisma, list.bans, (b) => ({ name: b.createdBy, at: b.createdAt })) });
+  } catch (err) { next(err); }
 });
 
 // GET /api/connection-journal/bans/check?ip= - what the ban dialog needs to know before it offers a ban

@@ -13,6 +13,7 @@ import { mayRole } from '../utils/role-table.js';
 import { getTelegramSettings, isPlausibleToken, normalizeApiBaseUrl, setTelegramSettings } from '../telegram/settings.js';
 import type { TelegramBot } from '../telegram/bot.js';
 import type { TelegramLinkCodes } from '../telegram/link-codes.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 const telegramRoutes: Router = Router();
 
@@ -58,7 +59,7 @@ telegramRoutes.get('/links', requireRole('admin'), async (req: Request, res: Res
     const links: TelegramLinkInfo[] = rows.map((r: any) => ({
       userId: r.userId, username: r.user.username, telegramUsername: r.telegramUsername, telegramName: r.telegramName, createdAt: r.createdAt.toISOString(),
     }));
-    res.json(links);
+    res.json(await withAvatars(req.app.locals.prisma, links, (l) => ({ id: l.userId })));
   } catch (err) { next(err); }
 });
 

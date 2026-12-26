@@ -1,8 +1,8 @@
-import type { CustomRoleKey, FlowApprovalItem, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserPermission, UserRole } from '@ts6/common';
+import type { CustomRoleKey, FlowApprovalItem, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserAvatarRef, UserPermission, UserRole } from '@ts6/common';
 import api from './client';
 
 /** An entry of the template library (#556). */
-export interface LibraryTemplate { id: number; name: string; description: string | null; version: string; createdById: number | null; createdByName: string | null; createdAt: string; updatedAt: string }
+export interface LibraryTemplate { id: number; name: string; description: string | null; version: string; createdById: number | null; createdByName: string | null; userAvatar?: UserAvatarRef; createdAt: string; updatedAt: string }
 
 /** The template library (#556): flows saved for the whole instance. Deploying is botsApi.importTemplate with the stored file. */
 export const flowLibraryApi = {

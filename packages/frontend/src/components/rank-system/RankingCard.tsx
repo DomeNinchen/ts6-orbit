@@ -15,6 +15,7 @@ import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserName } from '@/components/shared/UserAvatar';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 
 const PAGE_SIZE = 50;
@@ -166,7 +167,7 @@ function AdjustDialog({ configId, sid, member, onClose }: { configId: number; si
             <ul className="max-h-32 space-y-1 overflow-auto text-xs text-muted-foreground">
               {historyQ.data.map((a) => (
                 <li key={a.id}>
-                  {formatTempDate(a.createdAt)} · {a.deltaHours >= 0 ? '+' : '−'}{hoursText(Math.abs(a.deltaHours))} h · {t(`pages.ranks.adjust.sources.${a.source}`)} · {a.username}{a.reason && <> · {a.reason}</>}
+                  {formatTempDate(a.createdAt)} · {a.deltaHours >= 0 ? '+' : '−'}{hoursText(Math.abs(a.deltaHours))} h · {t(`pages.ranks.adjust.sources.${a.source}`)} · <UserName avatar={a.userAvatar} name={a.username} />{a.reason && <> · {a.reason}</>}
                 </li>
               ))}
             </ul>

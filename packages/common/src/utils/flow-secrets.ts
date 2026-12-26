@@ -3,6 +3,8 @@
 // fields of an HTTP Request or Webhook node that leave the manager: the address, the headers
 // and the body. Anywhere else (a message, a channel name, a log line, a variable) it is refused.
 
+import type { UserAvatarRef } from '../types/auth.js';
+
 /** A secret's name: letters, digits, _ and -, like a global variable. */
 export const SECRET_NAME_PATTERN = /^[\w-]{1,100}$/;
 
@@ -24,6 +26,7 @@ export interface BotSecretInfo {
   description: string | null;
   updatedAt: string;
   updatedBy: string | null;
+  userAvatar?: UserAvatarRef;
   /** The value cannot be decrypted with the current key (a restored database): it has to be set again. */
   unreadable: boolean;
   usedBy: Array<{ id: number; name: string }>;

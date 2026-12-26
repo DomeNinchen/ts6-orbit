@@ -1,5 +1,7 @@
 // Shapes exchanged between the backend's backup routes and the Backups page (R7).
 
+import type { UserAvatarRef } from './auth.js';
+
 /**
  * Where a backup came from. `manual` and `scheduled` are written by the Backups page,
  * `uploaded` was uploaded there, `before-restore` is the state the start saved before it
@@ -55,6 +57,7 @@ export interface BackupEntry {
   backendVersion: string | null;
   migrationCount: number | null;
   createdBy: string | null;
+  userAvatar?: UserAvatarRef;
   /** TeamSpeak snapshots in it; null when none were taken. */
   tsSnapshots: number | null;
   /** The virtual servers those snapshots are of (managed backups only), for comparing one. */
@@ -106,7 +109,7 @@ export interface BackupOverview {
   serverTime: string;
   bounds: { keepMin: number; keepMax: number; maxAgeMin: number; maxAgeMax: number; uploadMbMin: number; uploadMbMax: number; bulkThresholdMin: number; bulkThresholdMax: number };
   /** A restore marked for the next start, not applied yet. */
-  pendingRestore: { kind: BackupKind; name: string; requestedBy: string; requestedAt: string } | null;
+  pendingRestore: { kind: BackupKind; name: string; requestedBy: string; requestedAt: string; userAvatar?: UserAvatarRef } | null;
   /** How the last restore ended. */
   lastRestore: BackupRestoreResult | null;
   /** Whether a passphrase is set: copies in the target directory and downloads are then encrypted. */
@@ -125,6 +128,7 @@ export interface BackupRestoreResult {
   kind: BackupKind | null;
   name: string;
   requestedBy: string;
+  userAvatar?: UserAvatarRef;
   /** The copy of the state before the restore, kind `before-restore`. */
   beforeRestore: string | null;
   /** The restore ran but the migrations after it failed, and the state before was put back. */

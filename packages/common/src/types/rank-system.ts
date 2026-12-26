@@ -3,6 +3,8 @@
 // the server group of the highest tier reached. Off until an admin switches it on. The flow node
 // rankCheck stays as it was for existing flows; their times can be taken over once.
 
+import type { UserAvatarRef } from './auth.js';
+
 /** A tier: from `hours` of (weighted) active time on, the client gets server group `groupId`. */
 export interface RankTier {
   hours: number;
@@ -306,6 +308,7 @@ export interface RankAdjustmentEntry {
   source: RankAdjustmentSource;
   reason: string;
   username: string;
+  userAvatar?: UserAvatarRef;
   createdAt: string;
 }
 

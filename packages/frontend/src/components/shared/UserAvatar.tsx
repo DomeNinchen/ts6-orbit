@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { User } from 'lucide-react';
+import type { UserAvatarRef } from '@ts6/common';
 import { userAvatarsApi } from '@/api/user-avatars.api';
 
 interface UserAvatarProps {
@@ -42,10 +43,37 @@ export function UserAvatar({ userId, version, size, fallback = <DefaultAvatar si
       src={picture.url}
       alt={alt}
       style={{ width: size, height: size }}
-      className="shrink-0 rounded-full object-cover"
+      // max-w-none: the default max-width of an <img> would let a narrow table column forget the picture's width
+      className="max-w-none shrink-0 rounded-full object-cover"
       onError={() => setPicture(null)}
     />
   );
+}
+
+/** A web user's name in running text, with the picture right before it if there is one. */
+export function UserName({ avatar, name }: { avatar: UserAvatarRef | undefined; name: string }) {
+  if (!avatar) return name;
+  // Only the first character is tied to the picture: the name wraps as it does without one
+  const [first = ''] = name;
+  return (
+    <>
+      <span className="whitespace-nowrap">
+        {/* The negative margin keeps lines of smaller text at their height */}
+        <span className="-my-1 ml-0.5 mr-1 inline-block align-middle"><UserAvatar userId={avatar.userId} version={avatar.version} size={16} /></span>
+        {first}
+      </span>
+      {name.slice(first.length)}
+    </>
+  );
+}
+
+const NAME_HERE = '\u0001';
+
+/** The same in a translated sentence: `text` builds it around the name. */
+export function UserSentence({ avatar, name, text }: { avatar: UserAvatarRef | undefined; name: string; text: (name: string) => string }) {
+  if (!avatar) return text(name);
+  const [before, ...after] = text(NAME_HERE).split(NAME_HERE);
+  return <>{before}<UserName avatar={avatar} name={name} />{after.join(name)}</>;
 }
 
 function DefaultAvatar({ size }: { size: number }) {

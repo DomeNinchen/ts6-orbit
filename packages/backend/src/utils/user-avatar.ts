@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import multer from 'multer';
-import { USER_AVATAR_MAX_BYTES } from '@ts6/common';
+import { USER_AVATAR_MAX_BYTES, type UserAvatarRef } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { detectImageType } from '../routes/icons.routes.js';
@@ -62,3 +62,27 @@ export const WITH_AVATAR_VERSION = { avatar: { select: { updatedAt: true } } } a
 
 /** What the interface gets instead of the picture: changes with it and is part of its address. Null without one. */
 export const avatarVersionOf = (avatar: { updatedAt: Date } | null | undefined): number | null => avatar?.updatedAt.getTime() ?? null;
+
+/** Who a row names: the account's id where the row keeps it, otherwise the username and when that was written. */
+type RowUser = { id: number | null } | { name: string | null; at: Date | string | null };
+
+/**
+ * Adds `userAvatar` to the rows whose user has a picture, asking once for all of them; every other row stays as it is.
+ * A deleted account's name can be taken again, so a name only counts for an account that is older than the row.
+ * shortcut: an older account renamed to such a name gets its picture on those rows; keep the id with the row if that ever matters.
+ */
+export async function withAvatars<T extends object>(prisma: PrismaClient, rows: T[], userOf: (row: T) => RowUser): Promise<(T & { userAvatar?: UserAvatarRef })[]> {
+  const users = rows.map(userOf);
+  const ids = new Set(users.flatMap((u) => ('id' in u && u.id !== null ? [u.id] : [])));
+  const names = new Set(users.flatMap((u) => ('name' in u && u.name !== null ? [u.name] : [])));
+  if (ids.size + names.size === 0) return rows;
+  const found = await prisma.userAvatar.findMany({
+    where: { OR: [{ userId: { in: [...ids] } }, { user: { username: { in: [...names] } } }] },
+    select: { userId: true, updatedAt: true, user: { select: { username: true, createdAt: true } } },
+  });
+  return rows.map((row, i) => {
+    const u = users[i];
+    const avatar = found.find((a) => ('id' in u ? a.userId === u.id : a.user.username === u.name && u.at !== null && a.user.createdAt <= new Date(u.at)));
+    return avatar ? { ...row, userAvatar: { userId: avatar.userId, version: avatar.updatedAt.getTime() } } : row;
+  });
+}

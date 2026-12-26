@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Pager } from '@/components/connection-journal/table-parts';
 import { PAGE_SIZE_OPTIONS } from '@/components/connection-journal/format';
 import { ChangeLogSettings } from '@/components/change-log/ChangeLogSettings';
@@ -92,6 +93,8 @@ export default function ChangeLog() {
     queryFn: () => changeLogApi.list(query),
     placeholderData: keepPreviousData,
   });
+  // With a picture on the page, the other users get the default symbol so the names stay aligned.
+  const anyAvatar = !!data?.entries.some((entry) => entry.userAvatar);
 
   const filtered =
     filters.area !== 'all' || filters.method !== 'all' || filters.status !== 'all' || filters.server !== 'all'
@@ -195,7 +198,7 @@ export default function ChangeLog() {
                         <td colSpan={6} className="h-24 text-center text-muted-foreground">{t('pages.changeLog.empty')}</td>
                       </tr>
                     ) : (
-                      data.entries.map((entry) => <ChangeRow key={entry.id} entry={entry} />)
+                      data.entries.map((entry) => <ChangeRow key={entry.id} entry={entry} anyAvatar={anyAvatar} />)
                     )}
                   </tbody>
                 </table>
@@ -303,7 +306,7 @@ function DiffView({ diff }: { diff: UiChangeDiff }) {
   );
 }
 
-function ChangeRow({ entry }: { entry: UiChangeLogEntry }) {
+function ChangeRow({ entry, anyAvatar }: { entry: UiChangeLogEntry; anyAvatar: boolean }) {
   const { t } = useTranslation();
   const roles = useRoleSetup();
   const server = entry.serverConfigId !== null ? entry.serverName ?? `#${entry.serverConfigId}` : null;
@@ -317,8 +320,14 @@ function ChangeRow({ entry }: { entry: UiChangeLogEntry }) {
     <tr className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors align-top" data-testid="change-log-row" data-status={entry.status}>
       <td className="px-3 py-2.5 whitespace-nowrap font-mono-data text-xs">{new Date(entry.createdAt).toLocaleString(i18n.language)}</td>
       <td className="px-3 py-2.5">
-        <div className="font-mono-data whitespace-nowrap">{entry.username}</div>
-        <div className="text-[11px] text-muted-foreground">{roles.nameOf(entry.role)}</div>
+        <div className="flex gap-2">
+          {/* The system and the portal's identities are no users: a gap */}
+          {anyAvatar && (entry.userId === null ? <span className="w-5 shrink-0" /> : <UserAvatar userId={entry.userId} version={entry.userAvatar?.version} size={20} />)}
+          <div>
+            <div className="font-mono-data whitespace-nowrap">{entry.username}</div>
+            <div className="text-[11px] text-muted-foreground">{roles.nameOf(entry.role)}</div>
+          </div>
+        </div>
       </td>
       <td className="px-3 py-2.5 min-w-[220px]">
         <div className="flex items-center gap-2">

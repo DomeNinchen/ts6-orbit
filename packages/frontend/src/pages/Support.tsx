@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserName } from '@/components/shared/UserAvatar';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 
@@ -336,7 +337,7 @@ function HistoryRow({ entry: k, showActor }: { entry: SupportCaseEntry; showActo
       <span className="text-xs tabular-nums">{t(k.arrivalUnknown ? 'pages.support.historyWaitedAtLeast' : 'pages.support.historyWaited', { time: formatWait(waitedUntil - arrived, t) })}</span>
       {k.takenBy.length > 0 && <span className="text-xs text-muted-foreground">{k.takenBy.map((p) => p.nickname).join(', ')}</span>}
       <StateBadge state={k.state} />
-      {k.endReason && <span className="text-xs text-muted-foreground">{t(`pages.support.endReasons.${k.endReason}`)}{showActor && k.actedBy ? ` (${k.actedBy})` : ''}</span>}
+      {k.endReason && <span className="text-xs text-muted-foreground">{t(`pages.support.endReasons.${k.endReason}`)}{showActor && k.actedBy ? <> (<UserName avatar={k.userAvatar} name={k.actedBy} />)</> : ''}</span>}
       <TakeFailureNote entry={k} />
     </li>
   );

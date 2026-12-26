@@ -24,6 +24,7 @@ import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LiveBadge, LiveThumbnail, useLiveEndNotice, useLiveErrorToast } from '@/components/shared/Live';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserSentence } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -2586,7 +2587,7 @@ function QueueTab() {
                         {item.title}
                       </button>
                       {item.artist && <p className="text-[10px] text-muted-foreground truncate">{item.artist}</p>}
-                      {item.requestedBy && <p className="text-[10px] text-muted-foreground truncate">{t('pages.musicBots.queueTab.requestedBy', { name: item.requestedBy.name })}</p>}
+                      {item.requestedBy && <p className="-my-0.5 py-0.5 text-[10px] text-muted-foreground truncate"><UserSentence avatar={item.userAvatar} name={item.requestedBy.name} text={(name) => t('pages.musicBots.queueTab.requestedBy', { name })} /></p>}
                     </div>
                     <div className="text-[11px] text-muted-foreground text-right font-mono-data">
                       {item.source === 'live' ? <LiveBadge /> : item.duration ? formatTime(item.duration) : '—'}

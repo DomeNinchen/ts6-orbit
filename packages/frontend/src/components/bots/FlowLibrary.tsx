@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
+import { UserSentence } from '@/components/shared/UserAvatar';
 import { errorReason } from '@/lib/ts-errors';
 
 /**
@@ -101,7 +102,11 @@ export function LibraryEntryInfo({ entry: e }: { entry: LibraryTemplate }) {
       <p className="text-xs font-medium break-words">{e.name} <span className="text-muted-foreground font-normal">v{e.version}</span></p>
       {e.description && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{e.description}</p>}
       <p className="text-[10px] text-muted-foreground mt-0.5">
-        {t('components.flowLibrary.byOn', { name: e.createdByName ?? t('components.flowLibrary.unknownUser'), date: new Date(e.updatedAt).toLocaleDateString(i18n.language) })}
+        <UserSentence
+          avatar={e.userAvatar}
+          name={e.createdByName ?? t('components.flowLibrary.unknownUser')}
+          text={(name) => t('components.flowLibrary.byOn', { name, date: new Date(e.updatedAt).toLocaleDateString(i18n.language) })}
+        />
       </p>
     </div>
   );

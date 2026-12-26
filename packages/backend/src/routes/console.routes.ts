@@ -10,6 +10,7 @@ import { requireRole } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { listAudit } from '../console/audit.js';
+import { withAvatars } from '../utils/user-avatar.js';
 import { executeConsoleCommand } from '../console/execute.js';
 import type { EventSessionManager } from '../console/event-sessions.js';
 import { openEventStream } from '../console/event-stream.js';
@@ -160,13 +161,15 @@ consoleRoutes.get('/log', async (req: Request, res: Response, next) => {
     const status = String(req.query.status ?? '');
     const search = String(req.query.search ?? '').trim();
 
-    res.json(await listAudit(req.app.locals.prisma, {
+    const { prisma } = req.app.locals;
+    const log = await listAudit(prisma, {
       limit,
       before: beforeRaw !== undefined && Number.isInteger(beforeRaw) ? beforeRaw : undefined,
       serverConfigId: req.query.thisServer === '1' ? parseInt(String(req.params.configId)) : undefined,
       status: (AUDIT_STATUSES as readonly string[]).includes(status) ? (status as ConsoleAuditStatus) : undefined,
       dangerOnly: req.query.dangerOnly === '1',
       search: search || undefined,
-    }));
+    });
+    res.json({ ...log, items: await withAvatars(prisma, log.items, (e) => ({ id: e.userId })) });
   } catch (err) { next(err); }
 });

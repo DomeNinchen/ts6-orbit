@@ -22,6 +22,7 @@ import {
   closeOpenCases, emitCaseTaken, getQueueStatus, isAvailableSupporter, orderOpenCases, parseClientList, parseSettings,
   resetQueueState, takeUndoSteps, toCaseEntry, toQueueConfig,
 } from '../utils/support-queue.js';
+import { withAvatars } from '../utils/user-avatar.js';
 
 // Support queue (R14): view with server.view (the same as the client list), act with clients.move,
 // set up as admin only (his decision 7).
@@ -112,7 +113,8 @@ async function history(req: Request, res: Response, next: (err?: unknown) => voi
       ...(days !== null ? { endedAt: { gte: new Date(Date.now() - days * 86_400_000) } } : {}),
     };
     const rows = await prisma.supportCase.findMany({ where, orderBy: { endedAt: 'desc' }, take: limit });
-    res.json(rows.map((r) => forViewer(req, toCaseEntry(r))));
+    // It does not say when the user acted; the earlier of the two times is the one that never picks a later account.
+    res.json(await withAvatars(prisma, rows.map((r) => forViewer(req, toCaseEntry(r))), (k) => ({ name: k.actedBy, at: k.takenAt ?? k.endedAt })));
   } catch (err) { next(err); }
 }
 supportQueueRoutes.get('/history', requirePermission('server.view'), history);

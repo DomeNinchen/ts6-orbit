@@ -12,6 +12,7 @@ import {
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { Badge } from '@/components/ui/badge';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { formatDuration } from '@/lib/utils';
 import { BanBadges } from './BanBadges';
 import type { BanTarget } from './BanDialog';
@@ -147,6 +148,10 @@ function JournalRow({
         </Badge>
       </td>
       <td className="px-3 py-2.5 align-middle">
+        {entry.userAvatar && (
+          // Hung into the space between the columns: this table has no width to spare, any more would make rows taller
+          <span className="-my-1 -ml-5 mr-1 inline-block align-middle"><UserAvatar userId={entry.userAvatar.userId} version={entry.userAvatar.version} size={16} /></span>
+        )}
         {entry.username ? (
           <span className="font-mono-data break-all" title={unknownAccount ? t('pages.connectionJournal.unknownAccountHint') : undefined}>
             {entry.username}

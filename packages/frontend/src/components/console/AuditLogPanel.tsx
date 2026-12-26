@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 
 interface AuditLogPanelProps {
   configId: number;
@@ -62,6 +63,7 @@ export function AuditLogPanel({ configId }: AuditLogPanelProps) {
   });
 
   const entries = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const anyAvatar = entries.some((entry) => entry.userAvatar);
 
   return (
     <div className="space-y-3">
@@ -132,7 +134,12 @@ export function AuditLogPanel({ configId }: AuditLogPanelProps) {
                 {entries.map((entry) => (
                   <tr key={entry.id} className="border-t border-border/60 align-top hover:bg-muted/20">
                     <td className="whitespace-nowrap px-3 py-1.5 text-muted-foreground">{new Date(entry.createdAt).toLocaleString(i18n.language)}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5">{entry.username}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5">
+                      <div className="flex items-center gap-1.5">
+                        {anyAvatar && <UserAvatar userId={entry.userId} version={entry.userAvatar?.version} size={16} />}
+                        {entry.username}
+                      </div>
+                    </td>
                     <td className="whitespace-nowrap px-3 py-1.5">
                       {entry.serverName}{' '}
                       <span className="text-muted-foreground">

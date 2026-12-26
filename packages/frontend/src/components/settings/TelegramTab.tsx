@@ -7,6 +7,7 @@ import { TELEGRAM_DEFAULT_API_BASE, type TelegramLinkInfo } from '@ts6/common';
 import { telegramApi } from '@/api/telegram.api';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserAvatar, UserSentence } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -143,7 +144,8 @@ export function TelegramTab() {
           {links.data && links.data.length === 0 && <p className="text-xs text-muted-foreground">{t(`${k}.noLinks`)}</p>}
           {links.data?.map((link) => (
             <div key={link.userId} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-xs">
-              <div className="min-w-0">
+              {links.data.some((l) => l.userAvatar) && <UserAvatar userId={link.userId} version={link.userAvatar?.version} size={20} />}
+              <div className="mr-auto min-w-0">
                 <div className="font-medium truncate">{link.username}</div>
                 <div className="text-muted-foreground truncate">
                   {link.telegramName}{link.telegramUsername ? ` (@${link.telegramUsername})` : ''} · {new Date(link.createdAt).toLocaleString()}
@@ -161,7 +163,7 @@ export function TelegramTab() {
         open={removing !== null}
         onOpenChange={(open) => { if (!open) setRemoving(null); }}
         title={t(`${k}.removeLink`)}
-        description={t(`${k}.removeLinkConfirm`, { user: removing?.username ?? '' })}
+        description={<UserSentence avatar={removing?.userAvatar} name={removing?.username ?? ''} text={(user) => t(`${k}.removeLinkConfirm`, { user })} />}
         confirmLabel={t(`${k}.removeLink`)}
         destructive
         loading={removeLink.isPending}

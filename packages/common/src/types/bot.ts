@@ -1,5 +1,6 @@
 import type { VariableType } from '../utils/variable-types.js';
 import type { FlowTestResponse } from './flow-test.js';
+import type { UserAvatarRef } from './auth.js';
 // Bot Flow Types
 
 export interface FlowDefinition {
@@ -537,6 +538,7 @@ export interface FlowApprovalItem {
   expiresAt: string;
   decidedAt: string | null;
   decidedBy: string | null;
+  userAvatar?: UserAvatarRef;
   /** Whether the caller may decide this one (pending, and the node allows the caller's role). */
   mayDecide: boolean;
 }
