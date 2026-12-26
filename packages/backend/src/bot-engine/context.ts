@@ -209,6 +209,12 @@ export class ExecutionContext {
     if (this.eventData[field] === undefined && !this.hasEventField(field)) this.missing(`event.${field}`, `the trigger has no field '${field}'`);
   }
 
+  /** A field of the event that an action uses by itself, without a placeholder. */
+  eventField(field: string): string | undefined {
+    this.missingEvent(field);
+    return this.eventData[field];
+  }
+
   /** The strict check for a temp variable a node reads by its name (a placeholder's first part, a Loop's list). */
   requireTemp(name: string): void {
     if (!this.tempVars.has(name) && !OPTIONAL_TEMPS.has(name)) this.missing(`temp.${name}`, 'nothing in this run has set it');
@@ -431,6 +437,7 @@ export class ExecutionContext {
     child.rootFlowId = this.rootFlowId;
     child.deadline = Math.min(deadline, this.deadline ?? Infinity);
     child.startedAt = this.startedAt;
+    child.pausedMs = this.pausedMs;
     child.nodeVisits = this.nodeVisits;
     child.secretValues = this.secretValues;
     child.createdChannels = this.createdChannels;
@@ -460,8 +467,8 @@ export class ExecutionContext {
 
   /** What a waiting execution keeps in the database so a restart can go on with it (see FlowRunner's Delay). */
   saveState(): string {
-    // undefined would come back as null; left out, it stays undefined.
-    const temp = [...this.tempVars].filter(([, value]) => value !== undefined);
+    // undefined would come back as null; the name alone comes back as undefined, set but empty (see declareTemp).
+    const temp = [...this.tempVars].map(([name, value]) => (value === undefined ? [name] : [name, value]));
     return JSON.stringify({ temp, nodeVisits: this.nodeVisits, timezone: this.timezone, pausedMs: this.pausedMs });
   }
 
@@ -494,8 +501,10 @@ export class ExecutionContext {
     for (const { name, value, type } of globalRecords) global[name] = typedVariableValue(value, asVariableType(type));
     for (const [name, value] of this.trace?.vars ?? []) {
       const typed = typedVariableValue(value, this.trace!.varTypes.get(name) ?? 'text');
+      // What this test wrote to the variables of this flow or subflow, see traceKey.
+      const own = this.subflowName ? `${this.subflowName} › ` : '';
       if (name.startsWith('global.')) global[name.substring(7)] = typed;
-      else vars[name] = typed;
+      else if (name.startsWith(own)) vars[name.substring(own.length)] = typed;
     }
 
     // Build temp namespace

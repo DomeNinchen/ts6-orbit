@@ -26,7 +26,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function startEngine(prisma: PrismaClient, answer: (cmd: string, params: any) => unknown = () => []) {
   const sent: { cmd: string; params: any }[] = [];
   const send = async (_sid: number, cmd: string, params: any = {}) => { sent.push({ cmd, params }); return (await answer(cmd, params)) ?? []; };
-  const engine = new BotEngine(prisma, { getBotClient: () => ({ execute: send, executePost: send }), tryGetClient: () => undefined } as any, { clients: new Set() } as any, {} as any) as any;
+  const client = { execute: send, executePost: send };
+  const engine = new BotEngine(prisma, { getBotClient: () => client, tryGetClient: () => client } as any, { clients: new Set() } as any, {} as any) as any;
   // The requests here go to this test's own listener.
   engine.flowRunner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: {} };
   return { engine, sent };
@@ -97,6 +98,17 @@ test('cancel: a request that hangs is aborted at once, the log names who and the
       const said = await messages(prisma, x.id);
       assert.equal(said.at(-1), "Cancelled by testbotop, at node 'ask'");
       assert.equal(said.some((m) => /failed|after|onError/.test(m)), false, said.join('\n'));
+      // The same by switching the flow off: the aborted run is gone from memory before its row is written.
+      const y = await fire(prisma, engine, flow, 'running');
+      await until(() => srv.seen.requests, (c) => c === 2, 'the second request');
+      // Closing the SSH sessions can take seconds, the cancel does not wait for it.
+      let closed = () => {};
+      engine.cleanupUnusedSshConnections = () => new Promise<void>((r) => { closed = r; });
+      const off = engine.disableFlow(flow);
+      await until(() => row(prisma, y.id), (r) => r.error === "Cancelled: the flow was switched off, at node 'ask'", 'the cancel');
+      closed();
+      await off;
+      engine.cleanupUnusedSshConnections = async () => {};
       // A second click, and a click on one of another flow.
       assert.deepEqual([(await send('POST', `/${flow}/executions/${x.id}/cancel`)).body.code, (await send('POST', `/${flow}/executions/999/cancel`)).status], ['EXECUTION_ENDED', 404]);
       const other = await addFlow(prisma, engine, chain([log('b')]));
@@ -169,7 +181,7 @@ test('waiting executions: cancel ends a Delay and an open approval, one that has
     // Switched off: the open approval lapses at once as well.
     const c = await fire(prisma, engine, asks, 'awaiting_approval');
     await engine.disableFlow(asks);
-    assert.equal((await row(prisma, c.id)).status, 'cancelled');
+    assert.equal((await row(prisma, c.id)).error, "Cancelled: the flow was switched off, at node 'ask'");
     assert.equal(await prisma.flowApproval.count({ where: { status: 'pending' } }), 0);
     assert.equal(sent.length, 0);
 
@@ -177,6 +189,64 @@ test('waiting executions: cancel ends a Delay and an open approval, one that has
     const done = await fire(prisma, engine, plain, 'completed');
     assert.equal((await send('POST', `/${plain}/executions/${done.id}/cancel`)).status, 409);
     assert.equal((await row(prisma, done.id)).status, 'completed');
+  });
+});
+
+test('an approval given while the flow is saved goes on; one asked for by many people is cancelled as a whole', async () => {
+  let release = () => {}; let engineRef: any; let approve = false;
+  const answer = async (cmd: string) => {
+    if (cmd === 'servergroupclientlist') return [{ cldbid: '1' }];
+    if (cmd === 'clientlist') return [{ clid: '1', client_type: '0', client_database_id: '1' }];
+    if (cmd === 'clientpoke' && approve) return new Promise<void>((r) => { release = r; });
+    if (cmd === 'clientkick') await engineRef.cancelExecution(...cancelNow);
+    return [];
+  };
+  let cancelNow: [number, number, string];
+  await withEngine(async ({ prisma, engine, sent }) => {
+    engineRef = engine;
+    const asks = (after: any[]) => {
+      const c = chain([n('ask', 'approval', { text: 'ok?', timeoutMinutes: 60, notifyGroupIds: '6', notifyMode: 'poke' }), ...after]);
+      c.edges[1].sourcePort = 'approved';
+      return c;
+    };
+    const saved = await addFlow(prisma, engine, asks([log('yes')]));
+    const a = await fire(prisma, engine, saved, 'awaiting_approval');
+    const pending = (executionId: number) => prisma.flowApproval.findFirstOrThrow({ where: { executionId } });
+    // Closing the SSH sessions takes a moment, in which the flow is not loaded.
+    engine.cleanupUnusedSshConnections = () => sleep(100);
+    const saving = engine.reloadFlow(saved);
+    await until(() => engine.flows.has(saved), (loaded) => !loaded, 'the moment it is not loaded');
+    assert.equal(await engine.decideApproval((await pending(a.id)).id, 'approved', 'mod'), 'ok');
+    await saving;
+    await until(() => row(prisma, a.id), (r) => r.status === 'completed', 'the approved one');
+
+    // Approved by the first one told, while the others still are: Cancel means the run that goes on.
+    approve = true;
+    const many = await addFlow(prisma, engine, asks([n('kick', 'action_kick'), n('move', 'action_move', { channelId: '1' })]));
+    const b = await fire(prisma, engine, many, 'awaiting_approval');
+    await until(() => sent.filter((c) => c.cmd === 'clientpoke').length, (c) => c >= 1, 'the poke');
+    cancelNow = [many, b.id, 'boss'];
+    await engine.decideApproval((await pending(b.id)).id, 'approved', 'mod');
+    await until(() => row(prisma, b.id), (r) => r.status === 'cancelled', 'the cancel');
+    release();
+    await until(() => engine.executionCounts.size, (c) => c === 0, 'the end of both');
+    assert.equal(sent.some((c) => c.cmd === 'clientmove'), false);
+    assert.equal((await row(prisma, b.id)).error, "Cancelled by boss, at node 'kick'");
+  }, answer);
+});
+
+test('a connection switched off: its executions end with that reason, also before SSH is closed', async () => {
+  await withEngine(async ({ prisma, engine, send }) => {
+    const flow = await addFlow(prisma, engine, chain([n('wait', 'delay', { delay: 60_000 })]));
+    const x = await fire(prisma, engine, flow, 'waiting');
+    await prisma.tsServerConfig.update({ where: { id: 1 }, data: { enabled: false } });
+    let closed = () => {};
+    engine.eventBridge.disconnectAllForConfig = () => new Promise<void>((r) => { closed = r; });
+    const off = engine.reloadServer(1);
+    await until(() => row(prisma, x.id), (r) => r.error === "Cancelled: the server connection was switched off, at node 'wait'", 'the cancel');
+    closed();
+    await off;
+    assert.equal((await send('POST', `/${flow}/executions/${x.id}/rerun`)).body.code, 'RERUN_SERVER_OFF');
   });
 });
 
@@ -193,6 +263,17 @@ test('time budget: a hanging request and a Delay end at the total limit, not at 
         assert.match(x.error!, /^Time limit/);
         assert.equal((await messages(prisma, x.id)).some((m) => m === 'after' || m === 'onError'), false);
       }
+      // The time an approval waited does not count, in a called subflow neither.
+      const sub = await prisma.botFlow.create({ data: { name: 'Sub', kind: 'subflow', serverConfigId: 1, virtualServerId: 1, flowData: JSON.stringify({
+        nodes: [n('start', 'subflow_start', { params: [] }), log('in'), n('exit', 'subflow_exit', { name: 'Done' })], edges: [e('start', 'in'), e('in', 'exit')],
+      }) } });
+      const flowData = chain([n('ask', 'approval', { text: 'ok?', timeoutMinutes: 60 }), n('call', 'subflow_call', { subflowId: sub.id, params: {} })]);
+      flowData.edges[1].sourcePort = 'approved';
+      const y = await fire(prisma, engine, await addFlow(prisma, engine, flowData), 'awaiting_approval');
+      await sleep(450);
+      await engine.decideApproval((await prisma.flowApproval.findFirstOrThrow({ where: { executionId: y.id } })).id, 'approved', 'mod');
+      const ended = await until(() => row(prisma, y.id), (r) => !!r.endedAt, 'the approved one');
+      assert.deepEqual([ended.status, ended.error], ['completed', null]);
     });
   } finally { srv.close(); }
 });
@@ -227,6 +308,7 @@ test('missing variables: off they are empty as ever; on the run ends before the 
       [poke('{{temp.never}}'), /^Missing variable temp\.never .*nothing in this run has set it/],
       [poke('{{evnt.clid}}'), /^Missing variable evnt\.clid .*a placeholder starts with/],
       [poke('{{time.houres}}'), /^Missing variable time\.houres/],
+      [n('add', 'action_groupAdd', { groupId: '6' }), /^Missing variable event\.client_database_id at node 'add': the trigger has no field/],
       [n('if', 'condition', { expression: 'var.typo == 1' }), /^Missing variable var\.typo at node 'if'/],
       [n('if', 'condition', { expression: 'typo == 1' }), /^Missing variable typo at node 'if'/],
       [n('get', 'variable', { operation: 'get', name: 'typo', storeAs: 'v' }), /^Missing variable var\.typo at node 'get'/],
@@ -244,8 +326,24 @@ test('missing variables: off they are empty as ever; on the run ends before the 
     const inSub = await run([n('call', 'subflow_call', { subflowId: sub.id, params: { p: '' } })], 'failed', [{ node: log('onError'), from: 'call', port: 'error' }]);
     assert.match(inSub.error!, /^Missing variable event\.q at node 'in' of subflow 'Sub'/);
 
+    // An output without a value (nobody to poke) is set, also after the approval has stored and read it.
+    const counted = chain([n('all', 'action_pokeGroup', { groupId: '6', message: 'hi' }), n('ask', 'approval', { text: 'ok?', timeoutMinutes: 60 }), log('n', '[{{temp.pokedCount}}]')]);
+    counted.edges[2].sourcePort = 'approved';
+    const parked = await fire(prisma, engine, await addFlow(prisma, engine, counted, strict), 'awaiting_approval');
+    await engine.decideApproval((await prisma.flowApproval.findFirstOrThrow({ where: { executionId: parked.id } })).id, 'approved', 'mod');
+    assert.equal((await until(() => row(prisma, parked.id), (r) => !!r.endedAt, 'the approved one')).error, null);
+
+    // A test keeps a subflow's variables apart: a condition in there sees what the subflow wrote, not the caller's.
+    const setsX = (own: string, asks: string) => ({ nodes: [n('start', 'subflow_start', { params: [] }), n('set', 'variable', { operation: 'set', name: own, value: '1' }), n('if', 'condition', { expression: `var.${asks} == 1` }), n('exit', 'subflow_exit', { name: 'Done' })], edges: [e('start', 'set'), e('set', 'if'), e('if', 'exit', 'true')] });
+    for (const [asks, error] of [['x', undefined], ['y', /^Missing variable var\.y at node 'if' of subflow/]] as const) {
+      const inner = await prisma.botFlow.create({ data: { name: 'Vars', kind: 'subflow', serverConfigId: 1, virtualServerId: 1, flowData: JSON.stringify(setsX('x', asks)) } });
+      const calls = chain([n('own', 'variable', { operation: 'set', name: 'y', value: '1' }), n('call', 'subflow_call', { subflowId: inner.id, params: {} })]);
+      const tested = await send('POST', `/${await addFlow(prisma, engine, calls, strict)}/test`, { flowData: calls, event: {} });
+      if (error) assert.match(tested.body.error, error); else assert.equal(tested.body.status, 'completed', JSON.stringify(tested.body.error));
+    }
+
     // The switch is saved like the other settings, copied with the flow, and a test follows it.
-    const flow = await addFlow(prisma, engine, chain([poke('{{var.typo}}')]));
+    const flow = await addFlow(prisma, engine, chain([log('say', '{{var.typo}}')]));
     assert.equal((await send('PUT', `/${flow}`, { strictVariables: 'yes' })).status, 400);
     assert.equal((await send('PUT', `/${flow}`, { strictVariables: true })).status, 200);
     assert.equal(engine.flows.get(flow).strictVariables, true);
@@ -289,8 +387,10 @@ test('a signed webhook call is accepted once, in any spelling, also by the next 
 
 test('run again: same trigger data from the start, linked to the old one; refused with the reason where it may not', async () => {
   let online: Record<string, any> | null = { client_unique_identifier: 'uid-bob', client_nickname: 'Bob' };
+  let profile: Record<string, any> = { client_unique_identifier: 'uid-eve', client_nickname: 'Eve' };
   const answer = (cmd: string) => {
     if (cmd === 'clientkick') throw new TSApiError(2568, 'insufficient client permissions');
+    if (cmd === 'clientdbinfo') return [profile];
     if (cmd === 'clientinfo') { if (!online) throw new TSApiError(512, 'invalid clientID'); return [online]; }
     return [];
   };
@@ -321,9 +421,22 @@ test('run again: same trigger data from the start, linked to the old one; refuse
     const byInvoker = await prisma.botExecution.create({ data: { flowId: flow, triggeredBy: 'webhook', status: 'cancelled', triggerNodeId: 't', triggerData: JSON.stringify({ invokerid: '7', invokeruid: 'uid-bob' }) } });
     assert.equal((await rerun(byInvoker.id)).body.code, 'RERUN_OTHER_CLIENT');
     assert.equal(await count(), before + 2, 'none was started');
+    // Without WebQuery access the flow cannot reach anybody, so there is nobody to protect.
+    const { tryGetClient } = engine.connectionPool;
+    engine.connectionPool.tryGetClient = () => null;
+    assert.equal((await rerun(byInvoker.id)).status, 202);
+    await until(() => engine.executionCounts.size, (c) => c === 0, 'its end');
+    engine.connectionPool.tryGetClient = tryGetClient;
+
+    // Nobody has the id, but the database id is somebody else's: the connection leads to another server by now.
+    online = null;
+    const moved = await prisma.botExecution.create({ data: { flowId: flow, triggeredBy: 'webhook', status: 'failed', triggerNodeId: 't', triggerData: JSON.stringify({ clid: '7', client_unique_identifier: 'uid-bob', client_database_id: '12' }) } });
+    assert.match((await rerun(moved.id)).body.error, /^Database ID 12 .* belongs to "Eve"/);
+    profile = { client_unique_identifier: 'uid-bob' };
+    assert.equal((await rerun(moved.id)).status, 202);
+    await until(() => engine.executionCounts.size, (c) => c === 0, 'its end');
 
     // Nobody has the id: nothing to protect. An old row without its trigger node: the flow has only one.
-    online = null;
     await prisma.botExecution.update({ where: { id: failed.id }, data: { triggerNodeId: null } });
     assert.equal((await rerun()).status, 202);
     await until(() => engine.executionCounts.size, (c) => c === 0, 'its end');
@@ -335,6 +448,12 @@ test('run again: same trigger data from the start, linked to the old one; refuse
     assert.equal((await rerun()).body.code, 'RERUN_BUSY');
     assert.equal(await prisma.botExecution.count({ where: { status: 'dropped' } }), 0);
     engine.setMaxConcurrentPerFlow(5);
+
+    const two = chain([log('x')], n('t', 'trigger_webhook', { path: 'a', secret: 's3cret' }));
+    two.nodes.push(n('t2', 'trigger_webhook', { path: 'b', secret: 's3cret' }));
+    const twoId = await addFlow(prisma, engine, two);
+    const old = await prisma.botExecution.create({ data: { flowId: twoId, triggeredBy: 'webhook', status: 'failed', triggerData: '{}' } });
+    assert.equal((await rerun(old.id, twoId)).body.code, 'RERUN_TRIGGER_UNKNOWN');
 
     const plain = await addFlow(prisma, engine, chain([log('x')]));
     const done = await fire(prisma, engine, plain, 'completed');

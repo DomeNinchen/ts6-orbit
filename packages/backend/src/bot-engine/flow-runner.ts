@@ -82,6 +82,7 @@ const APPROVAL_FIELD_MAX = 500;
 const POKE_MAX = 100; // TeamSpeak refuses a longer poke (1541, measured)
 export const FLOW_OFF_WHILE_WAITING ='Cancelled: the flow was switched off while this execution waited';
 export const FLOW_SWITCHED_OFF = 'Cancelled: the flow was switched off';
+export const SERVER_SWITCHED_OFF = 'Cancelled: the server connection was switched off';
 /** The statuses of an execution that has not ended. */
 const OPEN_STATUSES = ['running', 'waiting', 'awaiting_approval'];
 /** A timer may fire a touch before the clock says so; past this the time limit is certain to be over. */
@@ -280,17 +281,18 @@ export class FlowRunner {
   /**
    * Cancels an execution (#701): its row at once, and nothing new starts - no node, no TeamSpeak command. A request it waits
    * for is aborted, a wait cut short, an approval it waits for lapses. A TeamSpeak command already sent is not taken back.
-   * False when it had already ended.
+   * False when it had already ended. `at` is the node it was at, for a caller that has aborted it already.
    */
-  async cancel(executionId: number, reason: string, by = 'System'): Promise<boolean> {
+  async cancel(executionId: number, reason: string, by = 'System', at?: FlowNode): Promise<boolean> {
     const row = await this.prisma.botExecution.findUnique({
-      where: { id: executionId }, select: { flowId: true, resumeNodeId: true, flow: { select: { serverConfigId: true } } },
+      where: { id: executionId }, select: { flowId: true, resumeNodeId: true, flow: { select: { serverConfigId: true, flowData: true } } },
     });
     if (!row) return false;
-    const run = [...this.runs].find((r) => r.executionId === executionId);
-    const node = run?.node ?? this.getFlow(row.flowId)?.flowData.nodes.find((n) => n.id === row.resumeNodeId);
+    // Two, when an approval was given while the run that asked for it is still telling people.
+    const runs = [...this.runs].filter((r) => r.executionId === executionId);
+    const node = at ?? runs.at(-1)?.node ?? normalizeFlowData(JSON.parse(row.flow.flowData)).nodes.find((n) => n.id === row.resumeNodeId);
     const error = node ? `${reason}, at node '${node.data.label || node.id}'` : reason;
-    run?.abort.abort(new ExecutionEnded(error));
+    for (const run of runs) run.abort.abort(new ExecutionEnded(error));
     const now = new Date();
     const { count } = await this.prisma.botExecution.updateMany({
       where: { id: executionId, status: { in: OPEN_STATUSES } }, data: { status: 'cancelled', error, endedAt: now, state: null },
@@ -307,11 +309,12 @@ export class FlowRunner {
   }
 
   /** Cancels every execution of a flow that was switched off or deleted. Not for one that is only loaded again after a save. */
-  async cancelFlow(flowId: number): Promise<void> {
+  async cancelFlow(flowId: number, reason = FLOW_SWITCHED_OFF): Promise<void> {
     // Those in memory first: one whose row is still being written ends itself, see run().
-    for (const run of this.runs) if (run.flowId === flowId) run.abort.abort(new ExecutionEnded(FLOW_SWITCHED_OFF));
+    const live = [...this.runs].filter((run) => run.flowId === flowId);
+    for (const run of live) run.abort.abort(new ExecutionEnded(reason));
     const open = await this.prisma.botExecution.findMany({ where: { flowId, status: { in: OPEN_STATUSES } }, select: { id: true } });
-    for (const { id } of open) await this.cancel(id, FLOW_SWITCHED_OFF);
+    for (const { id } of open) await this.cancel(id, reason, 'System', live.filter((run) => run.executionId === id).at(-1)?.node);
   }
 
   /** The context of an execution of this flow; the trigger node is unknown for one started before it was stored. */
@@ -384,7 +387,7 @@ export class FlowRunner {
     });
     run.executionId = execution.id;
     // The flow was switched off while the row was being written, too early for cancelFlow to find it.
-    if (run.abort.signal.aborted) return void (await this.cancel(execution.id, FLOW_SWITCHED_OFF));
+    if (run.abort.signal.aborted) return void (await this.cancel(execution.id, run.abort.signal.reason.message));
 
     const ctx = this.contextFor(run, flow, execution.id, triggerNodeId, triggerType, eventData, timezone);
     ctx.startedAt = execution.startedAt.getTime();
@@ -1164,7 +1167,7 @@ export class FlowRunner {
   }
 
   private async executeKick(data: KickActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const reasonMsg = await ctx.resolveTemplate(data.reasonMsg || '');
     await client.executePost(ctx.sid, 'clientkick', {
       clid,
@@ -1174,7 +1177,7 @@ export class FlowRunner {
   }
 
   private async executeBan(data: BanActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const reason = data.reason ? await ctx.resolveTemplate(data.reason) : undefined;
     await client.executePost(ctx.sid, 'banclient', {
       clid,
@@ -1184,7 +1187,7 @@ export class FlowRunner {
   }
 
   private async executeMove(data: MoveActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const cid = await ctx.resolveTemplate(data.channelId);
     await client.executePost(ctx.sid, 'clientmove', { clid, cid });
     // Someone is in a channel this execution created: the query client can leave it now.
@@ -1207,7 +1210,7 @@ export class FlowRunner {
     if (!queue.enabled) return skip(`support queue #${queue.id} is switched off`);
     const settings = parseSupportSettings(queue.settings);
     const clients = parseClientList(await client.execute(ctx.sid, 'clientlist', { '-uid': '', '-away': '', '-groups': '' }));
-    const me = clients.find((c) => String(c.clid) === String(ctx.eventData.clid));
+    const me = clients.find((c) => String(c.clid) === String(ctx.eventField('clid')));
     if (!me) return skip(`client ${ctx.eventData.clid || '(no event.clid)'} is not online`);
     if (isSupporter(me, settings)) return skip(`${me.nickname} is a supporter of "${settings.name}"`);
     if (me.cid === queue.channelId) return void (await this.log(ctx, null, 'info', `${me.nickname} is already in the waiting channel of "${settings.name}"`));
@@ -1219,7 +1222,7 @@ export class FlowRunner {
 
   private async executeMessage(data: MessageActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const msg = await ctx.resolveTemplate(data.message);
-    const target = data.target ? await ctx.resolveTemplate(data.target) : ctx.eventData.clid;
+    const target = data.target ? await ctx.resolveTemplate(data.target) : data.targetMode === 1 ? ctx.eventField('clid') : ctx.eventData.clid;
 
     // TS3 channel messages always go to the query client's current channel.
     // If a specific channel is targeted, move the query client there first, then move back.
@@ -1252,7 +1255,7 @@ export class FlowRunner {
   }
 
   private async executePoke(data: PokeActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const msg = await ctx.resolveTemplate(data.message);
     await client.executePost(ctx.sid, 'clientpoke', { clid, msg });
   }
@@ -1325,13 +1328,13 @@ export class FlowRunner {
   }
 
   private async executeGroupAddClient(data: GroupAddClientActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const cldbid = ctx.eventData.client_database_id;
+    const cldbid = ctx.eventField('client_database_id');
     const sgid = await ctx.resolveTemplate(data.groupId);
     await client.executePost(ctx.sid, 'servergroupaddclient', { sgid, cldbid });
   }
 
   private async executeGroupRemoveClient(data: GroupRemoveClientActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const cldbid = ctx.eventData.client_database_id;
+    const cldbid = ctx.eventField('client_database_id');
     const sgid = await ctx.resolveTemplate(data.groupId);
     await client.executePost(ctx.sid, 'servergroupdelclient', { sgid, cldbid });
   }
@@ -2088,7 +2091,7 @@ export class FlowRunner {
     // cldbid -> the listed groups this client holds, in priority order
     const held = new Map<string, string[]>();
     if (data.onlyTriggeringClient) {
-      const cldbid = String(ctx.eventData.client_database_id ?? '');
+      const cldbid = String(ctx.eventField('client_database_id') ?? '');
       if (!cldbid) return void (await this.log(ctx, null, 'warn', 'Exclusive Groups: the event names no client (client_database_id)'));
       const groups = String(ctx.eventData.client_servergroups ?? '').split(',').map((s) => s.trim());
       held.set(cldbid, order.filter((g) => groups.includes(g)));

@@ -1,4 +1,4 @@
-import { TS_EVENT_FIELDS, TS_EVENTS, type CommandTriggerData, type EventTriggerData, type SupportTriggerData, type TriggerNodeData, type TSEventName } from '@ts6/common';
+import { RECORDING_TRIGGER_FIELDS, SUPPORT_TRIGGER_FIELDS, TS_EVENT_FIELDS, TS_EVENTS, type CommandTriggerData, type EventTriggerData, type SupportTriggerData, type TriggerNodeData, type TSEventName } from '@ts6/common';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // What a trigger node makes of an incoming event, as pure functions: the engine
@@ -114,11 +114,14 @@ export function webhookEventData(path: string, method: string, body: unknown, qu
 
 /**
  * Whether a trigger's event data can carry this field, for the switch "missing variables are errors": a field that this one
- * event came without is empty, not missing. Webhook, cron, support and recording triggers always bring all of theirs. Any name
+ * event came without is empty, not missing. Webhook and cron triggers always bring all of theirs. Any name
  * passes for an event nobody has measured and for a trigger that is no longer in the flow.
  */
 export function triggerHasField(trigger: TriggerNodeData | undefined, name: string): boolean {
   if (!trigger) return true;
+  // Real events bring all of these; the test panel's sample can leave some out.
+  if (trigger.triggerType === 'support') return (SUPPORT_TRIGGER_FIELDS as readonly string[]).includes(name);
+  if (trigger.triggerType === 'recording') return (RECORDING_TRIGGER_FIELDS as readonly string[]).includes(name);
   const isCommand = trigger.triggerType === 'command';
   if (trigger.triggerType !== 'event' && !isCommand) return false;
   const eventName = isCommand ? TS_EVENTS.TEXT_MESSAGE : (trigger as EventTriggerData).eventName as TSEventName;

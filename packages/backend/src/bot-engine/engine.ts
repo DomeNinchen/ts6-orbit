@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { EventBridge } from './event-bridge.js';
-import { FlowRunner, FLOW_OFF_WHILE_WAITING, type Rerun } from './flow-runner.js';
+import { FlowRunner, FLOW_OFF_WHILE_WAITING, SERVER_SWITCHED_OFF, type Rerun } from './flow-runner.js';
 import type { Express, Request, Response } from 'express';
 import type { WebSocketServer } from 'ws';
 import cron, { type ScheduledTask } from 'node-cron';
@@ -83,6 +83,8 @@ export class BotEngine {
   private maxConcurrentPerFlow: number = BOT_LOG_DEFAULTS.maxConcurrentPerFlow;
   private running: boolean = false;
   private approvalTimer?: NodeJS.Timeout;
+  /** Flows being loaded again right now, see whileReloading. */
+  private reloading: Map<number, Promise<void>> = new Map();
 
   constructor(
     private prisma: PrismaClient,
@@ -128,15 +130,16 @@ export class BotEngine {
    * or disabled; works from what is in memory, so it is safe after the rows are gone.
    */
   async stopServer(configId: number): Promise<void> {
-    for (const id of await this.unloadServer(configId)) await this.flowRunner.cancelFlow(id);
-  }
-
-  /** Unloads the connection's flows, their executions untouched; returns their ids. */
-  private async unloadServer(configId: number): Promise<number[]> {
-    const ids = [...this.flows.values()].filter((f) => f.serverConfigId === configId).map((f) => f.id);
-    for (const id of ids) await this.unloadFlow(id);
+    const ids = this.dropServerFlows(configId);
+    for (const id of ids) await this.flowRunner.cancelFlow(id, SERVER_SWITCHED_OFF);
     // Also catches sessions opened by something other than a loaded flow (e.g. on-demand command execution).
     await this.eventBridge.disconnectAllForConfig(configId);
+  }
+
+  /** dropFlow for every flow of a connection; returns their ids. */
+  private dropServerFlows(configId: number): number[] {
+    const ids = [...this.flows.values()].filter((f) => f.serverConfigId === configId).map((f) => f.id);
+    for (const id of ids) this.dropFlow(id);
     return ids;
   }
 
@@ -149,9 +152,26 @@ export class BotEngine {
   }
 
   async reloadServer(configId: number): Promise<void> {
-    const ids = await this.unloadServer(configId);
-    await this.startServer(configId);
+    const server = await this.prisma.tsServerConfig.findUnique({ where: { id: configId }, select: { enabled: true } });
+    if (!server?.enabled) return this.stopServer(configId);
+    const ids = this.dropServerFlows(configId);
+    await this.whileReloading(ids, async () => {
+      await this.eventBridge.disconnectAllForConfig(configId);
+      await this.startServer(configId);
+    });
     for (const id of ids) if (!this.flows.has(id)) await this.flowRunner.cancelFlow(id);
+  }
+
+  /** For the moment a flow is not loaded although it is on: who needs it then waits for this, instead of taking it for switched off. */
+  private async whileReloading(flowIds: number[], work: () => Promise<void>): Promise<void> {
+    const done = work();
+    const settled = done.catch(() => { /* thrown below */ });
+    for (const id of flowIds) this.reloading.set(id, settled);
+    try {
+      await done;
+    } finally {
+      for (const id of flowIds) if (this.reloading.get(id) === settled) this.reloading.delete(id);
+    }
   }
 
   async start(): Promise<void> {
@@ -309,12 +329,15 @@ export class BotEngine {
 
   /** A flow was switched off or deleted: nothing starts it any more, and what still runs of it is cancelled before its next node (#701). */
   async disableFlow(flowId: number): Promise<void> {
-    await this.unloadFlow(flowId);
+    this.dropFlow(flowId);
+    // Before the SSH sessions are closed, which takes up to a few seconds.
     await this.flowRunner.cancelFlow(flowId);
+    await this.cleanupUnusedSshConnections();
     console.log(`[BotEngine] Flow ${flowId} disabled`);
   }
 
-  private async unloadFlow(flowId: number): Promise<void> {
+  /** Nothing starts the flow from here on. Its executions and the SSH sessions are the caller's business. */
+  private dropFlow(flowId: number): void {
     this.animationManager.stopAnimation(flowId);
     this.teardownCronJobs(flowId);
     this.webhookEntries = this.webhookEntries.filter(w => w.flowId !== flowId);
@@ -322,16 +345,17 @@ export class BotEngine {
     this.syncRecordingWatches();
     // executionCounts stays: executions still running count against the limit when the flow is
     // loaded again; the entry goes once they are done.
-
-    // Check if any remaining flows use the same SSH connections
-    await this.cleanupUnusedSshConnections();
   }
 
   /** Loads a flow that is switched on again after a save. Its executions go on - unless the flow does not come back. */
   async reloadFlow(flowId: number): Promise<void> {
+    await this.reloading.get(flowId);
     if (!this.flows.has(flowId)) return;
-    await this.unloadFlow(flowId);
-    await this.enableFlow(flowId);
+    await this.whileReloading([flowId], async () => {
+      this.dropFlow(flowId);
+      await this.cleanupUnusedSshConnections();
+      await this.enableFlow(flowId);
+    });
     if (!this.flows.has(flowId)) await this.flowRunner.cancelFlow(flowId);
   }
 
@@ -698,19 +722,25 @@ export class BotEngine {
     const row = await this.prisma.botExecution.findFirst({ where: { id: executionId, flowId } });
     if (!row) throw new AppError(404, 'Execution not found');
     if (!RERUNNABLE_STATUSES.includes(row.status)) throw new AppError(409, 'Only a failed, cancelled or interrupted execution can be run again', undefined, 'RERUN_STATUS');
-    const loaded = (): LoadedFlow => {
+    const loaded = async (): Promise<LoadedFlow> => {
+      await this.reloading.get(flowId);
       const flow = this.flows.get(flowId);
-      if (!flow) throw new AppError(409, 'The flow is not running: switch it on first', undefined, 'RERUN_FLOW_OFF');
-      return flow;
+      if (flow) return flow;
+      const stored = await this.prisma.botFlow.findUnique({ where: { id: flowId }, select: { enabled: true, serverConfig: { select: { enabled: true } } } });
+      if (stored?.enabled && !stored.serverConfig.enabled) throw new AppError(409, 'The server connection of this flow is switched off', undefined, 'RERUN_SERVER_OFF');
+      throw new AppError(409, 'The flow is not running: switch it on first', undefined, 'RERUN_FLOW_OFF');
     };
     const eventData: Record<string, string> = JSON.parse(row.triggerData || '{}');
-    await this.assertSamePeople(loaded(), eventData);
+    await this.assertSamePeople(await loaded(), eventData);
 
     // Read again: it may have been switched off or saved while TeamSpeak was asked.
-    const flow = loaded();
+    const flow = await loaded();
     const ofType = flow.triggerNodes.filter((t) => (t.data as TriggerNodeData).triggerType === row.triggeredBy);
     // An execution from before the trigger node was stored: only when there is no doubt which one it was.
-    const trigger = row.triggerNodeId ? ofType.find((t) => t.id === row.triggerNodeId) : ofType.length === 1 ? ofType[0] : undefined;
+    if (!row.triggerNodeId && ofType.length > 1) {
+      throw new AppError(409, 'This execution is older than the update that records its trigger, and the flow has several of this kind, so it is not known which one started it', undefined, 'RERUN_TRIGGER_UNKNOWN');
+    }
+    const trigger = row.triggerNodeId ? ofType.find((t) => t.id === row.triggerNodeId) : ofType[0];
     if (!trigger) throw new AppError(409, 'The trigger that started this execution is no longer in the flow', undefined, 'RERUN_TRIGGER_GONE');
     if (!this.executeFlow(flow, trigger.id, row.triggeredBy, eventData, { of: row.id, by })) {
       throw new AppError(409, `This flow already has ${this.maxConcurrentPerFlow} executions running, its limit`, undefined, 'RERUN_BUSY');
@@ -719,25 +749,32 @@ export class BotEngine {
 
   /**
    * TeamSpeak starts counting client ids afresh when the server restarts, so an old id can be somebody else by now, whom the
-   * flow would then kick or ban. Refuses that; a person who is gone is no obstacle, and data that names only the id cannot be checked.
+   * flow would then kick or ban; the same goes for a database id once the connection leads to another server. Refuses both.
+   * A person who is gone is no obstacle, and data that names only the client id cannot be checked.
    */
   private async assertSamePeople(flow: LoadedFlow, data: Record<string, string>): Promise<void> {
+    // Without WebQuery access the flow cannot send TeamSpeak a command either.
+    const client = this.connectionPool.tryGetClient(flow.serverConfigId);
+    if (!client) return;
+    const ask = async (command: string, params: Record<string, string>): Promise<any> => {
+      try {
+        return (await client.execute(flow.virtualServerId, command, params))?.[0];
+      } catch (err) {
+        if (err instanceof TSApiError && err.code === TS_NO_SUCH_CLIENT) return undefined;
+        throw err;
+      }
+    };
     const people = [
       { clid: data.clid, uid: data.client_unique_identifier, cldbid: data.client_database_id },
       { clid: data.invokerid, uid: data.invokeruid, cldbid: undefined },
     ];
     for (const { clid, uid, cldbid } of people) {
-      if (!Number(clid) || (!uid && !cldbid)) continue;
-      let now: any;
-      try {
-        now = (await this.connectionPool.getBotClient(flow.serverConfigId).execute(flow.virtualServerId, 'clientinfo', { clid }))?.[0];
-      } catch (err) {
-        if (err instanceof TSApiError && err.code === TS_NO_SUCH_CLIENT) continue;
-        throw err;
-      }
+      if (!uid && !cldbid) continue;
+      const online = Number(clid) ? await ask('clientinfo', { clid }) : undefined;
+      const now = online ?? (uid && cldbid ? await ask('clientdbinfo', { cldbid }) : undefined);
       if (!now || (uid ? now.client_unique_identifier === uid : String(now.client_database_id) === cldbid)) continue;
       const who = String(now.client_nickname ?? '?');
-      throw new AppError(409, `Client ID ${clid} from the trigger data belongs to "${who}" by now, not to the person who triggered the flow. Nothing was started`, who, 'RERUN_OTHER_CLIENT');
+      throw new AppError(409, `${online ? `Client ID ${clid}` : `Database ID ${cldbid}`} from the trigger data belongs to "${who}" by now, not to the person who triggered the flow. Nothing was started`, who, 'RERUN_OTHER_CLIENT');
     }
   }
 
@@ -822,6 +859,7 @@ export class BotEngine {
     const approval = await this.prisma.flowApproval.findUnique({ where: { id }, include: { execution: true } });
     if (approval?.status === 'cancelled') return 'cancelled';
     if (!approval || approval.status !== 'pending') return 'gone';
+    await this.reloading.get(approval.flowId);
     const now = new Date();
     // A person's decision after the time is up comes too late; the expiry takes over.
     if (outcome !== 'expired' && approval.expiresAt <= now) return 'gone';
