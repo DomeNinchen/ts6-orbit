@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.23.0 · frontend 4.32.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.23.0 · frontend 4.32.2 · sidecar 4.1.0**
 
 ### New Features
 
@@ -133,6 +133,7 @@ Versions at the end of the month: **backend 4.23.0 · frontend 4.32.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed **Executions**, **Test** and **Versions** being cut off on the right in the flow editor on tablets and in small windows, up to and including their close button. The editor now goes by the width it has next to the menu: on an upright tablet the node list and the panels open over the canvas as on a phone, and in a window up to about 1200 px wide an open panel takes the place of the node's properties. The hint on the canvas no longer covers the opened node list either. *frontend 4.32.2*
 - Fixed the hint at the bottom of the flow editor's canvas covering the log of an execution on phones, and the open side panel on tablets. On a phone **Executions** now opens over the whole canvas, like **Test** and **Versions**. *frontend 4.32.1* [#711](https://github.com/DomeNinchen/ts6-orbit/pull/711)
 - Fixed the time an approval waited counting towards the total time limit as soon as the flow called a subflow after it. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
 - Fixed an approval that was given at the moment its flow was being saved cancelling the execution. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)

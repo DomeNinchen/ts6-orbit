@@ -75,7 +75,7 @@ export function VersionsPanel({ botId, onClose }: { botId: number; onClose: () =
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-2)));
 
   return (
-    <div className="flex w-full shrink-0 flex-col border-l border-border bg-card/50 max-md:absolute max-md:inset-0 max-md:z-40 max-md:border-l-0 max-md:bg-card md:w-80">
+    <div className="flex w-80 shrink-0 flex-col border-l border-border bg-card/50 @max-2xl:absolute @max-2xl:inset-0 @max-2xl:z-40 @max-2xl:w-full @max-2xl:border-l-0 @max-2xl:bg-card">
       <div className="flex items-center justify-between p-3 pb-2">
         <p className="font-display text-xs font-semibold tracking-wide">{t('pages.botEditor.versions.title')}</p>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClose} title={t('common.close')}>
