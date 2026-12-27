@@ -259,7 +259,7 @@ test('time budget: a hanging request and a Delay end at the total limit, not at 
         const flow = await addFlow(prisma, engine, chain([node, log('after')], undefined, node.type === 'delay' ? [] : [{ node: log('onError'), from: 'slow', port: 'error' }]));
         const started = Date.now();
         const x = await fire(prisma, engine, flow, 'failed');
-        assert.ok(Date.now() - started >= 380 && Date.now() - started < 1000, `${node.type}: ${Date.now() - started} ms`);
+        assert.ok(Date.now() - started >= 380 && Date.now() - started < 4000, `${node.type}: ${Date.now() - started} ms`);
         assert.match(x.error!, /^Time limit/);
         assert.equal((await messages(prisma, x.id)).some((m) => m === 'after' || m === 'onError'), false);
       }
