@@ -120,8 +120,10 @@ describe('restoreGroups', () => {
   it("ids in another server's snapshot are not the ones the settings here mean", async () => {
     const ts = new FakeTs();
     ts.uid = 'another';
-    const [o] = await restoreGroups(ts, withFlow(), 1, 1, snap, [gone], {});
+    const [o] = await restoreGroups(ts, withFlow(), 1, 1, snap, [gone], { members: true });
     assert.deepEqual([o.status, o.references], ['created', []]);
+    // Database id 50 is somebody else here: nobody is added, also when asked to.
+    assert.deepEqual([o.members, ts.members.size], [undefined, 0]);
     // Its id 9 is some other group here, and "Fixture Moderators" is there under another id.
     ts.groups.set('s9', { id: 9, name: 'Somebody else', type: 1, perms: new Map() });
     const mods = { kind: 'serverGroup' as const, id: 9 };

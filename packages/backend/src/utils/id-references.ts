@@ -19,7 +19,7 @@ export interface QueryClient {
 }
 
 export interface LiveServer {
-  /** virtualserver_unique_identifier: stays the same after a snapshot deploy, unlike the ids in it. */
+  /** virtualserver_unique_identifier: a snapshot deploy sets the one in the snapshot, so with an own snapshot it stays, unlike the ids. */
   uid: string;
   port: number;
   defaultServerGroup: number;

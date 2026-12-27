@@ -80,7 +80,8 @@ export async function restoreGroups(
     const group = (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(Number(choice.id));
     const base = { kind, oldId: Number(choice.id), name: group?.name ?? '', permissions: group?.perms.size ?? 0 };
     if (!group) { outcomes.push({ ...base, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
-    const members: SnapshotRestoreOutcome['members'] = kind === 'serverGroup' ? { inSnapshot: snap.serverGroupMembers.get(group.id)?.length ?? 0 } : undefined;
+    // The snapshot names members by their database id, which is somebody else on another server.
+    const members: SnapshotRestoreOutcome['members'] = kind === 'serverGroup' && !foreign ? { inSnapshot: snap.serverGroupMembers.get(group.id)?.length ?? 0 } : undefined;
     const name = nameFor(choice, group);
     const createdAs = name !== null && name !== group.name ? name : undefined;
     const now = await liveOf(kind);
