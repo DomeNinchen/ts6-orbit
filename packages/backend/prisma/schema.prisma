@@ -961,8 +961,12 @@ model RestoredId {
   serverConfigId Int
   sid            Int
   // virtualserver_unique_identifier of the server the new id is on, and of the one the snapshot is from
+  // ("copy:" before it: another server that was itself set up from this one's snapshot, or the other way round;
+  // "<connection>:<sid>:" before it: taken over from that running one, also when two share a unique id)
   serverUid      String
   sourceUid      String
+  // How that server was called, when it is another one
+  sourceName     String         @default("")
   // SnapshotObjectKind in common: serverGroup | channelGroup | channel
   kind           String
   oldId          Int

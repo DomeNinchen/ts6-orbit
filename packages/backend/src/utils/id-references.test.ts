@@ -10,7 +10,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { RAID_DEFAULTS, RANK_DEFAULTS, SUPPORT_QUEUE_DEFAULTS, portalDefaults } from '@ts6/common';
 import { freshDatabase } from '../routes/bot-routes.test-helpers.js';
 import { loadReferences, referencesTo } from './id-references.js';
-import { RestoredIds, switchRestoredIds } from './restored-ids.js';
+import { listRestoredIds, RestoredIds, switchRestoredIds } from './restored-ids.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-refs-'));
 let prisma: PrismaClient;
@@ -89,8 +89,8 @@ before(async () => {
   await prisma.botCommandPermission.create({ data: { serverConfigId: 1, command: 'play', allowedGroupIds: '6, 10' } });
   await prisma.botCommandAdminGroup.create({ data: { serverConfigId: 1, groupId: '10' } });
   const ids = await RestoredIds.load(prisma, 1, 1, 'uid-1');
-  await ids.add('uid-1', 'serverGroup', 10, 20, 'VIP', 'admin');
-  await ids.add('uid-1', 'channel', 3, 50, 'Support', 'admin');
+  await ids.add({ uid: 'uid-1', name: '' }, 'serverGroup', 10, 20, 'VIP', 'admin');
+  await ids.add({ uid: 'uid-1', name: '' }, 'channel', 3, 50, 'Support', 'admin');
 });
 after(async () => { await prisma.$disconnect(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -176,11 +176,11 @@ describe('switchRestoredIds', () => {
     const adminGroup = async () => (await prisma.botCommandAdminGroup.findFirst())!.groupId;
     const run = async (oldId: number) => (await switchRestoredIds(ts, prisma, 1, 1, [{ kind: 'serverGroup', oldId, places: [key] }], {})).map((o) => `${o.status}:${o.reason}`);
     const ids = await RestoredIds.load(prisma, 1, 1, 'uid-1');
-    await ids.add('uid-1', 'serverGroup', 9, 20, 'x', 'admin');
+    await ids.add({ uid: 'uid-1', name: '' }, 'serverGroup', 9, 20, 'x', 'admin');
     assert.deepEqual(await run(9), ['skipped:still-exists']);
     assert.deepEqual(await run(77), ['skipped:no-new-id']);
     ts.groups.push(21);
-    await ids.add('uid-1', 'serverGroup', 10, 21, 'x', 'admin');
+    await ids.add({ uid: 'uid-1', name: '' }, 'serverGroup', 10, 21, 'x', 'admin');
     assert.deepEqual(await run(10), ['skipped:ambiguous']);
     assert.equal(await adminGroup(), '10');
     ts.groups = ts.groups.filter((g) => g !== 21); // the second one is deleted again: clear once more
@@ -188,7 +188,7 @@ describe('switchRestoredIds', () => {
     assert.equal(await adminGroup(), '20');
     // The restored one is deleted too and restored from the same snapshot again: what names 20 by now is still found under 10.
     ts.groups = [...ts.groups.filter((g) => g !== 20), 22];
-    await ids.add('uid-1', 'serverGroup', 10, 22, 'x', 'admin');
+    await ids.add({ uid: 'uid-1', name: '' }, 'serverGroup', 10, 22, 'x', 'admin');
     const again = await RestoredIds.load(prisma, 1, 1, 'uid-1');
     assert.deepEqual(again.former('serverGroup', 10, (id) => ts.groups.includes(id)), [10, 20, 21]);
     assert.deepEqual(await run(10), ['switched:undefined']);
@@ -209,9 +209,9 @@ describe('switchRestoredIds', () => {
 describe('RestoredIds', () => {
   it('follows a restored object that was deleted and restored again; another server has its own entries', async () => {
     const ids = await RestoredIds.load(prisma, 1, 3, 'uid-3');
-    await ids.add('uid-3', 'channel', 5, 6, 'a', 'x');
-    await ids.add('uid-3', 'channel', 6, 7, 'a', 'x');
-    await ids.add('uid-other', 'channel', 5, 9, 'b', 'x');
+    await ids.add({ uid: 'uid-3', name: '' }, 'channel', 5, 6, 'a', 'x');
+    await ids.add({ uid: 'uid-3', name: '' }, 'channel', 6, 7, 'a', 'x');
+    await ids.add({ uid: 'uid-other', name: '' }, 'channel', 5, 9, 'b', 'x');
     const again = await RestoredIds.load(prisma, 1, 3, 'uid-3');
     const at = (uid: string, id: number, ...live: number[]) => again.current(uid, 'channel', id, (x) => live.includes(x));
     assert.equal(at('uid-3', 5, 7, 9), 7);
@@ -220,5 +220,16 @@ describe('RestoredIds', () => {
     assert.equal(at('uid-other', 5, 7, 9), 9);
     assert.equal(again.current('uid-3', 'serverGroup', 5, () => true), undefined);
     assert.equal((await RestoredIds.load(prisma, 1, 3, 'uid-new')).current('uid-3', 'channel', 5, () => true), undefined, 'the connection points at another server now');
+  });
+
+  it('lists every entry of a virtual server, newest first, with where it is from and whether it is still there', async () => {
+    const ids = await RestoredIds.load(prisma, 1, 1, 'uid-1');
+    ts.groups = [1, 9, 20];
+    await ids.add({ uid: 'uid-1', name: '' }, 'serverGroup', 11, 20, 'own', 'admin');
+    await ids.add({ uid: 'copy:uid-1', name: 'Old server' }, 'channel', 7, 999, 'gone', 'admin');
+    const [newest, own] = await listRestoredIds(ts, prisma, 1, 1);
+    assert.deepEqual([newest.name, newest.fromOtherServer, newest.sourceName, newest.exists], ['gone', true, 'Old server', false]);
+    assert.deepEqual([own.name, own.fromOtherServer, own.newId, own.exists, own.createdBy], ['own', false, 20, true, 'admin']);
+    assert.ok(!JSON.stringify(newest).includes('uid-1'), 'the unique ids stay in the manager');
   });
 });

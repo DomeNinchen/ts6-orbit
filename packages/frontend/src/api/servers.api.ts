@@ -1,6 +1,6 @@
 import api from './client';
 import type { StreamDefaults, StreamDefaultsResponse } from './settings.api';
-import type { ConnectionDiagnosis, DiagnosisRequest, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
+import type { ConnectionDiagnosis, DiagnosisRequest, RestoredIdEntry, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotMigrateRequest, SnapshotMigrateResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
 
 export const serversApi = {
   list: () => api.get('/servers').then((r) => r.data),
@@ -48,6 +48,13 @@ export const serversApi = {
     api.post(`/servers/${configId}/virtual-servers/${sid}/snapshot/restore`, body, { timeout: 600_000 }).then((r) => r.data),
   switchSnapshotReferences: (configId: number, sid: number, body: SnapshotSwitchRequest): Promise<SnapshotSwitchResult> =>
     api.post(`/servers/${configId}/virtual-servers/${sid}/snapshot/switch-references`, body, { timeout: 120_000 }).then((r) => r.data),
+  /** Everything from another server onto this one; with `dryRun` only the check. */
+  migrateSnapshot: (configId: number, sid: number, body: SnapshotMigrateRequest): Promise<SnapshotMigrateResult> =>
+    api.post(`/servers/${configId}/virtual-servers/${sid}/snapshot/migrate`, body, { timeout: body.dryRun ? 120_000 : 600_000 }).then((r) => r.data),
+  restoredIds: (configId: number, sid: number): Promise<RestoredIdEntry[]> =>
+    api.get(`/servers/${configId}/virtual-servers/${sid}/snapshot/restored-ids`).then((r) => r.data),
+  deleteRestoredIds: (configId: number, sid: number, ids: number[]): Promise<{ deleted: number }> =>
+    api.delete(`/servers/${configId}/virtual-servers/${sid}/snapshot/restored-ids`, { data: { ids } }).then((r) => r.data),
   getConnectionInfo: (configId: number, sid: number) =>
     api.get(`/servers/${configId}/virtual-servers/${sid}/connection-info`).then((r) => r.data),
   sendServerMessage: (configId: number, sid: number, msg: string) =>

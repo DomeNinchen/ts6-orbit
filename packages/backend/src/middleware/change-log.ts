@@ -94,6 +94,23 @@ async function readBefore(req: Request, prisma: PrismaClient, rule: NonNullable<
 }
 
 /**
+ * Runs once the answer is out - or the handler has given it to a browser that is gone by then or leaves
+ * while it is being sent: 'finish' never comes in those cases, and the change still happened.
+ */
+function onAnswered(res: Response, record: () => void): void {
+  let done = false;
+  const once = () => { if (!done) { done = true; record(); } };
+  res.on('finish', once);
+  res.on('close', () => { if (res.writableEnded) once(); });
+  const end = res.end.bind(res) as (...args: unknown[]) => Response;
+  res.end = ((...args: unknown[]) => {
+    const result = end(...args);
+    if (res.destroyed) once();
+    return result;
+  }) as typeof res.end;
+}
+
+/**
  * Records every change a web user makes through the interface (R6). Mounted right after the
  * global login check, so it covers every writing request without touching the ~200 handlers,
  * and once more in front of the /api/auth router, whose routes sign the caller in themselves
@@ -177,7 +194,7 @@ export function changeLogMiddleware(req: Request, res: Response, next: NextFunct
       } catch (err) {
         return next(err); // AppError(500): the change is refused.
       }
-      res.on('finish', () => {
+      onAnswered(res, () => {
         void (async () => {
           const loggedToTeamSpeak = settings?.writeToTsLog && res.statusCode < 400 ? await writeTsLog(req, base) : false;
           await finishChange(prisma, id, outcome(res.statusCode, startedAt, sentError, loggedToTeamSpeak, await changesOf(res.statusCode)));
@@ -190,7 +207,7 @@ export function changeLogMiddleware(req: Request, res: Response, next: NextFunct
 
   // Everything else: nothing on the hot path, the row is written once the response is out. The
   // caller is read then too - the /api/auth routes only sign them in inside their router.
-  res.on('finish', () => {
+  onAnswered(res, () => {
     const user = req.user;
     // A bulk preview (R9) changed nothing; the handler marks it only after answering without running.
     if (!user || res.locals.dryRun) return;

@@ -22,6 +22,7 @@ export * from './types/portal.js';
 export * from './types/telegram.js';
 export * from './types/snapshot-compare.js';
 export * from './types/snapshot-restore.js';
+export * from './types/snapshot-migrate.js';
 export * from './constants/events.js';
 export * from './constants/event-fields.js';
 export * from './utils/ts-escape.js';
