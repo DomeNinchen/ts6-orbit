@@ -1,13 +1,15 @@
 import { useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { findBanMatches, type BanIndex, type ClientDbProfile } from '@ts6/common';
-import { Ban as BanIcon, Copy, Trash2 } from 'lucide-react';
+import { Ban as BanIcon, Copy, FolderOpen, Trash2 } from 'lucide-react';
 import { copy } from '@/lib/copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useClientDbDetails } from '@/hooks/use-client-database';
+import { useAuthStore } from '@/stores/auth.store';
 import { errorReason } from '@/lib/ts-errors';
 import { formatBytes } from '@/lib/utils';
 import { formatDateTime } from './format';
@@ -45,6 +47,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups, onClose, onBan, onDelete }: ClientDbDetailDialogProps) {
   const { t } = useTranslation();
   const { data, isLoading, isError, error } = useClientDbDetails(cldbid);
+  const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
 
   const banMatches = useMemo(() => (data ? findBanMatches(banIndex, data.profile) : []), [data, banIndex]);
   const channelName = (cid: number) => channels.find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`;
@@ -182,6 +185,9 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
         )}
 
         <DialogFooter className="gap-2">
+          {canSeeFile && profile?.uid && (
+            <Button asChild variant="outline"><Link to={`/moderation?uid=${encodeURIComponent(profile.uid)}`}><FolderOpen className="h-4 w-4 mr-1" /> {t('pages.moderation.file')}</Link></Button>
+          )}
           {profile && onBan && onDelete && (
             <>
               <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => onBan(profile)}>

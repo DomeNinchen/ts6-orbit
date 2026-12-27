@@ -175,15 +175,48 @@ test('a warning goes into the open case, or into one of its own that is done; li
   await prisma.moderationCase.deleteMany();
 });
 
+test('known clients: found by name or unique ID after they left, also with nothing but a note, newest first; moves never push a ban out of the file', async () => {
+  await prisma.moderationNote.deleteMany();
+  assert.equal((await call('POST', '/moderation/notes', MOD, { uid: 'vip=', text: 'only a note' })).status, 201);
+  const at = (min: number) => new Date(Date.UTC(2026, 0, 1, 0, min));
+  const vs = { serverConfigId: 1, sid: 1 };
+  const line = (clientUid: string, clientNickname: string, kind: string, min: number, sid = 1) => ({ ...vs, sid, clientUid, clientNickname, kind, source: 'web', actor: 'testmod', createdAt: at(min) });
+  await prisma.moderationAction.createMany({ data: [
+    line('joe=', 'Joe', 'ban', 1), line('gone=', 'Old name', 'kick', 2), line('gone=', 'Gone', 'kick', 3), line('far=', 'Elsewhere', 'kick', 9, 2),
+    ...Array.from({ length: 350 }, (_, i) => line('joe=', 'Joe', 'move', 10 + i)),
+  ] });
+  await prisma.moderationCase.create({ data: { ...vs, clientUid: 'case=', clientNickname: 'Özgür_C', title: 'Ärger im Channel', createdBy: 'testmod', createdAt: at(4) } });
+  const names = async (q: string) => (await call('GET', `/moderation/clients?q=${encodeURIComponent(q)}`, READER)).json.map((c: any) => c.nickname);
+  assert.deepEqual([await names(''), await names('go'), await names('case='), await names('Old')], [['Vip', 'Joe', 'Özgür_C', 'Gone'], ['Gone'], ['Özgür_C'], ['Old name']]);
+  // SQLite's own LIKE would miss the first and take _ and % for any character.
+  assert.deepEqual([await names('özGÜR'), await names('_'), await names('%')], [['Özgür_C'], ['Özgür_C'], []]);
+  const found = async (q: string) => (await call('GET', `/moderation/cases?q=${encodeURIComponent(q)}`, READER)).json.total;
+  assert.deepEqual([await found('ärger'), await found('ÖZGÜR'), await found('%')], [1, 1, 0]);
+  assert.equal((await call('GET', '/moderation/clients', VIEWER)).status, 403);
+  const file = await fileOf('joe=');
+  assert.deepEqual([file.kicksAndBansTotal, file.movesTotal, file.actions.length, file.actions.at(-1).kind], [1, 350, 101, 'ban']);
+  await prisma.moderationAction.deleteMany();
+  await prisma.moderationCase.deleteMany();
+});
+
 test('punishment groups: only those an admin named, for a time, kept with the case', async () => {
   const c = await newCase();
   const give = (sgid: number, durationMs: unknown = HOUR) => call('POST', `/moderation/cases/${c.id}/punishments`, MOD, { sgid, durationMs });
   assert.equal((await give(8)).json.code, 'NOT_A_PUNISHMENT_GROUP');
   assert.equal((await call('PUT', '/moderation/settings', ADMIN, { punishmentGroupIds: [8, 8] })).status, 400);
-  assert.equal((await call('PUT', '/moderation/settings', ADMIN, { punishmentGroupIds: [8, 9, 77] })).status, 200);
-  assert.deepEqual((await call('GET', '/moderation/punishment-groups', MOD)).json, [{ sgid: 8, name: 'Muted' }, { sgid: 9, name: 'Guest' }]);
+  assert.equal((await call('PUT', '/moderation/settings', ADMIN, { punishmentGroupIds: [6, 8, 9, 77] })).status, 200);
+  assert.deepEqual((await call('GET', '/moderation/punishment-groups', MOD)).json, [{ sgid: 8, name: 'Muted' }], 'not the protected one, the default one or one that is gone');
+  const settings = async () => (await call('GET', '/moderation/settings', ADMIN)).json;
+  assert.deepEqual(await settings(), {
+    settings: { punishmentGroupIds: [6, 8, 9, 77] },
+    groups: [{ sgid: 6, name: 'Admins', blocked: 'protected' }, { sgid: 8, name: 'Muted', blocked: null }, { sgid: 9, name: 'Guest', blocked: 'default' }],
+  });
+  connected = false;
+  assert.equal((await settings()).groups, null, 'the choice stays readable without TeamSpeak');
+  connected = true;
+  assert.equal((await give(6)).json.code, 'NOT_A_PUNISHMENT_GROUP', 'nobody becomes an admin through a case');
   assert.equal((await give(8, 1)).status, 400);
-  assert.equal((await give(9)).json.code, 'GROUP_NOT_ASSIGNABLE');
+  assert.equal((await give(9)).json.code, 'NOT_A_PUNISHMENT_GROUP');
   assert.equal((await call('POST', '/temporary-groups', MOD, { sgid: 8, cldbid: 20, durationMs: HOUR })).status, 403, 'the page of the temporary groups stays closed');
 
   const given = (await give(8)).json;

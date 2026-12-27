@@ -170,7 +170,7 @@ export function DeadlineFields({ value, onChange, forLabel }: { value: DeadlineI
   );
 }
 
-function DeadlinePreview({ input, now }: { input: DeadlineInput; now: number }) {
+export function DeadlinePreview({ input, now }: { input: DeadlineInput; now: number }) {
   const { t } = useTranslation();
   const r = resolveDeadline(input, now);
   if ('problem' in r) return <p className="text-xs text-destructive" role="alert">{problemText(r.problem, t)}</p>;
@@ -358,15 +358,17 @@ export function TempEntryActions({ entry, groupName, onChange, onEnd }: {
 
 // ---- the "Temporary" tab ----------------------------------------------------
 
-/** Admin only: how many days ended entries stay in the history. */
-function RetentionField() {
+/** Admin only: how many days something ended stays stored. `name` tells the settings apart. */
+export function RetentionField({ name, label, load, save: store }: {
+  name: string; label: string; load: () => Promise<{ retentionDays: number; retentionMin: number; retentionMax: number }>; save: (days: number) => Promise<unknown>;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, error } = useQuery({ queryKey: ['temporary-groups-settings'], queryFn: settingsApi.getTemporaryGroupSettings });
+  const { data, error } = useQuery({ queryKey: ['retention', name], queryFn: load });
   const [draft, setDraft] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (days: number) => settingsApi.setTemporaryGroupRetention(days),
-    onSuccess: () => { toast.success(t('pages.temporaryGroups.retention.saved')); setDraft(null); qc.invalidateQueries({ queryKey: ['temporary-groups-settings'] }); },
+    mutationFn: (days: number) => store(days),
+    onSuccess: () => { toast.success(t('pages.temporaryGroups.retention.saved')); setDraft(null); qc.invalidateQueries({ queryKey: ['retention', name] }); },
     onError: (err) => toast.error(tempGroupErrorMessage(err, t)),
   });
   if (!data) return error && <LoadError error={error} />;
@@ -375,9 +377,9 @@ function RetentionField() {
   const valid = Number.isInteger(days) && days >= data.retentionMin && days <= data.retentionMax;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <Label htmlFor="temp-group-retention" className="text-xs">{t('pages.temporaryGroups.retention.label')}</Label>
+      <Label htmlFor={`${name}-retention`} className="text-xs">{label}</Label>
       <Input
-        id="temp-group-retention" type="number" className="h-8 w-24" min={data.retentionMin} max={data.retentionMax}
+        id={`${name}-retention`} type="number" className="h-8 w-24" min={data.retentionMin} max={data.retentionMax}
         value={value} onChange={(e) => setDraft(e.target.value)} aria-invalid={!valid}
       />
       <span className="text-muted-foreground">{t('pages.temporaryGroups.retention.days', { min: data.retentionMin, max: data.retentionMax })}</span>
@@ -468,7 +470,7 @@ export function TemporaryGroupsPanel({ groups }: { groups: Array<{ sgid: number 
           </table>
         </div>
       )}
-      {scope === 'history' && isAdmin && <RetentionField />}
+      {scope === 'history' && isAdmin && <RetentionField name="temp-group" label={t('pages.temporaryGroups.retention.label')} load={settingsApi.getTemporaryGroupSettings} save={settingsApi.setTemporaryGroupRetention} />}
       {isAdmin && <NoticeSettingsCard />}
       <TempChangeDialog entry={changing} groupName={changing ? groupName(changing.sgid) : ''} onClose={() => setChanging(null)} />
       {end.dialog}

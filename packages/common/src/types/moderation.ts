@@ -39,6 +39,13 @@ export interface ModerationSettings {
 
 export const MODERATION_SETTINGS_DEFAULTS: ModerationSettings = { punishmentGroupIds: [] };
 
+/** GET …/moderation/settings. `groups`: the server groups to choose from, null while TeamSpeak cannot be asked. */
+export interface ModerationSettingsView {
+  settings: ModerationSettings;
+  /** blocked: the default group and protected groups cannot be a punishment. */
+  groups: Array<ModerationPunishmentGroup & { blocked: 'default' | 'protected' | null }> | null;
+}
+
 /** Why these settings cannot be saved, or null. */
 export function moderationSettingsProblem(s: ModerationSettings): string | null {
   const ids = s.punishmentGroupIds;
@@ -163,9 +170,11 @@ export interface ModerationFile {
   warnings: ModerationWarningEntry[];
   /** Every note, those on the cases included. */
   notes: ModerationNoteEntry[];
-  /** Newest first, the last few hundred; `actionsTotal` counts them all. */
+  /** Newest first: the last few hundred kicks and bans, and moves with a limit of their own, or they would push the bans out. */
   actions: ModerationActionEntry[];
-  actionsTotal: number;
+  /** How many there are of each. */
+  kicksAndBansTotal: number;
+  movesTotal: number;
   temporaryGroups: TemporaryGroupEntry[];
 }
 
@@ -179,4 +188,12 @@ export interface ModerationAssignee {
 export interface ModerationPunishmentGroup {
   sgid: number;
   name: string;
+}
+
+/** GET …/moderation/clients?q= - a client the manager holds a record about, online or not. */
+export interface ModerationKnownClient {
+  uid: string;
+  nickname: string;
+  /** Its newest record. */
+  lastAt: string;
 }

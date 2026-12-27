@@ -7,6 +7,11 @@ export const settingsApi = {
   /** How long ended temporary group memberships stay listed (R13, admin). */
   getTemporaryGroupSettings: () =>
     api.get('/settings/temporary-groups').then((r) => r.data as { retentionDays: number; retentionMin: number; retentionMax: number }),
+  /** How long the moderation keeps kicks, bans and moves without a case (admin). */
+  moderationRetention: () =>
+    api.get('/settings/moderation').then((r) => r.data as { retentionDays: number; retentionMin: number; retentionMax: number }),
+  setModerationRetention: (retentionDays: number) =>
+    api.put('/settings/moderation', { retentionDays }).then((r) => r.data as { retentionDays: number }),
   raidRetention: () =>
     api.get('/settings/raid-protection').then((r) => r.data as { retentionDays: number; retentionMin: number; retentionMax: number }),
   setRaidRetention: (retentionDays: number) =>

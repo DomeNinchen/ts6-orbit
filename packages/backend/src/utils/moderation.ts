@@ -7,7 +7,9 @@ import {
   type ModerationCaseSummary,
   type ModerationClientProfile,
   type ModerationFile,
+  type ModerationKnownClient,
   type ModerationNoteEntry,
+  type ModerationPunishmentGroup,
   type ModerationReportSource,
   type ModerationSettings,
   type ModerationWarningEntry,
@@ -15,6 +17,7 @@ import {
 import type { ModerationAction, ModerationCase, ModerationNote, ModerationWarning, PrismaClient } from '../generated/prisma/client.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
+import { groupBlocked, readServerGroupFacts } from './portal-groups.js';
 import { profileIsProtected } from './protected-groups.js';
 import { mayRole } from './role-table.js';
 import { toTempGroupEntry } from './temporary-groups.js';
@@ -25,8 +28,12 @@ import { grantCovers } from './vs-access.js';
 
 export interface VsRef { serverConfigId: number; sid: number }
 
-/** The history lines a file shows; `actionsTotal` says how many there are. */
+/** The kicks and bans a file shows; `kicksAndBansTotal` says how many there are. */
 const FILE_ACTIONS_MAX = 300;
+/** Moves have a limit of their own: a flow can move a client many times a day. */
+const FILE_MOVES_MAX = 100;
+/** The clients a search answers with. */
+const KNOWN_CLIENTS_MAX = 20;
 
 // --- Settings -------------------------------------------------------------------
 
@@ -45,6 +52,17 @@ export async function setModerationSettings(prisma: PrismaClient, vs: VsRef, set
   await prisma.moderationSettings.upsert({
     where: { serverConfigId_sid: { serverConfigId, sid } }, create: { serverConfigId, sid, settings: json }, update: { settings: json },
   });
+}
+
+/**
+ * The punishment groups that can be given right now. A group that became the default one or a protected one after
+ * an admin named it is left out, as one deleted in TeamSpeak: nobody gets an admin group through a case.
+ */
+export async function listPunishmentGroups(prisma: PrismaClient, client: WebQueryClient, vs: VsRef): Promise<ModerationPunishmentGroup[]> {
+  const { punishmentGroupIds } = await getModerationSettings(prisma, vs);
+  if (punishmentGroupIds.length === 0) return [];
+  const facts = await readServerGroupFacts(prisma, client, vs.serverConfigId, vs.sid);
+  return punishmentGroupIds.filter((id) => groupBlocked(facts, id) === null).map((id) => ({ sgid: id, name: facts.regular.get(id)! }));
 }
 
 // --- The client in TeamSpeak ------------------------------------------------------
@@ -135,14 +153,17 @@ export async function readCase(prisma: PrismaClient, vs: VsRef, id: number): Pro
 export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, client: WebQueryClient | null): Promise<ModerationFile> {
   const { serverConfigId, sid } = vs;
   const where = { serverConfigId, sid, clientUid: uid };
-  const [cases, warnings, notes, actions, actionsTotal, groups] = await Promise.all([
+  const [cases, warnings, notes, sanctions, moves, kicksAndBansTotal, movesTotal, groups] = await Promise.all([
     prisma.moderationCase.findMany({ where, include: WITH_COUNTS, ...newestFirst }),
     prisma.moderationWarning.findMany({ where, ...newestFirst }),
     prisma.moderationNote.findMany({ where, ...newestFirst }),
-    prisma.moderationAction.findMany({ where, ...newestFirst, take: FILE_ACTIONS_MAX }),
-    prisma.moderationAction.count({ where }),
+    prisma.moderationAction.findMany({ where: { ...where, kind: { not: 'move' } }, ...newestFirst, take: FILE_ACTIONS_MAX }),
+    prisma.moderationAction.findMany({ where: { ...where, kind: 'move' }, ...newestFirst, take: FILE_MOVES_MAX }),
+    prisma.moderationAction.count({ where: { ...where, kind: { not: 'move' } } }),
+    prisma.moderationAction.count({ where: { ...where, kind: 'move' } }),
     prisma.temporaryServerGroup.findMany({ where, ...newestFirst }),
   ]);
+  const actions = [...sanctions, ...moves].sort((a, b) => b.id - a.id);
   // The manager's own records are shown whatever TeamSpeak says.
   let live: Pick<ModerationFile, 'profile' | 'profileMissing' | 'protected'> = { profile: null, profileMissing: 'unreachable', protected: false };
   if (client) {
@@ -161,12 +182,42 @@ export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, cli
     }
   }
   // The newest record that has a name: a ban by unique ID on the Bans page is kept without one.
-  const named = [...cases, ...actions].filter((r) => r.clientNickname).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? groups.find((g) => g.clientNickname);
+  const named = [...cases, ...actions, ...notes].filter((r) => r.clientNickname).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? groups.find((g) => g.clientNickname);
   return {
     uid, ...live, lastKnownNickname: named?.clientNickname ?? '',
     cases: await toCaseSummaries(prisma, cases), warnings: await toWarnings(prisma, warnings), notes: await toNotes(prisma, notes),
-    actions: await toActions(prisma, actions), actionsTotal, temporaryGroups: groups.map(toTempGroupEntry),
+    actions: await toActions(prisma, actions), kicksAndBansTotal, movesTotal, temporaryGroups: groups.map(toTempGroupEntry),
   };
+}
+
+/** Upper and lower case count the same, umlauts included: SQLite's LIKE knows that for ASCII only, and takes _ and % as wildcards. */
+export const holdsText = (value: string, q: string) => value.toLowerCase().includes(q.toLowerCase());
+
+/** Clients with anything in their file who had a name that holds `q` (or whose unique ID it is), the newest record first. */
+export async function findKnownClients(prisma: PrismaClient, vs: VsRef, q: string): Promise<ModerationKnownClient[]> {
+  const where = { serverConfigId: vs.serverConfigId, sid: vs.sid };
+  const names = ['clientUid', 'clientNickname'] as const;
+  const [groups, ...others] = await Promise.all([
+    prisma.temporaryServerGroup.groupBy({ by: [...names], where, _max: { grantedAt: true } }),
+    prisma.moderationCase.groupBy({ by: [...names], where, _max: { createdAt: true } }),
+    prisma.moderationAction.groupBy({ by: [...names], where, _max: { createdAt: true } }),
+    prisma.moderationNote.groupBy({ by: [...names], where, _max: { createdAt: true } }),
+  ]);
+  const rows = [
+    ...groups.map((r) => ({ uid: r.clientUid, nickname: r.clientNickname, at: r._max.grantedAt! })),
+    ...others.flat().map((r) => ({ uid: r.clientUid, nickname: r.clientNickname, at: r._max.createdAt! })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+  const hit = (r: { uid: string; nickname: string }) => !q || r.uid === q || holdsText(r.nickname, q);
+  const matches = new Set(rows.filter(hit).map((r) => r.uid));
+  const found = new Map<string, ModerationKnownClient>();
+  for (const r of rows) {
+    if (!matches.has(r.uid)) continue;
+    const known = found.get(r.uid) ?? { uid: r.uid, nickname: '', lastAt: r.at.toISOString() };
+    // The newest name the search found, not one the client took later.
+    if (hit(r)) known.nickname ||= r.nickname;
+    found.set(r.uid, known);
+  }
+  return [...found.values()].slice(0, KNOWN_CLIENTS_MAX);
 }
 
 // --- Cases ------------------------------------------------------------------------

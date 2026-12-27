@@ -317,6 +317,7 @@ export function createApp(): Express {
     { method: 'GET', path: '/cases', permission: 'moderation.view' },
     { method: 'GET', path: '/cases/:id', permission: 'moderation.view' },
     { method: 'GET', path: '/file', permission: 'moderation.view' },
+    { method: 'GET', path: '/clients', permission: 'moderation.view' },
     { method: 'GET', path: '/assignees', permission: 'moderation.manage' },
     { method: 'GET', path: '/punishment-groups', permission: 'moderation.manage' },
     { method: 'POST', path: '/cases', permission: 'moderation.manage' },
