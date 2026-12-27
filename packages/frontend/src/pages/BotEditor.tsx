@@ -1374,8 +1374,8 @@ export default function BotEditor() {
           </ScrollArea>
         </div>
 
-        {/* Canvas */}
-        <div className="flex-1 relative min-w-0">
+        {/* Canvas; next to an open panel it can get narrower than the hint on it, which must not cover the panel then. */}
+        <div className="flex-1 relative min-w-0 overflow-hidden">
         <div
           ref={canvasRef}
           className="absolute inset-0 bg-zinc-950/30 overflow-auto flow-canvas"
