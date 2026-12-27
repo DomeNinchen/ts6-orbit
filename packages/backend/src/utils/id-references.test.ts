@@ -138,7 +138,7 @@ describe('switchRestoredIds', () => {
       widgetCache: { delete: (t: string) => told.push(`widget ${t}`) },
     };
     const all = async (kind: 'serverGroup' | 'channel', id: number) => (await placesOf(kind, id)).map((r) => r.key);
-    const groupKeys = (await all('serverGroup', 10)).filter((k) => !k.startsWith('protected-group'));
+    const groupKeys = (await all('serverGroup', 10)).filter((k) => !k.startsWith('command-admin-group'));
     const outcomes = await switchRestoredIds(ts, prisma, 1, 1, [
       { kind: 'serverGroup', oldId: 10, places: [...groupKeys, 'flow:999:n1:groupId'] },
       { kind: 'channel', oldId: 3, places: await all('channel', 3) },
@@ -151,7 +151,7 @@ describe('switchRestoredIds', () => {
     const now = await state(1);
     assert.deepEqual(now, {
       ...before1,
-      protected: [10], // not ticked, so as it was
+      protected: [20],
       temporary: [20, 20, 10],
       queue: [50, [20], [9, 20], [50], 'Help'],
       raid: { ...before1.raid, exemptGroupIds: [20], notifyGroupIds: [10, 20], restrictGroupId: 20 },
@@ -165,14 +165,15 @@ describe('switchRestoredIds', () => {
     });
     assert.deepEqual(await state(2), before2, 'the same numbers on the other virtual server stay');
     assert.equal((await prisma.botCommandPermission.findFirst())!.allowedGroupIds, '6,20');
-    assert.equal((await prisma.botCommandAdminGroup.findFirst())!.groupId, '20');
+    assert.equal((await prisma.botCommandAdminGroup.findFirst())!.groupId, '10', 'not ticked, so as it was');
     const versions = await prisma.botFlowVersion.findMany();
     assert.deepEqual(versions.map((v) => [v.createdBy, v.source]), [['admin', 'save']]);
     assert.deepEqual(told.sort(), ['bot 50', 'flow 1', 'raid 1:1', 'ranks 1:1', 'widget t1']);
   });
 
   it('refuses without one clear new id: old one still there, never restored, restored twice', async () => {
-    const key = 'protected-group:all:rows';
+    const key = 'command-admin-group:all:rows';
+    const adminGroup = async () => (await prisma.botCommandAdminGroup.findFirst())!.groupId;
     const run = async (oldId: number) => (await switchRestoredIds(ts, prisma, 1, 1, [{ kind: 'serverGroup', oldId, places: [key] }], {})).map((o) => `${o.status}:${o.reason}`);
     const ids = await RestoredIds.load(prisma, 1, 1, 'uid-1');
     await ids.add('uid-1', 'serverGroup', 9, 20, 'x', 'admin');
@@ -181,10 +182,10 @@ describe('switchRestoredIds', () => {
     ts.groups.push(21);
     await ids.add('uid-1', 'serverGroup', 10, 21, 'x', 'admin');
     assert.deepEqual(await run(10), ['skipped:ambiguous']);
-    assert.deepEqual((await state(1)).protected, [10]);
+    assert.equal(await adminGroup(), '10');
     ts.groups = ts.groups.filter((g) => g !== 21); // the second one is deleted again: clear once more
     assert.deepEqual(await run(10), ['switched:undefined']);
-    assert.deepEqual((await state(1)).protected, [20]);
+    assert.equal(await adminGroup(), '20');
   });
 
   it('a record changed in the meantime is not overwritten', async () => {

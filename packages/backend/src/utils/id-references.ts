@@ -188,13 +188,13 @@ export async function loadReferences(prisma: PrismaClient, configId: number, sid
 
   const rankSettings = parse(ranks?.settings);
   if (ranks && rankSettings) {
-    const protectedIds = () => protectedGroups.rows.map((r) => r.sgid);
     out.push(record({
       where: 'rank-system', id: ranks.id, value: rankSettings,
       fields: [['serverGroup', 'excludeGroupIds'], ['serverGroup', 'tiers', 'groupId'], ['serverGroup', 'multipliers', 'groupId'], ['channel', 'channelMultipliers', 'channelId']],
       valid: (v) => rankSettingsProblem({ ...RANK_DEFAULTS, ...v }) === null,
-      // The page refuses these as tier groups too (utils/portal-groups.ts, groupBlocked).
-      refuses: (field, to) => (field === 'tiers' && (to === server.defaultServerGroup || protectedIds().includes(to)) ? 'not-allowed' : undefined),
+      // The page refuses these as tier groups too (utils/portal-groups.ts, groupBlocked). As stored: a protection
+      // switched in the same go was on the old group as well, next to its tier.
+      refuses: (field, to) => (field === 'tiers' && (to === server.defaultServerGroup || protectedRows.some((r) => r.sgid === to)) ? 'not-allowed' : undefined),
     }, async ({ ranks: service }) => {
       saved(await prisma.rankSystem.updateMany({ where: { id: ranks.id, settings: ranks.settings }, data: { settings: JSON.stringify(rankSettings) } }));
       await service?.reload(configId, sid);
