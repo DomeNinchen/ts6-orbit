@@ -93,11 +93,15 @@ async function readBefore(req: Request, prisma: PrismaClient, rule: NonNullable<
   return { ctx, snap: await takeSnapshot(rule, ctx) };
 }
 
-/** Runs once the answer is out - or the handler has given it to a browser that is gone by then: 'finish' never comes in that case, and the change still happened. */
+/**
+ * Runs once the answer is out - or the handler has given it to a browser that is gone by then or leaves
+ * while it is being sent: 'finish' never comes in those cases, and the change still happened.
+ */
 function onAnswered(res: Response, record: () => void): void {
   let done = false;
   const once = () => { if (!done) { done = true; record(); } };
   res.on('finish', once);
+  res.on('close', () => { if (res.writableEnded) once(); });
   const end = res.end.bind(res) as (...args: unknown[]) => Response;
   res.end = ((...args: unknown[]) => {
     const result = end(...args);

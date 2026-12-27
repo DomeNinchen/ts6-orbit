@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import express from 'express';
 import { flushChangeLog } from '../utils/change-log.js';
 import { changeLogMiddleware } from './change-log.js';
@@ -16,7 +16,7 @@ test('a change is recorded once, also when the browser is gone before the answer
   let gone: Promise<void> = Promise.resolve();
   app.post('/api/servers/1/virtual-servers/1/snapshot/migrate', (_req, res) => {
     gone = new Promise((r) => { res.once('close', r); });
-    answer = () => { res.locals.bulkOutcomes = [{ id: 1, name: 'VIP', status: 'ok' }]; res.json({ outcomes: [] }); };
+    answer = () => { res.locals.bulkOutcomes = [{ id: 1, name: 'VIP', status: 'ok' }]; res.json({ outcomes: [], fill: 'x'.repeat(_req.body.size ?? 0) }); };
     if (_req.body.now) answer();
   });
   const server = app.listen(0, '127.0.0.1');
@@ -37,5 +37,13 @@ test('a change is recorded once, also when the browser is gone before the answer
     await settled();
     assert.equal(rows.length, 2);
     assert.match(rows[1].changes, /VIP/);
+    const socket = connect((server.address() as AddressInfo).port, '127.0.0.1');
+    const body = JSON.stringify({ now: true, size: 40_000_000 });
+    socket.write(`POST /api/servers/1/virtual-servers/1/snapshot/migrate HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
+    await new Promise((r) => socket.once('data', r));
+    socket.destroy();
+    await gone;
+    await settled();
+    assert.equal(rows.length, 3, 'left while the answer was being sent');
   } finally { server.close(); }
 });
