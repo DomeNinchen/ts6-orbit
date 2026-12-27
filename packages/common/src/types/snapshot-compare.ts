@@ -104,6 +104,8 @@ export type SnapshotCompareSource =
 
 /** POST body: `source` is the "before" side, `against` the "after" side (the live server when left out). */
 export interface SnapshotCompareRequest {
+  /** Match by name although both sides have the same unique id: they are known to be two servers (one is a copy). */
+  byName?: boolean;
   source: SnapshotCompareSource;
   against?: SnapshotCompareSource;
 }

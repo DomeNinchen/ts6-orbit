@@ -9,7 +9,7 @@ import type { SnapshotRestoreChannelChoice, SnapshotRestoreOutcome, SnapshotRest
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import { acquireChannelCreateLock } from './channel-create-lock.js';
-import { codeOf, messageOf, restoreBook } from './snapshot-restore.js';
+import { codeOf, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
 import { referencesTo, type QueryClient } from './id-references.js';
 import type { CurrentId } from './restored-ids.js';
 
@@ -65,13 +65,13 @@ export async function restoreChannels(
   sid: number,
   snap: ParsedSnapshot,
   choices: SnapshotRestoreChannelChoice[],
-  opts: { dryRun?: boolean; username?: string },
+  opts: RestoreOptions,
 ): Promise<SnapshotRestoreOutcome[]> {
-  const { ids, refs, foreign } = await restoreBook(client, prisma, configId, sid, snap);
+  const { ids, refs, foreign, source } = await restoreBook(client, prisma, configId, sid, snap, opts);
   const rows: Array<Record<string, string>> = await client.execute(sid, 'channellist');
   const live = new Map(rows.map((r) => [Number(r.cid), { pid: Number(r.pid), name: r.channel_name }]));
   // The channel on the server now for one of the snapshot: itself, or what it was restored as (in an earlier run too).
-  const restored = (id: number) => ids.current(snap.uid, 'channel', id, (x) => live.has(x));
+  const restored = (id: number) => ids.current(source.uid, 'channel', id, (x) => live.has(x));
   const now = (id: number): CurrentId => (!foreign && live.has(id) ? id : restored(id) ?? (foreign ? sameNamed(id) : undefined));
   const sameNamed = (id: number): number | undefined => {
     const c = snap.channels.get(id);
@@ -167,7 +167,7 @@ export async function restoreChannels(
       }
       created++;
       live.set(newId, { pid: parent, name });
-      await ids.add(snap.uid, 'channel', c.id, newId, name, opts.username ?? '');
+      await ids.add(source, 'channel', c.id, newId, name, opts.username ?? '');
 
       const permFailures: SnapshotRestorePermFailure[] = [];
       for (const [perm, v] of c.perms) {

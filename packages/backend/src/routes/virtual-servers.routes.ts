@@ -8,7 +8,7 @@ import { backupBeforeDeleting } from '../utils/bulk-backup.js';
 import { changeLogResultOf, cleanUpDeletedVirtualServer } from '../utils/virtual-server-cleanup.js';
 import type { VirtualServerDeleteResult } from '@ts6/common';
 import { backupsWithSnapshot, readBackupSnapshot } from '../utils/backups.js';
-import { compareSnapshots, readSnapshot } from '../utils/ts-snapshot.js';
+import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts-snapshot.js';
 import type {
   BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotRestoreRequest, SnapshotRestoreResult,
   SnapshotSwitchRequest, SnapshotSwitchResult,
@@ -18,7 +18,8 @@ import { ensureBulkBackup } from '../utils/bulk-backup.js';
 import { restoreGroups } from '../utils/snapshot-restore.js';
 import { restoreChannels } from '../utils/snapshot-restore-channels.js';
 import { resetItems } from '../utils/snapshot-reset.js';
-import { switchRestoredIds } from '../utils/restored-ids.js';
+import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
+import { checkMigration, migrate, undecidedPasswords } from '../utils/snapshot-migration.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const virtualServerRoutes: Router = Router({ mergeParams: true });
@@ -199,6 +200,48 @@ virtualServerRoutes.get('/:sid/snapshot/compare-sources', requireRole('admin'), 
   res.json(sources);
 });
 
+/** One side of a comparison, or what a migration takes over: read, and never stored. */
+async function readSource(req: Request, source: SnapshotCompareSource | undefined, side: string): Promise<ParsedSnapshot> {
+  const configId = parseInt(String(req.params.configId));
+  const sid = parseInt(String(req.params.sid));
+  const live = async (client: WebQueryClient, id: number) => {
+    const result = await client.execute(id, 'serversnapshotcreate');
+    return readSnapshot((Array.isArray(result) ? result[0] : result) ?? {});
+  };
+  if (source?.type === 'file') return readSnapshot(source.snapshot ?? {});
+  if (source?.type === 'backup' && typeof source.kind === 'string' && typeof source.name === 'string') return readSnapshot(readBackupSnapshot(source.kind, source.name, configId, sid));
+  if (source?.type === 'live') return live(getClient(req), sid);
+  if (source?.type === 'server' && Number.isInteger(source.configId) && Number.isInteger(source.sid) && source.sid > 0) {
+    try {
+      return await live((req.app.locals.connectionPool as ConnectionPool).getClient(source.configId), source.sid);
+    } catch (err) {
+      // Which of the two servers it was is what the admin has to know first.
+      if (err instanceof Error) err.message = `The other server: ${err.message}`;
+      throw err;
+    }
+  }
+  throw new AppError(400, `Name a snapshot file, a backup, the live server or another one for the ${side} side`);
+}
+
+/** The backup before restoring or migrating; without one nothing happens, unless the dialog says so. */
+async function backupFirst(req: Request, configId: number, sid: number, username: string): Promise<string | undefined> {
+  try {
+    return await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, username);
+  } catch (err) {
+    const reason = err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message;
+    throw new AppError(409, 'The backup before restoring failed, so nothing was restored', reason, 'BACKUP_FAILED');
+  }
+}
+
+/** The change log keeps one line per group or channel, like a bulk action (R9). */
+const restoreLog = (outcomes: SnapshotRestoreOutcome[]) => outcomes.map((o): BulkOutcome => ({
+  id: o.oldId,
+  name: `${o.name}${o.newId ? ` -> #${o.newId}${o.createdAs ? ` "${o.createdAs}"` : ''}` : ''}`,
+  status: o.status === 'created' ? 'ok' : o.status === 'failed' ? 'failed' : 'skipped',
+  ...(o.status === 'skipped' ? { reason: o.reason === 'not-in-snapshot' ? 'not-found' as const : o.reason as BulkSkipReason } : {}),
+  ...(o.message ? { message: o.message } : o.permFailures ? { message: `${o.permFailures.length} permission(s) not set` } : {}),
+}));
+
 // Two sides, each a file, a backup's snapshot of this virtual server, the live server (`against` defaults
 // to it), or another live virtual server of any connection (admins may use all). A live side is a fresh
 // snapshot read in memory and never stored (it holds the server's keys and client identities).
@@ -207,30 +250,11 @@ virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (
   try {
     const configId = parseInt(String(req.params.configId));
     const sid = parseInt(String(req.params.sid));
-    const live = async (client: WebQueryClient, id: number) => {
-      const result = await client.execute(id, 'serversnapshotcreate');
-      return readSnapshot((Array.isArray(result) ? result[0] : result) ?? {});
-    };
-    const read = async (source: SnapshotCompareSource | undefined, side: string) => {
-      if (source?.type === 'file') return readSnapshot(source.snapshot ?? {});
-      if (source?.type === 'backup' && typeof source.kind === 'string' && typeof source.name === 'string') return readSnapshot(readBackupSnapshot(source.kind, source.name, configId, sid));
-      if (source?.type === 'live') return live(getClient(req), sid);
-      if (source?.type === 'server' && Number.isInteger(source.configId) && Number.isInteger(source.sid) && source.sid > 0) {
-        try {
-          return await live((req.app.locals.connectionPool as ConnectionPool).getClient(source.configId), source.sid);
-        } catch (err) {
-          // Which of the two servers it was is what the admin has to know first.
-          if (err instanceof Error) err.message = `The other server: ${err.message}`;
-          throw err;
-        }
-      }
-      throw new AppError(400, `Name a snapshot file, a backup, the live server or another one for the ${side} side`);
-    };
     const body = (req.body ?? {}) as Partial<SnapshotCompareRequest>;
-    const [before, after] = await Promise.all([read(body.source, 'before'), read(body.against ?? { type: 'live' }, 'after')]);
+    const [before, after] = await Promise.all([readSource(req, body.source, 'before'), readSource(req, body.against ?? { type: 'live' }, 'after')]);
     const serverOf = (s: SnapshotCompareSource | undefined) => (s?.type === 'server' ? `${s.configId}:${s.sid}` : `${configId}:${sid}`);
     res.locals.dryRun = true;
-    res.json(compareSnapshots(before, after, serverOf(body.source) !== serverOf(body.against)));
+    res.json(compareSnapshots(before, after, body.byName === true || serverOf(body.source) !== serverOf(body.against)));
   } catch (err) { next(err); }
 });
 
@@ -263,29 +287,14 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     const snap = readSnapshot(snapshot ?? {});
     const dryRun = body.dryRun === true;
     const username = req.user?.username ?? 'unknown';
-    let backup: string | undefined;
-    if (!dryRun && body.skipBackup !== true) {
-      try {
-        backup = await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, username);
-      } catch (err) {
-        const reason = err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message;
-        throw new AppError(409, 'The backup before restoring failed, so nothing was restored', reason, 'BACKUP_FAILED');
-      }
-    }
+    const backup = !dryRun && body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
     const outcomes = [
       ...(choices.length ? await restoreGroups(getClient(req), req.app.locals.prisma, configId, sid, snap, choices, { dryRun, members: body.members === true, username }) : []),
       ...(channelChoices.length ? await restoreChannels(getClient(req), req.app.locals.prisma, configId, sid, snap, channelChoices, { dryRun, username }) : []),
     ];
     const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
     if (dryRun) res.locals.dryRun = true;
-    // The change log keeps one line per group, like a bulk action (R9).
-    else res.locals.bulkOutcomes = outcomes.map((o): BulkOutcome => ({
-      id: o.oldId,
-      name: `${o.name}${o.newId ? ` -> #${o.newId}${o.createdAs ? ` "${o.createdAs}"` : ''}` : ''}`,
-      status: o.status === 'created' ? 'ok' : o.status === 'failed' ? 'failed' : 'skipped',
-      ...(o.status === 'skipped' ? { reason: o.reason === 'not-in-snapshot' ? 'not-found' as const : o.reason as BulkSkipReason } : {}),
-      ...(o.message ? { message: o.message } : o.permFailures ? { message: `${o.permFailures.length} permission(s) not set` } : {}),
-    })).concat((resets ?? []).map((r): BulkOutcome => ({
+    else res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
       id: r.id,
       name: `${r.name}: ${r.key}`,
       status: r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'failed' : 'skipped',
@@ -294,6 +303,59 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     })));
     const result: SnapshotRestoreResult = { ...(dryRun ? { dryRun: true as const } : {}), outcomes, ...(resets ? { resets } : {}), ...(backup ? { backup } : {}) };
     res.json(result);
+  } catch (err) { next(err); }
+});
+
+// The migration assistant (#702): every group and channel of a snapshot file or of another virtual server
+// onto this one. dryRun = the check (rights, what cannot come along, what is here already). A run creates
+// only what is missing, after a backup, and starts only when every channel that had a password is decided.
+virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const configId = parseInt(String(req.params.configId));
+    const sid = parseInt(String(req.params.sid));
+    const body = (req.body ?? {}) as Partial<SnapshotMigrateRequest>;
+    const { source, groups = [], channels = [] } = body;
+    if (source?.type !== 'file' && source?.type !== 'server') throw new AppError(400, 'Name the snapshot file or the other server to take over from');
+    if (source.type === 'server' && source.configId === configId && source.sid === sid) throw new AppError(400, 'Choose another virtual server: this one cannot be taken over onto itself');
+    const optString = (v: unknown) => v === undefined || typeof v === 'string';
+    if (!Array.isArray(groups) || !Array.isArray(channels)
+      || !groups.every((g) => (g?.kind === 'serverGroup' || g?.kind === 'channelGroup') && Number.isInteger(g.id) && optString(g.newName))
+      || !channels.every((c) => Number.isInteger(c?.id) && optString(c.newName) && optString(c.password) && (c.noPassword === undefined || typeof c.noPassword === 'boolean'))) {
+      throw new AppError(400, 'Groups are named by kind, id and newName, channels by id, newName, password and noPassword');
+    }
+    const snap = await readSource(req, source, 'source');
+    const username = req.user?.username ?? 'unknown';
+    const run = (dryRun: boolean) => migrate(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups, channels }, { dryRun, username });
+    const preview = await run(true);
+    const sourceName = snap.server.virtualserver_name ?? '';
+    if (body.dryRun === true) {
+      res.locals.dryRun = true;
+      const result: SnapshotMigrateResult = { dryRun: true, sourceName, outcomes: preview, check: await checkMigration(getClient(req), sid, snap, preview) };
+      return res.json(result);
+    }
+    const undecided = undecidedPasswords(preview, channels);
+    if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((o) => o.name).join(', '), 'PASSWORDS_UNDECIDED');
+    const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
+    const outcomes = await run(false);
+    res.locals.bulkOutcomes = restoreLog(outcomes);
+    const result: SnapshotMigrateResult = { sourceName, outcomes, ...(backup ? { backup } : {}) };
+    res.json(result);
+  } catch (err) { next(err); }
+});
+
+// The stored assignments old id -> new id of this virtual server: shown and deleted in the assistant.
+virtualServerRoutes.get('/:sid/snapshot/restored-ids', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    res.json(await listRestoredIds(getClient(req), req.app.locals.prisma, parseInt(String(req.params.configId)), parseInt(String(req.params.sid))));
+  } catch (err) { next(err); }
+});
+
+virtualServerRoutes.delete('/:sid/snapshot/restored-ids', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const ids: unknown = req.body?.ids;
+    if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => Number.isInteger(id))) throw new AppError(400, 'Name the ids of the assignments to delete');
+    const { count } = await req.app.locals.prisma.restoredId.deleteMany({ where: { serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)), id: { in: ids } } });
+    res.json({ deleted: count });
   } catch (err) { next(err); }
 });
 

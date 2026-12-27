@@ -14,7 +14,7 @@ import type {
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { isForeign, type ParsedSnapshot, type SnapshotGroup } from './ts-snapshot.js';
 import { loadReferences, readLiveServer, referencesTo, type QueryClient, type References } from './id-references.js';
-import { RestoredIds } from './restored-ids.js';
+import { RestoredIds, type RestoreSource } from './restored-ids.js';
 
 const DUPLICATE = 1282;
 const CLIENT_GONE = 512;
@@ -31,13 +31,24 @@ const CMD = {
   channelGroup: { list: 'channelgrouplist', add: 'channelgroupadd', addPerm: 'channelgroupaddperm', delPerm: 'channelgroupdelperm', permList: 'channelgrouppermlist', id: 'cgid' },
 } as const;
 
-/** What the restore of groups and of channels both need: the stored new ids and the places naming old ones. */
-export async function restoreBook(client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot): Promise<{ ids: RestoredIds; refs: References; foreign: boolean }> {
+export interface RestoreOptions {
+  dryRun?: boolean;
+  username?: string;
+  /** The caller knows that the snapshot is from another server; one set up from this one's snapshot has the same unique id. */
+  otherServer?: boolean;
+}
+
+/**
+ * What the restore of groups and of channels both need: the stored new ids and the places naming old
+ * ones. `source` names the snapshot's server in the stored ids.
+ */
+export async function restoreBook(client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot, opts: RestoreOptions): Promise<{ ids: RestoredIds; refs: References; foreign: boolean; source: RestoreSource }> {
   const server = await readLiveServer(client, sid);
   // The ids in another server's snapshot are not the ones this server's settings mean.
-  const foreign = isForeign(snap, server.uid);
+  const foreign = opts.otherServer === true || isForeign(snap, server.uid);
+  const source = { uid: foreign && snap.uid === server.uid ? `copy:${snap.uid}` : snap.uid, name: foreign ? snap.server.virtualserver_name ?? '' : '' };
   const [ids, refs] = await Promise.all([RestoredIds.load(prisma, configId, sid, server.uid), foreign ? [] : loadReferences(prisma, configId, sid, server)]);
-  return { ids, refs, foreign };
+  return { ids, refs, foreign, source };
 }
 
 /** The name a choice creates the group under, or null when the replacement name is not usable. */
@@ -60,9 +71,9 @@ export async function restoreGroups(
   sid: number,
   snap: ParsedSnapshot,
   choices: SnapshotRestoreGroupChoice[],
-  opts: { dryRun?: boolean; members?: boolean; username?: string },
+  opts: RestoreOptions & { members?: boolean },
 ): Promise<SnapshotRestoreOutcome[]> {
-  const { ids, refs, foreign } = await restoreBook(client, prisma, configId, sid, snap);
+  const { ids, refs, foreign, source } = await restoreBook(client, prisma, configId, sid, snap, opts);
   const live: Record<SnapshotGroupKind, { ids: Set<number>; names: Set<string> } | undefined> = { serverGroup: undefined, channelGroup: undefined };
   const liveOf = async (kind: SnapshotGroupKind) => {
     if (!live[kind]) {
@@ -90,7 +101,7 @@ export async function restoreGroups(
     const references = referencesNow();
     if (name === null) { outcomes.push({ ...base, status: 'skipped', reason: 'invalid-name', members, references }); continue; }
     if (!foreign && now.ids.has(group.id)) { outcomes.push({ ...base, status: 'skipped', reason: 'still-exists', members, references: [] }); continue; }
-    const back = ids.current(snap.uid, kind, group.id, isLive);
+    const back = ids.current(source.uid, kind, group.id, isLive);
     if (back === 'ambiguous') { outcomes.push({ ...base, status: 'skipped', reason: 'ambiguous', members, references }); continue; }
     if (back !== undefined) { outcomes.push({ ...base, status: 'skipped', reason: 'already-restored', newId: back, members, references: referencesNow(back) }); continue; }
     if (now.names.has(name)) {
@@ -111,7 +122,7 @@ export async function restoreGroups(
     }
     now.ids.add(newId);
     now.names.add(name);
-    await ids.add(snap.uid, kind, group.id, newId, name, opts.username ?? '');
+    await ids.add(source, kind, group.id, newId, name, opts.username ?? '');
 
     const permFailures: SnapshotRestorePermFailure[] = [];
     for (const [perm, v] of group.perms) {
