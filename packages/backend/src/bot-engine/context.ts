@@ -140,7 +140,9 @@ export class ExecutionContext {
   hasEventField: (name: string) => boolean = () => false;
   /** Which attempt of the current action this is (Retry setting). */
   attempt = 1;
-  /** Who a kick, ban or move was about, by clid, for its next attempt: after a kick TeamSpeak cannot say any more (#703). */
+  /** An earlier attempt of the current action may have been carried out, only its answer is missing. */
+  answerLost = false;
+  /** Who a kick, ban or move was about, by clid, for the attempt after a lost answer: after a kick TeamSpeak cannot say any more (#703). */
   people = new Map<string, { uid: string; nickname: string }>();
 
   constructor(

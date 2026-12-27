@@ -13,6 +13,7 @@ import {
 } from '@ts6/common';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
+import { answerLost } from '../bot-engine/retry.js';
 import { AppError, ConnectionUnavailableError, TSApiError } from '../middleware/error-handler.js';
 import { recordChange } from './change-log.js';
 import { getChangeLogSettings } from './change-log-settings.js';
@@ -65,6 +66,25 @@ export interface TempGroupGrant {
   caseId?: number;
 }
 
+/**
+ * Puts the client into the group the row is the deadline of; when TeamSpeak refuses, the row goes and the error is thrown.
+ * After a lost answer TeamSpeak is asked; when it cannot say either, the row stays: its removal ends the membership, or finds none.
+ */
+export async function addMembership(prisma: PrismaClient, client: WebQueryClient, row: Pick<TemporaryServerGroup, 'id' | 'sid' | 'sgid' | 'cldbid'>): Promise<void> {
+  const { sid, sgid, cldbid } = row;
+  try {
+    await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
+  } catch (err) {
+    if (answerLost(err)) {
+      const groups: Array<{ sgid: string }> | null = await client.execute(sid, 'servergroupsbyclientid', { cldbid }).catch(() => null);
+      if (groups?.some((g) => Number(g.sgid) === sgid)) return;
+      if (!groups) throw new AppError(502, 'TeamSpeak did not answer, so it is not known whether the client is in the group. The deadline is kept and ends the membership', undefined, 'TEMP_GROUP_UNCONFIRMED');
+    }
+    await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
+    throw err;
+  }
+}
+
 /** Gives the group until `expiresAt`. */
 export async function grantTemporaryGroup(prisma: PrismaClient, client: WebQueryClient, grant: TempGroupGrant): Promise<TemporaryServerGroup> {
   const { setDeadline, ...data } = grant;
@@ -100,9 +120,8 @@ export async function grantTemporaryGroup(prisma: PrismaClient, client: WebQuery
   });
   if (isMember) return row;
   try {
-    await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
+    await addMembership(prisma, client, row);
   } catch (err) {
-    await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
     // 2561: someone added the client between the check and the add - the same as a member.
     if (err instanceof TSApiError && err.code === 2561) throw new AppError(409, ALREADY_MEMBER, undefined, 'ALREADY_MEMBER');
     // Measured: 2564 for the default group and the query groups, 2560 for a template or deleted group

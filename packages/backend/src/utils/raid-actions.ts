@@ -4,6 +4,7 @@ import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { TSApiError } from '../middleware/error-handler.js';
 import { parseGroupList } from './raid-detect.js';
 import { banidsOf, recordModeration, type ModerationRecord } from './moderation-history.js';
+import { addMembership } from './temporary-groups.js';
 
 // Raid protection (R15) stage 3: carries out one client's action in TeamSpeak. The service decides who and
 // when (ladder, per-minute limit, emergency stop); this file only talks to the server.
@@ -120,9 +121,8 @@ async function restrict(ctx: ActionContext, c: RaidClient, online: OnlineClient 
     },
   });
   try {
-    await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
+    await addMembership(prisma, client, row);
   } catch (err) {
-    await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
     if (err instanceof TSApiError && err.code === 2561) return { state: 'skipped', note: 'already a member of the group' };
     throw err;
   }

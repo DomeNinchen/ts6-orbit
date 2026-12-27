@@ -3933,6 +3933,7 @@
       "errors": {
         "ALREADY_MEMBER": "The client is already a permanent member of this group. Use \"Set deadline\" on the member instead.",
         "TEMP_GROUP_EXISTS": "This client already has a deadline for this group. Change that one instead.",
+        "TEMP_GROUP_UNCONFIRMED": "TeamSpeak did not answer, so it is not known whether the client is in the group. The deadline is kept and ends the membership.",
         "GROUP_NOT_ASSIGNABLE": "Clients cannot be put into this group (default, query or template group).",
         "CLIENT_NOT_FOUND": "This client no longer exists in the client database.",
         "TEMP_GROUP_ENDED": "This membership has already ended."

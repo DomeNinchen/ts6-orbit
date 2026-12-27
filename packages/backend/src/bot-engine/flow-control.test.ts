@@ -146,12 +146,15 @@ test('a kick, a ban and a move of a flow go into the moderation history, a test 
   const answer = (cmd: string, p: any) => {
     if (cmd === 'clientinfo') return [{ client_unique_identifier: `uid${p.clid}=`, client_nickname: 'Joe', client_type: p.clid === '9' ? '1' : '0' }];
     if (cmd === 'clientlist') return [{ clid: '4', client_type: '0', client_unique_identifier: 'uid4=', client_nickname: 'Idle', client_idle_time: '9999999', cid: '1' }, { clid: '7', client_type: '0', client_unique_identifier: 'uid7=', client_nickname: 'Joe', client_idle_time: '0', cid: '1' }];
+    if (cmd === 'banadd') return [{ banid: '13' }];
     return cmd === 'banclient' ? [{ banid: '11' }, { banid: '12' }] : [];
   };
   await withEngine(async ({ prisma, engine }) => {
     const queue = await prisma.supportQueue.create({ data: { serverConfigId: 1, sid: 1, channelId: 6, settings: '{}' } });
     const flow = await addFlow(prisma, engine, chain([
       n('queue', 'action_supportEnqueue', { queueId: String(queue.id) }), n('move', 'action_move', { channelId: '5' }), n('kick', 'action_kick', { reasonid: 4, reason: 'Out' }), n('ban', 'action_ban', { time: '60', reason: 'Spam' }),
+      n('wq', 'action_webquery', { command: 'clientkick', params: { clid: '7', reasonid: '5', reasonmsg: 'Flood' } }),
+      n('rule', 'action_webquery', { command: 'banadd', params: { uid: 'uid8=', time: '30' } }), n('unban', 'action_webquery', { command: 'bandel banid=11' }),
       n('afk', 'action_afkMover', { afkChannelId: '8', idleThresholdSeconds: 60 }), n('idle', 'action_idleKicker', { idleThresholdSeconds: 60, reason: 'Idle' }),
     ]));
     await engine.flowRunner.test(engine.flows.get(flow), engine.flows.get(flow).flowData.nodes[0].id, 'webhook', { clid: '7' });
@@ -159,7 +162,8 @@ test('a kick, a ban and a move of a flow go into the moderation history, a test 
     await fire(prisma, engine, flow, 'completed');
     const rows = await prisma.moderationAction.findMany({ orderBy: { id: 'asc' } });
     assert.deepEqual(rows.map((r) => [r.kind, r.clientUid, r.source, r.actor, r.reason, r.channelId, r.durationSeconds, r.banids]), [
-      ['move', 'uid7=', 'flow', 'F', null, 6, null, null], ['move', 'uid7=', 'flow', 'F', null, 5, null, null], ['channel-kick', 'uid7=', 'flow', 'F', 'Out', null, null, null], ['ban', 'uid7=', 'flow', 'F', 'Spam', null, 60, ',11,12,'],
+      ['move', 'uid7=', 'flow', 'F', null, 6, null, null], ['move', 'uid7=', 'flow', 'F', null, 5, null, null], ['channel-kick', 'uid7=', 'flow', 'F', 'Out', null, null, null], ['ban', 'uid7=', 'flow', 'F', 'Spam', null, 60, ',12,'],
+      ['kick', 'uid7=', 'flow', 'F', 'Flood', null, null, null], ['ban', 'uid8=', 'flow', 'F', null, null, 30, ',13,'],
       ['move', 'uid4=', 'flow', 'F', null, 8, null, null], ['kick', 'uid4=', 'flow', 'F', 'Idle', null, null, null],
     ]);
     await fire(prisma, engine, flow, 'completed', { clid: '9' });

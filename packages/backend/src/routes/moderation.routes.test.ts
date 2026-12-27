@@ -43,6 +43,10 @@ const people: Record<string, { cldbid: string; nickname: string; clid: string; g
 const byDb = (cldbid: unknown) => Object.entries(people).find(([, p]) => p.cldbid === String(cldbid));
 let banid = 100;
 let liveBans: number[] = [];
+/** How giving a group goes wrong: never got there, carried out but the answer is lost, and nothing after it answers either. */
+let add: '' | 'unreached' | 'lost' | 'silent' = '';
+/** Clients TeamSpeak does not let into this channel. */
+let closed: Record<string, string> = {};
 const ts = {
   async execute(_sid: number, cmd: string, p: any = {}): Promise<any> {
     switch (cmd) {
@@ -50,17 +54,26 @@ const ts = {
       case 'clientdbinfo': { const [uid, x] = byDb(p.cldbid)!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_lastconnected: '1700000000', client_database_id: x.cldbid }]; }
       case 'clientinfo': { const [uid, x] = Object.entries(people).find(([, y]) => y.clid === String(p.clid))!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_type: '0' }]; }
       case 'clientlist': return Object.entries(people).map(([uid, x]) => ({ clid: x.clid, cid: x.cid ?? '1', client_type: '0', client_unique_identifier: uid, client_nickname: x.nickname, client_database_id: x.cldbid, client_servergroups: x.groups.join(',') || '9' }));
-      case 'servergroupsbyclientid': { const g = byDb(p.cldbid)![1].groups; return (g.length ? g : ['9']).map((sgid) => ({ sgid })); }
+      case 'servergroupsbyclientid': {
+        if (add === 'silent' && byDb(p.cldbid)![1].groups.includes('8')) throw new TSApiError(-1, 'no answer', undefined, 'ECONNABORTED');
+        const g = byDb(p.cldbid)![1].groups; return (g.length ? g : ['9']).map((sgid) => ({ sgid })); }
       case 'servergrouplist': return [['6', 'Admins'], ['8', 'Muted'], ['9', 'Guest']].map(([sgid, name]) => ({ sgid, name, type: '1' }));
       case 'serverinfo': return [{ virtualserver_default_server_group: '9' }];
-      case 'servergroupaddclient': byDb(p.cldbid)![1].groups.push(String(p.sgid)); return [];
+      case 'servergroupaddclient':
+        if (add !== 'unreached') byDb(p.cldbid)![1].groups.push(String(p.sgid));
+        if (add) throw new TSApiError(-1, 'no answer', undefined, add === 'unreached' ? 'ECONNREFUSED' : 'ECONNABORTED');
+        return [];
+      case 'servergroupdel': return [];
       case 'servergroupdelclient': { const x = byDb(p.cldbid)![1]; x.groups = x.groups.filter((g) => g !== String(p.sgid)); return []; }
       case 'banclient': return [{ banid: String(++banid) }, { banid: String(++banid) }];
       case 'banadd': return [{ banid: String(++banid) }];
       case 'banlist': return liveBans.map((id) => ({ banid: String(id) }));
       case 'channellist': return [{ cid: '1', channel_flag_default: '1' }, { cid: '7', channel_flag_default: '0' }];
       case 'clientkick': if (String(p.clid) === '404') throw new TSApiError(512, 'invalid clientID'); return [];
-      case 'clientmove': case 'bandel': case 'bandelall': return [];
+      case 'clientmove': if (closed[p.clid] === String(p.cid)) throw new TSApiError(781, 'invalid channel password'); return [];
+      case 'whoami': return [{ client_id: '90', client_channel_id: '1' }];
+      case 'channelcreate': return [{ cid: '70' }];
+      case 'channeldelete': case 'bandel': case 'bandelall': return [];
     }
     throw new Error(`unexpected ${cmd}`);
   },
@@ -181,6 +194,25 @@ test('punishment groups: only those an admin named, for a time, kept with the ca
   assert.deepEqual([(await revoke()).json.state, people['joe='].groups], ['revoked', []]);
   assert.equal((await revoke()).json.code, 'TEMP_GROUP_ENDED');
 
+  // The answer to giving the group is missing: never a membership without a deadline, never a deadline for nothing.
+  const states = async () => (await call('GET', `/moderation/cases/${c.id}`, MOD)).json.punishments.map((p: any) => p.state);
+  add = 'unreached';
+  assert.equal((await give(8)).status, 502);
+  assert.deepEqual([await states(), people['joe='].groups], [['revoked'], []]);
+  add = 'lost';
+  assert.equal((await give(8)).status, 201, 'TeamSpeak says the client is in it');
+  await prisma.temporaryServerGroup.deleteMany({ where: { state: 'active' } });
+  people['joe='].groups = [];
+  add = 'silent';
+  assert.equal((await give(8)).json.code, 'TEMP_GROUP_UNCONFIRMED');
+  add = '';
+  assert.deepEqual(await states(), ['active', 'revoked']);
+  // The group is deleted: the running one can still be switched to the group a restore makes of it.
+  await call('DELETE', '/server-groups/8', ADMIN, { skipBackup: true });
+  assert.deepEqual(await states(), ['active', 'revoked']);
+  await prisma.temporaryServerGroup.deleteMany({ where: { state: 'active' } });
+  people['joe='].groups = [];
+
   await prisma.temporaryServerGroup.create({ data: { serverConfigId: 1, sid: 1, sgid: 8, cldbid: 20, clientUid: 'joe=', clientNickname: 'Joe', expiresAt: new Date(0), grantedBy: 'x', state: 'revoked', endedAt: new Date(0) } });
   assert.equal(await pruneTempGroups(prisma, Date.now() + 1000 * 24 * HOUR), 1, 'only the one without a case');
   await prisma.moderationCase.deleteMany();
@@ -293,13 +325,29 @@ test('the history in the odd cases: what is over, what only half worked, what ha
   await prisma.supportQueue.update({ where: { id: queue.id }, data: { channelId: 7 } });
   people['joe='].cid = '7';
   await call('POST', `/support-queue/cases/${(await waiting()).id}/remove`, ADMIN);
+  // Taken over by Vip: both go into the room; when Vip cannot, Joe is moved back (nothing to keep) or stays there (kept).
+  await prisma.supportQueue.update({ where: { id: queue.id }, data: { settings: JSON.stringify({ supporterGroupIds: [6] }) } });
+  const removed = await kinds();
+  await prisma.moderationAction.deleteMany();
+  const takes = async (id: number) => { const r = await call('POST', `/support-queue/cases/${id}/take`, ADMIN, { supporterClid: 6 }); const k = await kinds(); await prisma.moderationAction.deleteMany(); return [r.status, k]; };
+  assert.deepEqual(await takes((await waiting()).id), [200, [['move', 'Joe', 70, null], ['move', 'Vip', 70, null]]]);
+  closed = { 6: '70' };
+  assert.deepEqual(await takes((await waiting()).id), [502, []]);
+  closed = { 6: '70', 5: '7' };
+  const stuck = await waiting();
+  assert.deepEqual(await takes(stuck.id), [502, [['move', 'Joe', 70, null]]]);
+  closed = {};
+  people['joe='].cid = '70';
+  assert.equal((await call('POST', `/support-queue/cases/${stuck.id}/bring-back`, ADMIN)).status, 200);
+  assert.deepEqual([removed, await kinds()], [[['move', 'Joe', 1, null]], [['move', 'Joe', 7, null]]]);
+  await prisma.moderationAction.deleteMany();
   app.locals.ipBans = { isBlocked: () => false, assertBannable: async (ip: string) => ({ ip }) };
   const journal = (body: object) => fetch(`${base.split('/servers')[0]}/connection-journal/bans/ts`, {
     method: 'POST', headers: { authorization: `Bearer ${ADMIN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ip: '10.0.0.1', configId: 1, virtualServerId: 1, duration: 60, nickname: 'Joe', ...body }),
   });
   assert.equal((await journal({ uid: 'joe=' })).status, 201);
   assert.equal((await journal({})).status, 201);
-  assert.deepEqual(await kinds(), [['move', 'Joe', 1, null], ['ban', 'Joe', null, null]]);
+  assert.deepEqual(await kinds(), [['ban', 'Joe', null, null]]);
   delete app.locals.ipBans;
   await prisma.moderationAction.deleteMany();
 });

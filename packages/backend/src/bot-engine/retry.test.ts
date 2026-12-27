@@ -137,6 +137,10 @@ test('"done already" counts as success from the 2nd attempt on, with a note in t
   assert.deepEqual(lost.sent.filter((c) => c.command === 'clientpoke').map((c) => c.params.msg), ['ok 2']);
   assert.ok(lost.logs.some((l) => /^Attempt 2: clientkick is done already \(ts 512\)/.test(l)), lost.logs.join('\n'));
   assert.deepEqual(lost.history.map((h) => [h.kind, h.clientUid]), [['kick', 'uid=']], 'the moderation file has the kick, once');
+  // Refused for sure the first time, then the client left by itself: nobody was kicked, whatever the 512 says.
+  const left = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED'), ts(512)]);
+  await left.runner.execute(left.info, 't', 'webhook', EVENT);
+  assert.deepEqual([left.status.at(-1), left.history], ['completed', []]);
   // Another answer than "done already" stays the failure it is.
   const other = rig(kickFlow(3), [ts(-1, 'ECONNRESET'), ts(2568)]);
   await other.runner.execute(other.info, 't', 'webhook', EVENT);

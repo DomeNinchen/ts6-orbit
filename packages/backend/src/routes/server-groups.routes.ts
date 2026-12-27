@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { TEMP_GROUP_NOTES } from '@ts6/common';
+import { TEMP_GROUP_OPEN_STATES } from '@ts6/common';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -60,17 +60,14 @@ serverGroupRoutes.delete('/:sgid', requirePermission('groups.edit'), async (req:
     const backup = await backupBeforeDeleting(req);
     if (backup) res.setHeader(BACKUP_HEADER, backup);
     const result = await getClient(req).execute(getSid(req), 'servergroupdel', { sgid: String(req.params.sgid), force: 1 });
-    // A deleted group protects nobody and has no memberships left to end; drop its rows so the lists stay what the server has.
+    // A deleted group protects nobody; drop its rows so the lists stay what the server has.
     const sgid = Number(req.params.sgid);
     if (Number.isInteger(sgid)) {
       const where = { serverConfigId: parseInt(String(req.params.configId)), sid: getSid(req), sgid };
       await req.app.locals.prisma.protectedServerGroup.deleteMany({ where });
-      // A punishment stays on its moderation case, as over.
-      await req.app.locals.prisma.temporaryServerGroup.updateMany({
-        where: { ...where, caseId: { not: null }, endedAt: null },
-        data: { state: 'already-removed', error: TEMP_GROUP_NOTES.groupGone, nextAttemptAt: null, pendingNotice: null, endedAt: new Date() },
-      });
-      await req.app.locals.prisma.temporaryServerGroup.deleteMany({ where: { ...where, caseId: null } });
+      // Deadlines still running stay: a restore brings the members back under a new id, and only a row that is there can be
+      // switched to it. Without one they end by themselves (2560). A punishment stays on its moderation case (#703) anyway.
+      await req.app.locals.prisma.temporaryServerGroup.deleteMany({ where: { ...where, caseId: null, state: { notIn: [...TEMP_GROUP_OPEN_STATES] } } });
     }
     res.json(result);
   } catch (err) { next(err); }
