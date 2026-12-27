@@ -6,7 +6,7 @@ import { TS_EVENTS, type TSEventName } from './events.js';
 // (the flow test pre-fills these); `more` lists the rest. `changes`: the event also
 // carries every changed property under its own name (channel_name, virtualserver_name,
 // a new channel's flags), which differs from event to event. null: not measured -
-// nothing reliable to show.
+// nothing reliable to show. The fields of kicks and bans were added on 6.0.0-beta15 (2026-12-27).
 
 export interface TSEventFields {
   main: readonly string[];
@@ -28,8 +28,8 @@ export const TS_EVENT_FIELDS: Readonly<Record<TSEventName, TSEventFields | null>
       'client_badges', 'client_myteamspeak_id', 'client_integrations', 'client_myteamspeak_avatar', 'client_signed_badges', 'client_user_tag',
     ],
   },
-  [TS_EVENTS.CLIENT_LEFT]: { main: ['clid', 'reasonid', 'reasonmsg', 'cfid', 'ctid'], more: [] },
-  [TS_EVENTS.CLIENT_MOVED]: { main: ['clid', 'ctid', 'cfid', 'reasonid', ...INVOKER], more: [] },
+  [TS_EVENTS.CLIENT_LEFT]: { main: ['clid', 'reasonid', 'reasonmsg', 'cfid', 'ctid'], more: [...INVOKER, 'bantime'] }, // more: kicks and bans only
+  [TS_EVENTS.CLIENT_MOVED]: { main: ['clid', 'ctid', 'cfid', 'reasonid', ...INVOKER], more: ['reasonmsg'] }, // more: a kick from the channel
   [TS_EVENTS.SERVER_EDITED]: { main: [...INVOKER], more: [], changes: true },
   [TS_EVENTS.CHANNEL_EDITED]: { main: ['cid', 'reasonid', ...INVOKER], more: [], changes: true },
   [TS_EVENTS.CHANNEL_DESCRIPTION_CHANGED]: { main: ['cid'], more: [] },

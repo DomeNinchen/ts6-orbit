@@ -1,4 +1,4 @@
-import type { CommandTriggerData, EventTriggerData, SupportTriggerData } from '@ts6/common';
+import { RECORDING_TRIGGER_FIELDS, SUPPORT_TRIGGER_FIELDS, TS_EVENT_FIELDS, TS_EVENTS, type CommandTriggerData, type EventTriggerData, type SupportTriggerData, type TriggerNodeData, type TSEventName } from '@ts6/common';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // What a trigger node makes of an incoming event, as pure functions: the engine
@@ -67,7 +67,7 @@ export function webhookSecretMatches(expected: string, provided: string): boolea
   return timingSafeEqual(digest(expected), digest(provided));
 }
 
-/** How far a signed call's timestamp may lie from the server's clock, either way; also how long a used signature is remembered. */
+/** How far a signed call's timestamp may lie from the server's clock, either way. */
 export const WEBHOOK_SIGNATURE_WINDOW_MS = 5 * 60_000;
 
 export type WebhookSignatureResult = 'ok' | 'bad' | 'stale';
@@ -91,24 +91,6 @@ export function webhookSignatureCheck(
 }
 
 /**
- * Signatures already used, per trigger, for as long as their timestamp is accepted: a call
- * recorded and sent again is refused. In memory only, so the first window after a restart
- * accepts a repeat once (his decision: no table for this).
- */
-export class SignatureReplayGuard {
-  private used = new Map<string, number>();
-
-  /** True the first time this key is seen within the window, false for a repeat. */
-  firstUse(key: string, nowMs: number): boolean {
-    for (const [k, until] of this.used) if (until <= nowMs) this.used.delete(k);
-    if (this.used.has(key)) return false;
-    // Long enough to outlive the timestamp: up to one window ahead of now, plus one behind.
-    this.used.set(key, nowMs + 2 * WEBHOOK_SIGNATURE_WINDOW_MS);
-    return true;
-  }
-}
-
-/**
  * The secret a webhook call sent and whether it came from the address (`?secret=`). The
  * X-Webhook-Secret header wins when both are there; the address is read only while allowed.
  */
@@ -128,6 +110,26 @@ export function webhookEventData(path: string, method: string, body: unknown, qu
     webhook_body: JSON.stringify(body || {}),
     webhook_query: JSON.stringify(rest),
   };
+}
+
+/**
+ * Whether a trigger's event data can carry this field, for the switch "missing variables are errors": a field that this one
+ * event came without is empty, not missing. Webhook and cron triggers always bring all of theirs. Any name
+ * passes for an event nobody has measured and for a trigger that is no longer in the flow.
+ */
+export function triggerHasField(trigger: TriggerNodeData | undefined, name: string): boolean {
+  if (!trigger) return true;
+  // Real events bring all of these; the test panel's sample can leave some out.
+  if (trigger.triggerType === 'support') return (SUPPORT_TRIGGER_FIELDS as readonly string[]).includes(name);
+  if (trigger.triggerType === 'recording') return (RECORDING_TRIGGER_FIELDS as readonly string[]).includes(name);
+  const isCommand = trigger.triggerType === 'command';
+  if (trigger.triggerType !== 'event' && !isCommand) return false;
+  const eventName = isCommand ? TS_EVENTS.TEXT_MESSAGE : (trigger as EventTriggerData).eventName as TSEventName;
+  // Only a private message names its target; a command adds the sender as clid.
+  if (eventName === TS_EVENTS.TEXT_MESSAGE && (name === 'target' || (isCommand && name === 'clid'))) return true;
+  const fields = TS_EVENT_FIELDS[eventName];
+  // An edit event brings every changed property under its own name.
+  return !fields || fields.main.includes(name) || fields.more.includes(name) || (!!fields.changes && /^(channel|virtualserver)_/.test(name));
 }
 
 /** A support trigger bound to one queue ignores the others: the mismatch, or null when it would start the flow. */

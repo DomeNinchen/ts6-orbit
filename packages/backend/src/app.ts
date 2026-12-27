@@ -99,7 +99,7 @@ export function createApp(): Express {
   app.all('/api/bots/webhook/*path', ...webhookIngress(), (req, res) => {
     const engine = req.app.locals.botEngine;
     if (!engine) return res.status(503).json({ error: 'Bot engine not running' });
-    engine.handleWebhookRequest(req, res);
+    return engine.handleWebhookRequest(req, res); // a rejection goes to the error handler
   });
 
   app.use(express.json({ limit: '10mb' }));
@@ -349,6 +349,8 @@ export function createApp(): Express {
     { method: 'POST', path: '/:botId/disable', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/executions', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/executions/:execId/logs', permission: 'bots.manage' },
+    { method: 'POST', path: '/:botId/executions/:execId/cancel', permission: 'bots.manage' },
+    { method: 'POST', path: '/:botId/executions/:execId/rerun', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/test', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/export', permission: 'bots.manage' },
     // Another virtual server is admin only, checked in the route (like an import).

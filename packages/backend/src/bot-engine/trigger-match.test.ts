@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
   eventFilterMismatch, matchCommand, supportQueueMismatch, webhookEventData, webhookSecretFrom, webhookSecretMatches,
-  webhookSignatureCheck, SignatureReplayGuard, WEBHOOK_SIGNATURE_WINDOW_MS,
+  triggerHasField, webhookSignatureCheck, WEBHOOK_SIGNATURE_WINDOW_MS,
 } from './trigger-match.js';
 
 test('webhook signature: HMAC over "<timestamp>.<raw body>", inside the time window', () => {
@@ -34,13 +34,27 @@ test('webhook signature: HMAC over "<timestamp>.<raw body>", inside the time win
   assert.equal(webhookSignatureCheck(secret, ts, sign(ts, Buffer.alloc(0)), Buffer.alloc(0), now), 'ok');
 });
 
-test('signature replay guard: a key is accepted once until it expires', () => {
-  const guard = new SignatureReplayGuard();
-  assert.equal(guard.firstUse('1:t:sig', 0), true);
-  assert.equal(guard.firstUse('1:t:sig', 1000), false, 'repeat');
-  assert.equal(guard.firstUse('2:t:sig', 1000), true, 'another trigger keeps its own list');
-  assert.equal(guard.firstUse('1:t:sig', 2 * WEBHOOK_SIGNATURE_WINDOW_MS - 1), false, 'still inside');
-  assert.equal(guard.firstUse('1:t:sig', 2 * WEBHOOK_SIGNATURE_WINDOW_MS), true, 'expired after both windows');
+test('fields a trigger can bring: known ones even when this event came without them, a typo never', () => {
+  const event = (eventName: string) => ({ triggerType: 'event' as const, label: '', eventName });
+  assert.equal(triggerHasField(event('notifycliententerview'), 'client_nickname'), true);
+  assert.equal(triggerHasField(event('notifycliententerview'), 'client_nicknam'), false);
+  // An edit event brings every changed property under its own name.
+  assert.equal(triggerHasField(event('notifychanneledited'), 'channel_topic'), true);
+  assert.equal(triggerHasField(event('notifychanneledited'), 'topic'), false);
+  // Only a private message names its target; a command adds the sender as clid.
+  assert.equal(triggerHasField(event('notifytextmessage'), 'target'), true);
+  assert.equal(triggerHasField(event('notifytextmessage'), 'clid'), false);
+  assert.equal(triggerHasField(cmd(), 'clid'), true);
+  assert.equal(triggerHasField(cmd(), 'command_arg'), false);
+  assert.equal(triggerHasField({ triggerType: 'cron', label: '', cronExpression: '* * * * *' }, 'clid'), false);
+  // A kick or a ban brings more than an ordinary leave or move.
+  assert.equal(triggerHasField(event('notifyclientleftview'), 'invokername'), true);
+  assert.equal(triggerHasField(event('notifyclientmoved'), 'reasonmsg'), true);
+  assert.equal(triggerHasField({ triggerType: 'recording', label: '', recordingEvent: 'started', excludeServerGroups: '', excludeChannels: '' }, 'client_nickname'), true);
+  assert.equal(triggerHasField({ triggerType: 'support', label: '', supportEvent: 'taken', queueId: '' }, 'queue_nam'), false);
+  // An event nobody has measured, and a trigger that is gone from the flow: no telling, so nothing is missing.
+  assert.equal(triggerHasField(event('notifytokenused'), 'anything'), true);
+  assert.equal(triggerHasField(undefined, 'anything'), true);
 });
 
 const cmd = (extra: object = {}) => ({ triggerType: 'command' as const, label: '', commandPrefix: '!', commandName: 'hilfe', ...extra });

@@ -17,7 +17,7 @@ function setup(limit: number) {
 
   // Every started execution waits until the test lets it finish.
   const pending: Array<() => void> = [];
-  engine.flowRunner = { execute: () => new Promise<void>((resolve) => pending.push(resolve)) };
+  engine.flowRunner = { execute: () => new Promise<void>((resolve) => pending.push(resolve)), cancelFlow: async () => {} };
 
   for (const id of [1, 2]) {
     engine.flows.set(id, { id, name: `flow ${id}`, flowData: { nodes: [], edges: [] }, triggerNodes: [] });

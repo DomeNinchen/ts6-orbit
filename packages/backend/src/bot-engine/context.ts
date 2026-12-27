@@ -2,7 +2,7 @@ import { Parser } from 'expr-eval-fork';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { commaListHasExact } from '../utils/group-match.js';
 import type { FlowTestTrace } from './flow-test-trace.js';
-import { asVariableType, normalizeVariableValue, typedVariableValue, type VariableScope, type VariableType } from '@ts6/common';
+import { asVariableType, normalizeVariableValue, typedVariableValue, type FlowNode, type VariableScope, type VariableType } from '@ts6/common';
 
 // shortcut: one backend process runs every flow, so an in-process queue per variable is enough;
 // a second process writing the same database would need a database-side lock.
@@ -21,6 +21,22 @@ export const globalVariableLockKey = (configId: number, sid: number, name: strin
 
 /** A write that does not fit the variable's type (#50): the node's error output takes it, or the run fails with this message. */
 export class VariableTypeError extends Error {}
+
+/** The flow's switch "missing variables are errors" is on and a node read one that does not exist: ends the run, no error output takes it (#701). */
+export class MissingVariableError extends Error {}
+
+/** Set only when something failed or was tried again, so a flow may read them any time. */
+const OPTIONAL_TEMPS = new Set(['lastError', 'attempts']);
+
+/** What everything one execution runs shares, the subflows it calls included: how to cancel it, and where it is. */
+export interface RunHandle {
+  flowId: number;
+  /** Unset until its row is written. */
+  executionId?: number;
+  abort: AbortController;
+  /** The node it works on, or waits in, right now. */
+  node?: FlowNode;
+}
 
 function checkedValue(name: string, value: string, type: VariableType): string {
   const r = normalizeVariableValue(value, type);
@@ -117,6 +133,13 @@ export class ExecutionContext {
   deadline?: number;
   /** Inside a subflow: its name (for a test's steps and variables). */
   subflowName?: string;
+  run: RunHandle;
+  /** The flow's switch "missing variables are errors" (#701); the subflows it calls follow it too. */
+  strict = false;
+  /** Whether the trigger's events can carry this field: one this event came without is empty, not missing. */
+  hasEventField: (name: string) => boolean = () => false;
+  /** Which attempt of the current action this is (Retry setting). */
+  attempt = 1;
 
   constructor(
     private prisma: PrismaClient,
@@ -131,6 +154,7 @@ export class ExecutionContext {
     public readonly trace?: FlowTestTrace,
   ) {
     this.rootFlowId = flowId;
+    this.run = { flowId, executionId, abort: new AbortController() };
     this.exprParser = new Parser();
     // Register custom functions for expression evaluation
     this.exprParser.functions.contains = (str: string, substr: string) => String(str).includes(String(substr)) ? 1 : 0;
@@ -174,6 +198,33 @@ export class ExecutionContext {
     }
   }
 
+  /** With the flow's switch on, a variable that does not exist ends the run; else it reads as empty, as ever. */
+  private missing(name: string, why: string): void {
+    if (!this.strict) return;
+    const node = this.run.node;
+    throw new MissingVariableError(`Missing variable ${name} at node '${node?.data.label || node?.id || '?'}'${this.subflowName ? ` of subflow '${this.subflowName}'` : ''}: ${why}`);
+  }
+
+  private missingEvent(field: string): void {
+    if (this.eventData[field] === undefined && !this.hasEventField(field)) this.missing(`event.${field}`, `the trigger has no field '${field}'`);
+  }
+
+  /** A field of the event that an action uses by itself, without a placeholder. */
+  eventField(field: string): string | undefined {
+    this.missingEvent(field);
+    return this.eventData[field];
+  }
+
+  /** The strict check for a temp variable a node reads by its name (a placeholder's first part, a Loop's list). */
+  requireTemp(name: string): void {
+    if (!this.tempVars.has(name) && !OPTIONAL_TEMPS.has(name)) this.missing(`temp.${name}`, 'nothing in this run has set it');
+  }
+
+  /** Marks an output as set although its action had nothing to say, so reading it is no missing variable. */
+  declareTemp(name: string): void {
+    if (!this.tempVars.has(name)) this.tempVars.set(name, undefined);
+  }
+
   async resolveTemplate(template: string): Promise<string> {
     if (!template || !template.includes('{{')) return template;
 
@@ -195,6 +246,7 @@ export class ExecutionContext {
         if (this.eventData[key] !== undefined) {
           value = this.eventData[key];
         } else {
+          this.missingEvent(key.split('.', 1)[0]);
           const firstDot = key.indexOf('.');
           if (firstDot > 0) {
             const topKey = key.substring(0, firstDot);
@@ -220,6 +272,7 @@ export class ExecutionContext {
         const dotPath = path.substring(5);
         // Support nested access: temp.server.virtualserver_clientsonline
         const firstDot = dotPath.indexOf('.');
+        this.requireTemp(dotPath.split('.', 1)[0]);
         if (firstDot === -1) {
           const raw = this.tempVars.get(dotPath);
           // If value is an object/array, serialize as JSON so {{temp.apiResult}} returns valid JSON text
@@ -238,6 +291,7 @@ export class ExecutionContext {
       } else if (path.startsWith('time.')) {
         const key = path.substring(5);
         const tv = getTimeValues(this.timezone);
+        if (tv[key] == null) this.missing(path, 'there is no such time value');
         value = tv[key] != null ? String(tv[key]) : '';
       } else if (path.startsWith('exec.')) {
         const key = path.substring(5);
@@ -247,8 +301,10 @@ export class ExecutionContext {
           case 'configId': value = String(this.configId); break;
           case 'sid': value = String(this.sid); break;
           case 'triggerType': value = this.triggerType; break;
-          default: value = '';
+          default: this.missing(path, 'there is no such value'); value = '';
         }
+      } else {
+        this.missing(path, 'a placeholder starts with event., var., global., temp., time. or exec.');
       }
 
       if (filter) value = this.applyFilter(value, filter);
@@ -265,6 +321,9 @@ export class ExecutionContext {
       const result = this.exprParser.evaluate(expression, scope);
       return !!result;
     } catch (err: any) {
+      if (err instanceof MissingVariableError) throw err;
+      const unknown = /^undefined variable: (.+)$/.exec(err.message)?.[1];
+      if (unknown) this.missing(unknown, 'a name in an expression starts with event., var., global., temp. or time.');
       console.warn(`[ExecutionContext] Expression evaluation failed: "${expression}" — ${err.message}`);
       if (this.trace?.step) this.trace.step.conditionError = err.message;
       return false;
@@ -291,8 +350,16 @@ export class ExecutionContext {
     return record ? { value: record.value, type: asVariableType(record.type) } : null;
   }
 
+  /** A stored variable a node names; use storedVariable for what an action keeps for itself. */
   async getVariable(name: string, scope: VariableScope = 'flow'): Promise<string> {
-    return (await this.readVariable(name, scope))?.value ?? '';
+    const row = await this.readVariable(name, scope);
+    if (!row) this.missing(`${scope === 'global' ? 'global' : 'var'}.${name}`, scope === 'global' ? 'the virtual server has no such global variable' : 'the flow has no such variable');
+    return row?.value ?? '';
+  }
+
+  /** An action's own bookkeeping: '' before its first run, whatever the switch for missing variables says. */
+  async storedVariable(name: string): Promise<string> {
+    return (await this.readVariable(name, 'flow'))?.value ?? '';
   }
 
   /** Sets a variable; with a type check when the variable (or the writing node) has a type other than text. */
@@ -370,10 +437,13 @@ export class ExecutionContext {
     child.rootFlowId = this.rootFlowId;
     child.deadline = Math.min(deadline, this.deadline ?? Infinity);
     child.startedAt = this.startedAt;
+    child.pausedMs = this.pausedMs;
     child.nodeVisits = this.nodeVisits;
     child.secretValues = this.secretValues;
     child.createdChannels = this.createdChannels;
     child.releaseChannelLock = this.releaseChannelLock;
+    child.run = this.run;
+    child.strict = this.strict;
     return child;
   }
 
@@ -397,8 +467,8 @@ export class ExecutionContext {
 
   /** What a waiting execution keeps in the database so a restart can go on with it (see FlowRunner's Delay). */
   saveState(): string {
-    // undefined would come back as null; left out, it stays undefined.
-    const temp = [...this.tempVars].filter(([, value]) => value !== undefined);
+    // undefined would come back as null; the name alone comes back as undefined, set but empty (see declareTemp).
+    const temp = [...this.tempVars].map(([name, value]) => (value === undefined ? [name] : [name, value]));
     return JSON.stringify({ temp, nodeVisits: this.nodeVisits, timezone: this.timezone, pausedMs: this.pausedMs });
   }
 
@@ -431,8 +501,10 @@ export class ExecutionContext {
     for (const { name, value, type } of globalRecords) global[name] = typedVariableValue(value, asVariableType(type));
     for (const [name, value] of this.trace?.vars ?? []) {
       const typed = typedVariableValue(value, this.trace!.varTypes.get(name) ?? 'text');
+      // What this test wrote to the variables of this flow or subflow, see traceKey.
+      const own = this.subflowName ? `${this.subflowName} › ` : '';
       if (name.startsWith('global.')) global[name.substring(7)] = typed;
-      else vars[name] = typed;
+      else if (name.startsWith(own)) vars[name.substring(own.length)] = typed;
     }
 
     // Build temp namespace
@@ -449,6 +521,20 @@ export class ExecutionContext {
       time[k] = isNaN(num) ? v : num;
     }
 
-    return { event, var: vars, global, temp, time };
+    if (!this.strict) return { event, var: vars, global, temp, time };
+    // Asked only for what the expression really reads: the part behind a false 'and' does not count.
+    const watch = (values: Record<string, any>, check: (name: string) => void) => new Proxy(values, {
+      get: (target, name) => {
+        if (typeof name === 'string' && !Object.hasOwn(target, name)) check(name);
+        return Reflect.get(target, name);
+      },
+    });
+    return {
+      event: watch(event, (n) => this.missingEvent(n)),
+      var: watch(vars, (n) => this.missing(`var.${n}`, 'the flow has no such variable')),
+      global: watch(global, (n) => this.missing(`global.${n}`, 'the virtual server has no such global variable')),
+      temp: watch(temp, (n) => this.requireTemp(n)),
+      time: watch(time, (n) => this.missing(`time.${n}`, 'there is no such time value')),
+    };
   }
 }

@@ -4,7 +4,7 @@ import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import type { QueueItem } from '../voice/playlist/queue.js';
 import type { RankSystemService } from '../utils/rank-system.js';
-import { ExecutionContext, VariableTypeError, storedList } from './context.js';
+import { ExecutionContext, MissingVariableError, VariableTypeError, storedList, type RunHandle } from './context.js';
 import type { WebSocketServer } from 'ws';
 import type {
   FlowDefinition, FlowNode, FlowEdge, NodeData,
@@ -15,7 +15,7 @@ import type {
   AfkMoverActionData, IdleKickerActionData, PokeGroupActionData, RankCheckActionData, TempChannelCleanupActionData,
   CountOnlineInGroupsActionData, ListMembershipActionData, SupportEnqueueActionData,
   ExclusiveGroupsActionData, ServerNameActionData, InactiveChannelsActionData, InactiveClientsActionData, RankBonusActionData, ChannelPoolActionData,
-  ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData, DebounceNodeData,
+  TriggerNodeData, ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData, DebounceNodeData,
   SubflowCallNodeData, SubflowExitNodeData, SubflowStartNodeData, ApprovalNodeData, ApprovalOutcome, FlowApprovalContext,
 } from '@ts6/common';
 import axios, { AxiosError } from 'axios';
@@ -32,7 +32,8 @@ import {
 import { FlowTestTrace, FlowTestReadLimit, maskHeaders } from './flow-test-trace.js';
 import { RateLimiter, RATE_LIMIT_MAX, RATE_LIMIT_MAX_WINDOW_SECONDS } from './rate-limiter.js';
 import { Debouncer, DEBOUNCE_MAX_KEYS } from './debouncer.js';
-import { isTransientError, retryWaitMs } from './retry.js';
+import { isAlreadyDone, isTransientError, retryWaitMs } from './retry.js';
+import { triggerHasField } from './trigger-match.js';
 import { normalizeFlowData } from './normalize-flow.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 import { loadSecrets, maskValues } from '../utils/bot-secrets.js';
@@ -75,15 +76,28 @@ export function runtimeExceeded(startedAt: number, now: number, limitMs: number)
 /** A test's forced branch for this node; only for the tested flow's own nodes (a subflow's may have the same ids). */
 const forcedBranch = (ctx: ExecutionContext, nodeId: string) => (ctx.depth === 0 ? ctx.trace?.forceBranches.get(nodeId) : undefined);
 
-const SUBFLOW_TIME_LIMIT = 'Time limit of the subflow call reached';
 /** Approval node (#49): where it may not stand, and the most characters of one value it shows. */
 export const APPROVAL_NOT_TAIL = 'An Approval node must be the last thing the execution waits on: not inside a Loop, a Subflow, after a Channel Create that moved the bot, or on a branch with another branch still to run';
 const APPROVAL_FIELD_MAX = 500;
 const POKE_MAX = 100; // TeamSpeak refuses a longer poke (1541, measured)
 export const FLOW_OFF_WHILE_WAITING ='Cancelled: the flow was switched off while this execution waited';
+export const FLOW_SWITCHED_OFF = 'Cancelled: the flow was switched off';
+export const SERVER_SWITCHED_OFF = 'Cancelled: the server connection was switched off';
+/** The statuses of an execution that has not ended. */
+const OPEN_STATUSES = ['running', 'waiting', 'awaiting_approval'];
+/** A timer may fire a touch before the clock says so; past this the time limit is certain to be over. */
+const LIMIT_SLACK_MS = 5;
+/** The counts these actions leave in temp.*: they set none when there was nothing to look at. */
+const ACTION_COUNTS: Record<string, readonly string[]> = {
+  afkMover: ['afkMovedCount'], idleKicker: ['idleKickedCount'], pokeGroup: ['pokedCount'], rankCheck: ['rankPromotedCount'],
+  tempChannelCleanup: ['tempChannelsDeleted'], exclusiveGroups: ['exclusiveRemoved'], inactiveChannels: ['inactiveChannelsFound', 'inactiveChannelsDeleted'],
+};
 
-/** The two WebQuery calls the flow actions make - what they get instead of a client, see FlowRunner.execute. */
-type FlowQueryClient = Pick<WebQueryClient, 'execute' | 'executePost'>;
+/**
+ * The two WebQuery calls the flow actions make - what they get instead of a client, see FlowRunner.gatedClient. `raw` is
+ * the same without the gate, for commands that must follow one already sent (putting the query client back where it was).
+ */
+type FlowQueryClient = Pick<WebQueryClient, 'execute' | 'executePost'> & { raw?: FlowQueryClient };
 
 /** `tail`: nothing of the execution waits on the call stack behind this node - no sibling branch, no loop iteration. */
 type VisitNode = (node: FlowNode, flowDef: FlowDefinition, tail: boolean) => Promise<void>;
@@ -94,6 +108,14 @@ interface FlowInfo {
   serverConfigId: number;
   virtualServerId: number;
   flowData: FlowDefinition;
+  /** "Missing variables are errors" (#701). */
+  strictVariables?: boolean;
+}
+
+/** An execution started again by hand (#701): the one it repeats and who started it. */
+export interface Rerun {
+  of: number;
+  by: string;
 }
 
 /** An execution the previous process left waiting in a Delay, as stored. */
@@ -105,10 +127,32 @@ export interface WaitingExecution {
   resumeAt: Date | null;
   state: string | null;
   startedAt: Date;
+  triggerNodeId?: string | null;
 }
 
+/** Not a failure of the action it comes up in: no error output takes it, no loop over clients goes on after it. */
+class RunStop extends Error {}
+
 /** Ends an execution whose row already has its final status (cancelled, interrupted). */
-class ExecutionEnded extends Error {}
+class ExecutionEnded extends RunStop {}
+
+/** Ends a subflow at its Call node's time limit; the Call node takes it like any failure of the subflow. */
+class SubflowTimeLimit extends RunStop {
+  constructor() { super('Time limit of the subflow call reached'); }
+}
+
+/** Waits ms, or until the signal is aborted. */
+const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => {
+  if (signal.aborted) return resolve();
+  const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
+  const timer = setTimeout(done, ms);
+  signal.addEventListener('abort', done);
+});
+
+/** For a loop that carries on after one client or channel failed: not when the run itself has to stop. */
+function rethrowStop(err: unknown): void {
+  if (err instanceof RunStop || err instanceof FlowTestReadLimit) throw err;
+}
 
 /** Thrown by a subflow's Exit node: ends the subflow's walk, caught by the Call node that started it (#41). */
 class SubflowExit {
@@ -187,7 +231,9 @@ export class FlowRunner {
   private readonly rateLimiter = new RateLimiter();
   /** Debounce nodes' waiting runs, per flow, node and key. */
   private readonly debouncer = new Debouncer();
-  /** Longest total runtime of one execution, checked before every node and when a Delay ends; 0 = no limit. */
+  /** The executions in memory: running, or waiting in a Delay, Debounce or retry. One that waits for an approval is only in the database. */
+  private readonly runs = new Set<RunHandle>();
+  /** Longest total runtime of one execution: no node, TeamSpeak command or wait goes past it, a request is aborted there; 0 = no limit. */
   maxRuntimeMs = 0;
   /** The SSRF rules of HTTP Request and Webhook nodes (checked address, guarded agents); a unit test points them at its own local listener. */
   ssrf = { validateUrl, axiosOptions: ssrfSafeAxiosOptions };
@@ -196,7 +242,7 @@ export class FlowRunner {
     private prisma: PrismaClient,
     private connectionPool: ConnectionPool,
     private wss: WebSocketServer,
-    /** The flow as it is loaded now, or undefined when it is switched off or deleted - asked when a Delay ends. */
+    /** The flow as it is loaded now - asked when a Delay ends. Undefined also for a moment while it is loaded again after a save. */
     private getFlow: (flowId: number) => FlowInfo | undefined = () => undefined,
   ) { }
 
@@ -214,13 +260,74 @@ export class FlowRunner {
     triggerType: string,
     eventData: Record<string, string>,
     timezone?: string,
+    rerun?: Rerun,
   ): Promise<void> {
+    await this.track(flow.id, undefined, (run) => this.run(run, flow, triggerNodeId, triggerType, eventData, timezone, rerun));
+  }
+
+  /** Runs an execution's work: busy (`working`) and open to a cancel (`runs`) from before its row changes until it ends. */
+  private async track(flowId: number, executionId: number | undefined, work: (run: RunHandle) => Promise<void>): Promise<void> {
+    const run: RunHandle = { flowId, executionId, abort: new AbortController() };
+    this.runs.add(run);
     this.working++;
     try {
-      await this.run(flow, triggerNodeId, triggerType, eventData, timezone);
+      await work(run);
     } finally {
       this.working--;
+      this.runs.delete(run);
     }
+  }
+
+  /**
+   * Cancels an execution (#701): its row at once, and nothing new starts - no node, no TeamSpeak command. A request it waits
+   * for is aborted, a wait cut short, an approval it waits for lapses. A TeamSpeak command already sent is not taken back.
+   * False when it had already ended. `at` is the node it was at, for a caller that has aborted it already.
+   */
+  async cancel(executionId: number, reason: string, by = 'System', at?: FlowNode): Promise<boolean> {
+    const row = await this.prisma.botExecution.findUnique({
+      where: { id: executionId }, select: { flowId: true, resumeNodeId: true, flow: { select: { serverConfigId: true, flowData: true } } },
+    });
+    if (!row) return false;
+    // Two, when an approval was given while the run that asked for it is still telling people.
+    const runs = [...this.runs].filter((r) => r.executionId === executionId);
+    const node = at ?? runs.at(-1)?.node ?? normalizeFlowData(JSON.parse(row.flow.flowData)).nodes.find((n) => n.id === row.resumeNodeId);
+    const error = node ? `${reason}, at node '${node.data.label || node.id}'` : reason;
+    for (const run of runs) run.abort.abort(new ExecutionEnded(error));
+    const now = new Date();
+    const { count } = await this.prisma.botExecution.updateMany({
+      where: { id: executionId, status: { in: OPEN_STATUSES } }, data: { status: 'cancelled', error, endedAt: now, state: null },
+    });
+    if (count === 0) return false;
+    await this.prisma.flowApproval.updateMany({ where: { executionId, status: 'pending' }, data: { status: 'cancelled', decidedAt: now, decidedBy: by } });
+    await this.prisma.botExecutionLog.create({
+      data: {
+        executionId, serverConfigId: row.flow.serverConfigId, flowId: row.flowId,
+        nodeId: node?.id ?? null, nodeName: node?.data.label ?? null, level: 'warn', message: error,
+      },
+    }).catch(() => { /* its flow was deleted meanwhile */ });
+    return true;
+  }
+
+  /** Cancels every execution of a flow that was switched off or deleted. Not for one that is only loaded again after a save. */
+  async cancelFlow(flowId: number, reason = FLOW_SWITCHED_OFF): Promise<void> {
+    // Those in memory first: one whose row is still being written ends itself, see run().
+    const live = [...this.runs].filter((run) => run.flowId === flowId);
+    for (const run of live) run.abort.abort(new ExecutionEnded(reason));
+    const open = await this.prisma.botExecution.findMany({ where: { flowId, status: { in: OPEN_STATUSES } }, select: { id: true } });
+    for (const { id } of open) await this.cancel(id, reason, 'System', live.filter((run) => run.executionId === id).at(-1)?.node);
+  }
+
+  /** The context of an execution of this flow; the trigger node is unknown for one started before it was stored. */
+  private contextFor(
+    run: RunHandle, flow: FlowInfo, executionId: number, triggerNodeId: string | null | undefined, triggerType: string,
+    eventData: Record<string, string>, timezone?: string, trace?: FlowTestTrace,
+  ): ExecutionContext {
+    const ctx = new ExecutionContext(this.prisma, flow.id, executionId, flow.serverConfigId, flow.virtualServerId, triggerType, eventData, timezone, trace);
+    ctx.run = run;
+    ctx.strict = !!flow.strictVariables;
+    const trigger = flow.flowData.nodes.find((n) => n.id === triggerNodeId)?.data as TriggerNodeData | undefined;
+    ctx.hasEventField = (name) => triggerHasField(trigger, name);
+    return ctx;
   }
 
   /**
@@ -241,8 +348,7 @@ export class FlowRunner {
    * backend was down well past the end of the Delay), it is interrupted instead.
    */
   async resume(flow: FlowInfo, row: WaitingExecution): Promise<void> {
-    this.working++;
-    try {
+    await this.track(flow.id, row.id, async (run) => {
       const late = Date.now() - (row.resumeAt?.getTime() ?? 0);
       let state: any;
       try { state = JSON.parse(row.state!); } catch { /* handled below */ }
@@ -251,23 +357,23 @@ export class FlowRunner {
         await this.prisma.botExecution.updateMany({ where: { id: row.id, status: 'waiting' }, data: { status: 'interrupted', endedAt: new Date(), error, state: null } });
         return;
       }
-      const ctx = new ExecutionContext(this.prisma, flow.id, row.id, flow.serverConfigId, flow.virtualServerId,
-        row.triggeredBy, JSON.parse(row.triggerData || '{}'), state.timezone);
+      const ctx = this.contextFor(run, flow, row.id, row.triggerNodeId, row.triggeredBy, JSON.parse(row.triggerData || '{}'), state.timezone);
+      run.node = flow.flowData.nodes.find((n) => n.id === row.resumeNodeId);
       ctx.restoreState(state);
       ctx.startedAt = row.startedAt.getTime();
       await this.log(ctx, null, 'info', `Resuming after a backend restart: the Delay ${late > 0 ? `ended ${Math.round(late / 1000)} s ago` : `ends in ${Math.round(-late / 1000)} s`}`);
       await this.drive(flow, ctx, (visit) => this.afterDelay(row.resumeNodeId!, Math.max(0, -late), true, ctx, flow.flowData, true, visit));
-    } finally {
-      this.working--;
-    }
+    });
   }
 
   private async run(
+    run: RunHandle,
     flow: FlowInfo,
     triggerNodeId: string,
     triggerType: string,
     eventData: Record<string, string>,
     timezone?: string,
+    rerun?: Rerun,
   ): Promise<void> {
     const execution = await this.prisma.botExecution.create({
       data: {
@@ -275,19 +381,15 @@ export class FlowRunner {
         triggeredBy: triggerType,
         triggerData: JSON.stringify(eventData),
         status: 'running',
+        triggerNodeId,
+        rerunOf: rerun?.of,
       },
     });
+    run.executionId = execution.id;
+    // The flow was switched off while the row was being written, too early for cancelFlow to find it.
+    if (run.abort.signal.aborted) return void (await this.cancel(execution.id, run.abort.signal.reason.message));
 
-    const ctx = new ExecutionContext(
-      this.prisma,
-      flow.id,
-      execution.id,
-      flow.serverConfigId,
-      flow.virtualServerId,
-      triggerType,
-      eventData,
-      timezone,
-    );
+    const ctx = this.contextFor(run, flow, execution.id, triggerNodeId, triggerType, eventData, timezone);
     ctx.startedAt = execution.startedAt.getTime();
 
     this.broadcast('bot:execution:start', {
@@ -303,7 +405,9 @@ export class FlowRunner {
         throw new Error(`Trigger node ${triggerNodeId} not found in flow ${flow.id}`);
       }
 
-      await this.log(ctx, triggerNode, 'info', `Flow '${flow.name}' triggered by ${triggerType}`);
+      await this.log(ctx, triggerNode, 'info', rerun
+        ? `Flow '${flow.name}' started again by ${rerun.by} with the trigger data of execution #${rerun.of} (${triggerType})`
+        : `Flow '${flow.name}' triggered by ${triggerType}`);
       await visit(triggerNode, flow.flowData, true);
     });
   }
@@ -311,29 +415,20 @@ export class FlowRunner {
   /** Runs an execution from `start` until it ends, and records how it ended - for a new one and for one a restart left waiting. */
   private async drive(flow: FlowInfo, ctx: ExecutionContext, start: (visit: VisitNode) => Promise<void>): Promise<void> {
     const startTime = Date.now();
+    // Written only while the execution is still open: one cancelled during its last node keeps that status.
+    const finish = (data: { status: string; error?: string }) => this.prisma.botExecution.updateMany({
+      where: { id: ctx.executionId, status: { in: ['running', 'waiting'] } }, data: { ...data, endedAt: new Date() },
+    });
 
     try {
-      // The pool is asked when an action actually calls WebQuery, not when the flow
-      // starts: a flow made of voice, log, delay and variable nodes needs no WebQuery
-      // connection and has to run on a server connection that has none, and a flow
-      // that waits a while picks up an API key edited meanwhile.
-      const pool = this.connectionPool;
-      const configId = flow.serverConfigId;
-      const client: FlowQueryClient = {
-        execute: (...args) => pool.getBotClient(configId).execute(...args),
-        executePost: (...args) => pool.getBotClient(configId).executePost(...args),
-      };
-
+      const client = this.gatedClient(ctx);
       try {
         await start(this.visitor(ctx, client));
       } finally {
         await this.leaveCreatedChannels(ctx, client);
       }
 
-      await this.prisma.botExecution.update({
-        where: { id: ctx.executionId },
-        data: { status: 'completed', endedAt: new Date() },
-      });
+      if ((await finish({ status: 'completed' })).count === 0) return;
 
       this.broadcast('bot:execution:complete', {
         flowId: flow.id,
@@ -343,13 +438,10 @@ export class FlowRunner {
     } catch (err: any) {
       // Stopped by the shutdown, or failing while it closes things down: shutdown() marks the row
       // interrupted (or leaves it waiting). Ended early: the row has its status already.
-      if (this.stopping || err instanceof ExecutionEnded) return;
+      if (this.stopping || err instanceof ExecutionEnded || ctx.run.abort.signal.aborted) return;
       await this.log(ctx, null, 'error', `Flow execution failed: ${err.message}`);
 
-      await this.prisma.botExecution.update({
-        where: { id: ctx.executionId },
-        data: { status: 'failed', error: err.message, endedAt: new Date() },
-      });
+      if ((await finish({ status: 'failed', error: err.message })).count === 0) return;
 
       this.broadcast('bot:execution:failed', {
         flowId: flow.id,
@@ -361,16 +453,75 @@ export class FlowRunner {
 
   private visitor(ctx: ExecutionContext, client: FlowQueryClient): VisitNode {
     const visitNode: VisitNode = async (node, flowDef, tail) => {
-      if (this.stopping) throw new Error('The backend is shutting down');
+      await this.checkGoing(ctx);
       ctx.nodeVisits++;
       if (ctx.nodeVisits > MAX_NODE_VISITS) {
         throw new NodeVisitLimit(`Max node visits (${MAX_NODE_VISITS}) exceeded — possible infinite loop`);
       }
-      if (ctx.deadline !== undefined && Date.now() >= ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
-      await this.checkRuntime(ctx);
+      ctx.run.node = node;
       await this.processNode(node, flowDef, ctx, client, visitNode, tail);
     };
     return visitNode;
+  }
+
+  /** Throws when the execution may not go on: shutdown, cancelled, out of time. Asked before every node and TeamSpeak command and after every wait. */
+  private async checkGoing(ctx: ExecutionContext): Promise<void> {
+    if (this.stopping) throw new ExecutionEnded('The backend is shutting down');
+    ctx.run.abort.signal.throwIfAborted();
+    if (ctx.deadline !== undefined && Date.now() >= ctx.deadline) throw new SubflowTimeLimit();
+    await this.checkRuntime(ctx);
+  }
+
+  /** How long the execution may still run (in a subflow also: its call), in ms; Infinity without a limit. */
+  private timeLeft(ctx: ExecutionContext): number {
+    const now = Date.now();
+    const total = this.maxRuntimeMs > 0 ? ctx.startedAt + ctx.pausedMs + this.maxRuntimeMs - now : Infinity;
+    return Math.max(0, Math.min(total, ctx.deadline !== undefined ? ctx.deadline - now : Infinity));
+  }
+
+  /** Aborts an outgoing request when the execution is cancelled and when its time is up, whatever its own timeout says. */
+  private async requestSignal(ctx: ExecutionContext): Promise<AbortSignal> {
+    await this.checkGoing(ctx); // looking up the host may have taken a while
+    const left = this.timeLeft(ctx);
+    const { signal } = ctx.run.abort;
+    return left === Infinity ? signal : AbortSignal.any([signal, AbortSignal.timeout(left + LIMIT_SLACK_MS)]);
+  }
+
+  /** Waits ms without counting as busy. Throws as soon as the execution is cancelled or its time is up. */
+  private async pause(ctx: ExecutionContext, ms: number): Promise<void> {
+    const until = Date.now() + ms;
+    // In a loop: an admin may raise the limit during the wait, and then it waits on.
+    do {
+      this.working--;
+      await sleep(Math.min(Math.max(0, until - Date.now()), this.timeLeft(ctx) + LIMIT_SLACK_MS), ctx.run.abort.signal);
+      this.working++;
+      await this.checkGoing(ctx);
+    } while (Date.now() < until);
+  }
+
+  /**
+   * The query client the nodes of an execution work with: it sends nothing once the execution may not go on, and on a repeated
+   * attempt takes TeamSpeak's "done already" as success. The pool is asked per command, not when the flow starts: a flow made
+   * of voice, log, delay and variable nodes needs no WebQuery connection and has to run on a server connection that has none,
+   * and a flow that waits a while picks up an API key edited meanwhile.
+   */
+  private gatedClient(ctx: ExecutionContext): FlowQueryClient {
+    const pool = this.connectionPool;
+    const raw: FlowQueryClient = {
+      execute: (...args) => pool.getBotClient(ctx.configId).execute(...args),
+      executePost: (...args) => pool.getBotClient(ctx.configId).executePost(...args),
+    };
+    const gated = (send: WebQueryClient['executePost']): WebQueryClient['executePost'] => async (...args) => {
+      await this.checkGoing(ctx);
+      try {
+        return await send(...args);
+      } catch (err) {
+        if (ctx.attempt === 1 || !isAlreadyDone(args[1], args[2], err)) throw err;
+        await this.log(ctx, ctx.run.node ?? null, 'info', `Attempt ${ctx.attempt}: ${args[1]} is done already (${err.message}). Counted as success: an earlier attempt can have got through without its answer`);
+        return [];
+      }
+    };
+    return { execute: gated(raw.execute), executePost: gated(raw.executePost), raw };
   }
 
   /**
@@ -385,7 +536,7 @@ export class FlowRunner {
     timezone?: string, forceBranches: ReadonlyMap<string, boolean | string> = new Map(),
   ): Promise<FlowTestReport> {
     const trace = new FlowTestTrace(forceBranches);
-    const ctx = new ExecutionContext(this.prisma, flow.id, 0, flow.serverConfigId, flow.virtualServerId, triggerType, eventData, timezone, trace);
+    const ctx = this.contextFor({ flowId: flow.id, abort: new AbortController() }, flow, 0, triggerNodeId, triggerType, eventData, timezone, trace);
     const report: FlowTestReport = { status: 'completed', triggerNodeId, triggerType, eventData, steps: trace.steps, variables: [], temp: [], reads: 0 };
     try {
       const triggerNode = flow.flowData.nodes.find((n) => n.id === triggerNodeId);
@@ -419,8 +570,8 @@ export class FlowRunner {
   }
 
   /**
-   * Waits out a Delay, then goes on with the nodes after it - unless the flow was switched off or
-   * deleted meanwhile (cancelled) or its Delay node is gone from it (interrupted). With nothing
+   * Waits out a Delay, then goes on with the nodes after it - unless its Delay node is gone from the
+   * flow meanwhile (interrupted). With nothing
    * waiting behind the Delay (tail), the rest comes from the flow as it is now, edits included;
    * otherwise from the graph the execution started with, which its pending branches belong to.
    */
@@ -428,25 +579,26 @@ export class FlowRunner {
     nodeId: string, ms: number, waiting: boolean, ctx: ExecutionContext,
     flowDef: FlowDefinition, tail: boolean, visitNode: VisitNode,
   ): Promise<void> {
-    this.working--;
-    await new Promise((resolve) => setTimeout(resolve, ms));
-    this.working++;
-    // A 'waiting' row stays so through the shutdown and goes on after the next start.
-    if (this.stopping) throw new Error('The backend is shutting down');
-    await this.checkRuntime(ctx);
-    if (ctx.deadline !== undefined && Date.now() >= ctx.deadline) throw new Error(SUBFLOW_TIME_LIMIT);
+    // A 'waiting' row stays so through a shutdown and goes on after the next start.
+    await this.pause(ctx, ms);
 
+    // Switched off, the execution would be cancelled by now; a flow being loaded again right now goes on with the graph it started with.
     const current = this.getFlow(ctx.rootFlowId);
-    if (!current) return this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
     // Inside a subflow the Delay belongs to the subflow's graph, read fresh for each call.
-    if (ctx.depth === 0 && !current.flowData.nodes.some((n) => n.id === nodeId)) {
+    if (ctx.depth === 0 && current && !current.flowData.nodes.some((n) => n.id === nodeId)) {
       return this.endEarly(ctx, 'interrupted', 'Interrupted: the flow was changed while this execution waited, and its Delay node is gone');
     }
     // Written before the next node runs: a crash from here on interrupts the execution, it never repeats an action.
-    if (waiting) await this.prisma.botExecution.update({ where: { id: ctx.executionId }, data: { status: 'running', state: null } });
+    if (waiting) await this.moveRow(ctx, 'waiting', { status: 'running', state: null });
 
-    const def = tail ? current.flowData : flowDef;
+    const def = tail && current ? current.flowData : flowDef;
     await this.visitEdges(this.getOutgoingEdges(nodeId, def), def, tail, visitNode);
+  }
+
+  /** Writes the execution's row while it still has this status; one that was cancelled meanwhile goes no further. */
+  private async moveRow(ctx: ExecutionContext, from: string, data: { status: string; state: string | null; resumeNodeId?: string; resumeAt?: Date }): Promise<void> {
+    const { count } = await this.prisma.botExecution.updateMany({ where: { id: ctx.executionId, status: from }, data });
+    if (count === 0) throw new ExecutionEnded('The execution has ended meanwhile');
   }
 
   /**
@@ -460,25 +612,28 @@ export class FlowRunner {
       eventData: ctx.eventData,
       actions: await this.approvalActions(node.id, flowDef, ctx),
     };
-    const [, approval] = await this.prisma.$transaction([
-      this.prisma.botExecution.update({
-        where: { id: ctx.executionId },
+    const approval = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.botExecution.updateMany({
+        where: { id: ctx.executionId, status: 'running' },
         data: { status: 'awaiting_approval', resumeNodeId: node.id, resumeAt: expiresAt, state: ctx.saveState() },
-      }),
-      this.prisma.flowApproval.create({
+      });
+      if (count === 0) throw new ExecutionEnded('Cancelled before the approval was asked for');
+      return tx.flowApproval.create({
         data: {
           flowId: ctx.rootFlowId, executionId: ctx.executionId, nodeId: node.id, flowName: this.getFlow(ctx.rootFlowId)?.name ?? '',
           triggeredBy: ctx.triggerType, context: JSON.stringify(context), approverRoles: data.approverRoles.trim(), expiresAt,
         },
-      }),
-    ]);
+      });
+    });
     await this.log(ctx, node, 'info', `Waiting for approval #${approval.id} (expires ${expiresAt.toISOString()})`);
     if (data.notifyGroupIds.trim()) {
       const text = `Approval #${approval.id} waiting: ${approval.flowName}${context.text ? ` - ${context.text}` : ''}`;
       try {
-        const told = await this.notifyGroups(ctx, client, data.notifyGroupIds, data.notifyMode, text);
+        // The run is parked already, so its own time limit does not hold this up.
+        const told = await this.notifyGroups(ctx, client.raw ?? client, data.notifyGroupIds, data.notifyMode, text);
         await this.log(ctx, node, 'info', `Approval #${approval.id}: told ${told} online client(s) by ${data.notifyMode === 'poke' ? 'poke' : 'private message'}`);
       } catch (err: any) {
+        rethrowStop(err);
         await this.log(ctx, node, 'warn', `Approval #${approval.id}: could not tell the server groups: ${err.message}`);
       }
     }
@@ -488,6 +643,9 @@ export class FlowRunner {
   /** The actions directly behind an Approval node's 'approved' output, their settings filled in for this execution. */
   private async approvalActions(nodeId: string, flowDef: FlowDefinition, ctx: ExecutionContext): Promise<FlowApprovalContext['actions']> {
     const out: FlowApprovalContext['actions'] = [];
+    // Only shown here: a variable that is missing ends the run at the action itself, if it gets that far.
+    const strict = ctx.strict;
+    ctx.strict = false;
     for (const edge of this.getOutgoingEdges(nodeId, flowDef, 'approved')) {
       const target = this.findNode(edge.target, flowDef);
       if (target?.type !== 'action') continue;
@@ -499,6 +657,7 @@ export class FlowRunner {
       }
       out.push({ label: String(label ?? ''), actionType: String(actionType ?? ''), fields });
     }
+    ctx.strict = strict;
     return out;
   }
 
@@ -514,11 +673,12 @@ export class FlowRunner {
     let told = 0;
     for (const cl of Array.isArray(online) ? online : []) {
       if (String(cl.client_type) !== '0' || !cldbids.has(String(cl.client_database_id))) continue;
+      ctx.run.abort.signal.throwIfAborted();
       try {
         if (mode === 'poke') await client.executePost(ctx.sid, 'clientpoke', { clid: cl.clid, msg: text.slice(0, POKE_MAX) });
         else await client.executePost(ctx.sid, 'sendtextmessage', { targetmode: 1, target: cl.clid, msg: text });
         told++;
-      } catch { /* one unreachable client does not stop the others */ }
+      } catch (err) { rethrowStop(err); /* one unreachable client does not stop the others */ }
     }
     return told;
   }
@@ -529,8 +689,7 @@ export class FlowRunner {
    * waitedMs is how long it waited, not counted against the time limit.
    */
   async continueAfterApproval(flow: FlowInfo, row: WaitingExecution, outcome: ApprovalOutcome, decidedBy: string, waitedMs: number): Promise<void> {
-    this.working++;
-    try {
+    await this.track(flow.id, row.id, async (run) => {
       let state: any;
       try { state = JSON.parse(row.state!); } catch { /* handled below */ }
       const nodeId = row.resumeNodeId;
@@ -543,16 +702,14 @@ export class FlowRunner {
       // Written before the next node runs: a crash from here on interrupts the execution, it never repeats an action.
       const claimed = await this.prisma.botExecution.updateMany({ where: { id: row.id, status: 'awaiting_approval' }, data: { status: 'running', state: null } });
       if (claimed.count === 0) return;
-      const ctx = new ExecutionContext(this.prisma, flow.id, row.id, flow.serverConfigId, flow.virtualServerId,
-        row.triggeredBy, JSON.parse(row.triggerData || '{}'), state.timezone);
+      const ctx = this.contextFor(run, flow, row.id, row.triggerNodeId, row.triggeredBy, JSON.parse(row.triggerData || '{}'), state.timezone);
+      run.node = flow.flowData.nodes.find((n) => n.id === nodeId);
       ctx.restoreState(state);
       ctx.pausedMs += Math.max(0, waitedMs);
       ctx.startedAt = row.startedAt.getTime();
       await this.log(ctx, null, 'info', `Approval ${outcome}${outcome === 'expired' ? '' : ` by ${decidedBy}`}, going on at '${outcome}'`);
       await this.drive(flow, ctx, (visit) => this.visitEdges(this.getOutgoingEdges(nodeId!, flow.flowData, outcome), flow.flowData, true, visit));
-    } finally {
-      this.working--;
-    }
+    });
   }
 
   /** Ends the execution as failed once it has run longer than maxRuntimeMs in total (never in a flow test). */
@@ -560,16 +717,17 @@ export class FlowRunner {
     // Time spent waiting for an approval does not count (#49 decision 8).
     if (ctx.trace || !runtimeExceeded(ctx.startedAt + ctx.pausedMs, Date.now(), this.maxRuntimeMs)) return;
     const error = `Time limit: the execution ran longer than ${this.maxRuntimeMs / 60_000} min in total (limit set under Bot Flows → Executions)`;
-    this.broadcast('bot:execution:failed', { flowId: ctx.flowId, executionId: ctx.executionId, error }, ctx.configId, ctx.sid);
     await this.endEarly(ctx, 'failed', error);
   }
 
-  private async endEarly(ctx: ExecutionContext, status: 'cancelled' | 'interrupted' | 'failed' | 'completed', error: string): Promise<never> {
-    // A deleted flow took the row with it; then nothing is left to update.
-    await this.prisma.botExecution.updateMany({
+  private async endEarly(ctx: ExecutionContext, status: 'interrupted' | 'failed' | 'completed', error: string): Promise<never> {
+    const { count } = await this.prisma.botExecution.updateMany({
       where: { id: ctx.executionId, status: { in: ['running', 'waiting'] } },
       data: { status, error, endedAt: new Date(), state: null },
     });
+    // Cancelled just before, or gone with its deleted flow: that stands.
+    if (count === 0) throw new ExecutionEnded(error);
+    if (status === 'failed') this.broadcast('bot:execution:failed', { flowId: ctx.rootFlowId, executionId: ctx.executionId, error }, ctx.configId, ctx.sid);
     await this.log(ctx, null, status === 'completed' ? 'info' : 'warn', error);
     throw new ExecutionEnded(error);
   }
@@ -672,12 +830,10 @@ export class FlowRunner {
         }
         await this.log(ctx, node, 'info', `Debounce${key ? ` for "${key}"` : ''}: waiting for ${waitSeconds} s of quiet`);
         this.working--;
-        const r = await this.debouncer.wait(`${ctx.flowId}:${node.id}:${key}`, waitSeconds * 1000);
+        const r = await this.debouncer.wait(`${ctx.flowId}:${node.id}:${key}`, waitSeconds * 1000, ctx.run.abort.signal);
         this.working++;
         if (r.outcome === 'merged') await this.endEarly(ctx, 'completed', 'Merged: a later run with the same Debounce key arrived while this one waited, and goes on instead');
-        if (this.stopping) throw new Error('The backend is shutting down');
-        await this.checkRuntime(ctx);
-        if (!this.getFlow(ctx.rootFlowId)) await this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
+        await this.checkGoing(ctx);
         if (r.outcome === 'full') await this.log(ctx, node, 'warn', `Debounce: ${DEBOUNCE_MAX_KEYS} keys are already waiting, this run goes on without waiting`);
         else await this.log(ctx, node, 'info', `Debounce: ${waitSeconds} s quiet, going on as the last of ${r.count} run(s)`);
         ctx.setTemp('debounceCount', r.count);
@@ -695,8 +851,8 @@ export class FlowRunner {
           // so every flow built before this existed keeps working exactly
           // as it did.
           const errorEdges = this.getOutgoingEdges(node.id, flowDef, 'error');
-          // An execution ended meanwhile (switched off, time limit) is not an action failure.
-          if (errorEdges.length === 0 || err instanceof FlowTestReadLimit || err instanceof ExecutionEnded) throw err;
+          // An execution ended meanwhile (cancelled, time limit) is not an action failure, and a missing variable is one of the flow itself.
+          if (errorEdges.length === 0 || err instanceof FlowTestReadLimit || err instanceof RunStop || err instanceof MissingVariableError) throw err;
           if (step) step.branch = 'error';
 
           ctx.setTemp('lastError', err.message);
@@ -738,10 +894,7 @@ export class FlowRunner {
         // channel it created (its creation lock and the query client's place do not survive one).
         const resumable = tail && ctx.createdChannels.length === 0;
         if (resumable) {
-          await this.prisma.botExecution.update({
-            where: { id: ctx.executionId },
-            data: { status: 'waiting', resumeNodeId: node.id, resumeAt: new Date(Date.now() + delayMs), state: ctx.saveState() },
-          });
+          await this.moveRow(ctx, 'running', { status: 'waiting', resumeNodeId: node.id, resumeAt: new Date(Date.now() + delayMs), state: ctx.saveState() });
         }
         await this.afterDelay(node.id, delayMs, resumable, ctx, flowDef, tail, visitNode);
         break;
@@ -816,7 +969,7 @@ export class FlowRunner {
         } catch (err: any) {
           // Like an action: the error output when wired, else the run fails. Never for an execution that ended or is out of nodes.
           const errorEdges = this.getOutgoingEdges(node.id, flowDef, 'error');
-          if (errorEdges.length === 0 || err instanceof ExecutionEnded || err instanceof FlowTestReadLimit || err instanceof NodeVisitLimit || this.stopping) throw err;
+          if (errorEdges.length === 0 || err instanceof RunStop || err instanceof FlowTestReadLimit || err instanceof NodeVisitLimit || err instanceof MissingVariableError) throw err;
           if (step) step.branch = 'error';
           ctx.setTemp('lastError', err.message);
           await this.log(ctx, node, 'warn', `Subflow call failed, following its error branch: ${err.message}`);
@@ -831,6 +984,7 @@ export class FlowRunner {
 
       case 'loop': {
         const loopData = node.data as LoopNodeData;
+        ctx.requireTemp(loopData.arrayVariable);
         const arrayValue = ctx.getTemp(loopData.arrayVariable);
         const items = Array.isArray(arrayValue) ? arrayValue : [];
         if (!Array.isArray(arrayValue)) {
@@ -902,13 +1056,13 @@ export class FlowRunner {
     const sub = ctx.forSubflow(row.id, row.name, params, Date.now() + call.timeoutSeconds * 1000);
     try {
       // Never tail: the caller goes on after it, so a Delay inside cannot survive a restart.
-      await this.visitor(sub, client)(start, def, false);
+      await this.visitor(sub, ctx.trace ? client : this.gatedClient(sub))(start, def, false);
     } catch (err: any) {
       if (err instanceof SubflowExit) {
         await this.log(ctx, null, 'info', `Subflow '${row.name}' ended at exit '${err.name}'`);
         return err;
       }
-      if (err instanceof ExecutionEnded || err instanceof FlowTestReadLimit || err instanceof NodeVisitLimit) throw err;
+      if (err instanceof ExecutionEnded || err instanceof FlowTestReadLimit || err instanceof NodeVisitLimit || err instanceof MissingVariableError) throw err;
       throw new Error(`Subflow '${row.name}': ${err.message}`);
     } finally {
       ctx.adoptFromSubflow(sub);
@@ -924,6 +1078,7 @@ export class FlowRunner {
   private async executeWithRetry(node: FlowNode, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const attempts = Math.min(Math.max(1, Math.floor(Number((node.data as any).retryAttempts)) || 1), RETRY_MAX_ATTEMPTS);
     for (let attempt = 1; ; attempt++) {
+      ctx.attempt = attempt;
       try {
         await this.executeAction(node, ctx, client);
         if (attempts > 1) ctx.setTemp('attempts', attempt);
@@ -935,12 +1090,7 @@ export class FlowRunner {
         if (ctx.trace) { ctx.trace.effect({ kind: 'note', code: 'retryNotRun' }); throw err; }
         const wait = retryWaitMs(attempt + 1, err);
         await this.log(ctx, node, 'warn', `Attempt ${attempt} of ${attempts} failed with a passing error, trying again in ${wait / 1000} s: ${err.message}`);
-        this.working--;
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        this.working++;
-        if (this.stopping) throw new Error('The backend is shutting down');
-        await this.checkRuntime(ctx);
-        if (!this.getFlow(ctx.rootFlowId)) await this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
+        await this.pause(ctx, wait);
       }
     }
   }
@@ -1005,7 +1155,11 @@ export class FlowRunner {
         default:
           await this.log(ctx, node, 'warn', `Unknown action type: ${actionType}`);
       }
+      for (const name of (ctx.strict && ACTION_COUNTS[actionType]) || []) ctx.declareTemp(name);
     } catch (err: any) {
+      rethrowStop(err);
+      // A request aborted because the run was cancelled or its time is up: that ends the run, the action did not fail.
+      if (err?.code === AxiosError.ERR_CANCELED) await this.checkGoing(ctx);
       await this.log(ctx, node, 'error', `Action '${actionType}' failed: ${err.message}`);
       if (ctx.trace?.step) ctx.trace.step.error = err.message;
       throw err;
@@ -1013,7 +1167,7 @@ export class FlowRunner {
   }
 
   private async executeKick(data: KickActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const reasonMsg = await ctx.resolveTemplate(data.reasonMsg || '');
     await client.executePost(ctx.sid, 'clientkick', {
       clid,
@@ -1023,7 +1177,7 @@ export class FlowRunner {
   }
 
   private async executeBan(data: BanActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const reason = data.reason ? await ctx.resolveTemplate(data.reason) : undefined;
     await client.executePost(ctx.sid, 'banclient', {
       clid,
@@ -1033,7 +1187,7 @@ export class FlowRunner {
   }
 
   private async executeMove(data: MoveActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const cid = await ctx.resolveTemplate(data.channelId);
     await client.executePost(ctx.sid, 'clientmove', { clid, cid });
     // Someone is in a channel this execution created: the query client can leave it now.
@@ -1056,7 +1210,7 @@ export class FlowRunner {
     if (!queue.enabled) return skip(`support queue #${queue.id} is switched off`);
     const settings = parseSupportSettings(queue.settings);
     const clients = parseClientList(await client.execute(ctx.sid, 'clientlist', { '-uid': '', '-away': '', '-groups': '' }));
-    const me = clients.find((c) => String(c.clid) === String(ctx.eventData.clid));
+    const me = clients.find((c) => String(c.clid) === String(ctx.eventField('clid')));
     if (!me) return skip(`client ${ctx.eventData.clid || '(no event.clid)'} is not online`);
     if (isSupporter(me, settings)) return skip(`${me.nickname} is a supporter of "${settings.name}"`);
     if (me.cid === queue.channelId) return void (await this.log(ctx, null, 'info', `${me.nickname} is already in the waiting channel of "${settings.name}"`));
@@ -1068,7 +1222,7 @@ export class FlowRunner {
 
   private async executeMessage(data: MessageActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const msg = await ctx.resolveTemplate(data.message);
-    const target = data.target ? await ctx.resolveTemplate(data.target) : ctx.eventData.clid;
+    const target = data.target ? await ctx.resolveTemplate(data.target) : data.targetMode === 1 ? ctx.eventField('clid') : ctx.eventData.clid;
 
     // TS3 channel messages always go to the query client's current channel.
     // If a specific channel is targeted, move the query client there first, then move back.
@@ -1081,11 +1235,13 @@ export class FlowRunner {
         // Flow executions aren't serialized, so a concurrent flow can move the shared
         // query client between our whoami read and this clientmove - tolerate the
         // resulting TS error 770 "already member of channel" instead of failing the flow.
-        if (!alreadyInTarget) await clientMoveTolerating770(client, ctx.sid, myClid, target);
-        await client.executePost(ctx.sid, 'sendtextmessage', { targetmode: 2, msg });
+        // One piece from here on: a cancel between the commands would leave the query client in the other channel.
+        const direct = client.raw ?? client;
+        if (!alreadyInTarget) await clientMoveTolerating770(direct, ctx.sid, myClid, target);
+        await direct.executePost(ctx.sid, 'sendtextmessage', { targetmode: 2, msg });
         // Move back to original channel
         if (!alreadyInTarget && myCid) {
-          await clientMoveTolerating770(client, ctx.sid, myClid, myCid);
+          await clientMoveTolerating770(direct, ctx.sid, myClid, myCid);
         }
         return;
       }
@@ -1099,7 +1255,7 @@ export class FlowRunner {
   }
 
   private async executePoke(data: PokeActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const clid = ctx.eventData.clid;
+    const clid = ctx.eventField('clid');
     const msg = await ctx.resolveTemplate(data.message);
     await client.executePost(ctx.sid, 'clientpoke', { clid, msg });
   }
@@ -1120,6 +1276,7 @@ export class FlowRunner {
       ctx.setTemp('lastCreatedChannelId', cid);
       return;
     }
+    // shortcut: a cancelled execution stays in this queue until its turn (it sends nothing then), give the lock a signal if that ever holds others up.
     if (!ctx.releaseChannelLock) ctx.releaseChannelLock = await acquireChannelCreateLock(`${ctx.configId}:${ctx.sid}`);
     let result: any;
     let who: any;
@@ -1154,8 +1311,9 @@ export class FlowRunner {
     ctx.releaseChannelLock = undefined;
   }
 
-  /** Moves the query client out of the channels this execution created, back to where it was before. */
-  private async leaveCreatedChannels(ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+  /** Moves the query client out of the channels this execution created, back to where it was before - also after a cancel. */
+  private async leaveCreatedChannels(ctx: ExecutionContext, gated: FlowQueryClient): Promise<void> {
+    const client = gated.raw ?? gated;
     // The query client can only be in the newest one; every entry's home leads back to the first home.
     const last = ctx.createdChannels.splice(0).pop();
     try {
@@ -1170,13 +1328,13 @@ export class FlowRunner {
   }
 
   private async executeGroupAddClient(data: GroupAddClientActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const cldbid = ctx.eventData.client_database_id;
+    const cldbid = ctx.eventField('client_database_id');
     const sgid = await ctx.resolveTemplate(data.groupId);
     await client.executePost(ctx.sid, 'servergroupaddclient', { sgid, cldbid });
   }
 
   private async executeGroupRemoveClient(data: GroupRemoveClientActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const cldbid = ctx.eventData.client_database_id;
+    const cldbid = ctx.eventField('client_database_id');
     const sgid = await ctx.resolveTemplate(data.groupId);
     await client.executePost(ctx.sid, 'servergroupdelclient', { sgid, cldbid });
   }
@@ -1244,6 +1402,7 @@ export class FlowRunner {
       headers,
       data: parseRequestBody(body),
       timeout: 10000,
+      signal: await this.requestSignal(ctx),
       ...this.ssrf.axiosOptions,
     });
     if (data.storeAs) {
@@ -1338,6 +1497,7 @@ export class FlowRunner {
       headers,
       data: parseRequestBody(body),
       timeout: 15000,
+      signal: await this.requestSignal(ctx),
       ...this.ssrf.axiosOptions,
       transformResponse: [(data) => data], // Return raw response, don't auto-parse JSON
     });
@@ -1426,7 +1586,7 @@ export class FlowRunner {
       try {
         await client.executePost(ctx.sid, 'clientmove', { clid: cl.clid, cid: afkCid });
         movedCount++;
-      } catch { /* skip clients that can't be moved */ }
+      } catch (err) { rethrowStop(err); /* skip clients that can't be moved */ }
     }
     ctx.setTemp('afkMovedCount', movedCount);
   }
@@ -1453,7 +1613,7 @@ export class FlowRunner {
       try {
         await client.executePost(ctx.sid, 'clientkick', { clid: cl.clid, reasonid: 5, reasonmsg: reason });
         kickedCount++;
-      } catch { /* skip */ }
+      } catch (err) { rethrowStop(err); /* skip */ }
     }
     ctx.setTemp('idleKickedCount', kickedCount);
   }
@@ -1478,7 +1638,7 @@ export class FlowRunner {
       try {
         await client.executePost(ctx.sid, 'clientpoke', { clid: cl.clid, msg });
         pokedCount++;
-      } catch { /* skip */ }
+      } catch (err) { rethrowStop(err); /* skip */ }
     }
     ctx.setTemp('pokedCount', pokedCount);
   }
@@ -1493,8 +1653,9 @@ export class FlowRunner {
 
     // ranks is JSON: [{ "hours": 10, "groupId": "7" }, { "hours": 50, "groupId": "8" }]
     let ranks: Array<{ hours: number; groupId: string }>;
+    const ranksText = await ctx.resolveTemplate(data.ranks);
     try {
-      ranks = JSON.parse(await ctx.resolveTemplate(data.ranks));
+      ranks = JSON.parse(ranksText);
     } catch {
       throw new Error('Invalid ranks JSON in rankCheck action');
     }
@@ -1547,7 +1708,7 @@ export class FlowRunner {
           const infoObj = Array.isArray(info) ? info[0] : info;
           connectionTime = (parseInt(infoObj?.connection_connected_time) || 0) / 1000;
         } catch (err: any) {
-          if (err instanceof FlowTestReadLimit) throw err;
+          rethrowStop(err);
           console.warn(`[BotEngine] Rank Check: clientinfo failed for clid=${cl.clid} (cldbid=${cldbid}): ${err.message}`);
           continue;
         }
@@ -1562,8 +1723,8 @@ export class FlowRunner {
         // is new elapsed time.
         const varName = `onlinetime_${cldbid}`;
         const lastSessionVarName = `onlinetime_${cldbid}_lastsession`;
-        const storedSeconds = parseFloat(await ctx.getVariable(varName)) || 0;
-        const lastSessionSeconds = parseFloat(await ctx.getVariable(lastSessionVarName)) || 0;
+        const storedSeconds = parseFloat(await ctx.storedVariable(varName)) || 0;
+        const lastSessionSeconds = parseFloat(await ctx.storedVariable(lastSessionVarName)) || 0;
         const delta = connectionTime < lastSessionSeconds ? connectionTime : connectionTime - lastSessionSeconds;
         const totalSeconds = storedSeconds + Math.max(0, delta);
         await ctx.setVariable(varName, String(totalSeconds));
@@ -1588,6 +1749,7 @@ export class FlowRunner {
             promoted++;
             console.log(`[BotEngine] Rank Check: added cldbid=${cldbid} to group ${rank.groupId} (${totalHours.toFixed(2)}h >= ${rank.hours}h threshold, mode=${mode})`);
           } catch (err: any) {
+            rethrowStop(err);
             console.warn(`[BotEngine] Rank Check: failed to add cldbid=${cldbid} to group ${rank.groupId}: ${err.message}`);
           }
           break; // Only assign highest eligible rank
@@ -1622,7 +1784,8 @@ export class FlowRunner {
       try {
         await client.executePost(ctx.sid, 'channeldelete', { cid, force: 1 });
         deleted++;
-      } catch {
+      } catch (err) {
+        rethrowStop(err);
         // Channel might have clients that joined between list and delete — ignore
       }
     }
@@ -1928,7 +2091,7 @@ export class FlowRunner {
     // cldbid -> the listed groups this client holds, in priority order
     const held = new Map<string, string[]>();
     if (data.onlyTriggeringClient) {
-      const cldbid = String(ctx.eventData.client_database_id ?? '');
+      const cldbid = String(ctx.eventField('client_database_id') ?? '');
       if (!cldbid) return void (await this.log(ctx, null, 'warn', 'Exclusive Groups: the event names no client (client_database_id)'));
       const groups = String(ctx.eventData.client_servergroups ?? '').split(',').map((s) => s.trim());
       held.set(cldbid, order.filter((g) => groups.includes(g)));
@@ -1952,6 +2115,7 @@ export class FlowRunner {
           removed++;
           await this.log(ctx, null, 'info', `Exclusive Groups: removed group ${sgid} from client ${cldbid} (keeps ${groups[0]})`);
         } catch (err: any) {
+          rethrowStop(err);
           await this.log(ctx, null, 'warn', `Exclusive Groups: could not remove group ${sgid} from client ${cldbid}: ${err.message}`);
         }
       }
@@ -2009,7 +2173,7 @@ export class FlowRunner {
     // Last use per channel (unix seconds), kept between runs: seconds_empty restarts at server start.
     const key = `inactiveChannels_${nodeId}`;
     let stored: Record<string, number> = {};
-    try { stored = JSON.parse((await ctx.getVariable(key)) || '{}') ?? {}; } catch { /* start over */ }
+    try { stored = JSON.parse((await ctx.storedVariable(key)) || '{}') ?? {}; } catch { /* start over */ }
     const next: Record<string, number> = {};
     const parentsOfOthers = new Set(channels.map((c: any) => String(c.pid)));
     const due: Array<{ cid: string; name: string; days: number }> = [];
@@ -2042,7 +2206,7 @@ export class FlowRunner {
         deleted++;
         await this.log(ctx, null, 'info', `Inactive Channels: ${ctx.trace ? 'would delete (test run)' : 'deleted'} ${what}`);
       } catch (err: any) {
-        if (err instanceof FlowTestReadLimit) throw err;
+        rethrowStop(err);
         await this.log(ctx, null, 'warn', `Inactive Channels: could not delete ${what}: ${err.message}`);
       }
     }
@@ -2093,7 +2257,7 @@ export class FlowRunner {
         deleted++;
         await this.log(ctx, null, 'info', `Inactive Clients: ${ctx.trace ? 'would delete (test run)' : 'deleted'} ${what}`);
       } catch (err: any) {
-        if (err instanceof FlowTestReadLimit) throw err;
+        rethrowStop(err);
         await this.log(ctx, null, 'warn', `Inactive Clients: could not delete ${what}: ${err.message}`);
       }
     }
@@ -2167,7 +2331,7 @@ export class FlowRunner {
             deleted++;
             await this.log(ctx, null, 'info', `Channel Pool: removed empty "${nameOf(n)}"`);
           } catch (err: any) {
-            if (err instanceof FlowTestReadLimit) throw err;
+            rethrowStop(err);
             await this.log(ctx, null, 'warn', `Channel Pool: could not remove "${nameOf(n)}": ${err.message}`);
           }
         }
@@ -2179,8 +2343,9 @@ export class FlowRunner {
         // TeamSpeak may put the creating query client into the new channel; it goes back at once.
         if (created && who?.client_id) {
           try {
-            const now = (await client.execute(ctx.sid, 'whoami'))?.[0]?.client_channel_id;
-            if (String(now) !== String(who.client_channel_id)) await clientMoveTolerating770(client, ctx.sid, String(who.client_id), String(who.client_channel_id));
+            const direct = client.raw ?? client; // also after a cancel
+            const now = (await direct.execute(ctx.sid, 'whoami'))?.[0]?.client_channel_id;
+            if (String(now) !== String(who.client_channel_id)) await clientMoveTolerating770(direct, ctx.sid, String(who.client_id), String(who.client_channel_id));
           } catch (err: any) {
             await this.log(ctx, null, 'warn', `Channel Pool: could not move the query client back: ${err.message}`);
           }
