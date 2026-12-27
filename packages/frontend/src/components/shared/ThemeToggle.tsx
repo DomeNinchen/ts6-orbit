@@ -2,7 +2,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useUiStore } from '@/stores/ui.store';
-import { isDarkBaseTheme } from '@/api/settings.api';
+import { isDarkBaseTheme } from '@ts6/common';
 import { baseThemeLabel } from '@/lib/themes';
 
 export function ThemeToggle() {

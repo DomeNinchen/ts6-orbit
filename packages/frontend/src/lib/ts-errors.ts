@@ -56,6 +56,7 @@ const REASON_KEYS: Record<number | string, string> = {
   AVATAR_TOO_MANY_PIXELS: 'errors.reason.avatarTooManyPixels',
   AVATAR_TYPE: 'errors.reason.avatarType',
   AVATAR_UNREADABLE: 'errors.reason.avatarUnreadable',
+  OTHER_SERVER: 'errors.reason.otherServer',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

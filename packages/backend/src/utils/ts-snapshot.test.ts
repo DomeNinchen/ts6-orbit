@@ -316,6 +316,9 @@ describe('compareSnapshots: two servers', () => {
     there.channelGroupMembers.clear();
     there.channelGroupMembers.set(204, new Map([[306, 109]]));
     there.server.virtualserver_default_server_group = '101';
+    // Database id 77 has no client entry on either side: two people, so neither one hides the other.
+    const orphans = (s: ParsedSnapshot, gid: number) => ({ ...s, serverGroupMembers: new Map([...s.serverGroupMembers, [gid, [77]]]) });
+    assert.deepEqual(compareSnapshots(orphans(here, 7), orphans(there, 107)).objects.filter((o) => o.name === here.serverGroups.get(7)!.name).map((o) => o.members.length), [2]);
     const r = compareSnapshots(here, there);
     const mods = r.objects.find((o) => o.kind === 'serverGroup' && o.status === 'changed')!;
     assert.deepEqual([mods.idBefore, mods.id, mods.name], [9, 109, 'Fixture Moderators']);
