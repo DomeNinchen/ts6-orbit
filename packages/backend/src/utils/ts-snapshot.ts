@@ -195,6 +195,9 @@ export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
   return out;
 }
 
+/** Whether a snapshot is from another TeamSpeak server than the one with `uid`: then its ids mean nothing there. */
+export const isForeign = (snap: ParsedSnapshot, uid: string): boolean => !!snap.uid && !!uid && snap.uid !== uid;
+
 export function readSnapshot(snapshot: { version?: unknown; data?: unknown; salt?: unknown }): ParsedSnapshot {
   const { version, text } = decodeSnapshot(snapshot);
   return parseSnapshotText(text, version);
@@ -231,7 +234,7 @@ interface Item {
   hidden?: Record<string, string>;
   perms: Perms;
   /** By client: the group held, compared by `group`, shown as `label`. */
-  members?: Map<string, { client: SnapshotClientRef; group: number; label: string }>;
+  members?: Map<string, { client: SnapshotClientRef; group: string; label: string }>;
   client?: SnapshotClientRef;
 }
 type Items = Map<string, Item>;
@@ -240,28 +243,60 @@ type Items = Map<string, Item>;
 const clientKey = (c: SnapshotClientRef) => c.uid ?? `#${c.cldbid}`;
 const clientOf = (snap: ParsedSnapshot, cldbid: number): SnapshotClientRef => snap.clients.get(cldbid) ?? { cldbid, uid: null, name: `#${cldbid}` };
 
+type Lists = 'serverGroups' | 'channelGroups' | 'channels';
+/** What an object is matched by, for its id: the id itself, or on two servers the group's name or the channel's path. */
+type KeyOf = (list: Lists, id: number) => string;
+
+/** The names from the top level down to a channel. */
+export function channelPath(snap: ParsedSnapshot, id: number): string[] {
+  const path: string[] = [];
+  for (let c = snap.channels.get(id); c && path.length < 1000; c = snap.channels.get(c.pid)) path.unshift(c.fields.channel_name);
+  return path;
+}
+
+function keysByName(snap: ParsedSnapshot): KeyOf {
+  const keys = { serverGroups: new Map<number, string>(), channelGroups: new Map<number, string>(), channels: new Map<number, string>() };
+  for (const list of ['serverGroups', 'channelGroups', 'channels'] as const) {
+    const taken = new Set<string>();
+    for (const id of [...snap[list].keys()].sort((x, y) => x - y)) {
+      // JSON keeps ["a / b"] and ["a","b"] apart. TeamSpeak refuses a taken name; should one be there twice, the first goes with the first.
+      const name = JSON.stringify(list === 'channels' ? channelPath(snap, id) : snap[list].get(id)!.name);
+      let key = name;
+      for (let n = 2; taken.has(key); n++) key = `${name} ${n}`;
+      taken.add(key);
+      keys[list].set(id, key);
+    }
+  }
+  return (list, id) => keys[list].get(id) ?? (id ? `#${id}` : '0');
+}
+
 /** Every compared object of one side, by the key it is matched with. */
-function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean): Record<SnapshotCompareKind, Items> {
+function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean, byName: boolean): Record<SnapshotCompareKind, Items> {
+  const key: KeyOf = byName ? keysByName(snap) : (_list, id) => String(id);
   const groupName = (kind: 'serverGroups' | 'channelGroups', id: number) => label(snap[kind].get(id)?.name, id);
   const membersOf = (rows: Iterable<[number, number]>, kind: 'serverGroups' | 'channelGroups'): Item['members'] => new Map([...rows].map(([cldbid, group]) => {
     const client = clientOf(snap, cldbid);
-    return [clientKey(client), { client, group, label: groupName(kind, group) }];
+    return [clientKey(client), { client, group: key(kind, group), label: groupName(kind, group) }];
   }));
+  const defaults = ([['default_server_group', 'serverGroups'], ['default_channel_group', 'channelGroups'], ['default_channel_admin_group', 'channelGroups']] as const)
+    .map(([f, kind]) => ({ field: `virtualserver_${f}`, kind, id: Number(snap.server[`virtualserver_${f}`] ?? 0) }));
 
   const server: Items = new Map([['0', {
-    id: 0, name: snap.server.virtualserver_name ?? '', fields: snap.server, hidden: snap.serverHidden, perms: new Map(),
-    labels: Object.fromEntries(([['default_server_group', 'serverGroups'], ['default_channel_group', 'channelGroups'], ['default_channel_admin_group', 'channelGroups']] as const)
-      .map(([f, kind]) => [`virtualserver_${f}`, groupName(kind, Number(snap.server[`virtualserver_${f}`] ?? 0))])),
+    id: 0, name: snap.server.virtualserver_name ?? '', hidden: byName ? {} : snap.serverHidden, perms: new Map(),
+    fields: { ...snap.server, ...Object.fromEntries(defaults.filter((d) => d.field in snap.server).map((d) => [d.field, key(d.kind, d.id)])) },
+    labels: Object.fromEntries(defaults.map((d) => [d.field, groupName(d.kind, d.id)])),
   }]]);
-  const groups = (kind: 'serverGroups' | 'channelGroups'): Items => new Map([...snap[kind].values()].map((g) => [String(g.id), {
+  const groups = (kind: 'serverGroups' | 'channelGroups'): Items => new Map([...snap[kind].values()].map((g) => [key(kind, g.id), {
     id: g.id, name: g.name, fields: { name: g.name }, perms: g.perms,
     members: kind === 'serverGroups' ? membersOf((snap.serverGroupMembers.get(g.id) ?? []).map((c) => [c, g.id]), kind) : undefined,
   }]));
   const channelName = (id: number) => label(snap.channels.get(id)?.fields.channel_name, id);
-  // Parent and position (the channel it sorts below) are compared as ids, so renaming a neighbour changes nothing here.
-  const channel: Items = new Map([...snap.channels.values()].map((c) => [String(c.id), {
-    id: c.id, name: c.fields.channel_name, perms: c.perms,
-    fields: { parent: String(c.pid), below: String(c.order), ...c.fields },
+  // Its path tells channels of the same name apart where the ids cannot.
+  const shownName = (c: SnapshotChannel) => (byName ? channelPath(snap, c.id).join(' / ') : c.fields.channel_name);
+  // On one server parent and position (the channel it sorts below) are compared as ids, so renaming a neighbour changes nothing here.
+  const channel: Items = new Map([...snap.channels.values()].map((c) => [key('channels', c.id), {
+    id: c.id, name: shownName(c), perms: c.perms,
+    fields: { parent: key('channels', c.pid), below: key('channels', c.order), ...c.fields },
     labels: { parent: channelName(c.pid), below: channelName(c.order) },
     members: withChannelMembers ? membersOf(snap.channelGroupMembers.get(c.id) ?? [], 'channelGroups') : undefined,
   }]));
@@ -276,7 +311,7 @@ function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean): Record<Snap
     if (!ch) continue;
     for (const [cldbid, perms] of clients) {
       const c = clientOf(snap, cldbid);
-      channelClient.set(`${cid}/${clientKey(c)}`, { id: cid, name: ch.fields.channel_name, fields: {}, perms, client: c });
+      channelClient.set(`${key('channels', cid)}/${clientKey(c)}`, { id: cid, name: shownName(ch), fields: {}, perms, client: c });
     }
   }
   return { server, serverGroup: groups('serverGroups'), channelGroup: groups('channelGroups'), channel, client, channelClient };
@@ -287,14 +322,15 @@ function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean): Record<Snap
  * this side knows (its channel too), is added with none: its permissions were given or taken, the
  * client itself is no difference.
  */
-function addKnownClients(items: Items, other: Items, snap: ParsedSnapshot, inChannel: boolean) {
+function addKnownClients(items: Items, other: Items, snap: ParsedSnapshot, channels?: Items) {
   const byUid = new Map([...snap.clients.values()].flatMap((c) => (c.uid ? [[c.uid, c] as const] : [])));
   for (const [key, item] of other) {
     if (items.has(key)) continue;
     const client = byUid.get(item.client!.uid ?? '');
-    const channel = snap.channels.get(item.id);
-    if (!client || (inChannel && !channel)) continue;
-    items.set(key, { id: inChannel ? item.id : client.cldbid, name: inChannel ? channel!.fields.channel_name : client.name, fields: {}, perms: new Map(), client });
+    // The key of a client in a channel is "<channel's key>/<client's key>".
+    const channel = channels?.get(key.slice(0, -clientKey(item.client!).length - 1));
+    if (!client || (channels && !channel)) continue;
+    items.set(key, { id: channel?.id ?? client.cldbid, name: channel?.name ?? client.name, fields: {}, perms: new Map(), client });
   }
 }
 
@@ -331,19 +367,22 @@ function memberChanges(b: Item | undefined, a: Item | undefined, known: { before
 /**
  * What differs between `before` (the snapshot) and `after` (the live server). Groups and channels are
  * matched by id - a group deleted and made again under the same name is one removed and one added
- * object -, clients by their UID. Sorted by kind, then id, so the same two snapshots always give the
- * same list; clients that only one side knows come after the others of their kind.
+ * object -, on two servers by name (then a renamed one is), clients by their UID. Sorted by kind, then
+ * id or name, so the same two snapshots always give the same list; clients that only one side knows
+ * come after the others of their kind. `otherServer`: the caller knows that these are two servers; one
+ * that was set up from the other's snapshot has the same unique id.
  */
-export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot): SnapshotCompareResult {
+export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot, otherServer = false): SnapshotCompareResult {
+  const byName = otherServer || isForeign(before, after.uid);
   const rows = (snap: ParsedSnapshot) => [...snap.channelGroupMembers].reduce((n, [cid, m]) => n + (snap.channels.has(cid) ? m.size : 0), 0);
   const [rowsBefore, rowsAfter] = [rows(before), rows(after)];
   const oneSided = !rowsBefore !== !rowsAfter;
-  const b = itemsOf(before, !oneSided);
-  const a = itemsOf(after, !oneSided);
-  for (const kind of ['client', 'channelClient'] as const) {
-    addKnownClients(b[kind], a[kind], before, kind === 'channelClient');
-    addKnownClients(a[kind], b[kind], after, kind === 'channelClient');
-  }
+  const b = itemsOf(before, !oneSided, byName);
+  const a = itemsOf(after, !oneSided, byName);
+  addKnownClients(b.client, a.client, before);
+  addKnownClients(a.client, b.client, after);
+  addKnownClients(b.channelClient, a.channelClient, before, b.channel);
+  addKnownClients(a.channelClient, b.channelClient, after, a.channel);
 
   const known = { before: new Set([...before.clients.values()].map(clientKey)), after: new Set([...after.clients.values()].map(clientKey)) };
   const objects: SnapshotObjectDiff[] = [];
@@ -360,10 +399,11 @@ export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot):
       if (!status) { counts.unchanged++; continue; }
       counts[status]++;
       const { id, name, client } = (oa ?? ob)!;
-      found.push({ kind, id, name, status, fields, perms, members, ...(client ? { client } : {}) });
+      const idBefore = byName && ob && oa && ob.id !== oa.id ? { idBefore: ob.id } : {};
+      found.push({ kind, id, ...idBefore, name, status, fields, perms, members, ...(client ? { client } : {}) });
     }
     const unmatched = (o: SnapshotObjectDiff) => Number(!!o.client && o.status !== 'changed');
-    objects.push(...found.sort((x, y) => unmatched(x) - unmatched(y) || x.id - y.id || (x.client?.cldbid ?? 0) - (y.client?.cldbid ?? 0)));
+    objects.push(...found.sort((x, y) => unmatched(x) - unmatched(y) || (byName ? x.name.localeCompare(y.name) : 0) || x.id - y.id || (x.client?.cldbid ?? 0) - (y.client?.cldbid ?? 0)));
     return counts;
   };
   const counts = {
@@ -371,7 +411,7 @@ export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot):
     channel: compare('channel'), client: compare('client'), channelClient: compare('channelClient'),
   };
   return {
-    formatVersion: after.version, objects, counts,
+    formatVersion: after.version, matchedBy: byName ? 'name' : 'id', objects, counts,
     ...(oneSided ? { channelGroupMembersOnlyIn: rowsBefore ? { side: 'before' as const, count: rowsBefore } : { side: 'after' as const, count: rowsAfter } } : {}),
   };
 }

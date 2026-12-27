@@ -12,7 +12,7 @@ import type {
   SnapshotRestorePermFailure,
 } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
-import type { ParsedSnapshot, SnapshotGroup } from './ts-snapshot.js';
+import { isForeign, type ParsedSnapshot, type SnapshotGroup } from './ts-snapshot.js';
 import { loadReferences, readLiveServer, referencesTo, type QueryClient, type References } from './id-references.js';
 import { RestoredIds } from './restored-ids.js';
 
@@ -32,11 +32,12 @@ const CMD = {
 } as const;
 
 /** What the restore of groups and of channels both need: the stored new ids and the places naming old ones. */
-export async function restoreBook(client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot): Promise<{ ids: RestoredIds; refs: References }> {
+export async function restoreBook(client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot): Promise<{ ids: RestoredIds; refs: References; foreign: boolean }> {
   const server = await readLiveServer(client, sid);
   // The ids in another server's snapshot are not the ones this server's settings mean.
-  const [ids, refs] = await Promise.all([RestoredIds.load(prisma, configId, sid, server.uid), server.uid === snap.uid ? loadReferences(prisma, configId, sid, server) : []]);
-  return { ids, refs };
+  const foreign = isForeign(snap, server.uid);
+  const [ids, refs] = await Promise.all([RestoredIds.load(prisma, configId, sid, server.uid), foreign ? [] : loadReferences(prisma, configId, sid, server)]);
+  return { ids, refs, foreign };
 }
 
 /** The name a choice creates the group under, or null when the replacement name is not usable. */
@@ -50,7 +51,7 @@ function nameFor(choice: SnapshotRestoreGroupChoice, group: SnapshotGroup): stri
  * Previews (dryRun) or restores the chosen groups, one after another, each with its own outcome.
  * A group whose id is still on the server, or that is back already under a new one, is left alone;
  * a taken name is skipped unless the choice names another one. Permissions that fail are reported
- * and the group is kept.
+ * and the group is kept. Out of another server's snapshot only the name says whether a group is there.
  */
 export async function restoreGroups(
   client: QueryClient,
@@ -61,7 +62,7 @@ export async function restoreGroups(
   choices: SnapshotRestoreGroupChoice[],
   opts: { dryRun?: boolean; members?: boolean; username?: string },
 ): Promise<SnapshotRestoreOutcome[]> {
-  const { ids, refs } = await restoreBook(client, prisma, configId, sid, snap);
+  const { ids, refs, foreign } = await restoreBook(client, prisma, configId, sid, snap);
   const live: Record<SnapshotGroupKind, { ids: Set<number>; names: Set<string> } | undefined> = { serverGroup: undefined, channelGroup: undefined };
   const liveOf = async (kind: SnapshotGroupKind) => {
     if (!live[kind]) {
@@ -87,7 +88,7 @@ export async function restoreGroups(
     const referencesNow = (newId?: number) => referencesTo(refs, kind, ids.former(kind, group.id, isLive), newId);
     const references = referencesNow();
     if (name === null) { outcomes.push({ ...base, status: 'skipped', reason: 'invalid-name', members, references }); continue; }
-    if (now.ids.has(group.id)) { outcomes.push({ ...base, status: 'skipped', reason: 'still-exists', members, references: [] }); continue; }
+    if (!foreign && now.ids.has(group.id)) { outcomes.push({ ...base, status: 'skipped', reason: 'still-exists', members, references: [] }); continue; }
     const back = ids.current(snap.uid, kind, group.id, isLive);
     if (back === 'ambiguous') { outcomes.push({ ...base, status: 'skipped', reason: 'ambiguous', members, references }); continue; }
     if (back !== undefined) { outcomes.push({ ...base, status: 'skipped', reason: 'already-restored', newId: back, members, references: referencesNow(back) }); continue; }

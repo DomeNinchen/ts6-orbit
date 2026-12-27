@@ -50,6 +50,9 @@ export interface SnapshotObjectDiff {
   kind: SnapshotCompareKind;
   /** The group, channel (channelClient too) or client database id; 0 for the server. */
   id: number;
+  /** Matched by name: its id on the "before" side, where that is another one. */
+  idBefore?: number;
+  /** Matched by name, a channel's is its whole path ("Games / Round 1"). */
   name: string;
   /**
    * added = only on the "after" side, removed = only on the "before" side. For client permissions
@@ -74,6 +77,12 @@ export interface SnapshotCompareCounts {
 export interface SnapshotCompareResult {
   /** The snapshot format version both sides were read in. */
   formatVersion: string;
+  /**
+   * How groups and channels were matched. Ids mean something on one virtual server only, so two servers
+   * are compared by group name and channel path; keys, hashes and settings this version does not know
+   * always differ there and are left out.
+   */
+  matchedBy: 'id' | 'name';
   objects: SnapshotObjectDiff[];
   counts: Record<SnapshotCompareKind, SnapshotCompareCounts>;
   /**
@@ -85,12 +94,13 @@ export interface SnapshotCompareResult {
 
 /**
  * One side of a comparison: a snapshot file the admin picked, a backup holding one of this virtual
- * server, or the server as it is now (a fresh snapshot, never stored).
+ * server, the server as it is now (a fresh snapshot, never stored), or another virtual server as it is now.
  */
 export type SnapshotCompareSource =
   | { type: 'file'; snapshot: { version: string | number; data: string } }
   | { type: 'backup'; kind: string; name: string }
-  | { type: 'live' };
+  | { type: 'live' }
+  | { type: 'server'; configId: number; sid: number };
 
 /** POST body: `source` is the "before" side, `against` the "after" side (the live server when left out). */
 export interface SnapshotCompareRequest {

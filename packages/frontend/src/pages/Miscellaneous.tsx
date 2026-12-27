@@ -214,6 +214,9 @@ export default function Miscellaneous() {
               <Button variant="outline" size="sm" asChild>
                 <Link to="/snapshot-compare" data-testid="snapshot-compare-link"><GitCompare className="h-3.5 w-3.5 mr-1" /> {t('pages.misc.compareWithServer')}</Link>
               </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/snapshot-compare?with=server" data-testid="server-compare-link"><GitCompare className="h-3.5 w-3.5 mr-1" /> {t('pages.misc.compareTwoServers')}</Link>
+              </Button>
             </div>
             <p className="text-[11px] text-muted-foreground">{t('pages.misc.restoreWarning')}</p>
           </CardContent>

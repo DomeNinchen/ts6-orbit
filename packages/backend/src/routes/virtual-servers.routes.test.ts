@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { virtualServerRoutes } from './virtual-servers.routes.js';
@@ -74,4 +75,37 @@ test('delete: unknown sid is 404, a malformed one 400 without asking TeamSpeak',
     for (const bad of ['0', '05', 'abc', '-1']) assert.equal((await del(bad)).status, 400, bad);
     assert.deepEqual(calls, ['serverlist']);
   });
+});
+
+test('compare: another virtual server of any connection, matched by name; its own errors name it', async () => {
+  const snapshot = JSON.parse(fs.readFileSync(new URL('../utils/__fixtures__/snapshots/a.json', import.meta.url), 'utf8'));
+  const asked: string[] = [];
+  const app = express();
+  app.locals.connectionPool = { getClient: (configId: number) => ({ execute: async (sid: number, cmd: string) => {
+    asked.push(`${configId}:${sid} ${cmd}`);
+    if (configId === 3) throw new TSApiError(2568, 'insufficient client permissions', 'b_virtualserver_snapshot_create');
+    return snapshot;
+  } }) };
+  app.use(express.json());
+  app.use((req, _res, next) => { (req as any).user = { id: 1, role: 'admin' }; next(); });
+  app.use('/servers/:configId/virtual-servers', virtualServerRoutes);
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  const compare = async (against: object) => {
+    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/servers/1/virtual-servers/1/snapshot/compare`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: { type: 'live' }, against }),
+    });
+    return { status: r.status, body: await r.json() as any };
+  };
+  try {
+    const other = await compare({ type: 'server', configId: 2, sid: 5 });
+    assert.deepEqual([other.status, other.body.matchedBy, other.body.objects], [200, 'name', []]);
+    assert.deepEqual(asked.sort(), ['1:1 serversnapshotcreate', '2:5 serversnapshotcreate'], 'both only read');
+    // Itself under another type is still the same server.
+    assert.equal((await compare({ type: 'server', configId: 1, sid: 1 })).body.matchedBy, 'id');
+    const refused = await compare({ type: 'server', configId: 3, sid: 1 });
+    assert.ok(refused.status >= 400 && JSON.stringify(refused.body).includes('The other server: insufficient client permissions'), JSON.stringify(refused));
+    for (const bad of [{ type: 'server' }, { type: 'server', configId: '2', sid: 5 }, { type: 'server', configId: 2, sid: 0 }]) assert.equal((await compare(bad)).status, 400);
+  } finally { server.close(); }
 });

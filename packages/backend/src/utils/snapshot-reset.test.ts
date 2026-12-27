@@ -7,14 +7,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSnapshot } from './ts-snapshot.js';
 import { resetItems } from './snapshot-reset.js';
+import { serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 const snap = readSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8')));
 
 class FakeTs {
+  uid = snap.uid;
   calls: Array<[string, Record<string, any>]> = [];
   fail: string | null = null;
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
+    const server = serverAnswer(command, this.uid);
+    if (server) return server;
     this.calls.push([command, p]);
     if (command === 'servergrouplist') return [{ sgid: '9', name: 'Moderators renamed' }];
     if (command === 'channelgrouplist') return [{ cgid: '9', name: 'Fixture Channel Mods' }];
@@ -56,6 +60,13 @@ describe('resetItems', () => {
       ['channeledit', { cid: 4, channel_name: 'Fixture Other' }],
       ['channeledit', { cid: 4, channel_topic: snap.channels.get(4)!.fields.channel_topic }],
     ]);
+  });
+
+  it("refuses another server's snapshot: group 9 there is not group 9 here", async () => {
+    const ts = new FakeTs();
+    ts.uid = 'another';
+    await assert.rejects(resetItems(ts, 1, snap, [{ kind: 'serverGroup', id: 9, fields: ['name'] }], {}), /another TeamSpeak server/);
+    assert.deepEqual(ts.calls, []);
   });
 
   it('refuses what cannot be set back, objects gone or not in the snapshot; a failure is reported per item', async () => {

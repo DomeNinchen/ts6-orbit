@@ -122,6 +122,12 @@ describe('restoreGroups', () => {
     ts.uid = 'another';
     const [o] = await restoreGroups(ts, withFlow(), 1, 1, snap, [gone], {});
     assert.deepEqual([o.status, o.references], ['created', []]);
+    // Its id 9 is some other group here, and "Fixture Moderators" is there under another id.
+    ts.groups.set('s9', { id: 9, name: 'Somebody else', type: 1, perms: new Map() });
+    const mods = { kind: 'serverGroup' as const, id: 9 };
+    assert.equal((await restoreGroups(ts, fakePrisma(), 1, 1, snap, [mods], { dryRun: true }))[0].status, 'ready');
+    ts.groups.set('s30', { id: 30, name: 'Fixture Moderators', type: 1, perms: new Map() });
+    assert.equal((await restoreGroups(ts, fakePrisma(), 1, 1, snap, [mods], { dryRun: true }))[0].status, 'name-taken');
   });
 
   it('a taken name: preview says so; another name creates it; a too long or empty one is refused', async () => {

@@ -16,6 +16,7 @@ const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures_
 const snap = readSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8')));
 
 class FakeTs {
+  uid = snap.uid;
   calls: Array<[string, Record<string, any>]> = [];
   next = 50;
   bareOk = false;
@@ -27,7 +28,7 @@ class FakeTs {
   }
   err(code: number, message: string) { return Object.assign(new Error(message), { code }); }
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
-    const server = serverAnswer(command, snap.uid);
+    const server = serverAnswer(command, this.uid);
     if (server) return server;
     this.calls.push([command, p]);
     switch (command) {
@@ -100,6 +101,28 @@ describe('restoreChannels', () => {
     assert.equal(ts.channels.get(outs[0].newId!)!.name, 'Fixture Parent old');
     // Again: the deleted parent comes along, its name is taken now, so neither is created twice.
     assert.deepEqual(sum(await restoreChannels(ts, fakePrisma(), 1, 1, snap, [{ id: 3 }], {})), ['2:skipped:parent:name-taken', '3:skipped:parent-missing']);
+  });
+
+  it("another server's snapshot: ids mean nothing, a channel goes under the same-named parent", async () => {
+    const ts = new FakeTs();
+    ts.uid = 'another';
+    // Here 2 is a channel of its own, and the parent is there under another id with a child of another name.
+    ts.channels.set(2, { pid: 0, name: 'Something else', params: {}, perms: new Map() });
+    ts.channels.set(30, { pid: 0, name: 'Fixture Parent', params: {}, perms: new Map() });
+    const choices = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
+    assert.deepEqual(sum(await restoreChannels(ts, fakePrisma(), 1, 1, snap, choices, { dryRun: true })).sort(), ['1:name-taken', '2:name-taken', '3:ready', '4:name-taken']);
+    const db = fakePrisma();
+    const outs = await restoreChannels(ts, db, 1, 1, snap, choices, {});
+    assert.deepEqual(sum(outs).sort(), ['1:skipped:name-taken', '2:skipped:name-taken', '3:created', '4:skipped:name-taken']);
+    assert.equal(ts.channels.get(outs.find((o) => o.oldId === 3)!.newId!)!.pid, 30);
+    // With another name for the parent its child follows it there, in the preview too.
+    const renamed = [{ id: 2, newName: 'Fixture Parent 2' }, { id: 3 }];
+    const db2 = fakePrisma();
+    assert.deepEqual(sum(await restoreChannels(ts, db2, 1, 1, snap, renamed, { dryRun: true })), ['2:ready', '3:ready']);
+    const again = await restoreChannels(ts, db2, 1, 1, snap, renamed, {});
+    assert.equal(ts.channels.get(again[1].newId!)!.pid, again[0].newId);
+    // A repeat finds both.
+    assert.deepEqual(sum(await restoreChannels(ts, db2, 1, 1, snap, renamed, {})), ['2:skipped:already-restored', '3:skipped:already-restored']);
   });
 
   it('a too long name, an unknown or still existing channel are refused', async () => {

@@ -6,6 +6,7 @@ import { SNAPSHOT_RESET_EXCLUDED_FIELDS } from '@ts6/common';
 import type { SnapshotBackupSource, SnapshotClientRef, SnapshotCompareKind, SnapshotCompareResult, SnapshotCompareSource, SnapshotMemberChange, SnapshotObjectDiff, SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice } from '@ts6/common';
 import { serversApi } from '@/api/servers.api';
 import { useServerStore } from '@/stores/server.store';
+import { useServers, useVirtualServers } from '@/hooks/use-servers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,10 +28,13 @@ const KINDS: SnapshotCompareKind[] = ['server', 'serverGroup', 'channelGroup', '
 const isRestorable = (o: SnapshotObjectDiff): o is SnapshotObjectDiff & { kind: SnapshotObjectKind } => ['serverGroup', 'channelGroup', 'channel'].includes(o.kind);
 const canSetBack = (o: SnapshotObjectDiff) => isRestorable(o) && (o.perms.length > 0 || o.fields.some((f) => !SNAPSHOT_RESET_EXCLUDED_FIELDS.includes(f.field)));
 
-type SideType = 'backup' | 'file' | 'live';
+type SideType = 'backup' | 'file' | 'live' | 'server';
+/** Another virtual server, with the name its column gets. */
+interface OtherServer { configId: number; sid: number; label: string }
 interface Side {
   type: SideType;
   backup: string;
+  other?: OtherServer;
   file: { name: string; snapshot: { version: string | number; data: string } } | null;
   fileError: string | null;
 }
@@ -45,9 +49,11 @@ function ComparePage() {
   const { t, i18n } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const [params] = useSearchParams();
-  // ?backup=<kind>/<name> (from the Backups page) puts that backup on the "before" side.
-  const [before, setBefore] = useState<Side>({ type: 'backup', backup: params.get('backup') ?? '', file: null, fileError: null });
-  const [after, setAfter] = useState<Side>({ type: 'live', backup: '', file: null, fileError: null });
+  // ?backup=<kind>/<name> (from the Backups page) puts that backup on the "before" side; ?with=server
+  // (from the Miscellaneous page) puts this server next to another one.
+  const twoServers = params.get('with') === 'server';
+  const [before, setBefore] = useState<Side>({ type: twoServers ? 'live' : 'backup', backup: params.get('backup') ?? '', file: null, fileError: null });
+  const [after, setAfter] = useState<Side>({ type: twoServers ? 'server' : 'live', backup: '', file: null, fileError: null });
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<'all' | SnapshotCompareKind>('all');
   const [page, setPage] = useState(1);
@@ -61,6 +67,8 @@ function ComparePage() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [resetting, setResetting] = useState<SnapshotResetChoice[] | null>(null);
 
+  const { data: servers } = useServers();
+  const { data: virtualServers } = useVirtualServers();
   const sources = useQuery({
     queryKey: ['snapshot-compare-sources', selectedConfigId, selectedSid],
     queryFn: () => serversApi.snapshotCompareSources(selectedConfigId!, selectedSid!),
@@ -105,18 +113,21 @@ function ComparePage() {
   const backupOf = (side: Side) => sources.data?.find((s) => `${s.kind}/${s.name}` === side.backup);
   const sourceOf = (side: Side): SnapshotCompareSource | null => {
     if (side.type === 'live') return { type: 'live' };
+    if (side.type === 'server') return side.other ? { type: 'server', configId: side.other.configId, sid: side.other.sid } : null;
     if (side.type === 'file') return side.file ? { type: 'file', snapshot: side.file.snapshot } : null;
     const b = backupOf(side);
     return b ? { type: 'backup', kind: b.kind, name: b.name } : null;
   };
-  const labelOf = (side: Side): string => side.type === 'live' ? t('pages.snapshotCompare.liveNow')
+  const labelOf = (side: Side): string => side.type === 'live' ? (after.type === 'server' ? serverLabel(servers, virtualServers, selectedConfigId, selectedSid) : t('pages.snapshotCompare.liveNow'))
+    : side.type === 'server' ? side.other?.label ?? ''
     : side.type === 'file' ? t('pages.snapshotCompare.fileLabel', { name: side.file?.name ?? '' })
     : t('pages.snapshotCompare.backupLabel', { time: backupOf(side) ? date(backupOf(side)!.createdAt) : '' });
 
   const source = sourceOf(before);
   const against = sourceOf(after);
+  const sameSide = before.type === 'live' && after.type === 'live';
   const run = () => {
-    if (!source || !against) return;
+    if (!source || !against || sameSide) return;
     setLabels([labelOf(before), labelOf(after)]);
     setRan({ source, against });
     setSelected(new Set());
@@ -132,7 +143,9 @@ function ComparePage() {
     return next;
   });
   // Objects that still exist and differ: single rows can be set back.
-  const canReset = (o: SnapshotObjectDiff) => ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'changed' && canSetBack(o);
+  const byName = compare.data?.matchedBy === 'name';
+  // Setting back goes by id, so only with a snapshot of this very server.
+  const canReset = (o: SnapshotObjectDiff) => !byName && ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'changed' && canSetBack(o);
   const togglePick = (key: string) => setPicked((s) => {
     const next = new Set(s);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -159,7 +172,7 @@ function ComparePage() {
     const c = r.counts[k];
     if (k === 'server') return t('pages.snapshotCompare.settingCount', { count: r.objects.find((o) => o.kind === 'server')?.fields.length ?? 0 });
     if (k === 'client' || k === 'channelClient') return t('pages.snapshotCompare.countLineClients', { changed: c.changed, unmatched: c.added + c.removed, unchanged: c.unchanged });
-    return t('pages.snapshotCompare.countLine', { ...c });
+    return t(byName ? 'pages.snapshotCompare.countLineServers' : 'pages.snapshotCompare.countLine', { ...c });
   };
   const shown = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pickerProps = { backups: sources.data, date };
@@ -181,17 +194,18 @@ function ComparePage() {
           <CardTitle className="text-sm font-medium">{t('pages.snapshotCompare.whatToCompare')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <SidePicker id="snapshot" title={t('pages.snapshotCompare.sideBefore')} side={before} onChange={setBefore} {...pickerProps} />
+          <SidePicker id="snapshot" title={t(after.type === 'server' ? 'pages.snapshotCompare.sideFirst' : 'pages.snapshotCompare.sideBefore')} side={before} onChange={setBefore} {...pickerProps} />
           {linkedMissing && <p className="text-xs text-destructive" role="alert">{t('pages.snapshotCompare.linkedMissing')}</p>}
-          <SidePicker id="snapshot-against" title={t('pages.snapshotCompare.sideAfter')} side={after} onChange={setAfter} allowLive {...pickerProps} />
+          <SidePicker id="snapshot-against" title={t(after.type === 'server' ? 'pages.snapshotCompare.sideSecond' : 'pages.snapshotCompare.sideAfter')} side={after} onChange={setAfter} allowServer {...pickerProps} />
           {(before.type === 'backup' || after.type === 'backup') && sources.data?.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.noBackups')}</p>
           )}
           {sources.error && !sources.data && <LoadError error={sources.error} />}
-          <Button onClick={run} disabled={!source || !against || compare.isPending} data-testid="snapshot-compare-run">
+          <Button onClick={run} disabled={!source || !against || sameSide || compare.isPending} data-testid="snapshot-compare-run">
             <GitCompare className="h-4 w-4 mr-1" /> {compare.isPending ? t('pages.snapshotCompare.comparing') : t('pages.snapshotCompare.compare')}
           </Button>
-          <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.scope')}</p>
+          {sameSide && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.sameSide')}</p>}
+          <p className="text-xs text-muted-foreground">{t(after.type === 'server' ? 'pages.snapshotCompare.scopeServers' : 'pages.snapshotCompare.scope')}</p>
         </CardContent>
       </Card>
 
@@ -214,6 +228,9 @@ function ComparePage() {
             ))}
           </div>
 
+          {byName && ran?.against.type !== 'server' && (
+            <p className="text-xs text-amber-800 dark:text-amber-500" data-testid="foreign-note">{t('pages.snapshotCompare.foreign')}</p>
+          )}
           {result.channelGroupMembersOnlyIn && (
             <p className="text-xs text-muted-foreground" data-testid="channel-members-note">
               {t('pages.snapshotCompare.channelMembersOnlyIn', { side: labels[result.channelGroupMembersOnlyIn.side === 'before' ? 0 : 1], count: result.channelGroupMembersOnlyIn.count })}
@@ -254,7 +271,7 @@ function ComparePage() {
                 </div>
               )}
               {shown.map((o) => (
-                <ObjectDiff key={`${o.kind}-${o.id}-${o.client?.uid ?? o.client?.cldbid}`} o={o} labels={labels} search={search}
+                <ObjectDiff key={`${o.kind}-${o.status}-${o.id}-${o.client?.uid ?? o.client?.cldbid}`} o={o} labels={labels} search={search} byName={byName}
                   select={canRestore(o) ? { checked: selected.has(keyOf(o)), onChange: () => toggle(o) } : undefined}
                   pick={canReset(o) ? { has: (item, key) => picked.has(`${keyOf(o)}:${item}:${key}`), toggle: (item, key) => togglePick(`${keyOf(o)}:${item}:${key}`) } : undefined} />
               ))}
@@ -288,10 +305,12 @@ function ComparePage() {
 
 const STATUS_VARIANT = { added: 'success', removed: 'destructive', changed: 'warning' } as const;
 
-function ObjectDiff({ o, labels, search, select, pick }: {
+function ObjectDiff({ o, labels, search, byName, select, pick }: {
   o: SnapshotObjectDiff;
   labels: [string, string];
   search: string;
+  /** Two servers: nothing was added or removed, it is on one of them only. */
+  byName: boolean;
   select?: { checked: boolean; onChange: () => void };
   /** An object that still exists: its rows can be ticked to set them back to the snapshot. */
   pick?: { has: (item: 'perm' | 'field', key: string) => boolean; toggle: (item: 'perm' | 'field', key: string) => void };
@@ -322,10 +341,12 @@ function ObjectDiff({ o, labels, search, select, pick }: {
             <Checkbox checked={select.checked} onCheckedChange={select.onChange} data-testid="restore-select"
               aria-label={t('pages.snapshotCompare.restore.select', { name: o.name })} />
           )}
-          <Badge variant={STATUS_VARIANT[o.status]}>{t(`pages.snapshotCompare.status.${o.status}`)}</Badge>
+          <Badge variant={byName ? 'secondary' : STATUS_VARIANT[o.status]} className="max-w-full break-all whitespace-normal">
+            {!byName ? t(`pages.snapshotCompare.status.${o.status}`) : o.status === 'changed' ? t('pages.snapshotCompare.differs') : t('pages.snapshotCompare.onlyOn', { side: labels[o.status === 'removed' ? 0 : 1] })}
+          </Badge>
           <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span>
           <span className="font-medium break-all">{o.name}</span>
-          {o.kind !== 'server' && <span className="text-xs text-muted-foreground">#{o.id}</span>}
+          {o.kind !== 'server' && <span className="text-xs text-muted-foreground">{o.idBefore ? `#${o.idBefore} / #${o.id}` : `#${o.id}`}</span>}
           {o.kind === 'channelClient' && <span className="text-sm break-all">{clientLabel(o.client!)}</span>}
           {o.client?.uid && <span className="text-xs text-muted-foreground font-mono break-all">{o.client.uid}</span>}
         </div>
@@ -341,7 +362,7 @@ function ObjectDiff({ o, labels, search, select, pick }: {
             <div className="mt-2">{permTable}</div>
           </details>
         ) : o.perms.length > 0 && permTable}
-        {o.members.length > 0 && <MemberDiff o={o} labels={labels} search={search} />}
+        {o.members.length > 0 && <MemberDiff o={o} labels={labels} search={search} byName={byName} />}
       </CardContent>
     </Card>
   );
@@ -354,7 +375,7 @@ const matchesClient = (c: SnapshotClientRef, q: string) => c.name.toLowerCase().
 const MEMBERS_SHOWN = 50;
 
 /** Who joined or left a server group, or whose channel group in a channel is another one. */
-function MemberDiff({ o, labels, search }: { o: SnapshotObjectDiff; labels: [string, string]; search: string }) {
+function MemberDiff({ o, labels, search, byName }: { o: SnapshotObjectDiff; labels: [string, string]; search: string; byName: boolean }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   // In a server group only "member or not" matters; in a channel, which group.
@@ -364,7 +385,7 @@ function MemberDiff({ o, labels, search }: { o: SnapshotObjectDiff; labels: [str
   const hits = q ? o.members.filter((m) => matchesClient(m.client, q)) : [];
   const members = hits.length ? [...hits, ...o.members.filter((m) => !hits.includes(m))] : o.members;
   const shown = all ? members : members.slice(0, Math.max(MEMBERS_SHOWN, hits.length));
-  const name = (m: SnapshotMemberChange) => `${clientLabel(m.client)}${m.onlyIn ? ` · ${t(`pages.snapshotCompare.memberOnlyIn.${m.onlyIn}`)}` : ''}`;
+  const name = (m: SnapshotMemberChange) => `${clientLabel(m.client)}${!m.onlyIn ? '' : ` · ${byName ? t('pages.snapshotCompare.memberOnlyOn', { side: labels[m.onlyIn === 'before' ? 0 : 1] }) : t(`pages.snapshotCompare.memberOnlyIn.${m.onlyIn}`)}`}`;
   const table = (
     <>
       <DiffTable head={t(o.kind === 'serverGroup' ? 'pages.snapshotCompare.memberHead' : 'pages.snapshotCompare.channelMemberHead')} labels={labels}
@@ -386,13 +407,54 @@ function MemberDiff({ o, labels, search }: { o: SnapshotObjectDiff; labels: [str
   );
 }
 
-/** One side of the comparison: a backup or a file, and on the "after" side also the server as it is now. */
-function SidePicker({ id, title, side, onChange, allowLive, backups, date }: {
+/** "Connection / virtual server", as the header names it; the numbers where a list is not there. */
+function serverLabel(servers: any, virtualServers: any, configId: number, sid: number): string {
+  const connection = Array.isArray(servers) && servers.find((s: any) => s.id === configId)?.name;
+  const vs = Array.isArray(virtualServers) && virtualServers.find((v: any) => Number(v.virtualserver_id) === Number(sid))?.virtualserver_name;
+  return `${connection || `#${configId}`} / ${vs || `#${sid}`}`;
+}
+
+/** Any other virtual server, also of another connection. */
+function OtherServerPicker({ id, value, onChange }: { id: string; value: OtherServer | undefined; onChange: (o: OtherServer | undefined) => void }) {
+  const { t } = useTranslation();
+  const { selectedConfigId, selectedSid } = useServerStore();
+  const { data: servers } = useServers();
+  const [configId, setConfigId] = useState(value?.configId ?? selectedConfigId!);
+  const { data: virtualServers, error } = useVirtualServers({ configId });
+  const choices = (Array.isArray(virtualServers) ? virtualServers : []).filter((v: any) => configId !== selectedConfigId || Number(v.virtualserver_id) !== Number(selectedSid));
+  return (
+    <>
+      <div className="space-y-1 w-full sm:w-auto">
+        <Label htmlFor={`${id}-connection`}>{t('pages.snapshotCompare.connection')}</Label>
+        <Select value={String(configId)} onValueChange={(v) => { setConfigId(Number(v)); onChange(undefined); }}>
+          <SelectTrigger id={`${id}-connection`} className="w-full sm:w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Array.isArray(servers) ? servers : []).filter((s: any) => s.hasWebQuery !== false).map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1 w-full sm:w-auto">
+        <Label htmlFor={`${id}-virtual`}>{t('pages.snapshotCompare.virtualServer')}</Label>
+        <Select value={value ? String(value.sid) : ''} disabled={choices.length === 0}
+          onValueChange={(v) => onChange({ configId, sid: Number(v), label: serverLabel(servers, virtualServers, configId, Number(v)) })}>
+          <SelectTrigger id={`${id}-virtual`} className="w-full sm:w-[240px]"><SelectValue placeholder={t(virtualServers && choices.length === 0 ? 'pages.snapshotCompare.noOtherServer' : 'pages.snapshotCompare.pickServer')} /></SelectTrigger>
+          <SelectContent>
+            {choices.map((v: any) => <SelectItem key={v.virtualserver_id} value={String(v.virtualserver_id)}>{v.virtualserver_name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      {error && !virtualServers && <div className="w-full"><LoadError error={error} /></div>}
+    </>
+  );
+}
+
+/** One side of the comparison: the server as it is now, a backup or a file, on the "after" side also another server. */
+function SidePicker({ id, title, side, onChange, allowServer, backups, date }: {
   id: string;
   title: string;
   side: Side;
   onChange: (s: Side) => void;
-  allowLive?: boolean;
+  allowServer?: boolean;
   backups: SnapshotBackupSource[] | undefined;
   date: (iso: string) => string;
 }) {
@@ -419,9 +481,10 @@ function SidePicker({ id, title, side, onChange, allowLive, backups, date }: {
           <Select value={side.type} onValueChange={(v) => onChange({ ...side, type: v as SideType })}>
             <SelectTrigger id={`${id}-source-type`} className="w-full sm:w-[200px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {allowLive && <SelectItem value="live">{t('pages.snapshotCompare.fromLive')}</SelectItem>}
+              <SelectItem value="live">{t('pages.snapshotCompare.fromLive')}</SelectItem>
               <SelectItem value="backup">{t('pages.snapshotCompare.fromBackup')}</SelectItem>
               <SelectItem value="file">{t('pages.snapshotCompare.fromFile')}</SelectItem>
+              {allowServer && <SelectItem value="server">{t('pages.snapshotCompare.fromServer')}</SelectItem>}
             </SelectContent>
           </Select>
         </div>
@@ -440,6 +503,7 @@ function SidePicker({ id, title, side, onChange, allowLive, backups, date }: {
             </Select>
           </div>
         )}
+        {side.type === 'server' && <OtherServerPicker id={id} value={side.other} onChange={(other) => onChange({ ...side, other })} />}
         {side.type === 'file' && (
           <div className="space-y-1">
             <Button variant="outline" onClick={() => fileRef.current?.click()} data-testid={`${id}-file`}>
