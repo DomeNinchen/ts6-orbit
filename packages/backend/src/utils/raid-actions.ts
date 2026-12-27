@@ -67,8 +67,15 @@ export async function carryOut(ctx: ActionContext, c: RaidClient, action: RaidAc
         return { state: 'done', note: null };
       case 'kick':
         if (!here.length) return { state: 'gone', note: null };
-        for (const o of here) await client.execute(sid, 'clientkick', { reasonid: 5, reasonmsg: fill(s.kickReason, RAID_LIMITS.kickReasonMax), clid: o.clid });
-        await history({ kind: 'kick', reason: fill(s.kickReason, RAID_LIMITS.kickReasonMax) });
+        let kicked = false;
+        try {
+          for (const o of here) {
+            await client.execute(sid, 'clientkick', { reasonid: 5, reasonmsg: fill(s.kickReason, RAID_LIMITS.kickReasonMax), clid: o.clid });
+            kicked = true;
+          }
+        } finally {
+          if (kicked) await history({ kind: 'kick', reason: fill(s.kickReason, RAID_LIMITS.kickReasonMax) });
+        }
         return { state: 'done', note: null };
       case 'ban': {
         // His decision 8: the identity, for a short time; the address only when the admin chose it.

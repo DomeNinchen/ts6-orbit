@@ -3,6 +3,7 @@ import {
   MODERATION_LIMITS,
   MODERATION_SETTINGS_DEFAULTS,
   MODERATION_WARNING_MAX_MS,
+  TEMP_GROUP_OPEN_STATES,
   moderationSettingsProblem,
   tempGroupDurationProblem,
   type ModerationCaseList,
@@ -16,6 +17,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import {
   caseTitle, getModerationSettings, listAssignees, openCaseOf, profileOrRefuse, readCase, readFile, setModerationSettings, toCaseSummaries, toNotes, toWarnings, WITH_COUNTS,
 } from '../utils/moderation.js';
+import { isClientUid } from '../utils/moderation-history.js';
 import { assertProfilesNotProtected, targetIds } from '../utils/protected-groups.js';
 import { applyRevokeResult, grantTemporaryGroup, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
 
@@ -26,6 +28,8 @@ export const moderationRoutes: Router = Router({ mergeParams: true });
 /** The newest cases a list answers with; the search runs over all of them. */
 const LIST_MAX = 500;
 const L = MODERATION_LIMITS;
+/** Whoever writes sees the case in the answer, so it takes the right to read as well. */
+const MAY_WRITE = [requirePermission('moderation.view'), requirePermission('moderation.manage')] as const;
 
 function scope(req: Request) {
   const vs = { serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)) };
@@ -47,9 +51,8 @@ function text(value: unknown, name: string, max: number): string {
 }
 const optionalText = (value: unknown, name: string, max: number) => (value === undefined || value === null || value === '' ? null : text(value, name, max));
 
-/** A TeamSpeak unique ID: base64 (28 characters from TeamSpeak 3, 44 from TeamSpeak 6). */
 function uidOf(value: unknown): string {
-  if (typeof value !== 'string' || !/^[A-Za-z0-9+/]{1,64}={0,2}$/.test(value)) throw new AppError(400, 'uid must be a TeamSpeak unique ID');
+  if (!isClientUid(value)) throw new AppError(400, 'uid must be a TeamSpeak unique ID');
   return value;
 }
 
@@ -94,7 +97,7 @@ moderationRoutes.put('/settings', requireRole('admin'), async (req: Request, res
 });
 
 /** The punishment groups with their names; one deleted in TeamSpeak is left out. */
-moderationRoutes.get('/punishment-groups', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.get('/punishment-groups', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs } = scope(req);
     const { punishmentGroupIds } = await getModerationSettings(prisma, vs);
@@ -104,7 +107,7 @@ moderationRoutes.get('/punishment-groups', requirePermission('moderation.manage'
   } catch (err) { next(err); }
 });
 
-moderationRoutes.get('/assignees', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.get('/assignees', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
     res.json(await listAssignees(prisma, vs));
@@ -120,23 +123,25 @@ moderationRoutes.get('/file', requirePermission('moderation.view'), async (req: 
   } catch (err) { next(err); }
 });
 
-// Everything the manager wrote down about a client on this virtual server. A punishment group still running keeps its deadline.
+// Everything the manager wrote down about a client on this virtual server, the temporary groups that are over included;
+// one still running keeps its deadline. The unique ID comes in the body, so that the change log names whose file it was.
 moderationRoutes.delete('/file', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
-    const where = { ...vs, clientUid: uidOf(req.query.uid) };
-    const [cases, warnings, notes, actions] = await prisma.$transaction([
+    const where = { ...vs, clientUid: uidOf(req.body?.uid) };
+    const [cases, warnings, notes, actions, temporaryGroups] = await prisma.$transaction([
       prisma.moderationCase.count({ where }),
       prisma.moderationWarning.deleteMany({ where }),
       prisma.moderationNote.deleteMany({ where }),
       prisma.moderationAction.deleteMany({ where }),
+      prisma.temporaryServerGroup.deleteMany({ where: { ...where, state: { notIn: [...TEMP_GROUP_OPEN_STATES] } } }),
       prisma.moderationCase.deleteMany({ where }),
     ]);
-    res.json({ cases, warnings: warnings.count, notes: notes.count, actions: actions.count });
+    res.json({ cases, warnings: warnings.count, notes: notes.count, actions: actions.count, temporaryGroups: temporaryGroups.count });
   } catch (err) { next(err); }
 });
 
-moderationRoutes.post('/notes', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/notes', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs, by } = scope(req);
     const uid = uidOf(req.body?.uid);
@@ -158,7 +163,7 @@ moderationRoutes.delete('/notes/:id', requireRole('admin'), async (req: Request,
 // --- Warnings ---------------------------------------------------------------------------
 
 // Into the case named, else the client's open one, else one of its own that counts as done at once.
-moderationRoutes.post('/warnings', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/warnings', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs, by } = scope(req);
     const uid = uidOf(req.body?.uid);
@@ -193,7 +198,7 @@ moderationRoutes.post('/warnings', requirePermission('moderation.manage'), async
   } catch (err) { next(err); }
 });
 
-moderationRoutes.post('/warnings/:id/lift', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/warnings/:id/lift', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs, by } = scope(req);
     const id = idOf(req);
@@ -239,7 +244,7 @@ moderationRoutes.get('/cases', requirePermission('moderation.view'), async (req:
   } catch (err) { next(err); }
 });
 
-moderationRoutes.post('/cases', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/cases', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs, by } = scope(req);
     const uid = uidOf(req.body?.uid);
@@ -265,7 +270,7 @@ moderationRoutes.get('/cases/:id', requirePermission('moderation.view'), async (
 });
 
 // { title } and { assigneeUserId } (null: nobody), each only when sent.
-moderationRoutes.put('/cases/:id', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.put('/cases/:id', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
     const { id } = await ownCase(req);
@@ -294,8 +299,8 @@ const setStatus = (to: 'done' | 'open') => async (req: Request, res: Response, n
     res.json(await readCase(prisma, vs, id));
   } catch (err) { next(err); }
 };
-moderationRoutes.post('/cases/:id/close', requirePermission('moderation.manage'), setStatus('done'));
-moderationRoutes.post('/cases/:id/reopen', requirePermission('moderation.manage'), setStatus('open'));
+moderationRoutes.post('/cases/:id/close', ...MAY_WRITE, setStatus('done'));
+moderationRoutes.post('/cases/:id/reopen', ...MAY_WRITE, setStatus('open'));
 
 // With its reports, warnings and notes; the kicks and bans stay in the client's history.
 moderationRoutes.delete('/cases/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
@@ -306,7 +311,7 @@ moderationRoutes.delete('/cases/:id', requireRole('admin'), async (req: Request,
   } catch (err) { next(err); }
 });
 
-moderationRoutes.post('/cases/:id/notes', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/cases/:id/notes', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs, by } = scope(req);
     const { id, clientUid } = await ownCase(req);
@@ -319,7 +324,7 @@ moderationRoutes.post('/cases/:id/notes', requirePermission('moderation.manage')
 // --- Punishment groups -------------------------------------------------------------------
 
 // One of the groups an admin named, for a time. groups.members is not needed: that list is the limit.
-moderationRoutes.post('/cases/:id/punishments', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/cases/:id/punishments', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs } = scope(req);
     const { id, clientUid } = await ownCase(req);
@@ -341,7 +346,7 @@ moderationRoutes.post('/cases/:id/punishments', requirePermission('moderation.ma
 });
 
 // Takes a punishment group of this case away before its time.
-moderationRoutes.post('/cases/:id/punishments/:punishmentId/revoke', requirePermission('moderation.manage'), async (req: Request, res: Response, next) => {
+moderationRoutes.post('/cases/:id/punishments/:punishmentId/revoke', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs } = scope(req);
     const { id } = await ownCase(req);

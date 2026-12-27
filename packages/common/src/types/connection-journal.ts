@@ -332,6 +332,8 @@ export interface CreateTsBanRequest {
   reason?: string;
   /** The nickname TeamSpeak shows in its ban list. */
   nickname?: string;
+  /** Whose moderation file the ban goes into; without it only TeamSpeak has it. */
+  uid?: string;
   confirmAdmin?: boolean;
 }
 

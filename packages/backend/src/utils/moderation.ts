@@ -160,9 +160,10 @@ export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, cli
       console.warn(`[Moderation] ${serverConfigId}/${sid}: could not read the client of a file: ${err?.message ?? err}`);
     }
   }
-  const latest = [...cases.slice(0, 1), ...actions.slice(0, 1)].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  // The newest record that has a name: a ban by unique ID on the Bans page is kept without one.
+  const named = [...cases, ...actions].filter((r) => r.clientNickname).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? groups.find((g) => g.clientNickname);
   return {
-    uid, ...live, lastKnownNickname: (latest ?? groups[0])?.clientNickname ?? '',
+    uid, ...live, lastKnownNickname: named?.clientNickname ?? '',
     cases: await toCaseSummaries(prisma, cases), warnings: await toWarnings(prisma, warnings), notes: await toNotes(prisma, notes),
     actions: await toActions(prisma, actions), actionsTotal, temporaryGroups: groups.map(toTempGroupEntry),
   };
@@ -234,7 +235,7 @@ export async function listAssignees(prisma: PrismaClient, vs: VsRef): Promise<Mo
     orderBy: { username: 'asc' },
   });
   return users
-    .filter((u) => u.role === 'admin' || (mayRole(u.role, 'moderation.manage')
+    .filter((u) => u.role === 'admin' || (mayRole(u.role, 'moderation.view') && mayRole(u.role, 'moderation.manage')
       && grantCovers(u.serverAccess[0] ? { all: u.serverAccess[0].allVirtualServers, sids: new Set(u.serverAccess[0].virtualServers.map((v) => v.sid)) } : null, vs.sid)))
     .map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, ...(u.avatar && { userAvatar: { userId: u.id, version: u.avatar.updatedAt.getTime() } }) }));
 }

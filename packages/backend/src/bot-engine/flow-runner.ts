@@ -1170,9 +1170,13 @@ export class FlowRunner {
   /** Who a kick, ban or move is about, for the moderation file (#703). A test changes nothing, so it records nobody. */
   private async personFor(ctx: ExecutionContext, clid: unknown): Promise<Person | null> {
     if (ctx.trace || !clid) return null;
+    const known = ctx.attempt > 1 ? ctx.people.get(String(clid)) : undefined;
+    if (known) return known;
     let client: WebQueryClient;
     try { client = this.connectionPool.getBotClient(ctx.configId); } catch { return null; }
-    return whoIs(client, ctx.sid, String(clid));
+    const person = await whoIs(client, ctx.sid, String(clid));
+    if (person) ctx.people.set(String(clid), person);
+    return person;
   }
 
   private async history(ctx: ExecutionContext, record: ModerationRecord): Promise<void> {
@@ -1237,6 +1241,7 @@ export class FlowRunner {
       return skip(`no supporter of "${settings.name}" is available and the queue takes nobody then`);
     }
     await clientMoveTolerating770(client, ctx.sid, String(me.clid), String(queue.channelId));
+    await this.history(ctx, { person: me, kind: 'move', channelId: queue.channelId });
   }
 
   private async executeMessage(data: MessageActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {

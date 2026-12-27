@@ -17,6 +17,9 @@ type Row = Record<string, unknown>;
 /** The one method of a query client needed here; bot flows bring their own. */
 interface QueryClient { execute(sid: number, command: string, params?: Record<string, any>): Promise<any> }
 
+/** A TeamSpeak unique ID: base64 (28 characters from TeamSpeak 3, 44 from TeamSpeak 6). */
+export const isClientUid = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9+/]{1,64}={0,2}$/.test(value);
+
 export interface Person { uid: string; nickname: string }
 
 /** The client a clientlist (-uid) or clientinfo row is about; null for a query login, which has no file. */
@@ -70,7 +73,9 @@ export interface ModerationRecord {
 /** TeamSpeak's reasonid 4 is a kick out of the channel, 5 one off the server. */
 export const kickKind = (reasonid: unknown): ModerationActionKind => (Number(reasonid) === 4 ? 'channel-kick' : 'kick');
 
-const int = (v: unknown): number | null => (Number.isInteger(Number(v)) && v !== undefined && v !== null && v !== '' ? Number(v) : null);
+/** A whole number the database can hand back again; a ban time beyond that would make the whole file unreadable. */
+const INT_MAX = 2_147_483_647;
+const int = (v: unknown): number | null => (Number.isInteger(Number(v)) && v !== undefined && v !== null && v !== '' ? Math.min(Number(v), INT_MAX) : null);
 
 export async function recordModeration(prisma: PrismaClient, origin: ModerationOrigin, records: ModerationRecord[]): Promise<void> {
   try {
@@ -105,7 +110,12 @@ export async function recordUnban(prisma: PrismaClient, origin: Pick<ModerationO
     const where = { serverConfigId: origin.serverConfigId, sid: origin.sid, kind: 'ban', liftedAt: null };
     const lifted = { banids: null, liftedAt: new Date(), liftedBy: origin.actor };
     if (banids === 'all') {
-      await prisma.moderationAction.updateMany({ where: { ...where, banids: { not: null } }, data: lifted });
+      // One whose time was up already has ended by itself.
+      const now = Date.now();
+      const rows = await prisma.moderationAction.findMany({ where: { ...where, banids: { not: null } }, select: { id: true, createdAt: true, durationSeconds: true } });
+      for (const r of rows) {
+        if (!r.durationSeconds || r.createdAt.getTime() + r.durationSeconds * 1000 > now) await prisma.moderationAction.update({ where: { id: r.id }, data: lifted });
+      }
       return;
     }
     for (const banid of banids) {

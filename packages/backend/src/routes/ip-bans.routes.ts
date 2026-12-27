@@ -3,6 +3,7 @@ import type { CreateTsBanRequest, CreateWebBanRequest } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { clientIpOf } from '../utils/connection-journal.js';
+import { isClientUid, recordModeration } from '../utils/moderation-history.js';
 import { type IpBanService } from '../utils/ip-bans.js';
 import { banOnTeamSpeak, type TsBanLookup } from '../utils/ts-ip-ban.js';
 import { withAvatars } from '../utils/user-avatar.js';
@@ -80,7 +81,15 @@ ipBanRoutes.post('/ts', async (req: Request, res: Response, next) => {
       addressOf(body.ip),
     );
     (req.app.locals.tsBanLookup as TsBanLookup | undefined)?.invalidate(configId);
-    const created = result.outcomes.filter((o) => o.status === 'created').length;
+    const made = result.outcomes.filter((o) => o.status === 'created');
+    const created = made.length;
+    if (isClientUid(body.uid)) {
+      const person = { uid: body.uid, nickname: typeof body.nickname === 'string' ? body.nickname.slice(0, 100) : '' };
+      for (const o of made) {
+        await recordModeration(req.app.locals.prisma, { serverConfigId: configId, sid: o.virtualServerId, source: 'web', actor: req.user?.username ?? 'unknown', actorUserId: req.user?.id },
+          [{ person, kind: 'ban', reason: body.reason, durationSeconds: body.duration, banids: o.banid ? [o.banid] : [] }]);
+      }
+    }
     console.log(`[IpBans] ${req.user?.username} banned ${check.ip} on TeamSpeak connection ${configId} (${created} of ${result.outcomes.length} virtual server(s))`);
     res.status(created > 0 ? 201 : 200).json(result);
   } catch (err) { next(err); }

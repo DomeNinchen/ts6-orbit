@@ -17,6 +17,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
 import { mayRole } from '../utils/role-table.js';
+import { recordModeration, webOrigin } from '../utils/moderation-history.js';
 import { acquireChannelCreateLock, clientMoveTolerating770 } from '../utils/channel-create-lock.js';
 import {
   closeOpenCases, emitCaseTaken, getQueueStatus, isAvailableSupporter, orderOpenCases, parseClientList, parseSettings,
@@ -363,11 +364,13 @@ supportQueueRoutes.post('/cases/:id/take', requirePermission('clients.move'), as
         where: { id: row.id, state: 'in-progress' },
         data: { state: 'waiting', takenAt: null, takenBy: null, takenVia: null, actedBy: null, roomCid: undone.roomCid, takeFailure: undone.failure ? JSON.stringify(undone.failure) : null },
       });
+      if (undone.failure) await recordModeration(prisma, webOrigin(req), [{ person: client, kind: 'move', channelId: roomCid }]); // still in the room
       // The original error stays the cause; the code names the step it failed at.
       throw new AppError(502, `The take-over failed at step ${step}${undone.failure ? ', and the client could not be moved back' : ''}`, tsText(err), takeErrorCode(step, !!undone.failure));
     } finally {
       release();
     }
+    await recordModeration(prisma, webOrigin(req), [client, supporter].map((person) => ({ person, kind: 'move', channelId: roomCid })));
     const done = await prisma.supportCase.update({ where: { id: row.id }, data: { roomCid, takeFailure: null } });
     emitCaseTaken(row.queue, done, client.clid);
     res.json(toCaseEntry(done));
@@ -388,7 +391,10 @@ supportQueueRoutes.post('/cases/:id/bring-back', requirePermission('clients.move
       const { client } = await lookUp(pool, serverConfigId, sid, row.clientUid, row.queue.channelId);
       if (!client) throw new AppError(409, 'The client is not online', undefined, 'CLIENT_OFFLINE');
       const q = pool.getBotClient(serverConfigId);
-      if (client.cid !== row.queue.channelId) await clientMoveTolerating770(q, sid, String(client.clid), String(row.queue.channelId));
+      if (client.cid !== row.queue.channelId) {
+        await clientMoveTolerating770(q, sid, String(client.clid), String(row.queue.channelId));
+        await recordModeration(prisma, webOrigin(req), [{ person: client, kind: 'move', channelId: row.queue.channelId }]);
+      }
       const roomCid = row.roomCid ? await deleteRoomIfEmpty(q, sid, row.roomCid) : null;
       const done = await prisma.supportCase.update({ where: { id }, data: { takeFailure: null, roomCid } });
       res.json(toCaseEntry(done));
@@ -414,7 +420,10 @@ supportQueueRoutes.post('/cases/:id/remove', requirePermission('clients.move'), 
       const q = pool.getBotClient(serverConfigId);
       const channels = await q.execute(sid, 'channellist', { '-flags': '' }) as Array<Record<string, unknown>>;
       const home = channels.find((c) => String(c.channel_flag_default) === '1');
-      if (home && Number(home.cid) !== row.queue.channelId) await clientMoveTolerating770(q, sid, String(client.clid), String(home.cid));
+      if (home && Number(home.cid) !== row.queue.channelId) {
+        await clientMoveTolerating770(q, sid, String(client.clid), String(home.cid));
+        await recordModeration(prisma, webOrigin(req), [{ person: client, kind: 'move', channelId: home.cid }]);
+      }
     }
     res.json(toCaseEntry((await prisma.supportCase.findUniqueOrThrow({ where: { id: row.id } }))));
   } catch (err) { next(err); }

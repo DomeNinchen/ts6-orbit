@@ -27,27 +27,29 @@ const dbFile = path.join(dir, 'ts6webui.db');
 freshDatabase(dbFile).close();
 const prisma = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: `file:${dbFile}` }) });
 await prisma.customRole.create({ data: { id: 1, name: 'Reader', permissions: JSON.stringify(['moderation.view']) } as any });
+await prisma.customRole.create({ data: { id: 2, name: 'Blind writer', permissions: JSON.stringify(['moderation.manage']) } as any });
 await prisma.user.createMany({
-  data: [[1, 'testadmin', 'admin'], [3, 'testviewer', 'viewer'], [4, 'testmod', 'moderator'], [5, 'testreader', 'custom:1'], [6, 'farmod', 'moderator']]
+  data: [[1, 'testadmin', 'admin'], [3, 'testviewer', 'viewer'], [4, 'testmod', 'moderator'], [5, 'testreader', 'custom:1'], [6, 'farmod', 'moderator'], [7, 'testblind', 'custom:2']]
     .map(([id, username, role]) => ({ id: id as number, username: String(username), displayName: String(username), role: String(role), passwordHash: 'x' })),
 });
-await prisma.userServerAccess.createMany({ data: [3, 4, 5].map((userId) => ({ userId, serverConfigId: 1, allVirtualServers: true })) });
+await prisma.userServerAccess.createMany({ data: [3, 4, 5, 7].map((userId) => ({ userId, serverConfigId: 1, allVirtualServers: true })) });
 await loadRoleTable(prisma);
 
 /** Joe (20) is a regular client, Vip (21) is in the protected group 6; group 8 is regular, 9 the default one. */
-const people: Record<string, { cldbid: string; nickname: string; clid: string; groups: string[] }> = {
+const people: Record<string, { cldbid: string; nickname: string; clid: string; groups: string[]; cid?: string }> = {
   'joe=': { cldbid: '20', nickname: 'Joe', clid: '5', groups: [] },
   'vip=': { cldbid: '21', nickname: 'Vip', clid: '6', groups: ['6'] },
 };
 const byDb = (cldbid: unknown) => Object.entries(people).find(([, p]) => p.cldbid === String(cldbid));
 let banid = 100;
+let liveBans: number[] = [];
 const ts = {
   async execute(_sid: number, cmd: string, p: any = {}): Promise<any> {
     switch (cmd) {
       case 'clientgetdbidfromuid': { const x = people[p.cluid]; if (!x) throw new TSApiError(512, 'invalid clientID'); return [{ cluid: p.cluid, cldbid: x.cldbid }]; }
       case 'clientdbinfo': { const [uid, x] = byDb(p.cldbid)!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_lastconnected: '1700000000', client_database_id: x.cldbid }]; }
       case 'clientinfo': { const [uid, x] = Object.entries(people).find(([, y]) => y.clid === String(p.clid))!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_type: '0' }]; }
-      case 'clientlist': return Object.entries(people).map(([uid, x]) => ({ clid: x.clid, cid: '1', client_type: '0', client_unique_identifier: uid, client_nickname: x.nickname, client_database_id: x.cldbid, client_servergroups: x.groups.join(',') || '9' }));
+      case 'clientlist': return Object.entries(people).map(([uid, x]) => ({ clid: x.clid, cid: x.cid ?? '1', client_type: '0', client_unique_identifier: uid, client_nickname: x.nickname, client_database_id: x.cldbid, client_servergroups: x.groups.join(',') || '9' }));
       case 'servergroupsbyclientid': { const g = byDb(p.cldbid)![1].groups; return (g.length ? g : ['9']).map((sgid) => ({ sgid })); }
       case 'servergrouplist': return [['6', 'Admins'], ['8', 'Muted'], ['9', 'Guest']].map(([sgid, name]) => ({ sgid, name, type: '1' }));
       case 'serverinfo': return [{ virtualserver_default_server_group: '9' }];
@@ -55,7 +57,10 @@ const ts = {
       case 'servergroupdelclient': { const x = byDb(p.cldbid)![1]; x.groups = x.groups.filter((g) => g !== String(p.sgid)); return []; }
       case 'banclient': return [{ banid: String(++banid) }, { banid: String(++banid) }];
       case 'banadd': return [{ banid: String(++banid) }];
-      case 'clientkick': case 'clientmove': case 'bandel': return [];
+      case 'banlist': return liveBans.map((id) => ({ banid: String(id) }));
+      case 'channellist': return [{ cid: '1', channel_flag_default: '1' }, { cid: '7', channel_flag_default: '0' }];
+      case 'clientkick': if (String(p.clid) === '404') throw new TSApiError(512, 'invalid clientID'); return [];
+      case 'clientmove': case 'bandel': case 'bandelall': return [];
     }
     throw new Error(`unexpected ${cmd}`);
   },
@@ -78,11 +83,12 @@ after(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const token = (id: number, role: string) => jwt.sign({ id, username: { 1: 'testadmin', 3: 'testviewer', 4: 'testmod', 5: 'testreader' }[id], role }, config.jwtSecret, { algorithm: 'HS256' });
+const token = (id: number, role: string) => jwt.sign({ id, username: { 1: 'testadmin', 3: 'testviewer', 4: 'testmod', 5: 'testreader', 7: 'testblind' }[id], role }, config.jwtSecret, { algorithm: 'HS256' });
 const ADMIN = token(1, 'admin');
 const VIEWER = token(3, 'viewer');
 const MOD = token(4, 'moderator');
 const READER = token(5, 'custom:1');
+const BLIND = token(7, 'custom:2');
 async function call(method: string, url: string, who: string, body?: unknown): Promise<{ status: number; json: any }> {
   const res = await fetch(base + url, { method, headers: { authorization: `Bearer ${who}`, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   const raw = await res.text();
@@ -94,14 +100,15 @@ const HOUR = 3_600_000;
 
 test('reading, writing and deleting each need their own right', async () => {
   const c = await newCase();
-  for (const [who, name, read, write] of [[VIEWER, 'viewer', 403, 403], [READER, 'moderation.view only', 200, 403], [MOD, 'moderator', 200, 201]] as const) {
+  for (const [who, name, read, write] of [[VIEWER, 'viewer', 403, 403], [READER, 'moderation.view only', 200, 403], [BLIND, 'moderation.manage only', 403, 403], [MOD, 'moderator', 200, 201]] as const) {
     assert.equal((await call('GET', '/moderation/cases', who)).status, read, name);
     assert.equal((await call('GET', `/moderation/cases/${c.id}`, who)).status, read, name);
     assert.equal((await call('GET', '/moderation/file?uid=joe=', who)).status, read, name);
     assert.equal((await call('POST', `/moderation/cases/${c.id}/notes`, who, { text: name })).status, write, name);
     assert.equal((await call('POST', '/moderation/warnings', who, { uid: 'joe=', reason: name })).status, write, name);
   }
-  for (const [method, url] of [['DELETE', `/moderation/cases/${c.id}`], ['DELETE', '/moderation/file?uid=joe='], ['DELETE', '/moderation/notes/1'], ['DELETE', '/moderation/warnings/1'], ['GET', '/moderation/settings'], ['PUT', '/moderation/settings']]) {
+  assert.equal((await call('PUT', `/moderation/cases/${c.id}`, BLIND, {})).status, 403, 'writing answers with the case, so it takes the right to read');
+  for (const [method, url] of [['DELETE', `/moderation/cases/${c.id}`], ['DELETE', '/moderation/file'], ['DELETE', '/moderation/notes/1'], ['DELETE', '/moderation/warnings/1'], ['GET', '/moderation/settings'], ['PUT', '/moderation/settings']]) {
     assert.equal((await call(method, url, MOD, method === 'GET' ? undefined : {})).status, 403, `${method} ${url}`);
   }
   assert.equal((await call('DELETE', `/moderation/cases/${c.id}`, ADMIN)).status, 204);
@@ -112,7 +119,7 @@ test('a case: opened, given to somebody who may take it, closed with a note, ope
   const c = await newCase('Insults', { note: 'Seen in the lobby', assigneeUserId: 4 });
   assert.deepEqual([c.status, c.clientNickname, c.assignee, c.createdBy, c.notes.length], ['open', 'Joe', 'testmod', 'testmod', 1]);
   assert.deepEqual((await call('GET', '/moderation/assignees', MOD)).json.map((u: any) => u.username), ['testadmin', 'testmod'], 'not the ones without the right or without access');
-  for (const id of [3, 5, 6, 99, '4']) assert.equal((await call('PUT', `/moderation/cases/${c.id}`, MOD, { assigneeUserId: id })).json.code, 'ASSIGNEE_NOT_ALLOWED', String(id));
+  for (const id of [3, 5, 6, 7, 99, '4']) assert.equal((await call('PUT', `/moderation/cases/${c.id}`, MOD, { assigneeUserId: id })).json.code, 'ASSIGNEE_NOT_ALLOWED', String(id));
   assert.equal((await call('PUT', `/moderation/cases/${c.id}`, MOD, { title: 'Renamed' })).json.assignee, 'testmod', 'only what was sent changes');
 
   const done = (await call('POST', `/moderation/cases/${c.id}/close`, MOD, { closingNote: 'Talked to them' })).json;
@@ -235,9 +242,66 @@ test('the file without TeamSpeak, and deleted as a whole', async () => {
   const on = await fileOf('joe=');
   assert.deepEqual([on.profile.nickname, on.profile.cldbid, on.profile.online], ['Joe', 20, true]);
   assert.equal((await fileOf('nobody=')).profileMissing, 'unknown');
-  assert.deepEqual((await call('DELETE', '/moderation/file?uid=joe=', ADMIN)).json, { cases: 1, warnings: 0, notes: 0, actions: 7 });
+  const group = (state: string) => prisma.temporaryServerGroup.create({ data: { serverConfigId: 1, sid: 1, sgid: 8, cldbid: 20, clientUid: 'joe=', clientNickname: 'Joe', expiresAt: new Date(), grantedBy: 'x', state } });
+  await group('revoked');
+  const running = await group('active');
+  assert.equal((await call('DELETE', '/moderation/file?uid=joe=', ADMIN)).status, 400, 'named in the body, where the change log sees it');
+  assert.deepEqual((await call('DELETE', '/moderation/file', ADMIN, { uid: 'joe=' })).json, { cases: 1, warnings: 0, notes: 0, actions: 7, temporaryGroups: 1 });
   const gone = await fileOf('joe=');
-  assert.deepEqual([gone.cases, gone.actions, gone.notes], [[], [], []]);
+  assert.deepEqual([gone.cases, gone.actions, gone.notes, gone.temporaryGroups.map((g: any) => g.id)], [[], [], [], [running.id]], 'a running membership keeps its deadline');
+  const logged = async () => prisma.uiChangeLog.findFirst({ where: { method: 'DELETE', routePattern: { endsWith: '/moderation/file' }, body: { contains: 'joe=' } } });
+  for (let i = 0; i < 100 && !(await logged()); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(await logged(), 'the change log names whose file it was');
+  await prisma.temporaryServerGroup.deleteMany();
+});
+
+test('the history in the odd cases: what is over, what only half worked, what has no name', async () => {
+  const kinds = async () => (await prisma.moderationAction.findMany({ orderBy: { id: 'asc' } })).map((r) => [r.kind, r.clientNickname, r.channelId, r.liftedBy]);
+  // An absurd ban time stays readable; a ban that has run out is not "taken back" by clearing the list.
+  await call('POST', '/clients/5/ban', ADMIN, { time: 1e17 });
+  await call('POST', '/bans', ADMIN, { uid: 'joe=', time: 60 });
+  await prisma.moderationAction.updateMany({ where: { durationSeconds: 60 }, data: { createdAt: new Date(Date.now() - HOUR) } });
+  await call('POST', '/bans', ADMIN, { uid: 'joe=', time: 60 });
+  await call('DELETE', '/bans', ADMIN);
+  assert.deepEqual(await kinds(), [['ban', 'Joe', null, 'testadmin'], ['ban', '', null, null], ['ban', '', null, 'testadmin']]);
+  connected = false;
+  assert.equal((await fileOf('joe=')).lastKnownNickname, 'Joe', 'the newest record with a name');
+  connected = true;
+  await prisma.moderationAction.deleteMany();
+
+  // Undoing a bulk ban of which somebody deleted one rule in TeamSpeak.
+  const { undoId } = (await call('POST', '/clients/bulk/ban', ADMIN, { clids: [5], time: 0 })).json;
+  liveBans = [banid];
+  assert.equal((await call('POST', `/bulk-undo/${undoId}`, ADMIN, {})).status, 200);
+  assert.deepEqual(await kinds(), [['ban', 'Joe', null, 'testadmin']]);
+  await prisma.moderationAction.deleteMany();
+
+  // A raid kick whose second connection had just left.
+  const on = (clid: string) => ({ uid: 'joe=', clid, groups: [], cldbid: 20 });
+  const raid: any = { prisma, client: ts, via: 'main', configId: 1, sid: 1, settings: RAID_DEFAULTS, serverName: 'S', exemptGroups: new Set() };
+  const joe: any = { uid: 'joe=', nickname: 'Joe', cldbid: 20, ip: null };
+  await carryOut({ ...raid, online: [on('5'), on('404')] }, joe, 'kick');
+  await carryOut({ ...raid, online: [on('404')] }, joe, 'kick');
+  assert.deepEqual(await kinds(), [['kick', 'Joe', null, null]]);
+  await prisma.moderationAction.deleteMany();
+
+  // Taken out of the support queue, and banned from the connection journal.
+  const queue = await prisma.supportQueue.create({ data: { serverConfigId: 1, sid: 1, channelId: 1, settings: '{}' } });
+  const waiting = () => prisma.supportCase.create({ data: { queueId: queue.id, clientUid: 'joe=', cldbid: 20, nickname: 'Joe' } });
+  await call('POST', `/support-queue/cases/${(await waiting()).id}/remove`, ADMIN);
+  assert.deepEqual(await kinds(), [], 'the waiting channel is the default one: nobody was moved');
+  await prisma.supportQueue.update({ where: { id: queue.id }, data: { channelId: 7 } });
+  people['joe='].cid = '7';
+  await call('POST', `/support-queue/cases/${(await waiting()).id}/remove`, ADMIN);
+  app.locals.ipBans = { isBlocked: () => false, assertBannable: async (ip: string) => ({ ip }) };
+  const journal = (body: object) => fetch(`${base.split('/servers')[0]}/connection-journal/bans/ts`, {
+    method: 'POST', headers: { authorization: `Bearer ${ADMIN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ip: '10.0.0.1', configId: 1, virtualServerId: 1, duration: 60, nickname: 'Joe', ...body }),
+  });
+  assert.equal((await journal({ uid: 'joe=' })).status, 201);
+  assert.equal((await journal({})).status, 201);
+  assert.deepEqual(await kinds(), [['move', 'Joe', 1, null], ['ban', 'Joe', null, null]]);
+  delete app.locals.ipBans;
+  await prisma.moderationAction.deleteMany();
 });
 
 test('reports: one open case per client, each report taken in once', async () => {

@@ -115,9 +115,12 @@ export async function undoStep(req: Request, client: WebQueryClient, sid: number
   const items = new Map(undo.items.map((i) => [i.id, i]));
   const bans = new Set(rows(await client.execute(sid, 'banlist')).map((b) => Number(b.banid)));
   return async (id) => {
-    const left = items.get(id)!.banids.filter((banid) => bans.has(banid));
+    const { banids } = items.get(id)!;
+    const left = banids.filter((banid) => bans.has(banid));
     if (left.length === 0) throw new BulkSkip('not-found');
     if (dryRun) return;
+    // Rules somebody deleted in TeamSpeak meanwhile: else the history would wait for them for ever.
+    await recordUnban(req.app.locals.prisma, webOrigin(req), banids.filter((banid) => !bans.has(banid)));
     for (const banid of left) {
       await client.execute(sid, 'bandel', { banid }).catch((err) => {
         // Gone since the list was read: what the undo wanted.
