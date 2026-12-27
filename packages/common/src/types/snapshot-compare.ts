@@ -41,6 +41,8 @@ export interface SnapshotMemberChange {
   client: SnapshotClientRef;
   before: string | null;
   after: string | null;
+  /** Only this side's client database knows the client: it did not join or leave, it is new or was deleted. */
+  onlyIn?: 'before' | 'after';
 }
 
 /** before = the request's `source`, after = its `against` (the live server by default). */

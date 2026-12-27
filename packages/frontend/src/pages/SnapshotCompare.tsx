@@ -18,7 +18,7 @@ import { Pager } from '@/components/connection-journal/table-parts';
 import { ArrowLeft, GitCompare, RotateCcw, Search, Undo2, Upload } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RestoreGroupsDialog, type RestoreTarget } from '@/components/snapshot/RestoreGroupsDialog';
-import { ResetDialog } from '@/components/snapshot/ResetDialog';
+import { ResetDialog, fieldValue } from '@/components/snapshot/ResetDialog';
 import { errorReason } from '@/lib/ts-errors';
 
 const PAGE_SIZE = 25;
@@ -35,7 +35,13 @@ interface Side {
   fileError: string | null;
 }
 
+/** Another virtual server in the selector starts over: a result must never be restored to a server it is not from. */
 export default function SnapshotCompare() {
+  const { selectedConfigId, selectedSid } = useServerStore();
+  return <ComparePage key={`${selectedConfigId}:${selectedSid}`} />;
+}
+
+function ComparePage() {
   const { t, i18n } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const [params] = useSearchParams();
@@ -84,7 +90,7 @@ export default function SnapshotCompare() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const isClient = (c: SnapshotClientRef | undefined) => !!c && (c.name.toLowerCase().includes(q) || c.uid?.toLowerCase() === q);
+    const isClient = (c: SnapshotClientRef | undefined) => !!c && matchesClient(c, q);
     return (compare.data?.objects ?? []).filter((o) => (kind === 'all' || o.kind === kind) && (!q
       || o.name.toLowerCase().includes(q) || String(o.id) === q
       || o.perms.some((p) => p.perm.includes(q)) || o.fields.some((f) => f.field.includes(q))
@@ -214,7 +220,7 @@ export default function SnapshotCompare() {
             </p>
           )}
           {result.objects.length === 0 ? (
-            <p className="text-sm" data-testid="snapshot-compare-empty">{t('pages.snapshotCompare.noDifferences')}</p>
+            <p className="text-sm" data-testid="snapshot-compare-empty">{t(result.channelGroupMembersOnlyIn ? 'pages.snapshotCompare.noOtherDifferences' : 'pages.snapshotCompare.noDifferences')}</p>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
@@ -248,7 +254,7 @@ export default function SnapshotCompare() {
                 </div>
               )}
               {shown.map((o) => (
-                <ObjectDiff key={`${o.kind}-${o.id}-${o.client?.uid ?? o.client?.cldbid}`} o={o} labels={labels}
+                <ObjectDiff key={`${o.kind}-${o.id}-${o.client?.uid ?? o.client?.cldbid}`} o={o} labels={labels} search={search}
                   select={canRestore(o) ? { checked: selected.has(keyOf(o)), onChange: () => toggle(o) } : undefined}
                   pick={canReset(o) ? { has: (item, key) => picked.has(`${keyOf(o)}:${item}:${key}`), toggle: (item, key) => togglePick(`${keyOf(o)}:${item}:${key}`) } : undefined} />
               ))}
@@ -282,9 +288,10 @@ export default function SnapshotCompare() {
 
 const STATUS_VARIANT = { added: 'success', removed: 'destructive', changed: 'warning' } as const;
 
-function ObjectDiff({ o, labels, select, pick }: {
+function ObjectDiff({ o, labels, search, select, pick }: {
   o: SnapshotObjectDiff;
   labels: [string, string];
+  search: string;
   select?: { checked: boolean; onChange: () => void };
   /** An object that still exists: its rows can be ticked to set them back to the snapshot. */
   pick?: { has: (item: 'perm' | 'field', key: string) => boolean; toggle: (item: 'perm' | 'field', key: string) => void };
@@ -295,9 +302,7 @@ function ObjectDiff({ o, labels, select, pick }: {
       ? { checked: pick.has(item, key), onChange: () => pick.toggle(item, key), label: t('pages.snapshotCompare.reset.select', { name: label }) }
       : null;
   const fieldLabel = (f: string) => t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f });
-  const value = (field: string, v: string | null) => (v === null ? '—'
-    : /_flag_|_log_|_enabled$|_only$/.test(field) && /^[01]$/.test(v) ? t(v === '1' ? 'common.on' : 'common.off')
-    : v !== '' ? v : t(field === 'parent' ? 'pages.snapshotCompare.topLevel' : field === 'below' ? 'pages.snapshotCompare.first' : 'pages.snapshotCompare.empty'));
+  const value = (field: string, v: string | null) => (v === null ? '—' : fieldValue(t, field, v));
   const perm = (p: SnapshotPermValue | null) => {
     if (!p) return '—';
     const flags = [p.negated && t('pages.snapshotCompare.negated'), p.skip && t('pages.snapshotCompare.skip')].filter(Boolean);
@@ -336,7 +341,7 @@ function ObjectDiff({ o, labels, select, pick }: {
             <div className="mt-2">{permTable}</div>
           </details>
         ) : o.perms.length > 0 && permTable}
-        {o.members.length > 0 && <MemberDiff o={o} labels={labels} />}
+        {o.members.length > 0 && <MemberDiff o={o} labels={labels} search={search} />}
       </CardContent>
     </Card>
   );
@@ -344,19 +349,26 @@ function ObjectDiff({ o, labels, select, pick }: {
 
 const clientLabel = (c: SnapshotClientRef) => (c.uid ? `${c.name} (#${c.cldbid})` : `#${c.cldbid}`);
 
+const matchesClient = (c: SnapshotClientRef, q: string) => c.name.toLowerCase().includes(q) || c.uid?.toLowerCase() === q || String(c.cldbid) === q;
+
 const MEMBERS_SHOWN = 50;
 
 /** Who joined or left a server group, or whose channel group in a channel is another one. */
-function MemberDiff({ o, labels }: { o: SnapshotObjectDiff; labels: [string, string] }) {
+function MemberDiff({ o, labels, search }: { o: SnapshotObjectDiff; labels: [string, string]; search: string }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   // In a server group only "member or not" matters; in a channel, which group.
   const held = (v: SnapshotMemberChange['before']) => (v === null ? '—' : o.kind === 'serverGroup' ? t('pages.snapshotCompare.member') : v);
-  const shown = all ? o.members : o.members.slice(0, MEMBERS_SHOWN);
+  // The clients the search found come first, so none of them hides behind "show all".
+  const q = search.trim().toLowerCase();
+  const hits = q ? o.members.filter((m) => matchesClient(m.client, q)) : [];
+  const members = hits.length ? [...hits, ...o.members.filter((m) => !hits.includes(m))] : o.members;
+  const shown = all ? members : members.slice(0, Math.max(MEMBERS_SHOWN, hits.length));
+  const name = (m: SnapshotMemberChange) => `${clientLabel(m.client)}${m.onlyIn ? ` · ${t(`pages.snapshotCompare.memberOnlyIn.${m.onlyIn}`)}` : ''}`;
   const table = (
     <>
       <DiffTable head={t(o.kind === 'serverGroup' ? 'pages.snapshotCompare.memberHead' : 'pages.snapshotCompare.channelMemberHead')} labels={labels}
-        rows={shown.map((m) => [clientLabel(m.client), held(m.before), held(m.after)])} />
+        rows={shown.map((m) => [name(m), held(m.before), held(m.after)])} />
       {shown.length < o.members.length && (
         <Button variant="link" size="sm" className="px-0" onClick={() => setAll(true)}>{t('pages.snapshotCompare.showAllMembers', { count: o.members.length })}</Button>
       )}

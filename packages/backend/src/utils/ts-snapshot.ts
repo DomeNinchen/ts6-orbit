@@ -313,13 +313,14 @@ function fieldChanges(b: Item | undefined, a: Item | undefined): SnapshotFieldCh
   return out;
 }
 
-function memberChanges(b: Item | undefined, a: Item | undefined): SnapshotMemberChange[] {
+function memberChanges(b: Item | undefined, a: Item | undefined, known: { before: Set<string>; after: Set<string> }): SnapshotMemberChange[] {
   const out: SnapshotMemberChange[] = [];
   for (const key of new Set([...(b?.members?.keys() ?? []), ...(a?.members?.keys() ?? [])])) {
     const mb = b?.members?.get(key);
     const ma = a?.members?.get(key);
     if (mb?.group === ma?.group) continue;
-    out.push({ client: (ma ?? mb)!.client, before: mb?.label ?? null, after: ma?.label ?? null });
+    const onlyIn = !ma && !known.after.has(key) ? 'before' as const : !mb && !known.before.has(key) ? 'after' as const : undefined;
+    out.push({ client: (ma ?? mb)!.client, before: mb?.label ?? null, after: ma?.label ?? null, ...(onlyIn ? { onlyIn } : {}) });
   }
   return out.sort((x, y) => x.client.name.localeCompare(y.client.name) || x.client.cldbid - y.client.cldbid);
 }
@@ -341,6 +342,7 @@ export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot):
     addKnownClients(a[kind], b[kind], after, kind === 'channelClient');
   }
 
+  const known = { before: new Set([...before.clients.values()].map(clientKey)), after: new Set([...after.clients.values()].map(clientKey)) };
   const objects: SnapshotObjectDiff[] = [];
   const compare = (kind: SnapshotCompareKind): SnapshotCompareCounts => {
     const counts: SnapshotCompareCounts = { added: 0, removed: 0, changed: 0, unchanged: 0 };
@@ -350,7 +352,7 @@ export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot):
       const oa = a[kind].get(key);
       const fields = fieldChanges(ob, oa);
       const perms = permChanges(ob?.perms ?? new Map(), oa?.perms ?? new Map());
-      const members = memberChanges(ob, oa);
+      const members = memberChanges(ob, oa, known);
       const status = !ob ? 'added' : !oa ? 'removed' : fields.length || perms.length || members.length ? 'changed' : null;
       if (!status) { counts.unchanged++; continue; }
       counts[status]++;

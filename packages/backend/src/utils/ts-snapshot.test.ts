@@ -205,6 +205,15 @@ describe('compareSnapshots: members and client permissions', () => {
     assert.deepEqual(compareSnapshots(base, again).objects, []);
   });
 
+  it('marks a member only one side knows: a deleted or new client did not leave or join', () => {
+    const r = compareSnapshots(
+      withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9' }),
+      withClients({ clients: ['6:uid-six=:Six', '8:uid-eight=:Eight'], server: 'iid=0 cldbid=8 gid=9' }),
+    );
+    assert.deepEqual(r.objects.find((o) => o.kind === 'serverGroup' && o.id === 9)!.members.map((m) => [m.client.name, m.onlyIn]),
+      [['Eight', 'after'], ['Fünf', 'before'], ['Six', undefined]]);
+  });
+
   it('lists channel group members per channel', () => {
     const r = compareSnapshots(base, withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9', channelGroups: 'iid=2 cldbid=5 gid=9|iid=4 cldbid=5 gid=9|cldbid=7 gid=5' }));
     assert.deepEqual(r.objects.map((o) => [o.kind, o.id, o.status, o.members]), [
