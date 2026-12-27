@@ -133,7 +133,7 @@ Versions at the end of the month: **backend 4.23.0 · frontend 4.32.1 · sidecar
 
 ### Bug Fixes
 
-- Fixed the hint at the bottom of the flow editor's canvas covering the log of an execution on phones, and the open side panel on tablets. On a phone **Executions** now opens over the whole canvas, like **Test** and **Versions**. *frontend 4.32.1*
+- Fixed the hint at the bottom of the flow editor's canvas covering the log of an execution on phones, and the open side panel on tablets. On a phone **Executions** now opens over the whole canvas, like **Test** and **Versions**. *frontend 4.32.1* [#711](https://github.com/DomeNinchen/ts6-orbit/pull/711)
 - Fixed the time an approval waited counting towards the total time limit as soon as the flow called a subflow after it. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
 - Fixed an approval that was given at the moment its flow was being saved cancelling the execution. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
 - Fixed the flow test: a condition inside a subflow did not see the variables that subflow had set in the same test. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
