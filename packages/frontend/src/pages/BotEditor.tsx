@@ -1240,7 +1240,8 @@ export default function BotEditor() {
   if (error && !bot) return <LoadError error={error} />;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)]">
+    // The panels go by the width the editor has, not by the window's: the app's menu takes up to 224px of that.
+    <div className="@container flex flex-col h-[calc(100vh-8rem)]">
       {/* Toolbar */}
       {/* Wraps on narrow screens, so the buttons on the right stay reachable instead of running off the edge. */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
@@ -1256,7 +1257,7 @@ export default function BotEditor() {
           <Button
             variant={showPalette ? 'secondary' : 'outline'}
             size="sm"
-            className="h-8 md:hidden"
+            className="h-8 @2xl:hidden"
             onClick={() => setShowPalette((v) => !v)}
             aria-pressed={showPalette}
           >
@@ -1337,10 +1338,10 @@ export default function BotEditor() {
       )}
 
       <div className="card-hero relative flex flex-1 gap-0 overflow-hidden border border-border">
-        {/* Node Palette: a column next to the canvas from md up, an overlay over it below (toggled in the toolbar). */}
+        {/* Node Palette: a column next to the canvas, in a narrow editor an overlay over it (toggled in the toolbar). */}
         <div className={cn(
-          'w-52 border-r border-border bg-card/50 shrink-0 max-md:absolute max-md:inset-0 max-md:z-40 max-md:w-full max-md:border-r-0 max-md:bg-card',
-          !showPalette && 'max-md:hidden',
+          'w-52 border-r border-border bg-card/50 shrink-0 @max-2xl:absolute @max-2xl:inset-0 @max-2xl:z-40 @max-2xl:w-full @max-2xl:border-r-0 @max-2xl:bg-card',
+          !showPalette && '@max-2xl:hidden',
         )}>
           <ScrollArea className="h-full">
             <div className="p-3 space-y-4">
@@ -1374,8 +1375,8 @@ export default function BotEditor() {
           </ScrollArea>
         </div>
 
-        {/* Canvas; next to an open panel it can get narrower than the hint on it, which must not cover the panel then. */}
-        <div className="flex-1 relative min-w-0 overflow-hidden">
+        {/* Canvas; isolated and clipped, so that nothing on it ends up over the panels beside it or covering it. */}
+        <div className="flex-1 relative isolate min-w-0 overflow-hidden">
         <div
           ref={canvasRef}
           className="absolute inset-0 bg-zinc-950/30 overflow-auto flow-canvas"
@@ -1653,9 +1654,10 @@ export default function BotEditor() {
         )}
 
         {/* Sits on the canvas rather than in it, so it stays put while the
-            flow is scrolled. Click-through, so it never swallows a drag. */}
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-40 flex justify-center pb-2">
-          <span className="rounded-full border border-border/60 bg-background/80 px-3 py-1 text-[10px] text-muted-foreground backdrop-blur-xs">
+            flow is scrolled. Click-through, so it never swallows a drag. Left out
+            where the canvas is too narrow for it, next to an open panel. */}
+        <div className="@container pointer-events-none absolute bottom-0 left-0 right-0 z-40 flex justify-center pb-2">
+          <span className="rounded-full border border-border/60 bg-background/80 px-3 py-1 text-[10px] text-muted-foreground backdrop-blur-xs @max-3xs:hidden">
             {t('pages.botEditor.canvasHint')}
           </span>
         </div>
@@ -1663,8 +1665,12 @@ export default function BotEditor() {
 
         {/* Properties Panel */}
         {selectedNodeData && (
-          // Below md it covers the canvas like the node palette; its close button (there only) clears the selection.
-          <div className="w-64 border-l border-border bg-card/50 shrink-0 max-md:absolute max-md:inset-0 max-md:z-40 max-md:w-full max-md:border-l-0 max-md:bg-card">
+          // In a narrow editor it covers the canvas like the node palette; its close button (there only) clears the selection.
+          // Next to an open side panel it needs 60rem, else that panel would be cut off.
+          <div className={cn(
+            'w-64 border-l border-border bg-card/50 shrink-0 @max-2xl:absolute @max-2xl:inset-0 @max-2xl:z-40 @max-2xl:w-full @max-2xl:border-l-0 @max-2xl:bg-card',
+            (showExecutions || showTest || showVersions) && '@max-[60rem]:hidden',
+          )}>
             <ScrollArea className="h-full">
               <div className="p-3 space-y-4">
                 <div className="flex items-center justify-between">
@@ -1673,7 +1679,7 @@ export default function BotEditor() {
                     <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => deleteNode(selectedNodeData.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 md:hidden" onClick={() => setSelectedNode(null)} title={t('common.close')} aria-label={t('common.close')}>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 @2xl:hidden" onClick={() => setSelectedNode(null)} title={t('common.close')} aria-label={t('common.close')}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>

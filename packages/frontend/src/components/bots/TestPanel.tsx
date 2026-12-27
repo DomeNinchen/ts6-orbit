@@ -228,7 +228,7 @@ export function TestPanel({ botId, nodes, edges, template, strictVariables, onCl
   return (
     <div className={embedded
       ? 'flex max-h-[50vh] w-full flex-col rounded-md border border-border'
-      : 'flex w-full shrink-0 flex-col border-l border-border bg-card/50 max-md:absolute max-md:inset-0 max-md:z-40 max-md:border-l-0 max-md:bg-card md:w-96'}>
+      : 'flex w-96 shrink-0 flex-col border-l border-border bg-card/50 @max-2xl:absolute @max-2xl:inset-0 @max-2xl:z-40 @max-2xl:w-full @max-2xl:border-l-0 @max-2xl:bg-card'}>
       <div className="flex items-center justify-between p-3 pb-2">
         <p className="flex items-center gap-1.5 font-display text-xs font-semibold tracking-wide">
           <FlaskConical className="h-3.5 w-3.5" /> {t('pages.botEditor.test.title')}
