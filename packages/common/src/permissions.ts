@@ -23,6 +23,8 @@ export const USER_PERMISSIONS = [
   'bans.view',
   'bans.manage',        // add ban rules, delete bans
   'complaints.manage',
+  'moderation.view',    // moderation cases and the client files: warnings, internal notes, history
+  'moderation.manage',  // write in them: cases, warnings, notes, the punishment groups an admin named
   'channels.edit',      // create, edit, move channels
   'channels.delete',
   'groups.members',     // server group members, channel group assignments
@@ -82,7 +84,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly UserPermission[]> = {
   'server-admin': USER_PERMISSIONS.filter((p) => p !== 'bots.manage' && p !== 'secrets.manage' && p !== 'widgets.manage'),
   moderator: [
     'server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban',
-    'bans.view', 'complaints.manage', 'bots.approve',
+    'bans.view', 'complaints.manage', 'moderation.view', 'moderation.manage', 'bots.approve',
   ],
   'bot-operator': ['server.view', 'groups.view', 'music.manage', 'bots.manage'],
   'music-operator': ['server.view', 'groups.view', 'music.manage'],

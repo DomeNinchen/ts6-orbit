@@ -28,6 +28,7 @@ import { portalAdminRoutes } from './routes/portal-admin.routes.js';
 import { channelGroupRoutes } from './routes/channel-groups.routes.js';
 import { permissionRoutes } from './routes/permissions.routes.js';
 import { banRoutes } from './routes/bans.routes.js';
+import { moderationRoutes } from './routes/moderation.routes.js';
 import { tokenRoutes } from './routes/tokens.routes.js';
 import { fileRoutes } from './routes/files.routes.js';
 import { fileDownloadRoutes } from './routes/file-downloads.routes.js';
@@ -311,6 +312,24 @@ export function createApp(): Express {
     { method: 'DELETE', path: '/:iconId', permission: 'icons.manage' },
   ]);
   serverScoped('vs/:sid/complaints', complaintRoutes, [{ method: '*', path: '/*', permission: 'complaints.manage' }]);
+  // Moderation (#703). Deleting anything and the settings (which groups are punishments) stay admin-only.
+  serverScoped('vs/:sid/moderation', moderationRoutes, [
+    { method: 'GET', path: '/cases', permission: 'moderation.view' },
+    { method: 'GET', path: '/cases/:id', permission: 'moderation.view' },
+    { method: 'GET', path: '/file', permission: 'moderation.view' },
+    { method: 'GET', path: '/assignees', permission: 'moderation.manage' },
+    { method: 'GET', path: '/punishment-groups', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases', permission: 'moderation.manage' },
+    { method: 'PUT', path: '/cases/:id', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases/:id/close', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases/:id/reopen', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases/:id/notes', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases/:id/punishments', permission: 'moderation.manage' },
+    { method: 'POST', path: '/cases/:id/punishments/:punishmentId/revoke', permission: 'moderation.manage' },
+    { method: 'POST', path: '/notes', permission: 'moderation.manage' },
+    { method: 'POST', path: '/warnings', permission: 'moderation.manage' },
+    { method: 'POST', path: '/warnings/:id/lift', permission: 'moderation.manage' },
+  ]);
   serverScoped('vs/:sid/messages', messageRoutes, [{ method: '*', path: '/*', permission: 'messages.manage' }]);
   // The server log carries client IP addresses and every admin's actions: admin-only.
   serverScoped('vs/:sid/logs', logRoutes);

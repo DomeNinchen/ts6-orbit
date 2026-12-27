@@ -22,7 +22,8 @@ import { getSupportRetentionDays, isValidSupportRetention, setSupportRetentionDa
 import { ACCENT_PRESETS, DARK_BASE_THEMES, DESIGNS, LIGHT_BASE_THEMES, type AccentPreset, type BaseTheme, type Design } from '@ts6/common';
 import { SUPPORT_RETENTION_MAX_DAYS, SUPPORT_RETENTION_MIN_DAYS, RAID_RETENTION_MAX_DAYS, RAID_RETENTION_MIN_DAYS } from '@ts6/common';
 import { getRaidRetentionDays, isValidRaidRetention, setRaidRetentionDays } from '../utils/raid-protection.js';
-import { TEMP_GROUP_RETENTION_MAX_DAYS, TEMP_GROUP_RETENTION_MIN_DAYS } from '@ts6/common';
+import { TEMP_GROUP_RETENTION_MAX_DAYS, TEMP_GROUP_RETENTION_MIN_DAYS, MODERATION_RETENTION_MAX_DAYS, MODERATION_RETENTION_MIN_DAYS } from '@ts6/common';
+import { getModerationRetentionDays, isValidModerationRetention, setModerationRetentionDays } from '../utils/moderation-history.js';
 import {
   getUserHistorySettings,
   setUserHistorySettings,
@@ -225,6 +226,24 @@ settingsRoutes.put('/temporary-groups', requireAdmin, async (req: Request, res: 
       throw new AppError(400, `retentionDays must be a whole number from ${TEMP_GROUP_RETENTION_MIN_DAYS} to ${TEMP_GROUP_RETENTION_MAX_DAYS}`);
     }
     await setTempGroupRetentionDays(req.app.locals.prisma, retentionDays);
+    res.json({ retentionDays });
+  } catch (err) { next(err); }
+});
+
+// GET/PUT /api/settings/moderation — how long kicks, bans and moves without a case stay in the moderation files (#703)
+settingsRoutes.get('/moderation', requireAdmin, async (req: Request, res: Response, next) => {
+  try {
+    res.json({ retentionDays: await getModerationRetentionDays(req.app.locals.prisma), retentionMin: MODERATION_RETENTION_MIN_DAYS, retentionMax: MODERATION_RETENTION_MAX_DAYS });
+  } catch (err) { next(err); }
+});
+
+settingsRoutes.put('/moderation', requireAdmin, async (req: Request, res: Response, next) => {
+  try {
+    const { retentionDays } = req.body ?? {};
+    if (!isValidModerationRetention(retentionDays)) {
+      throw new AppError(400, `retentionDays must be a whole number from ${MODERATION_RETENTION_MIN_DAYS} to ${MODERATION_RETENTION_MAX_DAYS}`);
+    }
+    await setModerationRetentionDays(req.app.locals.prisma, retentionDays);
     res.json({ retentionDays });
   } catch (err) { next(err); }
 });

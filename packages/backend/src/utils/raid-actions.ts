@@ -3,6 +3,8 @@ import { banRuleValue, renderSupportText, RAID_LIMITS, TEMP_GROUP_OPEN_STATES, t
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { TSApiError } from '../middleware/error-handler.js';
 import { parseGroupList } from './raid-detect.js';
+import { banidsOf, recordModeration, type ModerationRecord } from './moderation-history.js';
+import { addMembership } from './temporary-groups.js';
 
 // Raid protection (R15) stage 3: carries out one client's action in TeamSpeak. The service decides who and
 // when (ladder, per-minute limit, emergency stop); this file only talks to the server.
@@ -55,6 +57,8 @@ export async function carryOut(ctx: ActionContext, c: RaidClient, action: RaidAc
   const here = ctx.online.filter((o) => o.uid === c.uid);
   // Someone gave the client an exempt group meanwhile (a supporter vouched for them): leave it alone.
   if (here.some((o) => o.groups.some((g) => ctx.exemptGroups.has(g)))) return { state: 'skipped', note: 'exempt by now' };
+  const history = (record: Omit<ModerationRecord, 'person'>) =>
+    recordModeration(ctx.prisma, { serverConfigId: ctx.configId, sid, source: 'raid', actor: '' }, [{ person: { uid: c.uid, nickname: c.nickname }, ...record }]);
   const fill = (text: string, max: number) => renderSupportText(text, { server: ctx.serverName }, max);
   try {
     switch (action) {
@@ -64,13 +68,25 @@ export async function carryOut(ctx: ActionContext, c: RaidClient, action: RaidAc
         return { state: 'done', note: null };
       case 'kick':
         if (!here.length) return { state: 'gone', note: null };
-        for (const o of here) await client.execute(sid, 'clientkick', { reasonid: 5, reasonmsg: fill(s.kickReason, RAID_LIMITS.kickReasonMax), clid: o.clid });
+        let kicked = false;
+        try {
+          for (const o of here) {
+            await client.execute(sid, 'clientkick', { reasonid: 5, reasonmsg: fill(s.kickReason, RAID_LIMITS.kickReasonMax), clid: o.clid });
+            kicked = true;
+          }
+        } finally {
+          if (kicked) await history({ kind: 'kick', reason: fill(s.kickReason, RAID_LIMITS.kickReasonMax) });
+        }
         return { state: 'done', note: null };
       case 'ban': {
         // His decision 8: the identity, for a short time; the address only when the admin chose it.
         const base = { time: s.banMinutes * 60, banreason: fill(s.banReason, RAID_LIMITS.banReasonMax) || undefined, lastnickname: c.nickname.slice(0, 100) || undefined };
-        await client.executePost(sid, 'banadd', { uid: c.uid, ...base });
-        if (s.banIp && c.ip) await client.executePost(sid, 'banadd', { ip: banRuleValue('ip', { uid: '', nickname: '', lastIp: c.ip }), ...base });
+        const banids = banidsOf(await client.executePost(sid, 'banadd', { uid: c.uid, ...base }));
+        try {
+          if (s.banIp && c.ip) banids.push(...banidsOf(await client.executePost(sid, 'banadd', { ip: banRuleValue('ip', { uid: '', nickname: '', lastIp: c.ip }), ...base })));
+        } finally {
+          await history({ kind: 'ban', reason: base.banreason, durationSeconds: base.time, banids });
+        }
         return { state: 'done', note: s.banIp && c.ip ? 'identity and address' : null };
       }
       case 'restrict':
@@ -105,9 +121,8 @@ async function restrict(ctx: ActionContext, c: RaidClient, online: OnlineClient 
     },
   });
   try {
-    await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
+    await addMembership(prisma, client, row);
   } catch (err) {
-    await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
     if (err instanceof TSApiError && err.code === 2561) return { state: 'skipped', note: 'already a member of the group' };
     throw err;
   }

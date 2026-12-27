@@ -12,7 +12,9 @@ import {
   type TemporaryGroupEntry,
 } from '@ts6/common';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { ConnectionUnavailableError, TSApiError } from '../middleware/error-handler.js';
+import type { WebQueryClient } from '../ts-client/webquery-client.js';
+import { answerLost } from '../bot-engine/retry.js';
+import { AppError, ConnectionUnavailableError, TSApiError } from '../middleware/error-handler.js';
 import { recordChange } from './change-log.js';
 import { getChangeLogSettings } from './change-log-settings.js';
 import { getNoticeSettings, noticeWanted, parseNoticeRecord, processTempGroupNotices } from './temporary-group-notices.js';
@@ -43,7 +45,91 @@ export function toTempGroupEntry(row: TemporaryServerGroup): TemporaryGroupEntry
     endedAt: row.endedAt?.toISOString() ?? null,
     lastNotice: parseNoticeRecord(row.lastNotice),
     pendingNotice: row.pendingNotice as TemporaryGroupEntry['pendingNotice'],
+    caseId: row.caseId,
   };
+}
+
+const NOT_ASSIGNABLE = 'Clients cannot be put into this group (a default, query or template group, or it no longer exists)';
+const ALREADY_MEMBER = 'The client is already a permanent member of this group. Set a deadline on that membership instead, it then ends with it.';
+
+export interface TempGroupGrant {
+  serverConfigId: number;
+  sid: number;
+  sgid: number;
+  cldbid: number;
+  expiresAt: Date;
+  grantedByUserId: number | null;
+  grantedBy: string;
+  /** Lets a client that is in the group already keep it until the deadline, instead of refusing. */
+  setDeadline?: boolean;
+  /** The moderation case this is a punishment of (#703). */
+  caseId?: number;
+}
+
+/**
+ * Puts the client into the group the row is the deadline of; when TeamSpeak refuses, the row goes and the error is thrown.
+ * After a lost answer TeamSpeak is asked; when it cannot say either, the row stays: its removal ends the membership, or finds none.
+ */
+export async function addMembership(prisma: PrismaClient, client: WebQueryClient, row: Pick<TemporaryServerGroup, 'id' | 'sid' | 'sgid' | 'cldbid'>): Promise<void> {
+  const { sid, sgid, cldbid } = row;
+  try {
+    await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
+  } catch (err) {
+    if (answerLost(err)) {
+      const groups: Array<{ sgid: string }> | null = await client.execute(sid, 'servergroupsbyclientid', { cldbid }).catch(() => null);
+      if (groups?.some((g) => Number(g.sgid) === sgid)) return;
+      if (!groups) throw new AppError(502, 'TeamSpeak did not answer, so it is not known whether the client is in the group. The deadline is kept and ends the membership', undefined, 'TEMP_GROUP_UNCONFIRMED');
+    }
+    await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
+    throw err;
+  }
+}
+
+/** Gives the group until `expiresAt`. */
+export async function grantTemporaryGroup(prisma: PrismaClient, client: WebQueryClient, grant: TempGroupGrant): Promise<TemporaryServerGroup> {
+  const { setDeadline, ...data } = grant;
+  const { serverConfigId, sid, sgid, cldbid } = grant;
+  const existing = await prisma.temporaryServerGroup.findFirst({ where: { serverConfigId, sid, sgid, cldbid, state: { in: [...TEMP_GROUP_OPEN_STATES] } } });
+  if (existing) throw new AppError(409, 'This client already has a deadline for this group; change that one instead', undefined, 'TEMP_GROUP_EXISTS');
+
+  // Only a regular group that is not the default one can hold members. Checked first: servergroupsbyclientid
+  // lists the default group for every client without a group, which would read as "already a member".
+  const [serverInfo] = await client.execute(sid, 'serverinfo');
+  const target = (await client.execute(sid, 'servergrouplist') as Array<{ sgid: string; type: string }>).find((g) => Number(g.sgid) === sgid);
+  if (!target || Number(target.type) !== 1 || Number(serverInfo?.virtualserver_default_server_group) === sgid) {
+    throw new AppError(400, NOT_ASSIGNABLE, undefined, 'GROUP_NOT_ASSIGNABLE');
+  }
+  let info: any;
+  try {
+    [info] = await client.execute(sid, 'clientdbinfo', { cldbid });
+  } catch (err) {
+    if (err instanceof TSApiError && err.code === 512) throw new AppError(404, 'No client with this database id', undefined, 'CLIENT_NOT_FOUND');
+    throw err;
+  }
+  const groups: Array<{ sgid: string }> = await client.execute(sid, 'servergroupsbyclientid', { cldbid });
+  const isMember = groups.some((g) => Number(g.sgid) === sgid);
+  if (isMember && !setDeadline) throw new AppError(409, ALREADY_MEMBER, undefined, 'ALREADY_MEMBER');
+
+  // The row comes first: a crash right after it leaves a row whose removal finds nothing to remove,
+  // never a membership nobody remembers to end.
+  const row = await prisma.temporaryServerGroup.create({
+    data: {
+      ...data, clientUid: String(info.client_unique_identifier), clientNickname: String(info.client_nickname ?? ''),
+      nextAttemptAt: grant.expiresAt, via: 'main', wasMember: isMember,
+    },
+  });
+  if (isMember) return row;
+  try {
+    await addMembership(prisma, client, row);
+  } catch (err) {
+    // 2561: someone added the client between the check and the add - the same as a member.
+    if (err instanceof TSApiError && err.code === 2561) throw new AppError(409, ALREADY_MEMBER, undefined, 'ALREADY_MEMBER');
+    // Measured: 2564 for the default group and the query groups, 2560 for a template or deleted group
+    // (here only if the group changed since the check above).
+    if (err instanceof TSApiError && (err.code === 2564 || err.code === 2560)) throw new AppError(400, NOT_ASSIGNABLE, undefined, 'GROUP_NOT_ASSIGNABLE');
+    throw err;
+  }
+  return row;
 }
 
 /** The rows the job has to work on at `now`; isTempGroupDue is the same rule for one row. */
@@ -175,10 +261,10 @@ export async function setTempGroupRetentionDays(prisma: PrismaClient, days: numb
   await prisma.appSetting.upsert({ where: { key: KEY_RETENTION }, create: { key: KEY_RETENTION, value: String(days) }, update: { value: String(days) } });
 }
 
-/** Removes ended rows older than the retention; open ones are never touched. */
+/** Removes ended rows older than the retention; open ones and the punishments of a moderation case are never touched. */
 export async function pruneTempGroups(prisma: PrismaClient, now = Date.now()): Promise<number> {
   const cutoff = new Date(now - (await getTempGroupRetentionDays(prisma)) * DAY_MS);
-  const { count } = await prisma.temporaryServerGroup.deleteMany({ where: { state: { notIn: [...TEMP_GROUP_OPEN_STATES] }, endedAt: { lt: cutoff } } });
+  const { count } = await prisma.temporaryServerGroup.deleteMany({ where: { caseId: null, state: { notIn: [...TEMP_GROUP_OPEN_STATES] }, endedAt: { lt: cutoff } } });
   if (count > 0) console.log(`[TempGroups] Pruned ${count} ended entr${count === 1 ? 'y' : 'ies'}`);
   return count;
 }

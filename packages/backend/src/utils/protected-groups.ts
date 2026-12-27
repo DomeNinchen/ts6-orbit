@@ -80,16 +80,21 @@ export async function protectedAmong(req: Request, clients: Array<Record<string,
     .map((c) => Number(c.clid)));
 }
 
+/** Whether the profile (online or not) is in a protected group of this virtual server. */
+export async function profileIsProtected(prisma: PrismaClient, client: WebQueryClient, configId: number, sid: number, cldbid: number): Promise<boolean> {
+  const protectedIds = await protectedGroupIds(prisma, configId, sid);
+  if (protectedIds.size === 0) return false;
+  const groups = await client.execute(sid, 'servergroupsbyclientid', { cldbid: String(cldbid) }) as Array<Record<string, unknown>>;
+  return (Array.isArray(groups) ? groups : []).some((g) => protectedIds.has(Number(g.sgid)));
+}
+
 /** The same for client database profiles (offline clients), by database id. */
 export async function assertProfilesNotProtected(req: Request, client: WebQueryClient, cldbids: number[]): Promise<void> {
   if (req.user?.role === 'admin') return;
   const { prisma, configId, sid } = context(req);
-  const protectedIds = await protectedGroupIds(prisma, configId, sid);
-  if (protectedIds.size === 0) return;
   const hit: string[] = [];
   for (const cldbid of cldbids) {
-    const groups = await client.execute(sid, 'servergroupsbyclientid', { cldbid: String(cldbid) }) as Array<Record<string, unknown>>;
-    if ((Array.isArray(groups) ? groups : []).some((g) => protectedIds.has(Number(g.sgid)))) hit.push(`#${cldbid}`);
+    if (await profileIsProtected(prisma, client, configId, sid, cldbid)) hit.push(`#${cldbid}`);
   }
   if (hit.length) refuse(hit);
 }

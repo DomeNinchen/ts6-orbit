@@ -53,9 +53,12 @@ function kickFlow(retryAttempts?: number): FlowDefinition {
 
 function rig(flowData: FlowDefinition, failures: unknown[]) {
   const sent: { command: string; params: any }[] = [];
+  const history: any[] = [];
   const send = async (_sid: number, command: string, params?: any) => {
     sent.push({ command, params });
     if (command === 'clientkick' || command === 'clientlist') { const f = failures.shift(); if (f) throw f; }
+    // Gone after the first kick, as TeamSpeak then says.
+    if (command === 'clientinfo') { if (kicks()) throw ts(512); return [{ client_unique_identifier: 'uid=', client_nickname: 'Joe', client_type: '0' }]; }
     return command === 'whoami' ? [{ client_id: '1', client_channel_id: '1' }] : [];
   };
   const status: string[] = [];
@@ -69,13 +72,14 @@ function rig(flowData: FlowDefinition, failures: unknown[]) {
       findUnique: async () => ({ flowId: 1, resumeNodeId: null, flow: { serverConfigId: 1 } }),
       findMany: async () => (open() ? [{ id: 1 }] : []),
     },
+    moderationCase: { findMany: async () => [] }, moderationAction: { createMany: async ({ data }: any) => { history.push(...data); } },
     flowApproval: { updateMany: async () => ({ count: 0 }) },
     botExecutionLog: { create: async ({ data }: any) => { logs.push(data.message); } }, botVariable: { findFirst: async () => null },
   };
   const info = { id: 1, name: 'retry', serverConfigId: 1, virtualServerId: 1, flowData };
   const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => info);
   const kicks = () => sent.filter((c) => c.command === 'clientkick').length;
-  return { runner, sent, status, logs, info, kicks };
+  return { runner, history, sent, status, logs, info, kicks };
 }
 const EVENT = { clid: '3' };
 
@@ -132,6 +136,11 @@ test('"done already" counts as success from the 2nd attempt on, with a note in t
   assert.equal(lost.kicks(), 2);
   assert.deepEqual(lost.sent.filter((c) => c.command === 'clientpoke').map((c) => c.params.msg), ['ok 2']);
   assert.ok(lost.logs.some((l) => /^Attempt 2: clientkick is done already \(ts 512\)/.test(l)), lost.logs.join('\n'));
+  assert.deepEqual(lost.history.map((h) => [h.kind, h.clientUid]), [['kick', 'uid=']], 'the moderation file has the kick, once');
+  // Refused for sure the first time, then the client left by itself: nobody was kicked, whatever the 512 says.
+  const left = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED'), ts(512)]);
+  await left.runner.execute(left.info, 't', 'webhook', EVENT);
+  assert.deepEqual([left.status.at(-1), left.history], ['completed', []]);
   // Another answer than "done already" stays the failure it is.
   const other = rig(kickFlow(3), [ts(-1, 'ECONNRESET'), ts(2568)]);
   await other.runner.execute(other.info, 't', 'webhook', EVENT);

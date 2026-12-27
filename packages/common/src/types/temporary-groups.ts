@@ -94,6 +94,8 @@ export interface TemporaryGroupEntry {
   lastNotice: TempGroupNoticeRecord | null;
   /** A notice waiting for the client to come online (it was offline when it was due). */
   pendingNotice: TempGroupNoticeKind | null;
+  /** Given as a punishment from this moderation case (#703). */
+  caseId: number | null;
 }
 
 // ---- notices to the client (stage 3) ----------------------------------------

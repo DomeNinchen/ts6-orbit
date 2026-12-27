@@ -108,13 +108,14 @@ export type References = Holder[];
 export async function loadReferences(prisma: PrismaClient, configId: number, sid: number, server: LiveServer): Promise<References> {
   const vs = { serverConfigId: configId, sid };
   const countKeys = { dashboard: onlineCountKey(configId, sid, 'dashboard'), widgets: onlineCountKey(configId, sid, 'widgets') };
-  const [protectedRows, temporary, queues, raid, ranks, portal, counts, tiles, commands, admins, bots, widgets, flows] = await Promise.all([
+  const [protectedRows, temporary, queues, raid, ranks, portal, moderation, counts, tiles, commands, admins, bots, widgets, flows] = await Promise.all([
     prisma.protectedServerGroup.findMany({ where: vs }),
     prisma.temporaryServerGroup.findMany({ where: { ...vs, state: { in: [...TEMP_GROUP_OPEN_STATES] } }, select: { id: true, sgid: true, cldbid: true } }),
     prisma.supportQueue.findMany({ where: vs }),
     prisma.raidProtection.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.rankSystem.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.portalSettings.findUnique({ where: { serverConfigId_sid: vs } }),
+    prisma.moderationSettings.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.appSetting.findMany({ where: { key: { in: Object.values(countKeys) } } }),
     prisma.userSetting.findMany({ where: { key: 'onlineGroups' }, include: { user: { select: { username: true } } } }),
     prisma.botCommandPermission.findMany({ where: { serverConfigId: configId } }),
@@ -212,6 +213,13 @@ export async function loadReferences(prisma: PrismaClient, configId: number, sid
       ],
     }, async () => {
       saved(await prisma.portalSettings.updateMany({ where: { id: portal.id, settings: portal.settings }, data: { settings: JSON.stringify(portalSettings) } }));
+    }));
+  }
+
+  const moderationSettings = parse(moderation?.settings);
+  if (moderation && moderationSettings) {
+    out.push(record({ where: 'moderation', id: moderation.id, value: moderationSettings, fields: [['serverGroup', 'punishmentGroupIds']] }, async () => {
+      saved(await prisma.moderationSettings.updateMany({ where: { id: moderation.id, settings: moderation.settings }, data: { settings: JSON.stringify(moderationSettings) } }));
     }));
   }
 

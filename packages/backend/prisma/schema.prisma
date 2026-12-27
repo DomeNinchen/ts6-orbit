@@ -195,10 +195,15 @@ model TemporaryServerGroup {
   warnedBeforeMin Int?
   pendingNotice   String?
   lastNotice      String?
+  // Given as a punishment from a moderation case (#703): such a row stays with the case, past the retention.
+  caseId          Int?
+  case            ModerationCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
   serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
 
   @@index([nextAttemptAt])
   @@index([serverConfigId, sid, sgid, cldbid])
+  @@index([serverConfigId, sid, clientUid])
+  @@index([caseId])
 }
 
 // Support queue (R14): one per waiting channel (the UI offers one per virtual server for now).
@@ -374,6 +379,11 @@ model TsServerConfig {
   protectedGroups ProtectedServerGroup[]
   temporaryGroups TemporaryServerGroup[]
   restoredIds     RestoredId[]
+  moderationSettings ModerationSettings[]
+  moderationCases    ModerationCase[]
+  moderationWarnings ModerationWarning[]
+  moderationNotes    ModerationNote[]
+  moderationActions  ModerationAction[]
   temporaryGroupNotices TemporaryGroupNoticeSettings[]
   portalSettings PortalSettings[]
   portalUsers    PortalUser[]
@@ -1372,4 +1382,137 @@ model AudioLoudness {
   truePeakDb   Float
   fileMtimeMs  Float?
   measuredAt   DateTime @default(now())
+}
+
+// Moderation (#703). Everything hangs on the client's unique ID and the virtual server. Users are kept as id and
+// name, so an entry still says who wrote it after the account is gone.
+
+model ModerationSettings {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  // ModerationSettings in common, as JSON.
+  settings       String
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid])
+}
+
+// SupportCase is something else: a visit to the support queue.
+model ModerationCase {
+  id              Int                    @id @default(autoincrement())
+  serverConfigId  Int
+  sid             Int
+  clientUid       String
+  clientNickname  String
+  title           String
+  // manual | complaint | portal
+  source          String                 @default("manual")
+  // open | done
+  status          String                 @default("open")
+  assigneeUserId  Int?
+  assignee        String?
+  createdAt       DateTime               @default(now())
+  createdByUserId Int?
+  createdBy       String
+  updatedAt       DateTime               @updatedAt
+  closedAt        DateTime?
+  closedBy        String?
+  closingNote     String?
+  serverConfig    TsServerConfig         @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  reports         ModerationReport[]
+  warnings        ModerationWarning[]
+  notes           ModerationNote[]
+  actions         ModerationAction[]
+  punishments     TemporaryServerGroup[]
+
+  @@index([serverConfigId, sid, status, updatedAt])
+  @@index([serverConfigId, sid, clientUid])
+}
+
+// What somebody reported about the client; several reports about the same client share its open case.
+model ModerationReport {
+  id           Int            @id @default(autoincrement())
+  caseId       Int
+  // complaint | portal
+  source       String
+  reporterUid  String?
+  reporterName String
+  text         String
+  reportedAt   DateTime       @default(now())
+  // Names the same report again (a TeamSpeak complaint is read once a minute), so it is taken in only once.
+  externalKey  String?        @unique
+  case         ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+model ModerationWarning {
+  id              Int            @id @default(autoincrement())
+  serverConfigId  Int
+  sid             Int
+  clientUid       String
+  caseId          Int
+  reason          String
+  createdAt       DateTime       @default(now())
+  createdByUserId Int?
+  createdBy       String
+  expiresAt       DateTime?
+  liftedAt        DateTime?
+  liftedBy        String?
+  liftReason      String?
+  case            ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@index([serverConfigId, sid, clientUid])
+  @@index([caseId])
+}
+
+model ModerationNote {
+  id              Int             @id @default(autoincrement())
+  serverConfigId  Int
+  sid             Int
+  clientUid       String
+  // Null: on the client's file, not on a case.
+  caseId          Int?
+  text            String
+  createdAt       DateTime        @default(now())
+  createdByUserId Int?
+  createdBy       String
+  case            ModerationCase? @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  serverConfig    TsServerConfig  @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@index([serverConfigId, sid, clientUid])
+  @@index([caseId])
+}
+
+// The history: kicks, bans and moves the manager carried out (web, Telegram, bot flows, raid protection).
+// Actions done directly in a TeamSpeak client are not in here. Without a case a row goes after the retention.
+model ModerationAction {
+  id              Int             @id @default(autoincrement())
+  serverConfigId  Int
+  sid             Int
+  clientUid       String
+  clientNickname  String
+  // kick | channel-kick | ban | move
+  kind            String
+  // web | telegram | flow | raid
+  source          String
+  actorUserId     Int?
+  actor           String
+  reason          String?
+  channelId       Int?
+  durationSeconds Int?
+  // ",12,13,": TeamSpeak's ids of the ban rules this ban made and that nobody has deleted through the manager yet.
+  banids          String?
+  liftedAt        DateTime?
+  liftedBy        String?
+  caseId          Int?
+  createdAt       DateTime        @default(now())
+  case            ModerationCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  serverConfig    TsServerConfig  @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@index([serverConfigId, sid, clientUid, createdAt])
+  @@index([createdAt])
+  @@index([caseId])
 }

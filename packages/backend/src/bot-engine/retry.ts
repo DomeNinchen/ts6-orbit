@@ -8,6 +8,8 @@ export const RETRY_FLOOD_WAIT_MS = 5_000;
 
 /** Node error codes of a request that never got a usable answer and may well get one a moment later. */
 const TRANSIENT_NET = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EAI_AGAIN', 'EPIPE', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'ERR_SOCKET_CONNECTION_TIMEOUT']);
+/** Of these, the ones where the request never got as far as TeamSpeak. */
+const NEVER_SENT = new Set(['ECONNREFUSED', 'EAI_AGAIN', 'ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN', 'ERR_SOCKET_CONNECTION_TIMEOUT']);
 /** HTTP answers that say "try again" rather than "this is wrong". */
 const TRANSIENT_HTTP = new Set([408, 429, 502, 503, 504]);
 const TS_FLOODING = 524;
@@ -28,6 +30,11 @@ export function isTransientError(err: unknown): boolean {
   if (!e?.isAxiosError) return false;
   if (e.response) return TRANSIENT_HTTP.has(e.response.status ?? 0);
   return !!e.code && TRANSIENT_NET.has(e.code);
+}
+
+/** Whether a failed command may have been carried out all the same: TeamSpeak could have got it, only its answer is missing. */
+export function answerLost(err: unknown): boolean {
+  return err instanceof TSApiError && err.code === -1 && !NEVER_SENT.has(err.transportCode ?? '');
 }
 
 /**

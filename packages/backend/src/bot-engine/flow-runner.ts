@@ -17,6 +17,7 @@ import type {
   ExclusiveGroupsActionData, ServerNameActionData, InactiveChannelsActionData, InactiveClientsActionData, RankBonusActionData, ChannelPoolActionData,
   TriggerNodeData, ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData, DebounceNodeData,
   SubflowCallNodeData, SubflowExitNodeData, SubflowStartNodeData, ApprovalNodeData, ApprovalOutcome, FlowApprovalContext,
+  ModerationActionKind,
 } from '@ts6/common';
 import axios, { AxiosError } from 'axios';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
@@ -32,12 +33,13 @@ import {
 import { FlowTestTrace, FlowTestReadLimit, maskHeaders } from './flow-test-trace.js';
 import { RateLimiter, RATE_LIMIT_MAX, RATE_LIMIT_MAX_WINDOW_SECONDS } from './rate-limiter.js';
 import { Debouncer, DEBOUNCE_MAX_KEYS } from './debouncer.js';
-import { isAlreadyDone, isTransientError, retryWaitMs } from './retry.js';
+import { answerLost, isAlreadyDone, isTransientError, retryWaitMs } from './retry.js';
 import { triggerHasField } from './trigger-match.js';
 import { normalizeFlowData } from './normalize-flow.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 import { loadSecrets, maskValues } from '../utils/bot-secrets.js';
 import { acquireChannelCreateLock, clientMoveTolerating770 } from '../utils/channel-create-lock.js';
+import { banidsOf, isClientUid, kickKind, personOf, recordModeration, recordUnban, whoIs, type ModerationOrigin, type ModerationRecord, type Person } from '../utils/moderation-history.js';
 import { isAvailableSupporter, isSupporter, parseClientList, parseSettings as parseSupportSettings } from '../utils/support-queue.js';
 
 // Raised from 100 to give Loop nodes real headroom - a loop at its default
@@ -1077,6 +1079,7 @@ export class FlowRunner {
    */
   private async executeWithRetry(node: FlowNode, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const attempts = Math.min(Math.max(1, Math.floor(Number((node.data as any).retryAttempts)) || 1), RETRY_MAX_ATTEMPTS);
+    ctx.answerLost = false;
     for (let attempt = 1; ; attempt++) {
       ctx.attempt = attempt;
       try {
@@ -1088,6 +1091,7 @@ export class FlowRunner {
         if (attempt >= attempts || !isTransientError(err)) throw err;
         // A test neither waits nor tries again; it says a real run would.
         if (ctx.trace) { ctx.trace.effect({ kind: 'note', code: 'retryNotRun' }); throw err; }
+        ctx.answerLost ||= answerLost(err);
         const wait = retryWaitMs(attempt + 1, err);
         await this.log(ctx, node, 'warn', `Attempt ${attempt} of ${attempts} failed with a passing error, trying again in ${wait / 1000} s: ${err.message}`);
         await this.pause(ctx, wait);
@@ -1166,30 +1170,56 @@ export class FlowRunner {
     }
   }
 
+  /** Who a kick, ban or move is about, for the moderation file (#703). A test changes nothing, so it records nobody. */
+  private async personFor(ctx: ExecutionContext, clid: unknown): Promise<Person | null> {
+    if (ctx.trace || !clid) return null;
+    const known = ctx.answerLost ? ctx.people.get(String(clid)) : undefined;
+    if (known) return known;
+    let client: WebQueryClient;
+    try { client = this.connectionPool.getBotClient(ctx.configId); } catch { return null; }
+    const person = await whoIs(client, ctx.sid, String(clid));
+    if (person) ctx.people.set(String(clid), person);
+    return person;
+  }
+
+  private async history(ctx: ExecutionContext, record: ModerationRecord): Promise<void> {
+    if (ctx.trace) return;
+    await recordModeration(this.prisma, this.historyOrigin(ctx), [record]);
+  }
+
+  private historyOrigin(ctx: ExecutionContext): ModerationOrigin {
+    return { serverConfigId: ctx.configId, sid: ctx.sid, source: 'flow', actor: this.getFlow(ctx.rootFlowId)?.name ?? `#${ctx.rootFlowId}` };
+  }
+
   private async executeKick(data: KickActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const reasonMsg = await ctx.resolveTemplate(data.reasonMsg || '');
+    const person = await this.personFor(ctx, clid);
     await client.executePost(ctx.sid, 'clientkick', {
       clid,
       reasonid: data.reasonId,
       reasonmsg: reasonMsg || undefined,
     });
+    await this.history(ctx, { person, kind: kickKind(data.reasonId), reason: reasonMsg });
   }
 
   private async executeBan(data: BanActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const reason = data.reason ? await ctx.resolveTemplate(data.reason) : undefined;
-    await client.executePost(ctx.sid, 'banclient', {
+    const person = await this.personFor(ctx, clid);
+    const made = await client.executePost(ctx.sid, 'banclient', {
       clid,
       time: data.duration || 0,
       banreason: reason,
     });
+    await this.history(ctx, { person, kind: 'ban', reason, durationSeconds: data.duration, banids: banidsOf(made) });
   }
 
   private async executeMove(data: MoveActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const cid = await ctx.resolveTemplate(data.channelId);
     await client.executePost(ctx.sid, 'clientmove', { clid, cid });
+    await this.history(ctx, { person: await this.personFor(ctx, clid), kind: 'move', channelId: cid });
     // Someone is in a channel this execution created: the query client can leave it now.
     if (ctx.createdChannels.some((c) => c.cid === String(cid))) await this.leaveCreatedChannels(ctx, client);
   }
@@ -1218,6 +1248,7 @@ export class FlowRunner {
       return skip(`no supporter of "${settings.name}" is available and the queue takes nobody then`);
     }
     await clientMoveTolerating770(client, ctx.sid, String(me.clid), String(queue.channelId));
+    await this.history(ctx, { person: me, kind: 'move', channelId: queue.channelId });
   }
 
   private async executeMessage(data: MessageActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
@@ -1366,7 +1397,14 @@ export class FlowRunner {
       throw new Error(`WebQuery command "${command}" is not allowed in bot flows`);
     }
 
+    // Kicks, bans and moves sent this way (the anti-flood template does) belong into the moderation file like those of their own nodes.
+    const kind = ({ clientkick: kickKind(resolved.reasonid), banclient: 'ban', banadd: 'ban', clientmove: 'move' } as Record<string, ModerationActionKind | undefined>)[command.toLowerCase()];
+    const named = isClientUid(resolved.uid) ? { uid: resolved.uid, nickname: resolved.lastnickname ?? '' } : null;
+    const person = kind ? (await this.personFor(ctx, resolved.clid)) ?? named : null;
+
     const result = await client.executePost(ctx.sid, command, resolved);
+    if (kind) await this.history(ctx, { person, kind, reason: resolved.reasonmsg || resolved.banreason, channelId: resolved.cid, durationSeconds: resolved.time, banids: banidsOf(result) });
+    if (command.toLowerCase() === 'bandel' && !ctx.trace) await recordUnban(this.prisma, this.historyOrigin(ctx), [Number(resolved.banid)]);
     ctx.setTemp('lastResult', JSON.stringify(result));
     // Stores the FULL result array (e.g. every row of a `clientlist`), not
     // just the first element - needed so a Loop node can iterate over it.
@@ -1560,7 +1598,7 @@ export class FlowRunner {
       : [];
 
     const mutedOnly = data.mutedOnly || '';
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '', ...(mutedOnly && { '-voice': '' }) });
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-uid': '', '-times': '', '-groups': '', ...(mutedOnly && { '-voice': '' }) });
     if (!Array.isArray(clients)) return;
 
     let movedCount = 0;
@@ -1585,6 +1623,7 @@ export class FlowRunner {
       }
       try {
         await client.executePost(ctx.sid, 'clientmove', { clid: cl.clid, cid: afkCid });
+        await this.history(ctx, { person: personOf(cl), kind: 'move', channelId: afkCid });
         movedCount++;
       } catch (err) { rethrowStop(err); /* skip clients that can't be moved */ }
     }
@@ -1598,7 +1637,7 @@ export class FlowRunner {
       ? (await ctx.resolveTemplate(data.exemptGroupIds)).split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '' });
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-uid': '', '-times': '', '-groups': '' });
     if (!Array.isArray(clients)) return;
 
     let kickedCount = 0;
@@ -1612,6 +1651,7 @@ export class FlowRunner {
       }
       try {
         await client.executePost(ctx.sid, 'clientkick', { clid: cl.clid, reasonid: 5, reasonmsg: reason });
+        await this.history(ctx, { person: personOf(cl), kind: 'kick', reason });
         kickedCount++;
       } catch (err) { rethrowStop(err); /* skip */ }
     }

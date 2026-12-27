@@ -28,6 +28,7 @@ import { assertProfilesNotProtected } from '../utils/protected-groups.js';
 import { isDryRun, planned, sendPreview } from '../utils/bulk.js';
 import { backupBeforeDeleting } from '../utils/bulk-backup.js';
 import { rememberUndo } from '../utils/bulk-undo.js';
+import { recordModeration, webOrigin } from '../utils/moderation-history.js';
 
 // Everything about the profiles a virtual server has ever seen (its client database), mounted at
 // .../clients/database. Admin-only as a whole: the rows carry each client's last IP address, which
@@ -416,13 +417,17 @@ clientDatabaseRoutes.post('/ban', async (req: Request, res: Response, next) => {
     const dryRun = isDryRun(req);
 
     const outcomes: ClientDbBanOutcome[] = [];
-    const remember = () => rememberUndo(req, res, {
-      action: 'clientdb-ban',
-      items: cldbids.flatMap((id) => {
+    const uids = new Map<number, string>();
+    const remember = async () => {
+      const items = cldbids.flatMap((id) => {
         const made = outcomes.filter((o) => o.cldbid === id && o.banid);
         return made.length ? [{ id, name: made[0].nickname || `#${id}`, banids: made.map((o) => o.banid!) }] : [];
-      }),
-    });
+      });
+      await recordModeration(req.app.locals.prisma, webOrigin(req), items.map((i) => ({
+        person: uids.get(i.id) ? { uid: uids.get(i.id)!, nickname: i.name } : null, kind: 'ban', reason, durationSeconds: time, banids: i.banids,
+      })));
+      return rememberUndo(req, res, { action: 'clientdb-ban', items });
+    };
     try {
       for (const cldbid of cldbids) {
         const row = await readInfoRow(client, sid, cldbid);
@@ -431,6 +436,7 @@ clientDatabaseRoutes.post('/ban', async (req: Request, res: Response, next) => {
           continue;
         }
         const profile = toProfile(row);
+        uids.set(cldbid, profile.uid);
         for (const target of targets) {
           const value = banRuleValue(target, profile);
           if (!value) {

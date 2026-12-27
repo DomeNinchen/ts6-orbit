@@ -187,7 +187,7 @@ function JournalRow({
                   ip: entry.ip,
                   webBan: entry.ban.web,
                   ts: entry.ts && entry.ts.serverConfigId !== null
-                    ? { configId: entry.ts.serverConfigId, virtualServerId: entry.ts.virtualServerId, nickname: entry.username }
+                    ? { configId: entry.ts.serverConfigId, virtualServerId: entry.ts.virtualServerId, nickname: entry.username, uid: entry.ts.uid }
                     : undefined,
                 })}
               >

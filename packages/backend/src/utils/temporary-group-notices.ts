@@ -166,8 +166,8 @@ export async function processTempGroupNotices(prisma: PrismaClient, pool: Connec
       await prisma.temporaryServerGroup.update({ where: { id: row.id }, data: { pendingNotice: null } });
       continue;
     }
-    const client = row.via === 'bot' ? pool.getBotClient(row.serverConfigId) : pool.tryGetClient(row.serverConfigId);
-    if (!client) continue; // connection off: try again on a later pass
+    if (!pool.tryGetClient(row.serverConfigId)) continue; // connection off: try again on a later pass
+    const client = row.via === 'bot' ? pool.getBotClient(row.serverConfigId) : pool.getClient(row.serverConfigId);
     if (view === undefined) {
       try {
         const [list, groups] = await Promise.all([
@@ -186,6 +186,7 @@ export async function processTempGroupNotices(prisma: PrismaClient, pool: Connec
       views.set(key, view);
     }
     if (!view) continue;
+    if (decision.kind === 'warning' && !view.groupNames.has(row.sgid)) continue; // the group was deleted: nothing left to warn about
     const clid = view.online.get(row.clientUid);
     // Waiting for the client: nothing to do until it shows up.
     if (decision.onlyOnlineWays && clid === undefined) continue;

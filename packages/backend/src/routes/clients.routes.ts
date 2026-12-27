@@ -7,6 +7,7 @@ import type { BulkSkipReason } from '@ts6/common';
 import { assertClientsNotProtected, protectedAmong, targetIds } from '../utils/protected-groups.js';
 import { bulkIds, isDryRun, planned, runPerTarget, sendBulk, sendPreview } from '../utils/bulk.js';
 import { readDescription, rememberUndo } from '../utils/bulk-undo.js';
+import { banidsOf, kickKind, personOf, recordModeration, webOrigin, whoIs } from '../utils/moderation-history.js';
 
 export const clientRoutes: Router = Router({ mergeParams: true });
 
@@ -41,7 +42,7 @@ clientRoutes.use('/database', clientDatabaseRoutes);
 
 /** The named clients, read once: nickname, profile (and whether it has no other connection) and channel, and why one is left out (gone, protected, already in the channel). */
 async function bulkTargets(req: Request, ids: number[], opts: { protect: boolean; cid?: number }) {
-  const list = await getClient(req).execute(getSid(req), 'clientlist', { '-groups': '' }) as Array<Record<string, unknown>>;
+  const list = await getClient(req).execute(getSid(req), 'clientlist', { '-uid': '', '-groups': '' }) as Array<Record<string, unknown>>;
   const rows = Array.isArray(list) ? list : [];
   const byClid = new Map(rows.map((c) => [Number(c.clid), c]));
   // Fails closed like assertClientsNotProtected: without the list nothing runs.
@@ -54,7 +55,7 @@ async function bulkTargets(req: Request, ids: number[], opts: { protect: boolean
       : undefined;
     const cldbid = Number(c?.client_database_id);
     const alone = rows.filter((x) => Number(x.client_database_id) === cldbid).length === 1;
-    return { id, name: c ? String(c.client_nickname ?? id) : `#${id}`, reason, cldbid, alone, cid: Number(c?.cid) };
+    return { id, name: c ? String(c.client_nickname ?? id) : `#${id}`, reason, cldbid, alone, cid: Number(c?.cid), person: personOf(c) };
   });
 }
 
@@ -66,6 +67,7 @@ clientRoutes.post('/bulk/move', requirePermission('clients.move'), async (req: R
     if (isDryRun(req)) return sendPreview(res, planned(targets));
     const outcomes = await runPerTarget(targets, (clid) => getClient(req).execute(getSid(req), 'clientmove', { clid: String(clid), cid, cpw }));
     const moved = targets.filter((_, i) => outcomes[i].status === 'ok');
+    await recordModeration(req.app.locals.prisma, webOrigin(req), moved.map((m) => ({ person: m.person, kind: 'move', channelId: cid })));
     sendBulk(res, outcomes, await rememberUndo(req, res, {
       action: 'move', cid: Number(cid), items: moved.map((m) => ({ id: m.id, name: m.name, cldbid: m.cldbid, cid: m.cid, alone: m.alone })),
     }));
@@ -78,8 +80,11 @@ clientRoutes.post('/bulk/kick', requirePermission('clients.kick'), async (req: R
     const { reasonid, reasonmsg } = req.body as { reasonid?: number; reasonmsg?: string };
     const targets = await bulkTargets(req, ids, { protect: true });
     if (isDryRun(req)) return sendPreview(res, planned(targets));
-    sendBulk(res, await runPerTarget(targets, (clid) =>
-      getClient(req).execute(getSid(req), 'clientkick', { clid: String(clid), reasonid: reasonid || 5, reasonmsg })));
+    const outcomes = await runPerTarget(targets, (clid) =>
+      getClient(req).execute(getSid(req), 'clientkick', { clid: String(clid), reasonid: reasonid || 5, reasonmsg }));
+    await recordModeration(req.app.locals.prisma, webOrigin(req), targets.filter((_, i) => outcomes[i].status === 'ok')
+      .map((x) => ({ person: x.person, kind: kickKind(reasonid), reason: reasonmsg })));
+    sendBulk(res, outcomes);
   } catch (err) { next(err); }
 });
 
@@ -93,8 +98,10 @@ clientRoutes.post('/bulk/ban', requirePermission('clients.ban'), async (req: Req
     const banids = new Map<number, number[]>();
     const outcomes = await runPerTarget(targets, async (clid) => {
       const made = await getClient(req).execute(getSid(req), 'banclient', { clid: String(clid), time: time || 0, banreason });
-      if (Array.isArray(made)) banids.set(clid, made.map((b) => Number(b.banid)).filter((n) => n > 0));
+      banids.set(clid, banidsOf(made));
     });
+    await recordModeration(req.app.locals.prisma, webOrigin(req), targets.filter((_, i) => outcomes[i].status === 'ok')
+      .map((x) => ({ person: x.person, kind: 'ban', reason: banreason, durationSeconds: time, banids: banids.get(x.id) })));
     sendBulk(res, outcomes, await rememberUndo(req, res, {
       action: 'ban', items: targets.filter((x) => banids.get(x.id)?.length).map((x) => ({ id: x.id, name: x.name, banids: banids.get(x.id)! })),
     }));
@@ -142,9 +149,11 @@ clientRoutes.post('/:clid/kick', requirePermission('clients.kick'), async (req: 
   try {
     const [clid] = targetIds([req.params.clid], 'clid');
     await assertClientsNotProtected(req, getClient(req), [clid]);
+    const person = await whoIs(getClient(req), getSid(req), clid);
     const result = await getClient(req).execute(getSid(req), 'clientkick', {
       clid: String(clid), reasonid: req.body.reasonid || 5, reasonmsg: req.body.reasonmsg,
     });
+    await recordModeration(req.app.locals.prisma, webOrigin(req), [{ person, kind: kickKind(req.body.reasonid), reason: req.body.reasonmsg }]);
     res.json(result);
   } catch (err) { next(err); }
 });
@@ -153,9 +162,11 @@ clientRoutes.post('/:clid/ban', requirePermission('clients.ban'), async (req: Re
   try {
     const [clid] = targetIds([req.params.clid], 'clid');
     await assertClientsNotProtected(req, getClient(req), [clid]);
+    const person = await whoIs(getClient(req), getSid(req), clid);
     const result = await getClient(req).execute(getSid(req), 'banclient', {
       clid: String(clid), time: req.body.time || 0, banreason: req.body.banreason,
     });
+    await recordModeration(req.app.locals.prisma, webOrigin(req), [{ person, kind: 'ban', reason: req.body.banreason, durationSeconds: req.body.time, banids: banidsOf(result) }]);
     res.json(result);
   } catch (err) { next(err); }
 });
@@ -167,6 +178,7 @@ clientRoutes.post('/:clid/move', requirePermission('clients.move'), async (req: 
     const result = await getClient(req).execute(getSid(req), 'clientmove', {
       clid: String(clid), cid: req.body.cid, cpw: req.body.cpw,
     });
+    await recordModeration(req.app.locals.prisma, webOrigin(req), [{ person: await whoIs(getClient(req), getSid(req), clid), kind: 'move', channelId: req.body.cid }]);
     res.json(result);
   } catch (err) { next(err); }
 });

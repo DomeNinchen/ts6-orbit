@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 /** What a ban is set for: an address, and - when it came from a TeamSpeak row - where that client was and who it was. */
 export interface BanTarget {
   ip: string;
-  ts?: { configId: number; virtualServerId: number | null; nickname: string | null };
+  ts?: { configId: number; virtualServerId: number | null; nickname: string | null; uid: string | null };
   webBan: JournalBanState['web'];
 }
 
@@ -100,6 +100,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
           duration: seconds,
           reason: trimmed,
           nickname: target.ts?.nickname ?? undefined,
+          uid: target.ts?.uid ?? undefined,
           confirmAdmin,
         });
         const created = result.outcomes.filter((o) => o.status === 'created').length;

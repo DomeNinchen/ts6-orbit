@@ -12,16 +12,15 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { getNoticeSettings, setNoticeSettings } from '../utils/temporary-group-notices.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { AppError, TSApiError } from '../middleware/error-handler.js';
+import { AppError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
-import { applyRevokeResult, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
+import { applyRevokeResult, grantTemporaryGroup, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
 import { withAvatars } from '../utils/user-avatar.js';
 
 // Temporary server group memberships (R13): the same right as giving a group for good.
 export const temporaryGroupRoutes: Router = Router({ mergeParams: true });
 
 const HISTORY_MAX = 500;
-const NOT_ASSIGNABLE = 'Clients cannot be put into this group (a default, query or template group, or it no longer exists)';
 const OPEN = [...TEMP_GROUP_OPEN_STATES];
 
 function scope(req: Request) {
@@ -104,59 +103,9 @@ temporaryGroupRoutes.post('/', requirePermission('groups.members'), async (req: 
     const expiresAt = new Date(expiryFrom(req.body, Date.now()));
     const setDeadline = req.body?.setDeadline === true;
 
-    const existing = await prisma.temporaryServerGroup.findFirst({ where: { serverConfigId, sid, sgid, cldbid, state: { in: OPEN } } });
-    if (existing) throw new AppError(409, 'This client already has a deadline for this group; change that one instead', undefined, 'TEMP_GROUP_EXISTS');
-
-    const client = pool.getClient(serverConfigId);
-    // Only a regular group that is not the default one can hold members. Checked first: servergroupsbyclientid
-    // lists the default group for every client without a group, which would read as "already a member".
-    const [serverInfo] = await client.execute(sid, 'serverinfo');
-    const target = (await client.execute(sid, 'servergrouplist') as Array<{ sgid: string; type: string }>).find((g) => Number(g.sgid) === sgid);
-    if (!target || Number(target.type) !== 1 || Number(serverInfo?.virtualserver_default_server_group) === sgid) {
-      throw new AppError(400, NOT_ASSIGNABLE, undefined, 'GROUP_NOT_ASSIGNABLE');
-    }
-    let info: any;
-    try {
-      [info] = await client.execute(sid, 'clientdbinfo', { cldbid });
-    } catch (err) {
-      if (err instanceof TSApiError && err.code === 512) throw new AppError(404, 'No client with this database id', undefined, 'CLIENT_NOT_FOUND');
-      throw err;
-    }
-    const groups: Array<{ sgid: string }> = await client.execute(sid, 'servergroupsbyclientid', { cldbid });
-    const isMember = groups.some((g) => Number(g.sgid) === sgid);
-    if (isMember && !setDeadline) {
-      throw new AppError(409, 'The client is already a permanent member of this group. Set a deadline on that membership instead, it then ends with it.', undefined, 'ALREADY_MEMBER');
-    }
-
-    // The row comes first: a crash right after it leaves a row whose removal finds nothing to remove,
-    // never a membership nobody remembers to end.
-    const row = await prisma.temporaryServerGroup.create({
-      data: {
-        serverConfigId, sid, sgid, cldbid,
-        clientUid: String(info.client_unique_identifier),
-        clientNickname: String(info.client_nickname ?? ''),
-        expiresAt, nextAttemptAt: expiresAt,
-        grantedByUserId: req.user?.id ?? null, grantedBy: req.user?.username ?? 'unknown',
-        via: 'main', wasMember: isMember,
-      },
+    const row = await grantTemporaryGroup(prisma, pool.getClient(serverConfigId), {
+      serverConfigId, sid, sgid, cldbid, expiresAt, setDeadline, grantedByUserId: req.user?.id ?? null, grantedBy: req.user?.username ?? 'unknown',
     });
-    if (!isMember) {
-      try {
-        await client.execute(sid, 'servergroupaddclient', { sgid, cldbid });
-      } catch (err) {
-        await prisma.temporaryServerGroup.delete({ where: { id: row.id } });
-        // 2561: someone added the client between the check and the add - the same as a member.
-        if (err instanceof TSApiError && err.code === 2561) {
-          throw new AppError(409, 'The client is already a permanent member of this group. Set a deadline on that membership instead, it then ends with it.', undefined, 'ALREADY_MEMBER');
-        }
-        // Measured: 2564 for the default group and the query groups, 2560 for a template or deleted group
-        // (here only if the group changed since the check above).
-        if (err instanceof TSApiError && (err.code === 2564 || err.code === 2560)) {
-          throw new AppError(400, NOT_ASSIGNABLE, undefined, 'GROUP_NOT_ASSIGNABLE');
-        }
-        throw err;
-      }
-    }
     res.status(201).json(toTempGroupEntry(row));
   } catch (err) { next(err); }
 });

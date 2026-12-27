@@ -1852,6 +1852,7 @@
           "temporary-group": "Befristete Mitgliedschaften (laufend)",
           "support-queue": "Support-Warteschlange",
           "raid-protection": "Raid-Schutz",
+          "moderation": "Strafgruppen (Moderation)",
           "rank-system": "Rangsystem",
           "command-permission": "Rechte für Chat-Befehle",
           "command-admin-group": "Admin-Gruppe für Chat-Befehle",
@@ -2837,6 +2838,8 @@
             "bans_view": "Sperrliste ansehen",
             "bans_manage": "Sperren anlegen und aufheben",
             "complaints_manage": "Beschwerden bearbeiten",
+            "moderation_view": "Moderationsfälle und Client-Akten ansehen",
+            "moderation_manage": "Moderationsfälle bearbeiten, verwarnen, Strafgruppen vergeben",
             "channels_edit": "Channels anlegen, bearbeiten und verschieben",
             "channels_delete": "Channels löschen",
             "groups_members": "Gruppenmitgliedschaften ändern",
@@ -3930,6 +3933,7 @@
       "errors": {
         "ALREADY_MEMBER": "Der Client ist schon dauerhaft Mitglied dieser Gruppe. Nutze stattdessen \"Frist setzen\" beim Mitglied.",
         "TEMP_GROUP_EXISTS": "Dieser Client hat für diese Gruppe schon eine Frist. Ändere stattdessen diese.",
+        "TEMP_GROUP_UNCONFIRMED": "TeamSpeak hat nicht geantwortet, deshalb ist unklar, ob der Client in der Gruppe ist. Die Frist bleibt bestehen und beendet die Mitgliedschaft.",
         "GROUP_NOT_ASSIGNABLE": "In diese Gruppe können keine Clients aufgenommen werden (Standard-, Query- oder Vorlagengruppe).",
         "CLIENT_NOT_FOUND": "Diesen Client gibt es in der Client-Datenbank nicht mehr.",
         "TEMP_GROUP_ENDED": "Diese Mitgliedschaft ist schon beendet."

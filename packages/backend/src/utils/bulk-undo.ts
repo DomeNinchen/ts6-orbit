@@ -5,6 +5,7 @@ import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { TSApiError } from '../middleware/error-handler.js';
 import { BulkSkip } from './bulk.js';
 import type { BulkUndoLink } from './change-log-snapshots.js';
+import { personOf, recordModeration, recordUnban, webOrigin } from './moderation-history.js';
 import { protectedAmong } from './protected-groups.js';
 
 /**
@@ -76,7 +77,7 @@ export const undoData = (row: Pick<BulkUndo, 'data'>): UndoData => JSON.parse(ro
 export async function undoStep(req: Request, client: WebQueryClient, sid: number, undo: UndoData, dryRun: boolean): Promise<(id: number) => Promise<void>> {
   if (undo.action === 'move') {
     const items = new Map(undo.items.map((i) => [i.id, i]));
-    const clients = rows(await client.execute(sid, 'clientlist', { '-groups': '' }));
+    const clients = rows(await client.execute(sid, 'clientlist', { '-uid': '', '-groups': '' }));
     const channels = new Set(rows(await client.execute(sid, 'channellist')).map((c) => Number(c.cid)));
     const protectedIds = await protectedAmong(req, clients);
     return async (id) => {
@@ -90,7 +91,9 @@ export async function undoStep(req: Request, client: WebQueryClient, sid: number
       if (Number(c.cid) !== undo.cid) throw new BulkSkip('changed');
       if (protectedIds.has(Number(c.clid))) throw new BulkSkip('protected');
       if (!channels.has(item.cid)) throw new BulkSkip('not-found');
-      if (!dryRun) await client.execute(sid, 'clientmove', { clid: String(c.clid), cid: item.cid });
+      if (dryRun) return;
+      await client.execute(sid, 'clientmove', { clid: String(c.clid), cid: item.cid });
+      await recordModeration(req.app.locals.prisma, webOrigin(req), [{ person: personOf(c), kind: 'move', channelId: item.cid }]);
     };
   }
 
@@ -112,14 +115,18 @@ export async function undoStep(req: Request, client: WebQueryClient, sid: number
   const items = new Map(undo.items.map((i) => [i.id, i]));
   const bans = new Set(rows(await client.execute(sid, 'banlist')).map((b) => Number(b.banid)));
   return async (id) => {
-    const left = items.get(id)!.banids.filter((banid) => bans.has(banid));
+    const { banids } = items.get(id)!;
+    const left = banids.filter((banid) => bans.has(banid));
     if (left.length === 0) throw new BulkSkip('not-found');
     if (dryRun) return;
+    // Rules somebody deleted in TeamSpeak meanwhile: else the history would wait for them for ever.
+    await recordUnban(req.app.locals.prisma, webOrigin(req), banids.filter((banid) => !bans.has(banid)));
     for (const banid of left) {
       await client.execute(sid, 'bandel', { banid }).catch((err) => {
         // Gone since the list was read: what the undo wanted.
         if (!(err instanceof TSApiError && err.code === ERR_INVALID_BAN_ID)) throw err;
       });
+      await recordUnban(req.app.locals.prisma, webOrigin(req), [banid]);
     }
   };
 }

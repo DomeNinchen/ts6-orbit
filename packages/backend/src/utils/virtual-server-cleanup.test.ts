@@ -40,6 +40,7 @@ test('clean-up touches only the deleted virtual server of that connection', asyn
     temporaryServerGroup: [on(1, 2, { id: 1, state: 'active' }), on(1, 2, { id: 2, state: 'revoked' }), on(1, 1, { id: 3, state: 'active' }), on(3, 2, { id: 4, state: 'waiting' })],
     temporaryGroupNoticeSettings: [on(1, 2), on(3, 2)],
     restoredId: [on(1, 2), on(1, 1), on(3, 2)],
+    moderationSettings: [on(1, 2), on(1, 1), on(3, 2)],
     supportQueue: [on(1, 2, { id: 1, enabled: true }), on(1, 1, { id: 2, enabled: true }), on(3, 2, { id: 3, enabled: true })],
     raidProtection: [on(1, 2), on(1, 1)],
     rankSystem: [on(1, 2, { enabled: true }), on(1, 1, { enabled: true }), on(3, 2, { enabled: true })],
@@ -73,6 +74,7 @@ test('clean-up touches only the deleted virtual server of that connection', asyn
   assert.equal(db.temporaryServerGroup[1].endedAt, undefined, 'an ended row keeps its own end');
   assert.deepEqual(db.temporaryGroupNoticeSettings.map((r) => r.serverConfigId), [3]);
   assert.deepEqual(db.restoredId.map((r) => `${r.serverConfigId}:${r.sid}`), ['1:1', '3:2']);
+  assert.deepEqual(db.moderationSettings.map((r) => `${r.serverConfigId}:${r.sid}`), ['1:1', '3:2']);
   assert.deepEqual(db.supportQueue.map((r) => r.enabled), [false, true, true]);
   assert.deepEqual(db.raidProtection.map((r) => r.sid), [1]);
   assert.deepEqual(db.botFlow.map((r) => r.enabled), [false, false, true, true]);
