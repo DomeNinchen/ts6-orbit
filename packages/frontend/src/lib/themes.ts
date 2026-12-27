@@ -1,4 +1,4 @@
-import { DARK_BASE_THEMES, LIGHT_BASE_THEMES, type AccentPreset, type BaseTheme } from '@/api/settings.api';
+import { DARK_BASE_THEMES, LIGHT_BASE_THEMES, type AccentPreset, type BaseTheme } from '@ts6/common';
 
 /** Swatch colours are the dark-mode values of each accent - the recognisable form of the hue. */
 export const ACCENT_PRESETS: { value: AccentPreset; label: string; swatch: string }[] = [

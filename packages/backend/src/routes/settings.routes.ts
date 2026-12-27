@@ -19,6 +19,7 @@ import { getKeepPlayedSongs, setKeepPlayedSongs } from '../utils/storage-setting
 import { setPrivacyNoticeEnabled } from '../utils/privacy-notice-settings.js';
 import { getTempGroupRetentionDays, isValidTempGroupRetention, setTempGroupRetentionDays } from '../utils/temporary-groups.js';
 import { getSupportRetentionDays, isValidSupportRetention, setSupportRetentionDays } from '../utils/support-queue.js';
+import { ACCENT_PRESETS, DARK_BASE_THEMES, DESIGNS, LIGHT_BASE_THEMES, type AccentPreset, type BaseTheme, type Design } from '@ts6/common';
 import { SUPPORT_RETENTION_MAX_DAYS, SUPPORT_RETENTION_MIN_DAYS, RAID_RETENTION_MAX_DAYS, RAID_RETENTION_MIN_DAYS } from '@ts6/common';
 import { getRaidRetentionDays, isValidRaidRetention, setRaidRetentionDays } from '../utils/raid-protection.js';
 import { TEMP_GROUP_RETENTION_MAX_DAYS, TEMP_GROUP_RETENTION_MIN_DAYS } from '@ts6/common';
@@ -385,26 +386,23 @@ settingsRoutes.delete('/github-token', requireAdmin, async (req: Request, res: R
   } catch (err) { next(err); }
 });
 
-const VALID_ACCENT_PRESETS = ['violet', 'teal', 'red', 'blue', 'yellow', 'green', 'orange', 'pink', 'cyan', 'lime'] as const;
-type AccentPreset = (typeof VALID_ACCENT_PRESETS)[number];
-
 // GET /api/settings/webgui-theme — the installation-wide default accent preset (any logged-in
 // user needs to read this, not just admins, so it can be applied for everyone on load)
 settingsRoutes.get('/webgui-theme', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const row = await prisma.appSetting.findUnique({ where: { key: 'webgui_accent_preset' } });
-    const preset = (row?.value && (VALID_ACCENT_PRESETS as readonly string[]).includes(row.value)) ? row.value : 'violet';
+    const preset = (row?.value && (ACCENT_PRESETS as readonly string[]).includes(row.value)) ? row.value : 'violet';
     res.json({ preset });
   } catch (err) { next(err); }
 });
 
 // PUT /api/settings/webgui-theme — admin sets the installation-wide default (individual users
-// can still locally override it for themselves; that override never touches this setting)
+// can still override it for themselves; that override never touches this setting)
 settingsRoutes.put('/webgui-theme', requireAdmin, async (req: Request, res: Response, next) => {
   try {
     const { preset } = req.body;
-    if (!VALID_ACCENT_PRESETS.includes(preset)) {
+    if (!ACCENT_PRESETS.includes(preset)) {
       throw new AppError(400, `Unknown accent preset: ${preset}`);
     }
     const prisma = req.app.locals.prisma;
@@ -420,11 +418,7 @@ settingsRoutes.put('/webgui-theme', requireAdmin, async (req: Request, res: Resp
 
 // Dark and light themes share one list - a base theme carries its own light/dark nature,
 // there is no separate light/dark setting to keep in sync with it.
-const VALID_BASE_THEMES = [
-  'command-deck', 'oled', 'graphite', 'carbon', 'frost', 'deep-forest', 'petrol',
-  'daylight', 'paper', 'frost-light', 'chalk',
-] as const;
-type BaseTheme = (typeof VALID_BASE_THEMES)[number];
+const BASE_THEMES = [...DARK_BASE_THEMES, ...LIGHT_BASE_THEMES];
 
 // GET /api/settings/webgui-base-theme — the installation-wide default base theme (background/
 // surface palette), independent of the accent preset above - any logged-in user needs to read
@@ -433,17 +427,17 @@ settingsRoutes.get('/webgui-base-theme', async (req: Request, res: Response, nex
   try {
     const prisma = req.app.locals.prisma;
     const row = await prisma.appSetting.findUnique({ where: { key: 'webgui_base_theme' } });
-    const theme = (row?.value && (VALID_BASE_THEMES as readonly string[]).includes(row.value)) ? row.value : 'command-deck';
+    const theme = (row?.value && (BASE_THEMES as readonly string[]).includes(row.value)) ? row.value : 'command-deck';
     res.json({ theme });
   } catch (err) { next(err); }
 });
 
 // PUT /api/settings/webgui-base-theme — admin sets the installation-wide default (individual
-// users can still locally override it for themselves; that override never touches this setting)
+// users can still override it for themselves; that override never touches this setting)
 settingsRoutes.put('/webgui-base-theme', requireAdmin, async (req: Request, res: Response, next) => {
   try {
     const { theme } = req.body;
-    if (!VALID_BASE_THEMES.includes(theme)) {
+    if (!BASE_THEMES.includes(theme)) {
       throw new AppError(400, `Unknown base theme: ${theme}`);
     }
     const prisma = req.app.locals.prisma;
@@ -457,18 +451,13 @@ settingsRoutes.put('/webgui-base-theme', requireAdmin, async (req: Request, res:
   } catch (err) { next(err); }
 });
 
-// The layout/typography design - a third axis next to base theme and accent: Cockpit is the
-// original dense dashboard look, Lounge the typographic one with the two-row top navigation.
-const VALID_DESIGNS = ['cockpit', 'lounge'] as const;
-type Design = (typeof VALID_DESIGNS)[number];
-
 // GET /api/settings/webgui-design — the installation-wide default design; every logged-in user
 // reads it so it can be applied on load.
 settingsRoutes.get('/webgui-design', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const row = await prisma.appSetting.findUnique({ where: { key: 'webgui_design' } });
-    const design = (row?.value && (VALID_DESIGNS as readonly string[]).includes(row.value)) ? row.value : 'cockpit';
+    const design = (row?.value && (DESIGNS as readonly string[]).includes(row.value)) ? row.value : 'cockpit';
     res.json({ design });
   } catch (err) { next(err); }
 });
@@ -478,7 +467,7 @@ settingsRoutes.get('/webgui-design', async (req: Request, res: Response, next) =
 settingsRoutes.put('/webgui-design', requireAdmin, async (req: Request, res: Response, next) => {
   try {
     const { design } = req.body;
-    if (!VALID_DESIGNS.includes(design)) {
+    if (!DESIGNS.includes(design)) {
       throw new AppError(400, `Unknown design: ${design}`);
     }
     const prisma = req.app.locals.prisma;
