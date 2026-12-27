@@ -59,6 +59,7 @@ const REASON_KEYS: Record<number | string, string> = {
   AVATAR_UNREADABLE: 'errors.reason.avatarUnreadable',
   OTHER_SERVER: 'errors.reason.otherServer',
   PASSWORDS_UNDECIDED: 'errors.reason.passwordsUndecided',
+  MIGRATION_RUNNING: 'errors.reason.migrationRunning',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

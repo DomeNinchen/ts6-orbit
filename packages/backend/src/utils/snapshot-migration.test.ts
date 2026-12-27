@@ -62,7 +62,7 @@ describe('migrate', () => {
     const target = new Target(snap.uid); // set up from the source's snapshot, so it has the same unique id
     target.channels.set(3, { pid: 0, name: 'Somebody else' }); // its id 3 is not the source's id 3
     const db = fakePrisma();
-    const outcomes = await migrate(target, db, 1, 1, snap, {}, { username: 'admin' });
+    const outcomes = await migrate(target, db, 1, 1, snap, { channels: [{ id: 2, noPassword: true }] }, { username: 'admin' });
     assert.deepEqual(outcomes.map(brief), [
       'serverGroup Server Admin skipped name-taken', 'serverGroup Moderators created', 'channelGroup Operator created',
       'channel Lobby skipped name-taken', 'channel Staff created', 'channel Team created',
@@ -95,6 +95,59 @@ it('the check knows a chosen name that something else of the source has, as the 
   const checked = taken(await migrate(target, fakePrisma(), 1, 1, snap, choices, { dryRun: true }));
   assert.equal(checked.length, 2);
   assert.deepEqual(checked, taken(await migrate(target, fakePrisma(), 1, 1, snap, choices, {})));
+});
+
+describe('migrate when something goes wrong', () => {
+  const names = (target: Target) => target.created.map(([, p]) => p.channel_name ?? p.name);
+  const failOn = (target: Target, when: (command: string, p: Record<string, any>) => boolean) => {
+    const execute = target.execute.bind(target);
+    target.execute = async (sid, command, p = {}) => { if (when(command, p)) throw Object.assign(new Error('refused'), { code: 2568 }); return execute(sid, command, p); };
+  };
+
+  it('nothing lands in the same-named channel when the one with the chosen name does not come', async () => {
+    const target = new Target('another');
+    target.channels.set(71, { pid: 70, name: 'Team' });
+    const deeper = { ...snap, channels: new Map([...snap.channels, [4, channel(4, 2, 'Room')]]) };
+    const choices = { channels: [{ id: 1, newName: 'Lobby 2' }, { id: 2, noPassword: true }] };
+    failOn(target, (command, p) => command === 'channelcreate' && p.channel_name === 'Lobby 2');
+    const outcomes = await migrate(target, fakePrisma(), 1, 1, deeper, choices, {});
+    assert.deepEqual(outcomes.filter((o) => o.kind === 'channel').map(brief), ['channel Lobby failed', 'channel Staff created', 'channel Team skipped parent-missing', 'channel Room skipped parent-missing']);
+    // the check says the same when the chosen name is taken as well
+    target.channels.set(72, { pid: 0, name: 'Lobby 2' });
+    const checked = await migrate(target, fakePrisma(), 1, 1, deeper, choices, { dryRun: true });
+    assert.deepEqual(checked.filter((o) => o.kind === 'channel').map(brief), ['channel Lobby name-taken', 'channel Staff name-taken', 'channel Team skipped parent-missing', 'channel Room skipped parent-missing']);
+  });
+
+  it('tells what was created when TeamSpeak stops answering between the groups and the channels', async () => {
+    const target = new Target('another');
+    failOn(target, (command) => command === 'channellist');
+    const outcomes = await migrate(target, fakePrisma(), 1, 1, snap, {}, {});
+    assert.deepEqual(outcomes.map(brief), ['serverGroup Server Admin skipped name-taken', 'serverGroup Moderators created', 'channelGroup Operator created', 'channel Lobby failed', 'channel Team failed', 'channel Staff failed']);
+    assert.match(outcomes.at(-1)!.message!, /refused/);
+    await assert.rejects(migrate(target, fakePrisma(), 1, 1, { ...snap, serverGroups: new Map(), channelGroups: new Map() }, {}, {}), /refused/, 'nothing was created: an error stays one');
+  });
+
+  it('a channel that had a password never comes over open without the decision, even if its name became free after the check', async () => {
+    const target = new Target('another');
+    target.channels.set(71, { pid: 70, name: 'Team' });
+    assert.deepEqual(undecidedPasswords(await migrate(target, fakePrisma(), 1, 1, snap, {}, { dryRun: true })), []);
+    target.channels.delete(71);
+    const team = (await migrate(target, fakePrisma(), 1, 1, snap, {}, {})).find((o) => o.name === 'Team')!;
+    assert.deepEqual([brief(team), names(target).includes('Team')], ['channel Team skipped password-undecided', false]);
+  });
+
+  it('two running sources with the same unique id are told apart, and a position is only named among siblings', async () => {
+    const target = new Target('another');
+    const db = fakePrisma();
+    await migrate(target, db, 1, 1, snap, { channels: [{ id: 2, noPassword: true }] }, { from: '2:1' });
+    const other = { ...snap, serverGroups: new Map([[9, { id: 9, name: 'VIP', perms: new Map() }]]) };
+    assert.equal(brief((await migrate(target, db, 1, 1, other, {}, { from: '3:1' }))[0]), 'serverGroup VIP created', 'id 9 of the other server is another group');
+    assert.equal(brief((await migrate(target, db, 1, 1, other, {}, { from: '3:1' }))[0]), 'serverGroup VIP skipped already-restored');
+    [...target.channels.values()].find((c) => c.name === 'Staff')!.pid = 70; // moved by an admin since
+    const later = { ...snap, channels: new Map([...snap.channels, [5, { ...channel(5, 0, 'New'), order: 3 }]]) };
+    await migrate(target, db, 1, 1, later, {}, { from: '2:1' });
+    assert.equal(target.created.find(([, p]) => p.channel_name === 'New')![1].channel_order, undefined);
+  });
 });
 
 describe('checkMigration', () => {

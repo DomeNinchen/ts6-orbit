@@ -139,6 +139,9 @@ Versions at the end of the month: **backend 4.27.0 · frontend 4.36.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed the change log missing a change when the browser tab was closed, or its connection dropped, before the server had answered; long actions such as a restore are now recorded with their result in that case too. *backend 4.27.0*
+- Fixed channels not coming back from a snapshot when the connection's login may not set user limits or banners: these rights are now only needed for channels that have a limit or a banner. *backend 4.27.0*
+- An API key whose scope is too small is now named as the reason, with what to do, instead of "out of scope - command not in api key scope". *frontend 4.36.0*
 - Fixed the preview of a restore from a snapshot promising a group or channel under a name that another one of the same restore takes; it now says that the name is taken. *backend 4.27.0*
 - Fixed snapshot files from another TeamSpeak server being compared and restored by their ids, which mean other groups and channels there: a group could look changed or already present only because the number was the same. They are now matched by name, their group members are no longer offered, because the same number is somebody else here, and setting back single values from such a file is refused. *backend 4.26.0, frontend 4.35.0* [#719](https://github.com/DomeNinchen/ts6-orbit/pull/719)
 - Fixed the change log showing the wrong reason for a group or channel that a restore had skipped, for example "Already in that channel" for a name that was taken. *backend 4.25.0, frontend 4.34.0* [#716](https://github.com/DomeNinchen/ts6-orbit/pull/716)

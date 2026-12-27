@@ -64,7 +64,8 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
   const [preview, setPreview] = useState<SnapshotMigrateResult | null>(null);
   const [choices, setChoices] = useState<Choices>(NO_CHOICES);
   // The other names the preview was made with: below a channel that comes over under another name, its subchannels are new too.
-  const [checkedNames, setCheckedNames] = useState(NO_CHOICES.names);
+  // null: something else changed what a run would do.
+  const [checkedNames, setCheckedNames] = useState<Choices['names'] | null>(NO_CHOICES.names);
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<SnapshotMigrateResult | null>(null);
   const [view, setView] = useState(COMPARE_VIEW);
@@ -98,20 +99,21 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
   });
   const run = useMutation({
     mutationFn: (skipBackup: boolean) => serversApi.migrateSnapshot(configId, sid, { ...request(), skipBackup }),
-    onMutate: () => recheck.reset(),
+    onMutate: () => { recheck.reset(); setConfirming(false); },
     onSuccess: (done) => {
       setResult(done);
       queryClient.invalidateQueries({ queryKey: storedIdsKey(configId, sid) });
       compare.mutate(from!.source);
     },
-    onSettled: () => setConfirming(false),
   });
+  /** A changed decision also takes "without a backup" away: that button belongs to the run that failed. */
+  const choose: typeof setChoices = (next) => { run.reset(); setChoices(next); };
 
   const source: SnapshotCompareSource | null = type === 'server' ? (other ? { type: 'server', configId: other.configId, sid: other.sid } : null) : file && { type: 'file', snapshot: file.snapshot };
   const label = type === 'server' ? other?.label ?? '' : t('pages.snapshotCompare.fileLabel', { name: file?.name ?? '' });
   const coming = outcomes.filter((o) => {
     const name = choices.names[keyOf(o)];
-    return name === undefined ? o.status === 'ready' && !isTaken(o) : o.status === 'ready' || name !== checkedNames[keyOf(o)];
+    return name === undefined ? o.status === 'ready' && !isTaken(o) : o.status === 'ready' || name !== checkedNames?.[keyOf(o)];
   });
   const locked = coming.filter((o) => o.password !== undefined);
   const open = locked.filter((o) => !choices.open[keyOf(o)] && !choices.passwords[keyOf(o)]).length;
@@ -163,8 +165,8 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
 
           <Section title={t('pages.serverMigration.create.title')}>
             {KINDS.map((k) => <NameList key={k} kind={k} items={coming.filter((o) => o.kind === k)} all={outcomes} />)}
-            <NameTaken items={outcomes.filter(isTaken)} all={outcomes} names={choices.names} checked={checkedNames} disabled={busy}
-              onChange={(names) => setChoices((c) => ({ ...c, names }))} />
+            <NameTaken items={outcomes.filter((o) => isTaken(o) || choices.names[keyOf(o)] !== undefined)} all={outcomes} names={choices.names} checked={checkedNames} disabled={busy}
+              onChange={(names) => choose((c) => ({ ...c, names }))} />
             {outcomes.some((o) => o.status === 'skipped') && (
               <details data-testid="migrate-skipped">
                 <summary className="cursor-pointer text-sm">{t('pages.serverMigration.create.skipped', { count: outcomes.filter((o) => o.status === 'skipped').length })}</summary>
@@ -175,7 +177,7 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
             )}
           </Section>
 
-          {locked.length > 0 && <Passwords items={locked} all={outcomes} choices={choices} onChange={setChoices} disabled={busy} />}
+          {locked.length > 0 && <Passwords items={locked} all={outcomes} choices={choices} onChange={choose} disabled={busy} />}
 
           {failed && (
             <div className="space-y-2" role="alert" data-testid="migrate-error">
@@ -198,10 +200,10 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
             {stale ? <p className="text-xs text-muted-foreground">{t('pages.serverMigration.recheckHint')}</p>
               : open > 0 && <p className="text-xs text-muted-foreground" data-testid="migrate-open">{t('pages.serverMigration.passwords.open', { count: open })}</p>}
             {coming.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.nothing')}</p>}
-            {run.isPending && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.runningHint')}</p>}
+            {run.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.serverMigration.runningHint')}</p>}
           </div>
-          <ConfirmDialog open={confirming} onOpenChange={setConfirming} loading={run.isPending} onConfirm={() => run.mutate(false)}
-            title={t('pages.serverMigration.confirm.title', { target })} confirmLabel={t(run.isPending ? 'pages.serverMigration.running' : 'pages.serverMigration.run')}
+          <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => run.mutate(false)}
+            title={t('pages.serverMigration.confirm.title', { target })} confirmLabel={t('pages.serverMigration.run')}
             description={t('pages.serverMigration.confirm.description', { source: from!.label, target, count: coming.length })} />
         </>
       )}
@@ -217,7 +219,7 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
         </>
       )}
 
-      <StoredIds configId={configId} sid={sid} />
+      <StoredIds configId={configId} sid={sid} onDeleted={() => { run.reset(); setCheckedNames(null); }} />
     </div>
   );
 }
@@ -298,7 +300,7 @@ function NameList({ kind, items, all }: { kind: SnapshotObjectKind; items: Snaps
 
 /** Same-named groups and channels on the target: they stay as they are; each can be created next to it under another name. */
 function NameTaken({ items, all, names, checked, onChange, disabled }: {
-  items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[]; names: Choices['names']; checked: Choices['names']; onChange: (n: Choices['names']) => void; disabled: boolean;
+  items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[]; names: Choices['names']; checked: Choices['names'] | null; onChange: (n: Choices['names']) => void; disabled: boolean;
 }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
@@ -315,9 +317,9 @@ function NameTaken({ items, all, names, checked, onChange, disabled }: {
           const key = keyOf(o);
           return (
             <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="break-words">{pathOf(all, o, o.name)} <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span></span>
+              <span className="min-w-0 max-w-full break-words">{pathOf(all, o, o.name)} <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span></span>
               <span className="flex items-center gap-2">
-                <Checkbox id={`other-${key}`} checked={names[key] !== undefined} disabled={disabled}
+                <Checkbox id={`other-${key}`} aria-label={`${t('pages.snapshotCompare.restore.otherName')}: ${pathOf(all, o, o.name)}`} checked={names[key] !== undefined} disabled={disabled}
                   onCheckedChange={(v) => set(key, v === true ? `${[...o.name].slice(0, nameMax(o.kind) - 4).join('')} (2)` : undefined)} />
                 <Label htmlFor={`other-${key}`} className="text-xs font-normal">{t('pages.snapshotCompare.restore.otherName')}</Label>
               </span>
@@ -325,7 +327,7 @@ function NameTaken({ items, all, names, checked, onChange, disabled }: {
                 <Input className="w-full sm:w-64" value={names[key]} maxLength={nameMax(o.kind)} disabled={disabled} onChange={(e) => set(key, e.target.value)}
                   aria-label={`${t('pages.snapshotCompare.restore.newName')}: ${o.name}`} data-testid="migrate-new-name" />
               )}
-              {names[key] !== undefined && names[key] === checked[key] && o.status === 'name-taken' && <span className="text-xs text-destructive" role="alert">{t('pages.serverMigration.create.alsoTaken')}</span>}
+              {names[key] !== undefined && names[key] === checked?.[key] && o.status === 'name-taken' && <span className="text-xs text-destructive" role="alert">{t('pages.serverMigration.create.alsoTaken')}</span>}
             </li>
           );
         })}
@@ -363,7 +365,7 @@ function Passwords({ items, all, choices, onChange, disabled }: {
                 <Input id={`pw-${key}`} className="w-full sm:w-64" type="password" autoComplete="new-password" disabled={disabled || choices.open[key]} value={choices.open[key] ? '' : choices.passwords[key] ?? ''}
                   onChange={(e) => onChange((c) => ({ ...c, passwords: { ...c.passwords, [key]: e.target.value } }))} />
                 <span className="flex items-center gap-2">
-                  <Checkbox id={`open-${key}`} checked={!!choices.open[key]} disabled={disabled} onCheckedChange={(v) => onChange((c) => ({ ...c, open: { ...c.open, [key]: v === true } }))} />
+                  <Checkbox id={`open-${key}`} aria-label={`${t('pages.serverMigration.passwords.without')}: ${pathOf(all, o)}`} checked={!!choices.open[key]} disabled={disabled} onCheckedChange={(v) => onChange((c) => ({ ...c, open: { ...c.open, [key]: v === true } }))} />
                   <Label htmlFor={`open-${key}`} className="text-xs font-normal">{t('pages.serverMigration.passwords.without')}</Label>
                 </span>
               </div>

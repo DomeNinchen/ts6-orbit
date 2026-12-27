@@ -14,7 +14,7 @@ export const BULK_MAX = 500;
  */
 export const BULK_SKIP_REASONS = [
   'protected', 'not-connected', 'already-there', 'online', 'no-value', 'not-found', 'changed',
-  'name-taken', 'still-exists', 'already-restored', 'ambiguous', 'invalid-name', 'parent-missing', 'no-new-id', 'gone', 'taken', 'several-servers', 'by-hand', 'not-allowed',
+  'name-taken', 'still-exists', 'already-restored', 'ambiguous', 'invalid-name', 'parent-missing', 'password-undecided', 'no-new-id', 'gone', 'taken', 'several-servers', 'by-hand', 'not-allowed',
 ] as const;
 export type BulkSkipReason = (typeof BULK_SKIP_REASONS)[number];
 

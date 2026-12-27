@@ -6,7 +6,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import type { QueryClient } from './id-references.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
-import { codeOf, restoreGroups } from './snapshot-restore.js';
+import { codeOf, messageOf, restoreGroups } from './snapshot-restore.js';
 import { restoreChannels } from './snapshot-restore-channels.js';
 
 const UNKNOWN_PERMISSION = 2562;
@@ -18,16 +18,28 @@ type Choices = Pick<SnapshotMigrateRequest, 'groups' | 'channels'>;
 /** Previews (dryRun) or creates everything that is not on the target yet: groups first, channel permissions may need them. */
 export async function migrate(
   client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot,
-  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string },
+  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string; from?: string },
 ): Promise<SnapshotRestoreOutcome[]> {
-  const all = (['serverGroup', 'channelGroup'] as const).flatMap((kind) => [...(kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).keys()]
+  const allGroups = (['serverGroup', 'channelGroup'] as const).flatMap((kind) => [...(kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).keys()]
     .map((id) => ({ kind, id, ...groups.find((g) => g.kind === kind && g.id === id) })));
   const chosen = new Map(channels.map((c) => [c.id, c]));
-  const foreign = { ...opts, otherServer: true };
-  return [
-    ...await restoreGroups(client, prisma, configId, sid, snap, all, foreign),
-    ...await restoreChannels(client, prisma, configId, sid, snap, [...snap.channels.keys()].map((id) => ({ id, ...chosen.get(id) })), foreign),
-  ];
+  const allChannels = [...snap.channels.keys()].map((id) => ({ id, ...chosen.get(id) }));
+  const into: SnapshotRestoreOutcome[] = [];
+  const foreign = { ...opts, otherServer: opts.from ?? true, into };
+  try {
+    await restoreGroups(client, prisma, configId, sid, snap, allGroups, foreign);
+    await restoreChannels(client, prisma, configId, sid, snap, allChannels, foreign);
+  } catch (err) {
+    // Something is on the server already: the admin and the change log need to know what, and what is not.
+    if (opts.dryRun || !into.some((o) => o.status === 'created')) throw err;
+    const done = new Set(into.map((o) => `${o.kind}:${o.oldId}`));
+    const left = [...allGroups, ...allChannels.map((c) => ({ kind: 'channel' as const, id: c.id }))].filter((o) => !done.has(`${o.kind}:${o.id}`));
+    for (const { kind, id } of left) {
+      const name = kind === 'channel' ? snap.channels.get(id)!.fields.channel_name : (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(id)!.name;
+      into.push({ kind, oldId: id, name, permissions: 0, status: 'failed', message: messageOf(err), references: [] });
+    }
+  }
+  return into;
 }
 
 /** Channels that would be created, had a password, and for which neither a new one nor "without" was chosen. */

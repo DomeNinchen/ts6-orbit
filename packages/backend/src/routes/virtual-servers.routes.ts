@@ -253,9 +253,9 @@ virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (
     const configId = parseInt(String(req.params.configId));
     const sid = parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotCompareRequest>;
+    res.locals.dryRun = true;
     const [before, after] = await Promise.all([readSource(req, body.source, 'before'), readSource(req, body.against ?? { type: 'live' }, 'after')]);
     const serverOf = (s: SnapshotCompareSource | undefined) => (s?.type === 'server' ? `${s.configId}:${s.sid}` : `${configId}:${sid}`);
-    res.locals.dryRun = true;
     res.json(compareSnapshots(before, after, body.byName === true || serverOf(body.source) !== serverOf(body.against)));
   } catch (err) { next(err); }
 });
@@ -269,6 +269,7 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     const configId = parseInt(String(req.params.configId));
     const sid = parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotRestoreRequest>;
+    if (body.dryRun === true) res.locals.dryRun = true;
     const source = body.source;
     let snapshot;
     if (source?.type === 'file') snapshot = source.snapshot;
@@ -295,8 +296,7 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
       ...(channelChoices.length ? await restoreChannels(getClient(req), req.app.locals.prisma, configId, sid, snap, channelChoices, { dryRun, username }) : []),
     ];
     const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
-    if (dryRun) res.locals.dryRun = true;
-    else res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
+    if (!dryRun) res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
       id: r.id,
       name: `${r.name}: ${r.key}`,
       status: r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'failed' : 'skipped',
@@ -311,11 +311,13 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
 // The migration assistant (#702): every group and channel of a snapshot file or of another virtual server
 // onto this one. dryRun = the check (rights, what cannot come along, what is here already). A run creates
 // only what is missing, after a backup, and starts only when every channel that had a password is decided.
+const migrating = new Set<string>(); // a second one would not know what the first is creating
 virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = parseInt(String(req.params.configId));
     const sid = parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotMigrateRequest>;
+    if (body.dryRun === true) res.locals.dryRun = true;
     const { source, groups = [], channels = [] } = body;
     if (source?.type !== 'file' && source?.type !== 'server') throw new AppError(400, 'Name the snapshot file or the other server to take over from');
     if (source.type === 'server' && source.configId === configId && source.sid === sid) throw new AppError(400, 'Choose another virtual server: this one cannot be taken over onto itself');
@@ -327,21 +329,26 @@ virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (
     }
     const snap = await readSource(req, source, 'source');
     const username = req.user?.username ?? 'unknown';
-    const run = (dryRun: boolean) => migrate(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups, channels }, { dryRun, username });
+    const run = (dryRun: boolean) => migrate(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups, channels }, { dryRun, username, ...(source.type === 'server' ? { from: `${source.configId}:${source.sid}` } : {}) });
     const preview = await run(true);
     const sourceName = snap.server.virtualserver_name ?? '';
     if (body.dryRun === true) {
-      res.locals.dryRun = true;
       const result: SnapshotMigrateResult = { dryRun: true, sourceName, outcomes: preview, check: await checkMigration(getClient(req), sid, snap, preview) };
       return res.json(result);
     }
     const undecided = undecidedPasswords(preview, channels);
     if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((o) => o.name).join(', '), 'PASSWORDS_UNDECIDED');
-    const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
-    const outcomes = await run(false);
-    res.locals.bulkOutcomes = restoreLog(outcomes);
-    const result: SnapshotMigrateResult = { sourceName, outcomes, ...(backup ? { backup } : {}) };
-    res.json(result);
+    const target = `${configId}:${sid}`;
+    if (migrating.has(target)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
+    migrating.add(target);
+    try {
+      const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
+      const outcomes = await run(false);
+      // The log has room for 100 lines: not for what simply stayed as it was, which is every same-named group and channel.
+      res.locals.bulkOutcomes = restoreLog(outcomes.filter((o) => o.createdAs !== undefined || !['name-taken', 'already-restored'].includes(o.reason ?? '')));
+      const result: SnapshotMigrateResult = { sourceName, outcomes, ...(backup ? { backup } : {}) };
+      res.json(result);
+    } finally { migrating.delete(target); }
   } catch (err) { next(err); }
 });
 

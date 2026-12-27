@@ -15,7 +15,7 @@ const PAGE_SIZE = 10;
 export const storedIdsKey = (configId: number, sid: number) => ['restored-ids', configId, sid];
 
 /** Which new ids restored and transferred groups and channels got on this virtual server; nothing expires, so they can be deleted here. */
-export function StoredIds({ configId, sid }: { configId: number; sid: number }) {
+export function StoredIds({ configId, sid, onDeleted }: { configId: number; sid: number; onDeleted: () => void }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { data, error } = useQuery({ queryKey: storedIdsKey(configId, sid), queryFn: () => serversApi.restoredIds(configId, sid) });
@@ -26,6 +26,7 @@ export function StoredIds({ configId, sid }: { configId: number; sid: number }) 
     onSuccess: (_r, ids) => {
       setDeleting(null);
       setPage(1);
+      onDeleted();
       toast.success(t('pages.serverMigration.stored.deleted', { count: ids.length }));
     },
     onError: (err) => toast.error(errorReason(err, t)),

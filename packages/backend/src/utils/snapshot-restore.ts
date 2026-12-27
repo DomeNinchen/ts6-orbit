@@ -34,8 +34,13 @@ const CMD = {
 export interface RestoreOptions {
   dryRun?: boolean;
   username?: string;
-  /** The caller knows that the snapshot is from another server; one set up from this one's snapshot has the same unique id. */
-  otherServer?: boolean;
+  /**
+   * The caller knows that the snapshot is from another server; one set up from this one's snapshot has the
+   * same unique id. A string says which running one: two set up from the same snapshot share unique id and ids.
+   */
+  otherServer?: boolean | string;
+  /** Takes the outcomes as they come, so that a caller still has them when TeamSpeak stops answering midway. */
+  into?: SnapshotRestoreOutcome[];
 }
 
 /**
@@ -45,8 +50,10 @@ export interface RestoreOptions {
 export async function restoreBook(client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot, opts: RestoreOptions): Promise<{ ids: RestoredIds; refs: References; foreign: boolean; source: RestoreSource }> {
   const server = await readLiveServer(client, sid);
   // The ids in another server's snapshot are not the ones this server's settings mean.
-  const foreign = opts.otherServer === true || isForeign(snap, server.uid);
-  const source = { uid: foreign && snap.uid === server.uid ? `copy:${snap.uid}` : snap.uid, name: foreign ? snap.server.virtualserver_name ?? '' : '' };
+  const foreign = !!opts.otherServer || isForeign(snap, server.uid);
+  // shortcut: files of two servers with the same unique id count as one server; tell them apart by the file once somebody needs it
+  const uid = typeof opts.otherServer === 'string' ? `${opts.otherServer}:${snap.uid}` : foreign && snap.uid === server.uid ? `copy:${snap.uid}` : snap.uid;
+  const source = { uid, name: foreign ? snap.server.virtualserver_name ?? '' : '' };
   const [ids, refs] = await Promise.all([RestoredIds.load(prisma, configId, sid, server.uid), foreign ? [] : loadReferences(prisma, configId, sid, server)]);
   return { ids, refs, foreign, source };
 }
@@ -55,7 +62,7 @@ export async function restoreBook(client: QueryClient, prisma: PrismaClient, con
 function nameFor(choice: SnapshotRestoreGroupChoice, group: SnapshotGroup): string | null {
   if (choice.newName === undefined) return group.name;
   const name = String(choice.newName).trim();
-  return name && name.length <= GROUP_NAME_MAX ? name : null;
+  return name && [...name].length <= GROUP_NAME_MAX ? name : null; // TeamSpeak counts characters: 30 emoji fit
 }
 
 /**
@@ -85,7 +92,7 @@ export async function restoreGroups(
     return live[kind]!;
   };
 
-  const outcomes: SnapshotRestoreOutcome[] = [];
+  const outcomes = opts.into ?? [];
   for (const choice of choices) {
     const kind = choice.kind;
     const group = (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(Number(choice.id));

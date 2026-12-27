@@ -139,7 +139,7 @@ export interface SnapshotRestoreOutcome {
    * skipped: why. already-restored: it is on the server under `newId` since an earlier restore.
    * ambiguous: it (or the channel above it) was brought back more than once.
    */
-  reason?: 'name-taken' | 'still-exists' | 'already-restored' | 'ambiguous' | 'not-in-snapshot' | 'invalid-name' | 'parent-missing';
+  reason?: 'name-taken' | 'still-exists' | 'already-restored' | 'ambiguous' | 'not-in-snapshot' | 'invalid-name' | 'parent-missing' | 'password-undecided';
   /** failed: TeamSpeak's error text. */
   message?: string;
   /** The name it was (or would be) created under, when not the snapshot's. */

@@ -118,10 +118,13 @@ test('migrate: from another server or a file, never from itself; nothing starts 
   const locked = [...parsed.channels.values()].filter((c) => c.fields.channel_flag_password === '1');
   assert.ok(locked.length > 0, 'the fixture has a channel with a password');
   const changing: string[] = [];
+  let unreadable = false;
+  let hold: Promise<void> | null = null;
   const app = express();
   app.locals.prisma = fakePrisma();
   app.locals.connectionPool = { getClient: () => ({ execute: async (_sid: number, cmd: string) => {
-    if (cmd === 'serversnapshotcreate') return snapshot;
+    if (cmd === 'serversnapshotcreate') { if (unreadable) throw new Error('gone'); return snapshot; }
+    if (cmd === 'servergrouplist' && hold) await hold;
     if (/create|add|del|move/.test(cmd)) { changing.push(cmd); return [{ cid: '1', sgid: '1', cgid: '1' }]; }
     return serverAnswer(cmd, 'uid-target') ?? [];
   }, executeJsonBody: async (_sid: number, _cmd: string, body: { permsid: string[] }) => body.permsid.map((permsid) => ({ permsid, permvalue: permsid.startsWith('b_') ? '1' : '100' })) }) };
@@ -148,6 +151,19 @@ test('migrate: from another server or a file, never from itself; nothing starts 
     assert.equal(changing.length, 0);
     const done = await post({ source: { type: 'file', snapshot }, channels: locked.map((c) => ({ id: c.id, noPassword: true })) });
     assert.equal(done.status, 200, JSON.stringify(done.body));
-    assert.ok(changing.includes('channelcreate') && app.locals.last.bulkOutcomes.length === done.body.outcomes.length);
+    const kept = done.body.outcomes.filter((o: any) => o.createdAs !== undefined || !['name-taken', 'already-restored'].includes(o.reason));
+    assert.ok(changing.includes('channelcreate') && kept.length > 0 && app.locals.last.bulkOutcomes.length === kept.length, 'what simply stayed is not in the change log');
+
+    unreadable = true;
+    assert.deepEqual([(await post({ source, dryRun: true })).status, app.locals.last.dryRun], [502, true], 'a check that fails is no change either');
+    unreadable = false;
+    let release = () => {};
+    hold = new Promise((r) => { release = r; });
+    const decided = { source, channels: locked.map((c) => ({ id: c.id, noPassword: true })) };
+    const both = Promise.all([post(decided), post(decided)]);
+    setTimeout(release, 50);
+    assert.deepEqual((await both).map((r) => r.body.code ?? r.status).sort(), [200, 'MIGRATION_RUNNING'], 'one at a time per virtual server');
+    hold = null;
+    assert.equal((await post(decided)).status, 200, 'and the next one may run');
   } finally { server.close(); }
 });
