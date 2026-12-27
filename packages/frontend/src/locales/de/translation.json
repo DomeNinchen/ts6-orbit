@@ -1684,6 +1684,7 @@
       "nothing": "Es gibt nichts zu übertragen: Alles ist schon auf diesem Server.",
       "resultTitle": "Ergebnis",
       "comparison": "Vergleich der beiden Server",
+      "renamedNote": "Verglichen wird über den Namen: Was unter einem anderen Namen angelegt wurde, zählt hier mit seinen Unterchannels als unterschiedlich.",
       "confirm": {
         "title": "Auf {{target}} übertragen?",
         "description_one": "{{count}} Gruppe oder Channel von „{{source}}“ wird auf „{{target}}“ angelegt. Vorher wird ein Backup dieses virtuellen Servers angelegt.",
@@ -1721,7 +1722,7 @@
         "channel_other": "{{count}} Channels werden angelegt",
         "there_one": "{{count}} gibt es dort schon, er bleibt unverändert",
         "there_other": "{{count}} gibt es dort schon, sie bleiben unverändert",
-        "thereHint": "Eine Gruppe oder ein Channel mit diesem Namen ist auf dem ausgewählten Server. Neue Unterchannels kommen unter den vorhandenen Channel.",
+        "thereHint": "Eine Gruppe oder ein Channel mit diesem Namen ist auf dem ausgewählten Server. Neue Unterchannels kommen unter den vorhandenen Channel. Was sich unterscheidet, zeigt danach der Vergleich.",
         "alsoTaken": "Dieser Name ist auch vergeben.",
         "skipped_one": "{{count}} wird ausgelassen",
         "skipped_other": "{{count}} werden ausgelassen"

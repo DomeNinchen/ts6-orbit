@@ -1684,6 +1684,7 @@
       "nothing": "Nothing to transfer: everything is on this server already.",
       "resultTitle": "Result",
       "comparison": "Comparison of the two servers",
+      "renamedNote": "The two servers are compared by name: what was created under another name, and the subchannels below it, counts as different here.",
       "confirm": {
         "title": "Transfer to {{target}}?",
         "description_one": "{{count}} group or channel from \"{{source}}\" is created on \"{{target}}\". A backup of this virtual server is taken first.",
@@ -1721,7 +1722,7 @@
         "channel_other": "{{count}} channels are created",
         "there_one": "{{count}} is there already and stays as it is",
         "there_other": "{{count}} are there already and stay as they are",
-        "thereHint": "A group or channel of this name is on the selected server. New subchannels go below the channel that is there.",
+        "thereHint": "A group or channel of this name is on the selected server. New subchannels go below the channel that is there. What differs is shown by the comparison afterwards.",
         "alsoTaken": "This name is taken as well.",
         "skipped_one": "{{count}} is left out",
         "skipped_other": "{{count}} are left out"

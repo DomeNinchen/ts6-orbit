@@ -133,14 +133,14 @@ export async function restoreChannels(
       if (!name || [...name].length > CHANNEL_NAME_MAX) { skip('invalid-name'); continue; }
       // where it goes: the parent as it is now (still there, created a moment ago, or - in a preview - about to be)
       const parentComing = opts.dryRun && plan.has(c.pid) && !skipped.has(c.pid);
-      const parent = c.pid === 0 ? 0 : parentComing ? -1 : now(c.pid) ?? null;
+      const parent = c.pid === 0 ? 0 : parentComing ? -c.pid : now(c.pid) ?? null; // negative: only planned so far
       if (parent === 'ambiguous') { skip('ambiguous'); continue; }
       if (parent === null) { skip('parent-missing'); continue; }
-      if (parent >= 0 && [...live.values()].some((l) => l.pid === parent && l.name === name)) {
+      if ([...live.values()].some((l) => l.pid === parent && l.name === name)) {
         if (opts.dryRun) { skipped.add(c.id); outcomes.push({ ...base(c), status: 'name-taken', createdAs, ...extra }); } else skip('name-taken');
         continue;
       }
-      if (opts.dryRun) { outcomes.push({ ...base(c), status: 'ready', createdAs, ...extra }); continue; }
+      if (opts.dryRun) { live.set(-c.id, { pid: parent, name }); outcomes.push({ ...base(c), status: 'ready', createdAs, ...extra }); continue; }
 
       const params: Record<string, unknown> = { channel_name: name, cpid: parent };
       for (const f of CHANNEL_CREATE_FIELDS) if (c.fields[f] !== '' && c.fields[f] !== undefined) params[f] = c.fields[f];

@@ -39,7 +39,6 @@ const NO_CHOICES: Choices = { names: {}, passwords: {}, open: {} };
 
 /** Its name is taken on the target: it is only created when another name was chosen for it. */
 const isTaken = (o: SnapshotRestoreOutcome) => o.status === 'name-taken' || o.createdAs !== undefined;
-const isNew = (o: SnapshotRestoreOutcome, c: Choices) => c.names[keyOf(o)] !== undefined || (o.status === 'ready' && !isTaken(o));
 
 /** Another virtual server in the selector starts over: it is the target. */
 export default function ServerMigration() {
@@ -110,7 +109,10 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
 
   const source: SnapshotCompareSource | null = type === 'server' ? (other ? { type: 'server', configId: other.configId, sid: other.sid } : null) : file && { type: 'file', snapshot: file.snapshot };
   const label = type === 'server' ? other?.label ?? '' : t('pages.snapshotCompare.fileLabel', { name: file?.name ?? '' });
-  const coming = outcomes.filter((o) => isNew(o, choices));
+  const coming = outcomes.filter((o) => {
+    const name = choices.names[keyOf(o)];
+    return name === undefined ? o.status === 'ready' && !isTaken(o) : o.status === 'ready' || name !== checkedNames[keyOf(o)];
+  });
   const locked = coming.filter((o) => o.password !== undefined);
   const open = locked.filter((o) => !choices.open[keyOf(o)] && !choices.passwords[keyOf(o)]).length;
   const stale = JSON.stringify(choices.names) !== JSON.stringify(checkedNames);
@@ -160,7 +162,7 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
           </Section>
 
           <Section title={t('pages.serverMigration.create.title')}>
-            {KINDS.map((k) => <NameList key={k} kind={k} items={coming.filter((o) => o.kind === k)} all={outcomes} names={choices.names} />)}
+            {KINDS.map((k) => <NameList key={k} kind={k} items={coming.filter((o) => o.kind === k)} all={outcomes} />)}
             <NameTaken items={outcomes.filter(isTaken)} all={outcomes} names={choices.names} checked={checkedNames} disabled={busy}
               onChange={(names) => setChoices((c) => ({ ...c, names }))} />
             {outcomes.some((o) => o.status === 'skipped') && (
@@ -210,7 +212,8 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
           <h2 className="text-base font-semibold">{t('pages.serverMigration.comparison')}</h2>
           {compare.isPending && <p className="text-sm text-muted-foreground">{t('pages.snapshotCompare.comparing')}</p>}
           {compare.isError && <p className="text-sm text-destructive" role="alert">{errorReason(compare.error, t)}</p>}
-          {compare.data && <CompareResult result={compare.data} labels={[from!.label, target]} view={view} onView={setView} />}
+          {compare.data && <CompareResult result={compare.data} labels={[from!.label, target]} view={view} onView={setView}
+            note={result.outcomes.some((o) => o.status === 'created' && o.createdAs) && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.renamedNote')}</p>} />}
         </>
       )}
 
@@ -229,9 +232,9 @@ function Section({ title, children }: { title: ReactNode; children: ReactNode })
 }
 
 /** "Lobby / Team": where a channel sits in the source; a group's name as it is. */
-function pathOf(all: SnapshotRestoreOutcome[], o: SnapshotRestoreOutcome): string {
+function pathOf(all: SnapshotRestoreOutcome[], o: SnapshotRestoreOutcome, name = o.createdAs ?? o.name): string {
   const parent = o.kind === 'channel' && o.parentOldId ? all.find((p) => p.kind === 'channel' && p.oldId === o.parentOldId) : undefined;
-  return parent ? `${pathOf(all, parent)} / ${o.name}` : o.name;
+  return parent ? `${pathOf(all, parent)} / ${name}` : name;
 }
 
 /** What the connection may not do, and what stays behind. */
@@ -272,7 +275,7 @@ function CheckView({ check, coming }: { check: SnapshotMigrateCheck; coming: Sna
   );
 }
 
-function NameList({ kind, items, all, names }: { kind: SnapshotObjectKind; items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[]; names: Choices['names'] }) {
+function NameList({ kind, items, all }: { kind: SnapshotObjectKind; items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[] }) {
   const { t } = useTranslation();
   const title = t(`pages.serverMigration.create.${kind}`, { count: items.length });
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{title}</p>;
@@ -280,7 +283,7 @@ function NameList({ kind, items, all, names }: { kind: SnapshotObjectKind; items
     <details>
       <summary className="cursor-pointer text-sm">{title}</summary>
       <ul className="list-disc pl-5 mt-1 text-xs text-muted-foreground">
-        {items.map((o) => <li key={keyOf(o)} className="break-words">{names[keyOf(o)] ?? pathOf(all, o)}</li>)}
+        {items.map((o) => <li key={keyOf(o)} className="break-words">{pathOf(all, o)}</li>)}
       </ul>
     </details>
   );
@@ -305,7 +308,7 @@ function NameTaken({ items, all, names, checked, onChange, disabled }: {
           const key = keyOf(o);
           return (
             <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="break-words">{pathOf(all, o)} <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span></span>
+              <span className="break-words">{pathOf(all, o, o.name)} <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span></span>
               <span className="flex items-center gap-2">
                 <Checkbox id={`other-${key}`} checked={names[key] !== undefined} disabled={disabled}
                   onCheckedChange={(v) => set(key, v === true ? `${[...o.name].slice(0, nameMax(o.kind) - 4).join('')} (2)` : undefined)} />

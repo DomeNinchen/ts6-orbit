@@ -108,7 +108,7 @@ export async function restoreGroups(
       outcomes.push({ ...base, status: opts.dryRun ? 'name-taken' : 'skipped', ...(opts.dryRun ? {} : { reason: 'name-taken' as const }), createdAs, members, references });
       continue;
     }
-    if (opts.dryRun) { outcomes.push({ ...base, status: 'ready', createdAs, members, references }); continue; }
+    if (opts.dryRun) { now.names.add(name); outcomes.push({ ...base, status: 'ready', createdAs, members, references }); continue; }
 
     let newId: number;
     try {

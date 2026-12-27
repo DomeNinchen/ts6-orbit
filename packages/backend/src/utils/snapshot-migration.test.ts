@@ -86,6 +86,15 @@ describe('migrate', () => {
   });
 });
 
+it('the check knows a chosen name that something else of the source has, as the run does', async () => {
+  const target = new Target('another');
+  const choices = { groups: [{ kind: 'serverGroup' as const, id: 6, newName: 'Moderators' }], channels: [{ id: 1, newName: 'Staff' }, { id: 2, noPassword: true }] };
+  const taken = (outcomes: SnapshotRestoreOutcome[]) => outcomes.filter((o) => o.status === 'name-taken' || o.reason === 'name-taken').map((o) => `${o.kind} ${o.name}`);
+  const checked = taken(await migrate(target, fakePrisma(), 1, 1, snap, choices, { dryRun: true }));
+  assert.equal(checked.length, 2);
+  assert.deepEqual(checked, taken(await migrate(target, fakePrisma(), 1, 1, snap, choices, {})));
+});
+
 describe('checkMigration', () => {
   const ready = (kind: SnapshotRestoreOutcome['kind'], oldId: number) => ({ kind, oldId, name: '', status: 'ready' as const, permissions: 0, references: [] });
   const all = [ready('serverGroup', 9), ready('channelGroup', 5), ready('channel', 2), ready('channel', 3)];
