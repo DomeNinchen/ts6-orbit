@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { SNAPSHOT_RESET_EXCLUDED_FIELDS } from '@ts6/common';
-import type { SnapshotBackupSource, SnapshotCompareResult, SnapshotCompareSource, SnapshotObjectDiff, SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice } from '@ts6/common';
+import type { SnapshotBackupSource, SnapshotClientRef, SnapshotCompareKind, SnapshotCompareResult, SnapshotCompareSource, SnapshotMemberChange, SnapshotObjectDiff, SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice } from '@ts6/common';
 import { serversApi } from '@/api/servers.api';
 import { useServerStore } from '@/stores/server.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +22,10 @@ import { ResetDialog } from '@/components/snapshot/ResetDialog';
 import { errorReason } from '@/lib/ts-errors';
 
 const PAGE_SIZE = 25;
-const KINDS: SnapshotObjectKind[] = ['serverGroup', 'channelGroup', 'channel'];
+const KINDS: SnapshotCompareKind[] = ['server', 'serverGroup', 'channelGroup', 'channel', 'client', 'channelClient'];
+/** Groups and channels: what can be brought back or set back from the snapshot. */
+const isRestorable = (o: SnapshotObjectDiff): o is SnapshotObjectDiff & { kind: SnapshotObjectKind } => ['serverGroup', 'channelGroup', 'channel'].includes(o.kind);
+const canSetBack = (o: SnapshotObjectDiff) => isRestorable(o) && (o.perms.length > 0 || o.fields.some((f) => !SNAPSHOT_RESET_EXCLUDED_FIELDS.includes(f.field)));
 
 type SideType = 'backup' | 'file' | 'live';
 interface Side {
@@ -40,7 +43,7 @@ export default function SnapshotCompare() {
   const [before, setBefore] = useState<Side>({ type: 'backup', backup: params.get('backup') ?? '', file: null, fileError: null });
   const [after, setAfter] = useState<Side>({ type: 'live', backup: '', file: null, fileError: null });
   const [search, setSearch] = useState('');
-  const [kind, setKind] = useState<'all' | SnapshotObjectKind>('all');
+  const [kind, setKind] = useState<'all' | SnapshotCompareKind>('all');
   const [page, setPage] = useState(1);
   // The column headings of the result, fixed when it was asked for.
   const [labels, setLabels] = useState<[string, string]>(['', '']);
@@ -81,9 +84,11 @@ export default function SnapshotCompare() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const isClient = (c: SnapshotClientRef | undefined) => !!c && (c.name.toLowerCase().includes(q) || c.uid?.toLowerCase() === q);
     return (compare.data?.objects ?? []).filter((o) => (kind === 'all' || o.kind === kind) && (!q
       || o.name.toLowerCase().includes(q) || String(o.id) === q
-      || o.perms.some((p) => p.perm.includes(q)) || o.fields.some((f) => f.field.includes(q))));
+      || o.perms.some((p) => p.perm.includes(q)) || o.fields.some((f) => f.field.includes(q))
+      || isClient(o.client) || o.members.some((m) => isClient(m.client))));
   }, [compare.data, search, kind]);
 
   if (!selectedConfigId || !selectedSid) {
@@ -113,7 +118,7 @@ export default function SnapshotCompare() {
     compare.mutate({ source, against });
   };
   // Groups that are only in the snapshot, compared with the live server: these can be brought back.
-  const canRestore = (o: SnapshotObjectDiff) => ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'removed';
+  const canRestore = (o: SnapshotObjectDiff) => ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'removed' && isRestorable(o);
   const keyOf = (o: { kind: string; id: number }) => `${o.kind}:${o.id}`;
   const toggle = (o: SnapshotObjectDiff) => setSelected((s) => {
     const next = new Set(s);
@@ -121,7 +126,7 @@ export default function SnapshotCompare() {
     return next;
   });
   // Objects that still exist and differ: single rows can be set back.
-  const canReset = (o: SnapshotObjectDiff) => ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'changed';
+  const canReset = (o: SnapshotObjectDiff) => ran?.against.type === 'live' && ran.source.type !== 'live' && o.status === 'changed' && canSetBack(o);
   const togglePick = (key: string) => setPicked((s) => {
     const next = new Set(s);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -138,12 +143,18 @@ export default function SnapshotCompare() {
     }
     setResetting([...byObject.values()]);
   };
-  const openRestore = () => setRestoring((compare.data?.objects ?? []).filter((o) => canRestore(o) && selected.has(keyOf(o)))
+  const openRestore = () => setRestoring((compare.data?.objects ?? []).filter(isRestorable).filter((o) => canRestore(o) && selected.has(keyOf(o)))
     .map((o): RestoreTarget => ({ kind: o.kind, id: o.id })));
   // A backup named in the link that this virtual server's list does not have (another server selected).
   const linkedMissing = before.type === 'backup' && !!before.backup && !!sources.data && !backupOf(before);
 
   const result: SnapshotCompareResult | undefined = compare.data;
+  const countLine = (k: SnapshotCompareKind, r: SnapshotCompareResult) => {
+    const c = r.counts[k];
+    if (k === 'server') return t('pages.snapshotCompare.settingCount', { count: r.objects.find((o) => o.kind === 'server')?.fields.length ?? 0 });
+    if (k === 'client' || k === 'channelClient') return t('pages.snapshotCompare.countLineClients', { changed: c.changed, unmatched: c.added + c.removed, unchanged: c.unchanged });
+    return t('pages.snapshotCompare.countLine', { ...c });
+  };
   const shown = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pickerProps = { backups: sources.data, date };
 
@@ -184,19 +195,24 @@ export default function SnapshotCompare() {
 
       {result && (
         <div className="space-y-3" data-testid="snapshot-compare-result">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {KINDS.map((k) => (
               <Card key={k}>
                 <CardContent className="p-3 text-sm">
                   <div className="font-medium">{t(`pages.snapshotCompare.kinds.${k}`)}</div>
                   <div className="text-xs text-muted-foreground">
-                    {t('pages.snapshotCompare.countLine', { ...result.counts[k] })}
+                    {countLine(k, result)}
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
 
+          {result.channelGroupMembersOnlyIn && (
+            <p className="text-xs text-muted-foreground" data-testid="channel-members-note">
+              {t('pages.snapshotCompare.channelMembersOnlyIn', { side: labels[result.channelGroupMembersOnlyIn.side === 'before' ? 0 : 1], count: result.channelGroupMembersOnlyIn.count })}
+            </p>
+          )}
           {result.objects.length === 0 ? (
             <p className="text-sm" data-testid="snapshot-compare-empty">{t('pages.snapshotCompare.noDifferences')}</p>
           ) : (
@@ -232,7 +248,7 @@ export default function SnapshotCompare() {
                 </div>
               )}
               {shown.map((o) => (
-                <ObjectDiff key={`${o.kind}-${o.id}`} o={o} labels={labels}
+                <ObjectDiff key={`${o.kind}-${o.id}-${o.client?.uid ?? o.client?.cldbid}`} o={o} labels={labels}
                   select={canRestore(o) ? { checked: selected.has(keyOf(o)), onChange: () => toggle(o) } : undefined}
                   pick={canReset(o) ? { has: (item, key) => picked.has(`${keyOf(o)}:${item}:${key}`), toggle: (item, key) => togglePick(`${keyOf(o)}:${item}:${key}`) } : undefined} />
               ))}
@@ -279,8 +295,9 @@ function ObjectDiff({ o, labels, select, pick }: {
       ? { checked: pick.has(item, key), onChange: () => pick.toggle(item, key), label: t('pages.snapshotCompare.reset.select', { name: label }) }
       : null;
   const fieldLabel = (f: string) => t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f });
-  const value = (field: string, v: string | null) => (v === null ? '—' : v !== '' ? v
-    : t(field === 'parent' ? 'pages.snapshotCompare.topLevel' : field === 'below' ? 'pages.snapshotCompare.first' : 'pages.snapshotCompare.empty'));
+  const value = (field: string, v: string | null) => (v === null ? '—'
+    : /_flag_|_log_|_enabled$|_only$/.test(field) && /^[01]$/.test(v) ? t(v === '1' ? 'common.on' : 'common.off')
+    : v !== '' ? v : t(field === 'parent' ? 'pages.snapshotCompare.topLevel' : field === 'below' ? 'pages.snapshotCompare.first' : 'pages.snapshotCompare.empty'));
   const perm = (p: SnapshotPermValue | null) => {
     if (!p) return '—';
     const flags = [p.negated && t('pages.snapshotCompare.negated'), p.skip && t('pages.snapshotCompare.skip')].filter(Boolean);
@@ -303,10 +320,14 @@ function ObjectDiff({ o, labels, select, pick }: {
           <Badge variant={STATUS_VARIANT[o.status]}>{t(`pages.snapshotCompare.status.${o.status}`)}</Badge>
           <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)}</span>
           <span className="font-medium break-all">{o.name}</span>
-          <span className="text-xs text-muted-foreground">#{o.id}</span>
+          {o.kind !== 'server' && <span className="text-xs text-muted-foreground">#{o.id}</span>}
+          {o.kind === 'channelClient' && <span className="text-sm break-all">{clientLabel(o.client!)}</span>}
+          {o.client?.uid && <span className="text-xs text-muted-foreground font-mono break-all">{o.client.uid}</span>}
         </div>
+        {o.client && o.status !== 'changed' && <p className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.unmatched.${o.kind}`)}</p>}
         {o.fields.length > 0 && (
-          <DiffTable head={t('pages.snapshotCompare.field')} labels={labels} rows={o.fields.map((f) => [fieldLabel(f.field), value(f.field, f.before), value(f.field, f.after)])}
+          <DiffTable head={t('pages.snapshotCompare.field')} labels={labels} rows={o.fields.map((f) => [fieldLabel(f.field),
+            f.hidden ? t('pages.snapshotCompare.notShown') : value(f.field, f.before), f.hidden ? t('pages.snapshotCompare.status.changed') : value(f.field, f.after)])}
             picks={pick ? o.fields.map((f) => rowPick('field', f.field, fieldLabel(f.field))) : undefined} />
         )}
         {foldPerms ? (
@@ -315,8 +336,41 @@ function ObjectDiff({ o, labels, select, pick }: {
             <div className="mt-2">{permTable}</div>
           </details>
         ) : o.perms.length > 0 && permTable}
+        {o.members.length > 0 && <MemberDiff o={o} labels={labels} />}
       </CardContent>
     </Card>
+  );
+}
+
+const clientLabel = (c: SnapshotClientRef) => (c.uid ? `${c.name} (#${c.cldbid})` : `#${c.cldbid}`);
+
+const MEMBERS_SHOWN = 50;
+
+/** Who joined or left a server group, or whose channel group in a channel is another one. */
+function MemberDiff({ o, labels }: { o: SnapshotObjectDiff; labels: [string, string] }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  // In a server group only "member or not" matters; in a channel, which group.
+  const held = (v: SnapshotMemberChange['before']) => (v === null ? '—' : o.kind === 'serverGroup' ? t('pages.snapshotCompare.member') : v);
+  const shown = all ? o.members : o.members.slice(0, MEMBERS_SHOWN);
+  const table = (
+    <>
+      <DiffTable head={t(o.kind === 'serverGroup' ? 'pages.snapshotCompare.memberHead' : 'pages.snapshotCompare.channelMemberHead')} labels={labels}
+        rows={shown.map((m) => [clientLabel(m.client), held(m.before), held(m.after)])} />
+      {shown.length < o.members.length && (
+        <Button variant="link" size="sm" className="px-0" onClick={() => setAll(true)}>{t('pages.snapshotCompare.showAllMembers', { count: o.members.length })}</Button>
+      )}
+    </>
+  );
+  return (
+    <div data-testid="member-diff">
+      {o.status === 'changed' ? table : (
+        <details>
+          <summary className="cursor-pointer text-xs text-muted-foreground">{t('pages.snapshotCompare.memberCount', { count: o.members.length })}</summary>
+          <div className="mt-2">{table}</div>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -396,15 +450,15 @@ function DiffTable({ head, labels, rows, picks, mono }: { head: string; labels: 
       <table className="w-full text-xs">
         <thead>
           <tr className="text-left text-muted-foreground">
-            <th className="py-1 pr-3 font-medium">{head}</th>
-            <th className="py-1 pr-3 font-medium">{labels[0]}</th>
+            <th className="py-1 pr-3 font-medium w-2/5">{head}</th>
+            <th className="py-1 pr-3 font-medium w-3/10">{labels[0]}</th>
             <th className="py-1 font-medium">{labels[1]}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([name, before, after], i) => (
             <tr key={name} className="border-t border-border/50 align-top">
-              <td className={`py-1 pr-3 break-all ${mono ? 'font-mono' : ''}`}>
+              <td className={`py-1 pr-3 ${mono ? 'font-mono break-all' : 'break-words'}`}>
                 {picks?.[i] && (
                   <Checkbox className="mr-2 align-middle" checked={picks[i]!.checked} onCheckedChange={picks[i]!.onChange} aria-label={picks[i]!.label} data-testid="reset-select" />
                 )}
