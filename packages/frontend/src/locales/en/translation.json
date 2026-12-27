@@ -7616,6 +7616,7 @@
       "avatarTooManyPixels": "The picture has {{detail}} pixels, at most 64 megapixels are allowed. Scale it down first.",
       "avatarType": "The content of this file is {{detail}}. A profile picture must be PNG, JPEG or WebP.",
       "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture.",
+      "otherServer": "The other server could not be read: {{detail}}",
       "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",
       "undoNotYours": "Only the user who ran this bulk action and admins can take it back.",
       "undoDone": "This bulk action was already taken back by {{names}}.",

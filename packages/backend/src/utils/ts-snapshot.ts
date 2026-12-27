@@ -240,7 +240,8 @@ interface Item {
 type Items = Map<string, Item>;
 
 /** Clients are matched by their UID: a client deleted and back again has a new database id. */
-const clientKey = (c: SnapshotClientRef) => c.uid ?? `#${c.cldbid}`;
+/** Without a UID only the database id is left; on two servers it is not the same client, so `side` keeps them apart. */
+const clientKey = (c: SnapshotClientRef, side = '') => c.uid ?? `${side}#${c.cldbid}`;
 const clientOf = (snap: ParsedSnapshot, cldbid: number): SnapshotClientRef => snap.clients.get(cldbid) ?? { cldbid, uid: null, name: `#${cldbid}` };
 
 type Lists = 'serverGroups' | 'channelGroups' | 'channels';
@@ -271,12 +272,13 @@ function keysByName(snap: ParsedSnapshot): KeyOf {
 }
 
 /** Every compared object of one side, by the key it is matched with. */
-function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean, byName: boolean): Record<SnapshotCompareKind, Items> {
+function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean, byName: boolean, side: 'before' | 'after'): Record<SnapshotCompareKind, Items> {
+  const keyOf = (c: SnapshotClientRef) => clientKey(c, byName ? side : '');
   const key: KeyOf = byName ? keysByName(snap) : (_list, id) => String(id);
   const groupName = (kind: 'serverGroups' | 'channelGroups', id: number) => label(snap[kind].get(id)?.name, id);
   const membersOf = (rows: Iterable<[number, number]>, kind: 'serverGroups' | 'channelGroups'): Item['members'] => new Map([...rows].map(([cldbid, group]) => {
     const client = clientOf(snap, cldbid);
-    return [clientKey(client), { client, group: key(kind, group), label: groupName(kind, group) }];
+    return [keyOf(client), { client, group: key(kind, group), label: groupName(kind, group) }];
   }));
   const defaults = ([['default_server_group', 'serverGroups'], ['default_channel_group', 'channelGroups'], ['default_channel_admin_group', 'channelGroups']] as const)
     .map(([f, kind]) => ({ field: `virtualserver_${f}`, kind, id: Number(snap.server[`virtualserver_${f}`] ?? 0) }));
@@ -302,7 +304,7 @@ function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean, byName: bool
   }]));
   const client: Items = new Map([...snap.clientPerms].map(([cldbid, perms]) => {
     const c = clientOf(snap, cldbid);
-    return [clientKey(c), { id: cldbid, name: c.name, fields: {}, perms, client: c }];
+    return [keyOf(c), { id: cldbid, name: c.name, fields: {}, perms, client: c }];
   }));
   const channelClient: Items = new Map();
   for (const [cid, clients] of snap.channelClientPerms) {
@@ -311,7 +313,7 @@ function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean, byName: bool
     if (!ch) continue;
     for (const [cldbid, perms] of clients) {
       const c = clientOf(snap, cldbid);
-      channelClient.set(`${key('channels', cid)}/${clientKey(c)}`, { id: cid, name: shownName(ch), fields: {}, perms, client: c });
+      channelClient.set(`${key('channels', cid)}/${keyOf(c)}`, { id: cid, name: shownName(ch), fields: {}, perms, client: c });
     }
   }
   return { server, serverGroup: groups('serverGroups'), channelGroup: groups('channelGroups'), channel, client, channelClient };
@@ -327,9 +329,10 @@ function addKnownClients(items: Items, other: Items, snap: ParsedSnapshot, chann
   for (const [key, item] of other) {
     if (items.has(key)) continue;
     const client = byUid.get(item.client!.uid ?? '');
+    if (!client) continue;
     // The key of a client in a channel is "<channel's key>/<client's key>".
-    const channel = channels?.get(key.slice(0, -clientKey(item.client!).length - 1));
-    if (!client || (channels && !channel)) continue;
+    const channel = channels?.get(key.slice(0, -clientKey(client).length - 1));
+    if (channels && !channel) continue;
     items.set(key, { id: channel?.id ?? client.cldbid, name: channel?.name ?? client.name, fields: {}, perms: new Map(), client });
   }
 }
@@ -377,14 +380,14 @@ export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot, 
   const rows = (snap: ParsedSnapshot) => [...snap.channelGroupMembers].reduce((n, [cid, m]) => n + (snap.channels.has(cid) ? m.size : 0), 0);
   const [rowsBefore, rowsAfter] = [rows(before), rows(after)];
   const oneSided = !rowsBefore !== !rowsAfter;
-  const b = itemsOf(before, !oneSided, byName);
-  const a = itemsOf(after, !oneSided, byName);
+  const b = itemsOf(before, !oneSided, byName, 'before');
+  const a = itemsOf(after, !oneSided, byName, 'after');
   addKnownClients(b.client, a.client, before);
   addKnownClients(a.client, b.client, after);
   addKnownClients(b.channelClient, a.channelClient, before, b.channel);
   addKnownClients(a.channelClient, b.channelClient, after, a.channel);
 
-  const known = { before: new Set([...before.clients.values()].map(clientKey)), after: new Set([...after.clients.values()].map(clientKey)) };
+  const known = { before: new Set([...before.clients.values()].map((c) => clientKey(c, byName ? 'before' : ''))), after: new Set([...after.clients.values()].map((c) => clientKey(c, byName ? 'after' : ''))) };
   const objects: SnapshotObjectDiff[] = [];
   const compare = (kind: SnapshotCompareKind): SnapshotCompareCounts => {
     const counts: SnapshotCompareCounts = { added: 0, removed: 0, changed: 0, unchanged: 0 };

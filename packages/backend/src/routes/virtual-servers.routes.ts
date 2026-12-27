@@ -220,8 +220,9 @@ virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (
           return await live((req.app.locals.connectionPool as ConnectionPool).getClient(source.configId), source.sid);
         } catch (err) {
           // Which of the two servers it was is what the admin has to know first.
-          if (err instanceof Error) err.message = `The other server: ${err.message}`;
-          throw err;
+          const { message, details, failedPermission } = err as Error & { details?: string; failedPermission?: string };
+          const more = failedPermission ?? details;
+          throw new AppError(502, 'The other server could not be read', `${message}${more ? ` (${more})` : ''}`, 'OTHER_SERVER');
         }
       }
       throw new AppError(400, `Name a snapshot file, a backup, the live server or another one for the ${side} side`);

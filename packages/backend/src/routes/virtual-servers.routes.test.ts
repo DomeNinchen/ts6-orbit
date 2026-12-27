@@ -105,7 +105,7 @@ test('compare: another virtual server of any connection, matched by name; its ow
     // Itself under another type is still the same server.
     assert.equal((await compare({ type: 'server', configId: 1, sid: 1 })).body.matchedBy, 'id');
     const refused = await compare({ type: 'server', configId: 3, sid: 1 });
-    assert.ok(refused.status >= 400 && JSON.stringify(refused.body).includes('The other server: insufficient client permissions'), JSON.stringify(refused));
+    assert.deepEqual([refused.status, refused.body], [502, { error: 'The other server could not be read', details: 'insufficient client permissions (b_virtualserver_snapshot_create)', code: 'OTHER_SERVER' }]);
     for (const bad of [{ type: 'server' }, { type: 'server', configId: '2', sid: 5 }, { type: 'server', configId: 2, sid: 0 }]) assert.equal((await compare(bad)).status, 400);
   } finally { server.close(); }
 });

@@ -100,7 +100,7 @@ function ComparePage() {
     const q = search.trim().toLowerCase();
     const isClient = (c: SnapshotClientRef | undefined) => !!c && matchesClient(c, q);
     return (compare.data?.objects ?? []).filter((o) => (kind === 'all' || o.kind === kind) && (!q
-      || o.name.toLowerCase().includes(q) || String(o.id) === q
+      || o.name.toLowerCase().includes(q) || String(o.id) === q || String(o.idBefore) === q
       || o.perms.some((p) => p.perm.includes(q)) || o.fields.some((f) => f.field.includes(q))
       || isClient(o.client) || o.members.some((m) => isClient(m.client))));
   }, [compare.data, search, kind]);
