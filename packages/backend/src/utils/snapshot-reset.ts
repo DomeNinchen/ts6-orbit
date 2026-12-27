@@ -5,7 +5,8 @@
 import { SNAPSHOT_RESET_EXCLUDED_FIELDS } from '@ts6/common';
 import type { SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice, SnapshotResetOutcome } from '@ts6/common';
 import type { ParsedSnapshot } from './ts-snapshot.js';
-import { messageOf, type RestoreClient } from './snapshot-restore.js';
+import type { QueryClient } from './id-references.js';
+import { messageOf } from './snapshot-restore.js';
 
 const CMD = {
   serverGroup: { list: 'servergrouplist', idKey: 'sgid', nameKey: 'name', addPerm: 'servergroupaddperm', delPerm: 'servergroupdelperm', rename: 'servergrouprename' },
@@ -27,7 +28,7 @@ function snapshotObject(snap: ParsedSnapshot, kind: SnapshotObjectKind, id: numb
  * Previews (dryRun) or sets the chosen permissions and fields back, one line per item. An object that
  * no longer exists, or a field that cannot be set back, is skipped with the reason.
  */
-export async function resetItems(client: RestoreClient, sid: number, snap: ParsedSnapshot, choices: SnapshotResetChoice[], opts: { dryRun?: boolean }): Promise<SnapshotResetOutcome[]> {
+export async function resetItems(client: QueryClient, sid: number, snap: ParsedSnapshot, choices: SnapshotResetChoice[], opts: { dryRun?: boolean }): Promise<SnapshotResetOutcome[]> {
   const lists = new Map<SnapshotObjectKind, Map<number, string>>();
   const liveNames = async (kind: SnapshotObjectKind) => {
     if (!lists.has(kind)) {

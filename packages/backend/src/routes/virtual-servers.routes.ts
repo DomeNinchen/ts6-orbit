@@ -8,12 +8,17 @@ import { changeLogResultOf, cleanUpDeletedVirtualServer } from '../utils/virtual
 import type { VirtualServerDeleteResult } from '@ts6/common';
 import { backupsWithSnapshot, readBackupSnapshot } from '../utils/backups.js';
 import { compareSnapshots, readSnapshot } from '../utils/ts-snapshot.js';
-import type { BulkOutcome, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotRestoreRequest, SnapshotRestoreResult } from '@ts6/common';
+import type {
+  BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotRestoreRequest, SnapshotRestoreResult,
+  SnapshotSwitchRequest, SnapshotSwitchResult,
+} from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
 import { restoreGroups } from '../utils/snapshot-restore.js';
 import { restoreChannels } from '../utils/snapshot-restore-channels.js';
 import { resetItems } from '../utils/snapshot-reset.js';
+import { switchRestoredIds } from '../utils/restored-ids.js';
+import { widgetDataCache } from './widget-public.routes.js';
 
 export const virtualServerRoutes: Router = Router({ mergeParams: true });
 
@@ -245,18 +250,19 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     }
     const snap = readSnapshot(snapshot ?? {});
     const dryRun = body.dryRun === true;
+    const username = req.user?.username ?? 'unknown';
     let backup: string | undefined;
     if (!dryRun && body.skipBackup !== true) {
       try {
-        backup = await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, req.user?.username ?? 'unknown');
+        backup = await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, username);
       } catch (err) {
         const reason = err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message;
         throw new AppError(409, 'The backup before restoring failed, so nothing was restored', reason, 'BACKUP_FAILED');
       }
     }
     const outcomes = [
-      ...(choices.length ? await restoreGroups(getClient(req), req.app.locals.prisma, configId, sid, snap, choices, { dryRun, members: body.members === true }) : []),
-      ...(channelChoices.length ? await restoreChannels(getClient(req), req.app.locals.prisma, configId, sid, snap, channelChoices, { dryRun }) : []),
+      ...(choices.length ? await restoreGroups(getClient(req), req.app.locals.prisma, configId, sid, snap, choices, { dryRun, members: body.members === true, username }) : []),
+      ...(channelChoices.length ? await restoreChannels(getClient(req), req.app.locals.prisma, configId, sid, snap, channelChoices, { dryRun, username }) : []),
     ];
     const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
     if (dryRun) res.locals.dryRun = true;
@@ -265,7 +271,7 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
       id: o.oldId,
       name: `${o.name}${o.newId ? ` -> #${o.newId}${o.createdAs ? ` "${o.createdAs}"` : ''}` : ''}`,
       status: o.status === 'created' ? 'ok' : o.status === 'failed' ? 'failed' : 'skipped',
-      ...(o.status === 'skipped' ? { reason: o.reason === 'not-in-snapshot' ? 'not-found' as const : 'already-there' as const } : {}),
+      ...(o.status === 'skipped' ? { reason: o.reason === 'not-in-snapshot' ? 'not-found' as const : o.reason as BulkSkipReason } : {}),
       ...(o.message ? { message: o.message } : o.permFailures ? { message: `${o.permFailures.length} permission(s) not set` } : {}),
     })).concat((resets ?? []).map((r): BulkOutcome => ({
       id: r.id,
@@ -275,6 +281,34 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
       ...(r.message ? { message: r.message } : {}),
     })));
     const result: SnapshotRestoreResult = { ...(dryRun ? { dryRun: true as const } : {}), outcomes, ...(resets ? { resets } : {}), ...(backup ? { backup } : {}) };
+    res.json(result);
+  } catch (err) { next(err); }
+});
+
+// After a restore: puts the new id in the places that still name the old one, as far as the admin ticked
+// them. The new id comes from the stored assignment, never from the request; every place is checked again
+// here, and what cannot be switched is skipped and said so.
+virtualServerRoutes.post('/:sid/snapshot/switch-references', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const configId = parseInt(String(req.params.configId));
+    const sid = parseInt(String(req.params.sid));
+    const items = (req.body as Partial<SnapshotSwitchRequest> | undefined)?.items;
+    if (!Array.isArray(items) || items.length === 0 || items.length > BULK_MAX
+      || !items.every((i) => ['serverGroup', 'channelGroup', 'channel'].includes(i?.kind) && Number.isInteger(i.oldId) && i.oldId > 0
+        && Array.isArray(i.places) && i.places.length > 0 && i.places.length <= 5000 && i.places.every((p) => typeof p === 'string'))) {
+      throw new AppError(400, `Name 1 to ${BULK_MAX} objects (kind, oldId, places)`);
+    }
+    const result: SnapshotSwitchResult = { outcomes: await switchRestoredIds(getClient(req), req.app.locals.prisma, configId, sid, items, {
+      botEngine: req.app.locals.botEngine, raid: req.app.locals.raidProtection, ranks: req.app.locals.rankSystem,
+      voiceBots: req.app.locals.voiceBotManager, widgetCache: widgetDataCache, username: req.user?.username,
+    }) };
+    res.locals.bulkOutcomes = result.outcomes.map((o): BulkOutcome => ({
+      id: o.oldId,
+      name: [`${o.kind} #${o.oldId}${o.newId ? ` -> #${o.newId}` : ''}: ${o.where}`, o.detail, o.field].filter(Boolean).join(' / '),
+      status: o.status === 'switched' ? 'ok' : o.status,
+      ...(o.reason ? { reason: o.reason } : {}),
+      ...(o.message ? { message: o.message } : {}),
+    }));
     res.json(result);
   } catch (err) { next(err); }
 });

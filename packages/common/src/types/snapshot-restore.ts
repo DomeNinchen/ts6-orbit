@@ -1,6 +1,7 @@
 // Bringing single server/channel groups (stage 3) and channels (stage 4) back from a snapshot:
-// created again with normal commands under the caller's rights, so they get NEW ids. What still
-// points at the old id (manager settings, bot flows) is listed, never rewritten.
+// created again with normal commands under the caller's rights, so they get NEW ids. Which new id an
+// old one got is stored; what still points at the old id (manager settings, bot flows) is listed and
+// switched to the new one place by place, only when the admin ticks it.
 import type { SnapshotCompareSource, SnapshotObjectKind, SnapshotPermValue } from './snapshot-compare.js';
 
 export type SnapshotGroupKind = 'serverGroup' | 'channelGroup';
@@ -74,11 +75,48 @@ export interface SnapshotRestoreRequest {
   skipBackup?: boolean;
 }
 
-/** A place in the manager that names the group's OLD id; it is not changed. */
+/**
+ * Why a place cannot be switched to the new id. taken: the new id is already there (a list would hold
+ * it twice). several-servers: the setting belongs to the whole connection, which has more than one
+ * virtual server. by-hand: the number stands in a condition where it may mean something else.
+ * not-allowed: the setting does not take the new group (it is protected, or the default group).
+ */
+export type SnapshotSwitchBlock = 'taken' | 'several-servers' | 'by-hand' | 'not-allowed';
+
+/** A place in the manager that names the old id of a group or channel of this virtual server. */
 export interface SnapshotGroupReference {
-  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'rank-system' | 'command-permission' | 'command-admin-group' | 'flow' | 'music-bot';
-  /** What exactly, e.g. a flow's name and node, a support queue's channel, a raid setting. */
+  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'rank-system' | 'portal' | 'online-count' | 'dashboard-tile'
+    | 'command-permission' | 'command-admin-group' | 'flow' | 'music-bot' | 'widget';
+  /** Which one: a flow's name and node, a support queue's name, a user. '' when there is only one. */
   detail: string;
+  /** The setting in it that holds the id, e.g. supporterGroupIds. */
+  field?: string;
+  /** Names the place when it is to be switched. */
+  key: string;
+  blocked?: SnapshotSwitchBlock;
+}
+
+/** POST …/snapshot/switch-references: the ticked places (their `key`) per object. The new id comes from the stored assignment. */
+export interface SnapshotSwitchRequest {
+  items: Array<{ kind: SnapshotObjectKind; oldId: number; places: string[] }>;
+}
+
+export interface SnapshotSwitchOutcome extends SnapshotGroupReference {
+  kind: SnapshotObjectKind;
+  oldId: number;
+  newId?: number;
+  status: 'switched' | 'skipped' | 'failed';
+  /**
+   * skipped: a block as above, or gone = the place no longer names the old id, still-exists = the old
+   * object is on the server, no-new-id = it was not brought back (or that one is gone too), ambiguous =
+   * it was brought back more than once.
+   */
+  reason?: SnapshotSwitchBlock | 'gone' | 'still-exists' | 'no-new-id' | 'ambiguous';
+  message?: string;
+}
+
+export interface SnapshotSwitchResult {
+  outcomes: SnapshotSwitchOutcome[];
 }
 
 export interface SnapshotRestorePermFailure {
@@ -97,8 +135,11 @@ export interface SnapshotRestoreOutcome {
    * run: `created`, `skipped`, `failed`.
    */
   status: 'ready' | 'name-taken' | 'created' | 'skipped' | 'failed';
-  /** skipped: why. */
-  reason?: 'name-taken' | 'still-exists' | 'not-in-snapshot' | 'invalid-name' | 'parent-missing';
+  /**
+   * skipped: why. already-restored: it is on the server under `newId` since an earlier restore.
+   * ambiguous: it (or the channel above it) was brought back more than once.
+   */
+  reason?: 'name-taken' | 'still-exists' | 'already-restored' | 'ambiguous' | 'not-in-snapshot' | 'invalid-name' | 'parent-missing';
   /** failed: TeamSpeak's error text. */
   message?: string;
   /** The name it was (or would be) created under, when not the snapshot's. */

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { errorReason } from '@/lib/ts-errors';
+import { placeLabel, SwitchReferences } from './SwitchReferences';
 
 export interface RestoreTarget { kind: SnapshotObjectKind; id: number }
 
@@ -23,7 +24,8 @@ const errorOf = (err: any, t: TFunction) => ({ text: errorReason(err, t), backup
 /**
  * Brings the chosen groups back from the snapshot of the "before" side: preview first (a taken name
  * needs a choice per group: skip or another name), then the run with a backup first, then the result
- * per group with what was skipped and what still points at the old ids.
+ * per group with what was skipped, and the places that still name the old ids to switch. What an
+ * earlier run brought back already is offered for switching in the preview.
  */
 export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }: {
   configId: number;
@@ -94,7 +96,7 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
                   <Badge variant={o.status === 'ready' ? 'success' : o.status === 'name-taken' ? 'warning' : 'secondary'}>{t(`pages.snapshotCompare.restore.status.${o.status === 'skipped' ? `skipped-${o.reason}` : o.status}`)}</Badge>
                   <span className="text-xs text-muted-foreground">{kindLabel(o.kind)}</span>
                   <span className="font-medium break-all">{o.name}</span>
-                  <span className="text-xs text-muted-foreground">#{o.oldId}</span>
+                  <span className="text-xs text-muted-foreground">{o.newId ? t('pages.snapshotCompare.restore.idMap', { oldId: o.oldId, newId: o.newId }) : `#${o.oldId}`}</span>
                   {o.role === 'parent' && <span className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.roleParent')}</span>}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -139,9 +141,10 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
                     )}
                   </fieldset>
                 )}
-                <References refs={o.references} />
+                {!o.newId && <References refs={o.references} />}
               </div>
             ))}
+            {preview && <SwitchReferences configId={configId} sid={sid} outcomes={preview} />}
             {anyMembers && (
               <div className="flex items-start gap-2">
                 <Checkbox id="restore-members" checked={members} onCheckedChange={(v) => setMembers(v === true)} data-testid="restore-members" />
@@ -161,7 +164,12 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
           </div>
         )}
 
-        {phase === 'done' && result && <ResultView result={result} />}
+        {phase === 'done' && result && (
+          <>
+            <ResultView result={result} />
+            <SwitchReferences configId={configId} sid={sid} outcomes={result.outcomes} />
+          </>
+        )}
 
         <DialogFooter>
           {phase === 'done' ? (
@@ -180,14 +188,14 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
   );
 }
 
-function References({ refs, newId }: { refs: SnapshotGroupReference[]; newId?: number }) {
+function References({ refs }: { refs: SnapshotGroupReference[] }) {
   const { t } = useTranslation();
   if (refs.length === 0) return null;
   return (
     <div className="text-xs space-y-1" data-testid="restore-references">
-      <p className="text-amber-800 dark:text-amber-500">{newId ? t('pages.snapshotCompare.restore.referencesAfter', { newId }) : t('pages.snapshotCompare.restore.references')}</p>
+      <p className="text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.references')}</p>
       <ul className="list-disc pl-5 text-muted-foreground">
-        {refs.map((r, i) => <li key={i}>{t(`pages.snapshotCompare.restore.where.${r.where}`)}{r.detail ? `: ${r.detail}` : ''}</li>)}
+        {refs.map((r) => <li key={r.key}>{placeLabel(t, r)}</li>)}
       </ul>
     </div>
   );
@@ -220,7 +228,6 @@ function ResultView({ result }: { result: SnapshotRestoreResult }) {
                   {o.permFailures.map((f) => <li key={f.perm}><span className="font-mono">{f.perm}</span>: {f.message}</li>)}
                 </ul>
               )}
-              <References refs={o.references} newId={o.newId} />
             </div>
           ))}
         </section>

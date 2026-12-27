@@ -1752,23 +1752,26 @@
         "newName": "Neuer Name",
         "nameLimit": "Höchstens {{max}} Zeichen.",
         "members": "Mitglieder der Servergruppen wieder eintragen (nur Clients, die es in der Client-Datenbank noch gibt)",
-        "newIdsNote": "Wiederhergestellte Gruppen und Channels bekommen neue IDs. Was noch auf die alte ID zeigt, wird nicht geändert, sondern hier aufgeführt. Dateien in Channels stehen nicht im Snapshot.",
+        "newIdsNote": "Wiederhergestellte Gruppen und Channels bekommen neue IDs. Was noch auf die alte ID zeigt, ändert sich nicht von selbst; nach dem Wiederherstellen kannst du es Stelle für Stelle umstellen. Dateien in Channels stehen nicht im Snapshot.",
         "backupNote": "Vorher wird automatisch ein Backup dieses virtuellen Servers angelegt.",
         "withoutBackup": "Ohne Backup wiederherstellen",
         "running": "Wird wiederhergestellt...",
         "confirm": "Wiederherstellen",
         "references": "Auf die alte ID verweisen noch:",
-        "referencesAfter": "Diese Stellen verweisen weiter auf die alte ID und müssen bei Bedarf auf #{{newId}} umgestellt werden:",
         "where": {
           "protected-group": "Geschützte Gruppe (Servergruppen-Seite)",
           "temporary-group": "Befristete Mitgliedschaften (laufend)",
-          "support-queue": "Support-Warteschlange (Channel:Feld)",
+          "support-queue": "Support-Warteschlange",
           "raid-protection": "Raid-Schutz",
           "rank-system": "Rangsystem",
           "command-permission": "Rechte für Chat-Befehle",
           "command-admin-group": "Admin-Gruppe für Chat-Befehle",
-          "flow": "Bot-Flow (Flow / Knoten / Feld)",
-          "music-bot": "Standard-Channel eines Music-Bots"
+          "flow": "Bot-Flow",
+          "music-bot": "Standard-Channel eines Music-Bots",
+          "portal": "Self-Service-Portal",
+          "online-count": "Online-Zählung, nicht mitgezählte Gruppen",
+          "dashboard-tile": "Dashboard-Kachel „Online nach Gruppe“ von",
+          "widget": "Widget / Server-Seite"
         },
         "backupTaken": "Vorher angelegtes Backup: {{name}}",
         "noBackup": "Ohne Backup wiederhergestellt.",
@@ -1781,10 +1784,12 @@
           "created": "Angelegt",
           "failed": "Fehlgeschlagen",
           "skipped-name-taken": "Name schon vergeben",
-          "skipped-still-exists": "Gruppe gibt es noch",
+          "skipped-still-exists": "Gibt es noch auf dem Server",
           "skipped-not-in-snapshot": "Nicht im Snapshot",
           "skipped-invalid-name": "Ungültiger Name",
-          "skipped-parent-missing": "Übergeordneter Channel fehlt"
+          "skipped-parent-missing": "Übergeordneter Channel fehlt",
+          "skipped-already-restored": "Schon wiederhergestellt",
+          "skipped-ambiguous": "Mehrfach wiederhergestellt"
         },
         "title_one": "Aus dem Snapshot wiederherstellen ({{count}})",
         "title_other": "Aus dem Snapshot wiederherstellen ({{count}})",
@@ -1797,7 +1802,15 @@
         "skippedHeading_one": "{{count}} übersprungen",
         "skippedHeading_other": "{{count}} übersprungen",
         "failedHeading_one": "{{count}} nicht möglich",
-        "failedHeading_other": "{{count}} nicht möglich"
+        "failedHeading_other": "{{count}} nicht möglich",
+        "switch": {
+          "title": "Auf die neuen IDs umstellen",
+          "hint": "Diese Stellen nennen noch die alte ID. Angehakte bekommen die neue; jede Änderung steht im Änderungsprotokoll, und ein Bot-Flow bekommt eine neue Version. Freier Text in Flows (Nachrichten, Webadressen, Variablen) wird nicht durchsucht.",
+          "run_one": "{{count}} Stelle umstellen",
+          "run_other": "{{count}} Stellen umstellen",
+          "running": "Wird umgestellt...",
+          "done": "Umgestellt"
+        }
       },
       "kinds": {
         "server": "Servereinstellungen",
@@ -6030,7 +6043,19 @@
         "online": "Gerade verbunden - TeamSpeak löscht das Profil nicht",
         "no-value": "Nichts zu sperren (z. B. keine IP bekannt)",
         "not-found": "Nicht (mehr) vorhanden",
-        "changed": "Seitdem geändert - bleibt, wie es ist"
+        "changed": "Seitdem geändert - bleibt, wie es ist",
+        "name-taken": "Name schon vergeben",
+        "still-exists": "Gibt es noch auf dem Server, es ist also nichts zu ersetzen",
+        "already-restored": "Schon früher wiederhergestellt",
+        "ambiguous": "Mehrfach wiederhergestellt – es ist nicht eindeutig, was gemeint ist",
+        "invalid-name": "Ungültiger Name",
+        "parent-missing": "Übergeordneter Channel fehlt",
+        "no-new-id": "Nicht wiederhergestellt, es gibt also keine neue ID",
+        "gone": "Nennt die alte ID nicht mehr",
+        "taken": "Die neue ID ist in dieser Einstellung schon eingetragen",
+        "several-servers": "Gilt für die ganze Verbindung, und die hat mehrere virtuelle Server – bitte von Hand prüfen",
+        "by-hand": "Die Zahl kommt in dieser Bedingung so vor, dass sie auch etwas anderes heißen kann – bitte von Hand prüfen",
+        "not-allowed": "Die Standard-Servergruppe und geschützte Gruppen sind hier nicht erlaubt"
       },
       "unknownError": "Unbekannter Fehler",
       "preview": {
