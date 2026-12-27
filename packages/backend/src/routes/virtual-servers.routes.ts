@@ -314,8 +314,8 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
 const migrating = new Set<string>(); // a second one would not know what the first is creating
 virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotMigrateRequest>;
     if (body.dryRun === true) res.locals.dryRun = true;
     const { source, groups = [], channels = [] } = body;
@@ -355,7 +355,7 @@ virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (
 // The stored assignments old id -> new id of this virtual server: shown and deleted in the assistant.
 virtualServerRoutes.get('/:sid/snapshot/restored-ids', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    res.json(await listRestoredIds(getClient(req), req.app.locals.prisma, parseInt(String(req.params.configId)), parseInt(String(req.params.sid))));
+    res.json(await listRestoredIds(getClient(req), req.app.locals.prisma, Number.parseInt(String(req.params.configId)), Number.parseInt(String(req.params.sid))));
   } catch (err) { next(err); }
 });
 
@@ -363,7 +363,7 @@ virtualServerRoutes.delete('/:sid/snapshot/restored-ids', requireRole('admin'), 
   try {
     const ids: unknown = req.body?.ids;
     if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => Number.isInteger(id))) throw new AppError(400, 'Name the ids of the assignments to delete');
-    const { count } = await req.app.locals.prisma.restoredId.deleteMany({ where: { serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)), id: { in: ids } } });
+    const { count } = await req.app.locals.prisma.restoredId.deleteMany({ where: { serverConfigId: Number.parseInt(String(req.params.configId)), sid: Number.parseInt(String(req.params.sid)), id: { in: ids } } });
     res.json({ deleted: count });
   } catch (err) { next(err); }
 });

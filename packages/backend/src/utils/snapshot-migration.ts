@@ -121,7 +121,7 @@ export async function checkMigration(client: RightsClient, sid: number, snap: Pa
   const cannotGive = !rights || rights.get('b_permission_modify_power_ignore') === 1 ? [] : [...given].filter(([perm, value]) => {
     const grant = rights!.get(grantOf(perm));
     return grant !== undefined && (grant === 0 || grant > power || (perm.startsWith(GRANT) && value > power));
-  }).map(([perm]) => perm).sort();
+  }).map(([perm]) => perm).sort((a, b) => a.localeCompare(b));
 
   const sum = (sizes: number[]) => sizes.reduce((n, x) => n + x, 0);
   return {
