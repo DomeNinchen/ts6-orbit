@@ -4,8 +4,9 @@
 // channel group permissions take the value only (they ignore negated/skip, measured on 6.0.0-beta13.1).
 import { SNAPSHOT_RESET_EXCLUDED_FIELDS } from '@ts6/common';
 import type { SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice, SnapshotResetOutcome } from '@ts6/common';
-import type { ParsedSnapshot } from './ts-snapshot.js';
-import type { QueryClient } from './id-references.js';
+import { isForeign, type ParsedSnapshot } from './ts-snapshot.js';
+import { readLiveServer, type QueryClient } from './id-references.js';
+import { AppError } from '../middleware/error-handler.js';
 import { messageOf } from './snapshot-restore.js';
 
 const CMD = {
@@ -29,6 +30,7 @@ function snapshotObject(snap: ParsedSnapshot, kind: SnapshotObjectKind, id: numb
  * no longer exists, or a field that cannot be set back, is skipped with the reason.
  */
 export async function resetItems(client: QueryClient, sid: number, snap: ParsedSnapshot, choices: SnapshotResetChoice[], opts: { dryRun?: boolean }): Promise<SnapshotResetOutcome[]> {
+  if (isForeign(snap, (await readLiveServer(client, sid)).uid)) throw new AppError(400, 'This snapshot is from another TeamSpeak server; its ids mean other groups and channels here, so nothing can be set back from it');
   const lists = new Map<SnapshotObjectKind, Map<number, string>>();
   const liveNames = async (kind: SnapshotObjectKind) => {
     if (!lists.has(kind)) {

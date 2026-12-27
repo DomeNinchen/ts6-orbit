@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { compareSnapshots, decodeSnapshot, parseSnapshotText, readSnapshot } from './ts-snapshot.js';
+import { compareSnapshots, decodeSnapshot, parseSnapshotText, readSnapshot, type ParsedSnapshot } from './ts-snapshot.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 const load = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as { version: string; data: string };
@@ -63,9 +63,12 @@ describe('readSnapshot', () => {
   });
 });
 
+/** Another state of the same server; every fixture file has its own invented unique id. */
+const later = (file: string): ParsedSnapshot => ({ ...readSnapshot(load(file)), uid: readSnapshot(load('a.json')).uid });
+
 describe('compareSnapshots', () => {
   it('shows exactly the known changes (positive control)', () => {
-    const r = compareSnapshots(readSnapshot(load('a.json')), readSnapshot(load('b.json')));
+    const r = compareSnapshots(readSnapshot(load('a.json')), later('b.json'));
     const summary = r.objects.map((o) => `${o.kind}:${o.id}:${o.status}`);
     // Nothing else: channel 4, now with channel 3 sorted below it, did not change itself.
     assert.deepEqual(summary, ['server:0:changed', 'serverGroup:9:changed', 'serverGroup:10:removed', 'serverGroup:11:added', 'channelGroup:9:changed', 'channel:3:changed']);
@@ -97,8 +100,8 @@ describe('compareSnapshots', () => {
   });
 
   it('is empty for two snapshots without a change, both ways round (negative control)', () => {
-    const b = readSnapshot(load('b.json'));
-    const c = readSnapshot(load('c.json'));
+    const b = later('b.json');
+    const c = later('c.json');
     const other = (r: ReturnType<typeof compareSnapshots>) => r.objects.filter((o) => o.kind !== 'server');
     assert.deepEqual(other(compareSnapshots(b, c)), []);
     assert.deepEqual(other(compareSnapshots(c, b)), []);
@@ -107,7 +110,7 @@ describe('compareSnapshots', () => {
   });
 
   it('swapping the sides swaps added and removed', () => {
-    const r = compareSnapshots(readSnapshot(load('b.json')), readSnapshot(load('a.json')));
+    const r = compareSnapshots(later('b.json'), readSnapshot(load('a.json')));
     assert.equal(r.objects.find((o) => o.kind === 'serverGroup' && o.id === 10)!.status, 'added');
     assert.equal(r.objects.find((o) => o.kind === 'serverGroup' && o.id === 11)!.status, 'removed');
   });
@@ -167,14 +170,14 @@ describe('compareSnapshots: server settings', () => {
   });
 
   it('says of a key, a hash or an unknown field only that it changed', () => {
-    const r = compareSnapshots(a, readSnapshot(load('b.json')));
+    const r = compareSnapshots(a, later('b.json'));
     assert.deepEqual(server(r)!.fields, ['filebase', 'keypair', 'protocol_verify_keypair', 'unique_identifier', 'webrtc_certificate', 'webrtc_private_key']
       .map((f) => ({ field: `virtualserver_${f}`, before: null, after: null, hidden: true })));
     assert.doesNotMatch(JSON.stringify(r), /invented-/);
 
-    const later = set('virtualserver_password ', 'virtualserver_password=new-hash virtualserver_future_token=tok-1 ');
-    assert.deepEqual(server(compareSnapshots(a, later))!.fields.map((f) => [f.field, f.hidden]), [['virtualserver_future_token', true], ['virtualserver_password', true]]);
-    assert.doesNotMatch(JSON.stringify([compareSnapshots(a, later), [...later.clients], later.server, later.serverHidden]), /new-hash|tok-1/);
+    const changed = set('virtualserver_password ', 'virtualserver_password=new-hash virtualserver_future_token=tok-1 ');
+    assert.deepEqual(server(compareSnapshots(a, changed))!.fields.map((f) => [f.field, f.hidden]), [['virtualserver_future_token', true], ['virtualserver_password', true]]);
+    assert.doesNotMatch(JSON.stringify([compareSnapshots(a, changed), [...changed.clients], changed.server, changed.serverHidden]), /new-hash|tok-1/);
   });
 });
 
@@ -264,5 +267,68 @@ describe('compareSnapshots: members and client permissions', () => {
       ['channelClient', 4, 'Fixture Other', 'Seven', 'changed', [[undefined, 3]]],
     ]);
     assert.deepEqual(r.counts.channelClient, { added: 0, removed: 0, changed: 2, unchanged: 1 });
+  });
+});
+
+/** The same server set up somewhere else: every group, channel and client has another id there, and the keys differ. */
+function elsewhere(s: ParsedSnapshot): ParsedSnapshot {
+  const up = (id: number, by: number) => (id ? id + by : 0);
+  const move = <V, W>(m: Map<number, V>, by: number, f: (v: V) => W) => new Map([...m].map(([id, v]) => [id + by, f(v)] as const));
+  const G = 100, C = 200, K = 300;
+  return {
+    ...s, uid: 'another server', serverHidden: { virtualserver_keypair: 'x' },
+    serverGroups: move(s.serverGroups, G, (g) => ({ ...g, id: g.id + G })),
+    channelGroups: move(s.channelGroups, G, (g) => ({ ...g, id: g.id + G })),
+    channels: move(s.channels, C, (c) => ({ ...c, id: c.id + C, pid: up(c.pid, C), order: up(c.order, C), fields: { ...c.fields } })),
+    server: { ...s.server, ...Object.fromEntries(['server', 'channel', 'channel_admin'].map((k) => [`virtualserver_default_${k}_group`, String(Number(s.server[`virtualserver_default_${k}_group`]) + G)])) },
+    clients: move(s.clients, K, (c) => ({ ...c, cldbid: c.cldbid + K })),
+    serverGroupMembers: move(s.serverGroupMembers, G, (m) => m.map((id) => id + K)),
+    channelGroupMembers: move(s.channelGroupMembers, C, (m) => move(m, K, (cgid) => cgid + G)),
+    clientPerms: move(s.clientPerms, K, (p) => p),
+    channelClientPerms: move(s.channelClientPerms, C, (m) => move(m, K, (p) => p)),
+  };
+}
+
+describe('compareSnapshots: two servers', () => {
+  const PEOPLE = ['5:uid-anna:Anna', '6:uid-ben:Ben'];
+  const here = withClients({ clients: PEOPLE, server: 'iid=0 cldbid=5 gid=9', channelGroups: 'iid=3 cldbid=6 gid=9', clientFlat: `id1=5 id2=0 ${PERM('i_client_talk_power', 5)}`, channelClientFlat: `id1=3 id2=6 ${PERM('i_client_talk_power', 7)}` });
+
+  it('matches by name and path: the same setup under other ids is no difference, keys are left out', () => {
+    const r = compareSnapshots(here, elsewhere(here));
+    assert.equal(r.matchedBy, 'name');
+    assert.deepEqual(r.objects, []);
+    assert.equal(r.counts.channel.unchanged, here.channels.size);
+    assert.equal(r.counts.channelClient.unchanged, 1);
+    // Told by the caller that these are two servers (one was set up from the other's snapshot: same unique id).
+    const clone = { ...elsewhere(here), uid: here.uid };
+    assert.deepEqual(compareSnapshots(here, clone, true).objects, []);
+    // Control: by id nothing would fit.
+    assert.equal(compareSnapshots(here, clone).matchedBy, 'id');
+    assert.ok(compareSnapshots(here, clone).objects.length > 10);
+  });
+
+  it('shows what differs, with both ids; renamed or moved is on one side only', () => {
+    const there = elsewhere(here);
+    there.serverGroups.get(109)!.perms = new Map([...there.serverGroups.get(109)!.perms, ['i_client_talk_power', { value: 50, negated: false, skip: false }]]);
+    there.serverGroups.get(110)!.name = 'Renamed';
+    there.serverGroupMembers.set(109, [306]);
+    there.channels.get(203)!.pid = 0; // out of its parent
+    there.channelGroupMembers.clear();
+    there.channelGroupMembers.set(204, new Map([[306, 109]]));
+    there.server.virtualserver_default_server_group = '101';
+    // Database id 77 has no client entry on either side: two people, so neither one hides the other.
+    const orphans = (s: ParsedSnapshot, gid: number) => ({ ...s, serverGroupMembers: new Map([...s.serverGroupMembers, [gid, [77]]]) });
+    assert.deepEqual(compareSnapshots(orphans(here, 7), orphans(there, 107)).objects.filter((o) => o.name === here.serverGroups.get(7)!.name).map((o) => o.members.length), [2]);
+    const r = compareSnapshots(here, there);
+    const mods = r.objects.find((o) => o.kind === 'serverGroup' && o.status === 'changed')!;
+    assert.deepEqual([mods.idBefore, mods.id, mods.name], [9, 109, 'Fixture Moderators']);
+    assert.deepEqual(mods.perms.map((p) => [p.perm, p.before?.value, p.after?.value]), [['i_client_talk_power', 42, 50]]);
+    assert.deepEqual(mods.members.map((m) => [m.client.name, m.before, m.after]), [['Anna', 'Fixture Moderators (#9)', null], ['Ben', null, 'Fixture Moderators (#109)']]);
+    assert.deepEqual(r.objects.filter((o) => o.kind === 'serverGroup' && o.status !== 'changed').map((o) => [o.status, o.id, o.name]).sort(), [['added', 110, 'Renamed'], ['removed', 10, 'Fixture Gone']]);
+    const channels = r.objects.filter((o) => o.kind === 'channel').map((o) => [o.status, o.id, o.name]);
+    assert.ok(channels.some((c) => c.join() === 'removed,3,Fixture Parent / Fixture Child'));
+    assert.ok(channels.some((c) => c.join() === 'added,203,Fixture Child'));
+    const server = r.objects.find((o) => o.kind === 'server')!;
+    assert.deepEqual(server.fields.map((f) => f.field), ['virtualserver_default_server_group'], 'the default group is compared by its name');
   });
 });

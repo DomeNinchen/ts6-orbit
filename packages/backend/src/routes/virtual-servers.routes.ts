@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requireRole, requirePermission } from '../middleware/rbac.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
+import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { grantCovers, grantOf } from '../utils/vs-access.js';
 import { backupBeforeDeleting } from '../utils/bulk-backup.js';
 import { changeLogResultOf, cleanUpDeletedVirtualServer } from '../utils/virtual-server-cleanup.js';
@@ -198,27 +199,39 @@ virtualServerRoutes.get('/:sid/snapshot/compare-sources', requireRole('admin'), 
   res.json(sources);
 });
 
-// Two snapshots of this virtual server, each a file, one in a backup, or the live server (`against`
-// defaults to live). The live side is a fresh snapshot read in memory and never stored (it holds the
-// server's keys and client identities). Read-only: marked as dryRun so the change log leaves it out.
+// Two sides, each a file, a backup's snapshot of this virtual server, the live server (`against` defaults
+// to it), or another live virtual server of any connection (admins may use all). A live side is a fresh
+// snapshot read in memory and never stored (it holds the server's keys and client identities).
+// Read-only: marked as dryRun so the change log leaves it out.
 virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = parseInt(String(req.params.configId));
     const sid = parseInt(String(req.params.sid));
+    const live = async (client: WebQueryClient, id: number) => {
+      const result = await client.execute(id, 'serversnapshotcreate');
+      return readSnapshot((Array.isArray(result) ? result[0] : result) ?? {});
+    };
     const read = async (source: SnapshotCompareSource | undefined, side: string) => {
       if (source?.type === 'file') return readSnapshot(source.snapshot ?? {});
       if (source?.type === 'backup' && typeof source.kind === 'string' && typeof source.name === 'string') return readSnapshot(readBackupSnapshot(source.kind, source.name, configId, sid));
-      if (source?.type === 'live') {
-        const result = await getClient(req).execute(sid, 'serversnapshotcreate');
-        return readSnapshot((Array.isArray(result) ? result[0] : result) ?? {});
+      if (source?.type === 'live') return live(getClient(req), sid);
+      if (source?.type === 'server' && Number.isInteger(source.configId) && Number.isInteger(source.sid) && source.sid > 0) {
+        try {
+          return await live((req.app.locals.connectionPool as ConnectionPool).getClient(source.configId), source.sid);
+        } catch (err) {
+          // Which of the two servers it was is what the admin has to know first.
+          const { message, details, failedPermission } = err as Error & { details?: string; failedPermission?: string };
+          const more = failedPermission ?? details;
+          throw new AppError(502, 'The other server could not be read', `${message}${more ? ` (${more})` : ''}`, 'OTHER_SERVER');
+        }
       }
-      throw new AppError(400, `Name a snapshot file, a backup or the live server for the ${side} side`);
+      throw new AppError(400, `Name a snapshot file, a backup, the live server or another one for the ${side} side`);
     };
     const body = (req.body ?? {}) as Partial<SnapshotCompareRequest>;
-    const before = await read(body.source, 'before');
-    const after = await read(body.against ?? { type: 'live' }, 'after');
+    const [before, after] = await Promise.all([read(body.source, 'before'), read(body.against ?? { type: 'live' }, 'after')]);
+    const serverOf = (s: SnapshotCompareSource | undefined) => (s?.type === 'server' ? `${s.configId}:${s.sid}` : `${configId}:${sid}`);
     res.locals.dryRun = true;
-    res.json(compareSnapshots(before, after));
+    res.json(compareSnapshots(before, after, serverOf(body.source) !== serverOf(body.against)));
   } catch (err) { next(err); }
 });
 

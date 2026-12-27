@@ -55,7 +55,8 @@ function snapshotOrder(snap: ParsedSnapshot, ids: number[]): number[] {
  * Previews (dryRun) or restores deleted channels with their fields and permissions. A chosen channel
  * whose parent was deleted too brings that parent along (role `parent`); a preview also offers the
  * deleted subchannels (role `child`), which a run restores only when they are listed. A channel that
- * had a password gets the new one from the choice, or none.
+ * had a password gets the new one from the choice, or none. Out of another server's snapshot a channel
+ * counts as there when one of its name is under the same-named parent.
  */
 export async function restoreChannels(
   client: QueryClient,
@@ -66,11 +67,17 @@ export async function restoreChannels(
   choices: SnapshotRestoreChannelChoice[],
   opts: { dryRun?: boolean; username?: string },
 ): Promise<SnapshotRestoreOutcome[]> {
-  const { ids, refs } = await restoreBook(client, prisma, configId, sid, snap);
+  const { ids, refs, foreign } = await restoreBook(client, prisma, configId, sid, snap);
   const rows: Array<Record<string, string>> = await client.execute(sid, 'channellist');
   const live = new Map(rows.map((r) => [Number(r.cid), { pid: Number(r.pid), name: r.channel_name }]));
   // The channel on the server now for one of the snapshot: itself, or what it was restored as (in an earlier run too).
-  const now = (id: number): CurrentId => (live.has(id) ? id : ids.current(snap.uid, 'channel', id, (x) => live.has(x)));
+  const restored = (id: number) => ids.current(snap.uid, 'channel', id, (x) => live.has(x));
+  const now = (id: number): CurrentId => (!foreign && live.has(id) ? id : restored(id) ?? (foreign ? sameNamed(id) : undefined));
+  const sameNamed = (id: number): number | undefined => {
+    const c = snap.channels.get(id);
+    const parent = !c ? undefined : c.pid === 0 ? 0 : now(c.pid);
+    return parent === undefined ? undefined : [...live].find(([, l]) => l.pid === parent && l.name === c!.fields.channel_name)?.[0];
+  };
   const referencesNow = (id: number, newId?: number) => referencesTo(refs, 'channel', ids.former('channel', id, (x) => live.has(x)), newId);
   const outcomes: SnapshotRestoreOutcome[] = [];
   const base = (c: SnapshotChannel) => ({ kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid });
@@ -79,8 +86,8 @@ export async function restoreChannels(
   for (const choice of choices) {
     const c = snap.channels.get(Number(choice.id));
     if (!c) { outcomes.push({ kind: 'channel', oldId: Number(choice.id), name: '', permissions: 0, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
-    if (live.has(c.id)) { outcomes.push({ ...base(c), status: 'skipped', reason: 'still-exists', references: [] }); continue; }
-    const back = now(c.id);
+    if (!foreign && live.has(c.id)) { outcomes.push({ ...base(c), status: 'skipped', reason: 'still-exists', references: [] }); continue; }
+    const back = restored(c.id);
     if (back === 'ambiguous') { outcomes.push({ ...base(c), status: 'skipped', reason: 'ambiguous', references: referencesNow(c.id) }); continue; }
     if (back !== undefined) { outcomes.push({ ...base(c), status: 'skipped', reason: 'already-restored', newId: back, references: referencesNow(c.id, back) }); continue; }
     plan.set(c.id, { choice });
@@ -125,8 +132,8 @@ export async function restoreChannels(
       const skip = (reason: SnapshotRestoreOutcome['reason']) => { skipped.add(c.id); outcomes.push({ ...base(c), status: 'skipped', reason, createdAs, ...extra }); };
       if (!name || [...name].length > CHANNEL_NAME_MAX) { skip('invalid-name'); continue; }
       // where it goes: the parent as it is now (still there, created a moment ago, or - in a preview - about to be)
-      const parentComing = plan.has(c.pid) && !skipped.has(c.pid);
-      const parent = c.pid === 0 ? 0 : now(c.pid) ?? (opts.dryRun && parentComing ? -1 : null);
+      const parentComing = opts.dryRun && plan.has(c.pid) && !skipped.has(c.pid);
+      const parent = c.pid === 0 ? 0 : parentComing ? -1 : now(c.pid) ?? null;
       if (parent === 'ambiguous') { skip('ambiguous'); continue; }
       if (parent === null) { skip('parent-missing'); continue; }
       if (parent >= 0 && [...live.values()].some((l) => l.pid === parent && l.name === name)) {
