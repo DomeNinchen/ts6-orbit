@@ -306,7 +306,7 @@ function fieldChanges(b: Item | undefined, a: Item | undefined): SnapshotFieldCh
     out.push({ field, before: shown(b, field), after: shown(a, field) });
   }
   if (b && a) {
-    for (const field of [...new Set([...Object.keys(b.hidden ?? {}), ...Object.keys(a.hidden ?? {})])].sort()) {
+    for (const field of [...new Set([...Object.keys(b.hidden ?? {}), ...Object.keys(a.hidden ?? {})])].sort((x, y) => x.localeCompare(y))) {
       if (b.hidden?.[field] !== a.hidden?.[field]) out.push({ field, before: null, after: null, hidden: true });
     }
   }
