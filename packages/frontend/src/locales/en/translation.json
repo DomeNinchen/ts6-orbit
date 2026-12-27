@@ -1752,23 +1752,26 @@
         "newName": "New name",
         "nameLimit": "At most {{max}} characters.",
         "members": "Add the server group members again (only clients still in the client database)",
-        "newIdsNote": "Restored groups and channels get new IDs. Whatever still points at the old ID is not changed but listed here. Files in channels are not in the snapshot.",
+        "newIdsNote": "Restored groups and channels get new IDs. Whatever still points at the old ID is not changed by itself; after restoring you can switch it place by place. Files in channels are not in the snapshot.",
         "backupNote": "A backup of this virtual server is taken automatically first.",
         "withoutBackup": "Restore without a backup",
         "running": "Restoring...",
         "confirm": "Restore",
         "references": "Still pointing at the old ID:",
-        "referencesAfter": "These places still point at the old ID and need to be switched to #{{newId}} where wanted:",
         "where": {
           "protected-group": "Protected group (Server Groups page)",
           "temporary-group": "Temporary memberships (running)",
-          "support-queue": "Support queue (channel:field)",
+          "support-queue": "Support queue",
           "raid-protection": "Raid protection",
           "rank-system": "Rank system",
           "command-permission": "Chat command permissions",
           "command-admin-group": "Chat command admin group",
-          "flow": "Bot flow (flow / node / field)",
-          "music-bot": "A music bot's default channel"
+          "flow": "Bot flow",
+          "music-bot": "A music bot's default channel",
+          "portal": "Self-service portal",
+          "online-count": "Online count, groups left out",
+          "dashboard-tile": "Dashboard tile \"Online by group\" of",
+          "widget": "Widget / server page"
         },
         "backupTaken": "Backup taken first: {{name}}",
         "noBackup": "Restored without a backup.",
@@ -1781,10 +1784,12 @@
           "created": "Created",
           "failed": "Failed",
           "skipped-name-taken": "Name already taken",
-          "skipped-still-exists": "Group still exists",
+          "skipped-still-exists": "Still on the server",
           "skipped-not-in-snapshot": "Not in the snapshot",
           "skipped-invalid-name": "Invalid name",
-          "skipped-parent-missing": "Parent channel missing"
+          "skipped-parent-missing": "Parent channel missing",
+          "skipped-already-restored": "Already restored",
+          "skipped-ambiguous": "Restored several times"
         },
         "title_one": "Restore from the snapshot ({{count}})",
         "title_other": "Restore from the snapshot ({{count}})",
@@ -1797,7 +1802,15 @@
         "skippedHeading_one": "{{count}} skipped",
         "skippedHeading_other": "{{count}} skipped",
         "failedHeading_one": "{{count}} not possible",
-        "failedHeading_other": "{{count}} not possible"
+        "failedHeading_other": "{{count}} not possible",
+        "switch": {
+          "title": "Switch to the new IDs",
+          "hint": "These places still name the old ID. Ticked ones get the new ID; every change is in the change log, and a bot flow gets a new version. Free text in flows (messages, web addresses, variables) is not searched.",
+          "run_one": "Switch {{count}} place",
+          "run_other": "Switch {{count}} places",
+          "running": "Switching...",
+          "done": "Switched"
+        }
       },
       "kinds": {
         "server": "Server settings",
@@ -6029,7 +6042,18 @@
         "online": "Connected right now - TeamSpeak does not delete the profile",
         "no-value": "Nothing to ban (e.g. no IP known)",
         "not-found": "Does not exist (any more)",
-        "changed": "Changed since then - left as it is"
+        "changed": "Changed since then - left as it is",
+        "name-taken": "Name already taken",
+        "still-exists": "Still on the server, so nothing to replace",
+        "already-restored": "Already restored earlier",
+        "ambiguous": "Restored more than once - it is not clear which one is meant",
+        "invalid-name": "Invalid name",
+        "parent-missing": "Parent channel missing",
+        "no-new-id": "Not restored, so there is no new ID",
+        "taken": "The new ID is already used in this setting",
+        "several-servers": "Applies to the whole connection, which has several virtual servers - please check by hand",
+        "by-hand": "The number occurs in this condition in a way that may mean something else - please check by hand",
+        "not-allowed": "The default server group or a protected group cannot be used here"
       },
       "unknownError": "Unknown error",
       "preview": {

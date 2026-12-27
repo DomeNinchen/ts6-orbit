@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeSnapshot, parseSnapshotText } from './ts-snapshot.js';
-import { groupReferences, restoreGroups } from './snapshot-restore.js';
+import { restoreGroups } from './snapshot-restore.js';
+import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 // Snapshot a (groups 9 "Fixture Moderators", 10 "Fixture Gone", channel group 9) with two members of group 10 added.
@@ -16,6 +17,7 @@ const text = decodeSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'),
 const snap = parseSnapshotText(text);
 
 class FakeTs {
+  uid = snap.uid;
   calls: string[] = [];
   nextId = 20;
   groups = new Map<string, { id: number; name: string; type: number; perms: Map<string, string> }>();
@@ -29,6 +31,8 @@ class FakeTs {
   err(code: number, message: string) { return Object.assign(new Error(message), { code }); }
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
     this.calls.push(command);
+    const server = serverAnswer(command, this.uid);
+    if (server) return server;
     const kind = command.startsWith('server') ? 's' : 'c';
     const key = (id: unknown) => `${kind}${id}`;
     switch (command) {
@@ -64,37 +68,25 @@ class FakeTs {
   }
 }
 
-/** A manager database where old group 10 is protected, in a support queue, the raid exemptions, a chat command and a flow. */
-function fakePrisma(empty = false) {
-  const flow = { nodes: [{ id: 'n1', type: 'action_groupAdd', label: 'Give VIP', config: { groupId: '10' } }, { id: 'n2', type: 'action_idleKicker', config: { exemptGroupIds: '7,10' } }] };
-  return {
-    protectedServerGroup: { findFirst: async ({ where }: any) => (!empty && where.sgid === 10 ? { id: 1 } : null) },
-    temporaryServerGroup: { count: async ({ where }: any) => (!empty && where.sgid === 10 && where.state === 'active' ? 2 : 0) },
-    supportQueue: { findMany: async () => (empty ? [] : [{ channelId: 77, settings: JSON.stringify({ vipGroupIds: [3], supporterGroupIds: [10] }) }]) },
-    raidProtection: { findFirst: async () => (empty ? null : { settings: JSON.stringify({ exemptGroupIds: [10], notifyGroupIds: [], restrictGroupId: 10 }) }) },
-    rankSystem: { findFirst: async () => (empty ? null : { settings: JSON.stringify({ excludeGroupIds: [], tiers: [{ hours: 5, groupId: 10 }], multipliers: [{ groupId: 4, factor: 2 }] }) }) },
-    botCommandPermission: { findMany: async () => (empty ? [] : [{ command: 'play', allowedGroupIds: '6, 10' }, { command: 'skip', allowedGroupIds: '100' }]) },
-    botCommandAdminGroup: { findFirst: async () => null },
-    botFlow: { findMany: async () => (empty ? [] : [{ name: 'Welcome', flowData: JSON.stringify(flow) }, { name: 'Broken', flowData: '{' }]) },
-  } as any;
-}
+/** A manager database where a flow names old group 10. */
+const withFlow = () => fakePrisma({ botFlow: [{ id: 1, name: 'Welcome', version: 1, flowData: JSON.stringify({ nodes: [{ id: 'n1', type: 'action_groupAdd', label: 'Give VIP', config: { groupId: '10' } }] }) }] });
 
 const gone = { kind: 'serverGroup' as const, id: 10 };
 
 describe('restoreGroups', () => {
   it('preview: ready, nothing sent but the group lists', async () => {
     const ts = new FakeTs();
-    const [o] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [gone], { dryRun: true });
+    const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], { dryRun: true });
     assert.equal(o.status, 'ready');
     assert.equal(o.name, 'Fixture Gone');
     assert.equal(o.permissions, snap.serverGroups.get(10)!.perms.size);
     assert.deepEqual(o.members, { inSnapshot: 2 });
-    assert.deepEqual(ts.calls, ['servergrouplist']);
+    assert.deepEqual(ts.calls, ['serverinfo', 'serverlist', 'servergrouplist']);
   });
 
   it('creates the group with exactly the snapshot permissions, and a repeat creates nothing twice', async () => {
     const ts = new FakeTs();
-    const [o] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [gone], {});
+    const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], {});
     assert.equal(o.status, 'created');
     assert.equal(o.newId, 20);
     assert.equal(o.permFailures, undefined);
@@ -102,10 +94,34 @@ describe('restoreGroups', () => {
     assert.deepEqual([...ts.groups.get('s20')!.perms].map(([k, v]) => `${k}=${v}`).sort(), want);
     assert.equal(o.members?.added, undefined, 'members only with the checkbox');
 
-    const [again] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [gone], {});
+    const [again] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], {});
     assert.equal(again.status, 'skipped');
     assert.equal(again.reason, 'name-taken');
     assert.equal(ts.groups.size, 3);
+  });
+
+  it('remembers the new id: a later run finds the group under it, also renamed, and says what still names the old one', async () => {
+    const ts = new FakeTs();
+    const db = withFlow();
+    const place = { where: 'flow', detail: 'Welcome / Give VIP', field: 'groupId', key: 'flow:1:n1:groupId' };
+    const [first] = await restoreGroups(ts, db, 1, 1, snap, [gone], {});
+    assert.deepEqual([first.newId, first.references], [20, [place]]);
+    ts.groups.get('s20')!.name = 'Renamed';
+    const [again] = await restoreGroups(ts, db, 1, 1, snap, [{ ...gone, newName: 'Another' }], {});
+    assert.deepEqual([again.status, again.reason, again.newId, again.references], ['skipped', 'already-restored', 20, [place]]);
+    ts.groups.delete('s20'); // deleted once more: it can come back once more
+    const [third] = await restoreGroups(ts, db, 1, 1, snap, [gone], {});
+    assert.deepEqual([third.status, third.newId], ['created', 21]);
+    ts.groups.set('s20', { id: 20, name: 'Twice', type: 1, perms: new Map() });
+    const [twice] = await restoreGroups(ts, db, 1, 1, snap, [gone], { dryRun: true });
+    assert.deepEqual([twice.status, twice.reason, twice.newId], ['skipped', 'ambiguous', undefined]);
+  });
+
+  it("ids in another server's snapshot are not the ones the settings here mean", async () => {
+    const ts = new FakeTs();
+    ts.uid = 'another';
+    const [o] = await restoreGroups(ts, withFlow(), 1, 1, snap, [gone], {});
+    assert.deepEqual([o.status, o.references], ['created', []]);
   });
 
   it('a taken name: preview says so; another name creates it; a too long or empty one is refused', async () => {
@@ -113,23 +129,23 @@ describe('restoreGroups', () => {
     const moderators = { kind: 'serverGroup' as const, id: 9 };
     ts.groups.delete('s9');
     ts.groups.set('s15', { id: 15, name: 'Fixture Moderators', type: 1, perms: new Map() }); // same name, other id
-    const [p] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [moderators], { dryRun: true });
+    const [p] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [moderators], { dryRun: true });
     assert.equal(p.status, 'name-taken');
-    const [p2] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ ...moderators, newName: 'Moderators old' }], { dryRun: true });
+    const [p2] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ ...moderators, newName: 'Moderators old' }], { dryRun: true });
     assert.deepEqual([p2.status, p2.createdAs], ['ready', 'Moderators old']);
-    const [bad] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ ...moderators, newName: 'x'.repeat(31) }], { dryRun: true });
+    const [bad] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ ...moderators, newName: 'x'.repeat(31) }], { dryRun: true });
     assert.deepEqual([bad.status, bad.reason], ['skipped', 'invalid-name']);
-    const [blank] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ ...moderators, newName: '  ' }], {});
+    const [blank] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ ...moderators, newName: '  ' }], {});
     assert.deepEqual([blank.status, blank.reason], ['skipped', 'invalid-name']);
-    const [run] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ ...moderators, newName: ' Moderators old ' }], {});
+    const [run] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ ...moderators, newName: ' Moderators old ' }], {});
     assert.deepEqual([run.status, run.createdAs, ts.groups.get(`s${run.newId}`)?.name], ['created', 'Moderators old', 'Moderators old']);
-    const [skip] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [moderators], {});
+    const [skip] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [moderators], {});
     assert.deepEqual([skip.status, skip.reason], ['skipped', 'name-taken']);
   });
 
   it('a group still on the server, or not in the snapshot, is left alone', async () => {
     const ts = new FakeTs();
-    const [still, missing] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ kind: 'serverGroup', id: 9 }, { kind: 'serverGroup', id: 999 }], {});
+    const [still, missing] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ kind: 'serverGroup', id: 9 }, { kind: 'serverGroup', id: 999 }], {});
     assert.deepEqual([still.status, still.reason], ['skipped', 'still-exists']);
     assert.deepEqual([missing.status, missing.reason], ['skipped', 'not-in-snapshot']);
     assert.ok(!ts.calls.includes('servergroupadd'));
@@ -139,7 +155,7 @@ describe('restoreGroups', () => {
     const ts = new FakeTs();
     ts.denyPerm = 'i_icon_id';
     const s2 = parseSnapshotText(text.replace('name=Fixture\\sGone ', 'name=Fixture\\sGone permid=i_unknown_perm permvalue=1 permskip=0 permnegated=0|'));
-    const [o] = await restoreGroups(ts, fakePrisma(true), 1, 1, s2, [gone], {});
+    const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, s2, [gone], {});
     assert.equal(o.status, 'created');
     assert.deepEqual(o.permFailures?.map((f) => f.perm).sort(), ['i_icon_id', 'i_unknown_perm']);
     assert.match(o.permFailures!.find((f) => f.perm === 'i_icon_id')!.message, /2568, i_permission_modify_power/);
@@ -148,37 +164,17 @@ describe('restoreGroups', () => {
 
   it('members only with the checkbox: still-known clients added, gone ones counted', async () => {
     const ts = new FakeTs();
-    const [o] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [gone], { members: true });
+    const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], { members: true });
     assert.deepEqual(o.members, { inSnapshot: 2, added: 1, missing: 1, failed: 0 });
     assert.ok(ts.members.has('20:50'));
   });
 
   it('a channel group: no negated/skip sent, no members', async () => {
     const ts = new FakeTs();
-    const [o] = await restoreGroups(ts, fakePrisma(true), 1, 1, snap, [{ kind: 'channelGroup', id: 9 }], { members: true });
+    const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ kind: 'channelGroup', id: 9 }], { members: true });
     assert.equal(o.status, 'created');
     assert.equal(o.members, undefined);
     assert.deepEqual([...ts.groups.get(`c${o.newId}`)!.perms.keys()].sort(), [...snap.channelGroups.get(9)!.perms.keys()].sort());
     assert.ok([...ts.groups.get(`c${o.newId}`)!.perms.values()].every((v) => v.endsWith('/0/0')));
-  });
-});
-
-describe('groupReferences', () => {
-  it('lists every place naming the old id, and only those', async () => {
-    const refs = await groupReferences(fakePrisma(), 1, 1, 'serverGroup', 10);
-    assert.deepEqual(refs, [
-      { where: 'protected-group', detail: '' },
-      { where: 'temporary-group', detail: '2' },
-      { where: 'support-queue', detail: '77:supporterGroupIds' },
-      { where: 'raid-protection', detail: 'exemptGroupIds' },
-      { where: 'raid-protection', detail: 'restrictGroupId' },
-      { where: 'rank-system', detail: 'tiers' },
-      { where: 'command-permission', detail: 'play' },
-      { where: 'flow', detail: 'Give VIP / groupId' },
-      { where: 'flow', detail: 'action_idleKicker / exemptGroupIds' },
-    ].map((r) => (r.where === 'flow' ? { ...r, detail: `Welcome / ${r.detail}` } : r)));
-    assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'serverGroup', 3), [{ where: 'support-queue', detail: '77:vipGroupIds' }]);
-    assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'serverGroup', 4), [{ where: 'rank-system', detail: 'multipliers' }]);
-    assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'channelGroup', 10), []);
   });
 });

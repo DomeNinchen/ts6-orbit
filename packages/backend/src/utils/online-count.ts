@@ -8,7 +8,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { commaListsIntersect } from './group-match.js';
 
 /** One AppSetting row per virtual server and scope; a server with no row counts everybody. */
-const keyFor = (configId: number, sid: number, scope: OnlineCountScope) => `online_count_filter:${configId}:${sid}:${scope}`;
+export const onlineCountKey = (configId: number, sid: number, scope: OnlineCountScope) => `online_count_filter:${configId}:${sid}:${scope}`;
 
 /** A stored or submitted value in the expected shape, or null. Group IDs are positive integers, de-duplicated. */
 export function parseOnlineCountFilter(value: unknown): OnlineCountFilter | null {
@@ -23,7 +23,7 @@ export function parseOnlineCountFilter(value: unknown): OnlineCountFilter | null
 export async function getOnlineCountFilter(
   prisma: PrismaClient, configId: number, sid: number, scope: OnlineCountScope,
 ): Promise<OnlineCountFilter> {
-  const row = await prisma.appSetting.findUnique({ where: { key: keyFor(configId, sid, scope) } });
+  const row = await prisma.appSetting.findUnique({ where: { key: onlineCountKey(configId, sid, scope) } });
   if (!row) return ONLINE_COUNT_FILTER_DEFAULT;
   try {
     return parseOnlineCountFilter(JSON.parse(row.value)) ?? ONLINE_COUNT_FILTER_DEFAULT;
@@ -35,7 +35,7 @@ export async function getOnlineCountFilter(
 export async function setOnlineCountFilter(
   prisma: PrismaClient, configId: number, sid: number, scope: OnlineCountScope, filter: OnlineCountFilter,
 ): Promise<OnlineCountFilter> {
-  const key = keyFor(configId, sid, scope);
+  const key = onlineCountKey(configId, sid, scope);
   const value = JSON.stringify(filter);
   await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
   return filter;

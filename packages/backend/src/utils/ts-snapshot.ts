@@ -63,6 +63,8 @@ export interface SnapshotGroup { id: number; name: string; perms: Map<string, Sn
 export interface SnapshotChannel { id: number; pid: number; order: number; fields: Record<string, string>; perms: Map<string, SnapshotPermValue> }
 export interface ParsedSnapshot {
   version: string;
+  /** virtualserver_unique_identifier: which server the ids are from. Never part of an answer. */
+  uid: string;
   serverGroups: Map<number, SnapshotGroup>;
   channelGroups: Map<number, SnapshotGroup>;
   channels: Map<number, SnapshotChannel>;
@@ -116,7 +118,7 @@ export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
   const missing = REQUIRED_MARKERS.filter((m) => !new RegExp(`(^|[ |])${m}([ |]|$)`).test(text));
   if (missing.length) throw new AppError(400, `The snapshot has an unknown layout (missing: ${missing.join(', ')})`);
   const out: ParsedSnapshot = {
-    version, serverGroups: new Map(), channelGroups: new Map(), channels: new Map(), server: {}, serverHidden: {}, clients: new Map(),
+    version, uid: '', serverGroups: new Map(), channelGroups: new Map(), channels: new Map(), server: {}, serverHidden: {}, clients: new Map(),
     serverGroupMembers: new Map(), channelGroupMembers: new Map(), clientPerms: new Map(), channelClientPerms: new Map(),
   };
   let relationsOf: 'serverGroups' | 'channelGroups' = 'serverGroups';
@@ -136,6 +138,7 @@ export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
       if (section === 'server' && token.startsWith('virtualserver_')) {
         const field = eq >= 0 ? token.slice(0, eq) : token;
         const value = eq >= 0 ? tsUnescape(token.slice(eq + 1)) : '';
+        if (field === 'virtualserver_unique_identifier') out.uid = value;
         if (SERVER_FIELDS.includes(field)) out.server[field] = value;
         else if (value) out.serverHidden[field] = crypto.createHash('sha256').update(value).digest('hex');
         continue;

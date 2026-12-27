@@ -212,7 +212,7 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
   return found;
 }
 
-interface IdCandidate extends FlowTemplateTarget { type: FlowTemplateInputType; multiple?: boolean; value: string; nodeLabel: string }
+export interface IdCandidate extends FlowTemplateTarget { type: FlowTemplateInputType; multiple?: boolean; value: string; nodeLabel: string }
 
 function idCandidates(nodes: FlowTemplateNode[]): IdCandidate[] {
   const out: IdCandidate[] = [];
@@ -232,15 +232,8 @@ function idCandidates(nodes: FlowTemplateNode[]): IdCandidate[] {
   return out;
 }
 
-/**
- * The node fields of a flow that name this server or channel group id (the same fields a template export
- * turns into inputs). Raw expressions and WebQuery parameters outside the known ones are not searched.
- */
-export function flowGroupReferences(nodes: unknown[], type: 'servergroup' | 'channelgroup' | 'channel', id: number): Array<{ node: string; field: string }> {
-  return idCandidates(cloneNodes(nodes))
-    .filter((c) => c.type === type && c.value.split(',').includes(String(id)))
-    .map((c) => ({ node: c.nodeLabel, field: c.field }));
-}
+/** The node fields that hold an id of a server object (the same ones a template export turns into inputs). */
+export const flowNodeIds = (nodes: unknown[]): IdCandidate[] => idCandidates(cloneNodes(nodes));
 
 /** Places the import cannot map automatically; `skip` are fields already covered by an input. */
 export function flowTemplateWarnings(nodes: FlowTemplateNode[], skip: FlowTemplateTarget[] = []): FlowTemplateWarning[] {

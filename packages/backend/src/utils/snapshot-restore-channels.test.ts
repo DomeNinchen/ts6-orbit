@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSnapshot } from './ts-snapshot.js';
 import { restoreChannels } from './snapshot-restore-channels.js';
+import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 const snap = readSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8')));
@@ -26,6 +27,8 @@ class FakeTs {
   }
   err(code: number, message: string) { return Object.assign(new Error(message), { code }); }
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
+    const server = serverAnswer(command, snap.uid);
+    if (server) return server;
     this.calls.push([command, p]);
     switch (command) {
       case 'channellist': return [...this.channels].map(([cid, c]) => ({ cid: String(cid), pid: String(c.pid), channel_name: c.name }));
@@ -48,14 +51,6 @@ class FakeTs {
   }
 }
 
-function fakePrisma(refs = false) {
-  return {
-    supportQueue: { findMany: async () => (refs ? [{ channelId: 3, settings: JSON.stringify({ afkChannelIds: [2] }) }] : []) },
-    musicBot: { findMany: async ({ where }: any) => (refs && where.defaultChannel === '2' ? [{ name: 'Radio' }] : []) },
-    rankSystem: { findFirst: async () => (refs ? { settings: JSON.stringify({ channelMultipliers: [{ channelId: 2, factor: 0 }] }) } : null) },
-    botFlow: { findMany: async () => (refs ? [{ name: 'Mover', flowData: JSON.stringify({ nodes: [{ id: 'n', type: 'action_move', label: 'Move', config: { channelId: '3' } }] }) }] : []) },
-  } as any;
-}
 const sum = (outs: any[]) => outs.map((o) => `${o.oldId}:${o.status}${o.role ? `:${o.role}` : ''}${o.reason ? `:${o.reason}` : ''}`);
 
 describe('restoreChannels', () => {
@@ -123,10 +118,32 @@ describe('restoreChannels', () => {
   });
 
   it('lists the manager places naming the old channel id', async () => {
-    const outs = await restoreChannels(new FakeTs(), fakePrisma(true), 1, 1, snap, [{ id: 2 }, { id: 3 }], { dryRun: true });
-    assert.deepEqual(outs.map((o) => o.references), [
-      [{ where: 'support-queue', detail: '3:afkChannelIds' }, { where: 'rank-system', detail: 'channelMultipliers' }, { where: 'music-bot', detail: 'Radio' }],
-      [{ where: 'support-queue', detail: '3:channelId' }, { where: 'flow', detail: 'Mover / Move / channelId' }],
-    ]);
+    const db = fakePrisma({ widget: [{ id: 4, name: 'Page', token: 't', visibleChannels: '[2,3]', bannerChannels: '[]' }] });
+    const outs = await restoreChannels(new FakeTs(), db, 1, 1, snap, [{ id: 3 }], {});
+    const place = { where: 'widget', detail: 'Page', field: 'visibleChannels', key: 'widget:4:visibleChannels' };
+    assert.deepEqual(outs.map((o) => [o.oldId, o.newId, o.references]), [[2, 50, [place]], [3, 51, [place]]]);
+  });
+
+  it('a later run puts a subchannel into the parent restored before, under its new id and name', async () => {
+    const ts = new FakeTs();
+    const db = fakePrisma();
+    assert.deepEqual(sum(await restoreChannels(ts, db, 1, 1, snap, [{ id: 2 }], {})), ['2:created']);
+    ts.channels.get(50)!.name = 'Renamed parent';
+    assert.deepEqual(sum(await restoreChannels(ts, db, 1, 1, snap, [{ id: 3 }], { dryRun: true })), ['3:ready'], 'the parent is not brought along again');
+    const [child] = await restoreChannels(ts, db, 1, 1, snap, [{ id: 3 }], {});
+    assert.equal(ts.channels.get(child.newId!)!.pid, 50);
+    const again = await restoreChannels(ts, db, 1, 1, snap, [{ id: 2 }, { id: 3 }], {});
+    assert.deepEqual(again.map((o) => [o.reason, o.newId]), [['already-restored', 50], ['already-restored', 51]]);
+  });
+
+  it('does not guess between two channels the parent was restored as', async () => {
+    const ts = new FakeTs();
+    const db = fakePrisma();
+    for (const newId of [60, 61]) {
+      await db.restoredId.create({ data: { sourceUid: snap.uid, kind: 'channel', oldId: 2, newId } });
+      ts.channels.set(newId, { pid: 0, name: `P${newId}`, params: {}, perms: new Map() });
+    }
+    assert.deepEqual(sum(await restoreChannels(ts, db, 1, 1, snap, [{ id: 3 }], {})), ['3:skipped:ambiguous']);
+    assert.ok(!ts.calls.some(([c]) => c === 'channelcreate'));
   });
 });

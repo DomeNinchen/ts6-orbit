@@ -9,7 +9,9 @@ import type { SnapshotRestoreChannelChoice, SnapshotRestoreOutcome, SnapshotRest
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import { acquireChannelCreateLock } from './channel-create-lock.js';
-import { codeOf, groupReferences, messageOf, type RestoreClient } from './snapshot-restore.js';
+import { codeOf, messageOf, restoreBook } from './snapshot-restore.js';
+import { referencesTo, type QueryClient } from './id-references.js';
+import type { CurrentId } from './restored-ids.js';
 
 const NAME_TAKEN = 771;
 const ALREADY_THERE = 770;
@@ -22,10 +24,10 @@ const CHANNEL_CREATE_FIELDS = [
   'channel_flag_permanent', 'channel_flag_semi_permanent', 'channel_banner_gfx_url', 'channel_banner_mode',
 ] as const;
 
-/** The deleted channels above `id` (closest first) that must come back before it; stops at one that still exists. */
-function deletedAncestors(snap: ParsedSnapshot, live: Map<number, unknown>, id: number): number[] {
+/** The deleted channels above `id` (closest first) that must come back before it; stops at one that is there, also under a new id. */
+function deletedAncestors(snap: ParsedSnapshot, now: (id: number) => CurrentId, id: number): number[] {
   const out: number[] = [];
-  for (let pid = snap.channels.get(id)?.pid ?? 0; pid && !live.has(pid) && snap.channels.has(pid) && out.length < 1000; pid = snap.channels.get(pid)!.pid) out.push(pid);
+  for (let pid = snap.channels.get(id)?.pid ?? 0; pid && now(pid) === undefined && snap.channels.has(pid) && out.length < 1000; pid = snap.channels.get(pid)!.pid) out.push(pid);
   return out;
 }
 
@@ -56,16 +58,19 @@ function snapshotOrder(snap: ParsedSnapshot, ids: number[]): number[] {
  * had a password gets the new one from the choice, or none.
  */
 export async function restoreChannels(
-  client: RestoreClient,
+  client: QueryClient,
   prisma: PrismaClient,
   configId: number,
   sid: number,
   snap: ParsedSnapshot,
   choices: SnapshotRestoreChannelChoice[],
-  opts: { dryRun?: boolean },
+  opts: { dryRun?: boolean; username?: string },
 ): Promise<SnapshotRestoreOutcome[]> {
+  const { ids, refs } = await restoreBook(client, prisma, configId, sid, snap);
   const rows: Array<Record<string, string>> = await client.execute(sid, 'channellist');
   const live = new Map(rows.map((r) => [Number(r.cid), { pid: Number(r.pid), name: r.channel_name }]));
+  // The channel on the server now for one of the snapshot: itself, or what it was restored as (in an earlier run too).
+  const now = (id: number): CurrentId => (live.has(id) ? id : ids.current(snap.uid, 'channel', id, (x) => live.has(x)));
   const outcomes: SnapshotRestoreOutcome[] = [];
   const base = (c: SnapshotChannel) => ({ kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid });
 
@@ -74,17 +79,20 @@ export async function restoreChannels(
     const c = snap.channels.get(Number(choice.id));
     if (!c) { outcomes.push({ kind: 'channel', oldId: Number(choice.id), name: '', permissions: 0, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
     if (live.has(c.id)) { outcomes.push({ ...base(c), status: 'skipped', reason: 'still-exists', references: [] }); continue; }
+    const back = now(c.id);
+    if (back === 'ambiguous') { outcomes.push({ ...base(c), status: 'skipped', reason: 'ambiguous', references: referencesTo(refs, 'channel', c.id) }); continue; }
+    if (back !== undefined) { outcomes.push({ ...base(c), status: 'skipped', reason: 'already-restored', newId: back, references: referencesTo(refs, 'channel', c.id, back) }); continue; }
     plan.set(c.id, { choice });
   }
   for (const id of [...plan.keys()]) {
-    for (const pid of deletedAncestors(snap, live, id)) if (!plan.has(pid)) plan.set(pid, { choice: { id: pid }, role: 'parent' });
+    for (const pid of deletedAncestors(snap, now, id)) if (!plan.has(pid)) plan.set(pid, { choice: { id: pid }, role: 'parent' });
   }
   if (opts.dryRun) {
     // the preview offers every deleted channel below one that is coming back
     for (const c of snap.channels.values()) {
-      if (plan.has(c.id) || live.has(c.id)) continue;
-      const above = [c.pid, ...deletedAncestors(snap, live, c.pid)].filter(Boolean);
-      if (above.every((pid) => !live.has(pid)) && above.some((pid) => plan.has(pid) && plan.get(pid)!.role !== 'parent')) {
+      if (plan.has(c.id) || now(c.id) !== undefined) continue;
+      const above = [c.pid, ...deletedAncestors(snap, now, c.pid)].filter(Boolean);
+      if (above.every((pid) => now(pid) === undefined) && above.some((pid) => plan.has(pid) && plan.get(pid)!.role !== 'parent')) {
         plan.set(c.id, { choice: { id: c.id }, role: 'child' });
       }
     }
@@ -95,7 +103,7 @@ export async function restoreChannels(
   for (const id of plan.keys()) { const d = depth(snap, id); byDepth.set(d, [...(byDepth.get(d) ?? []), id]); }
   const ordered = [...byDepth.keys()].sort((a, b) => a - b).flatMap((d) => snapshotOrder(snap, byDepth.get(d)!));
 
-  const newIds = new Map<number, number>();
+  let created = 0;
   const skipped = new Set<number>();
   const release = opts.dryRun ? null : await acquireChannelCreateLock(`${configId}:${sid}`);
   let me: { clid: number; cid: number } | null = null;
@@ -107,7 +115,7 @@ export async function restoreChannels(
     for (const id of ordered) {
       const c = snap.channels.get(id)!;
       const { choice, role } = plan.get(id)!;
-      const references = await groupReferences(prisma, configId, sid, 'channel', c.id);
+      const references = referencesTo(refs, 'channel', c.id);
       const hadPassword = c.fields.channel_flag_password === '1';
       const password = hadPassword ? (typeof choice.password === 'string' && choice.password !== '' ? 'set' as const : 'none' as const) : undefined;
       const extra = { references, ...(role ? { role } : {}), ...(password ? { password } : {}), ...(c.fields.channel_flag_default === '1' ? { defaultDropped: true as const } : {}) };
@@ -117,7 +125,8 @@ export async function restoreChannels(
       if (!name || [...name].length > CHANNEL_NAME_MAX) { skip('invalid-name'); continue; }
       // where it goes: the parent as it is now (still there, created a moment ago, or - in a preview - about to be)
       const parentComing = plan.has(c.pid) && !skipped.has(c.pid);
-      const parent = c.pid === 0 ? 0 : live.has(c.pid) ? c.pid : newIds.get(c.pid) ?? (opts.dryRun && parentComing ? -1 : null);
+      const parent = c.pid === 0 ? 0 : now(c.pid) ?? (opts.dryRun && parentComing ? -1 : null);
+      if (parent === 'ambiguous') { skip('ambiguous'); continue; }
       if (parent === null) { skip('parent-missing'); continue; }
       if (parent >= 0 && [...live.values()].some((l) => l.pid === parent && l.name === name)) {
         if (opts.dryRun) { skipped.add(c.id); outcomes.push({ ...base(c), status: 'name-taken', createdAs, ...extra }); } else skip('name-taken');
@@ -129,18 +138,18 @@ export async function restoreChannels(
       for (const f of CHANNEL_CREATE_FIELDS) if (c.fields[f] !== '' && c.fields[f] !== undefined) params[f] = c.fields[f];
       // A channel that is neither permanent nor semi-permanent would vanish the moment it is empty.
       if (params.channel_flag_permanent !== '1' && params.channel_flag_semi_permanent !== '1') params.channel_flag_permanent = 1;
-      const below = c.order === 0 ? 0 : live.has(c.order) ? c.order : newIds.get(c.order);
-      if (below !== undefined) params.channel_order = below;
+      const below = c.order === 0 ? 0 : now(c.order);
+      if (typeof below === 'number') params.channel_order = below;
       if (password === 'set') params.channel_password = choice.password;
 
       let newId: number;
       try {
-        const created = await client.execute(sid, 'channelcreate', params);
-        newId = Number((Array.isArray(created) ? created[0] : created)?.cid);
+        const answer = await client.execute(sid, 'channelcreate', params);
+        newId = Number((Array.isArray(answer) ? answer[0] : answer)?.cid);
         if (!Number.isInteger(newId) || newId <= 0) {
           // TS6 sometimes answers a bare "ok" without the cid (measured 2026-11-10); the name was free, so it finds it.
-          const now: Array<Record<string, string>> = await client.execute(sid, 'channellist');
-          newId = Number(now.find((x) => x.channel_name === name && Number(x.pid) === parent)?.cid);
+          const fresh: Array<Record<string, string>> = await client.execute(sid, 'channellist');
+          newId = Number(fresh.find((x) => x.channel_name === name && Number(x.pid) === parent)?.cid);
           if (!Number.isInteger(newId) || newId <= 0) throw new Error('TeamSpeak did not say which channel it created');
         }
       } catch (err) {
@@ -148,8 +157,9 @@ export async function restoreChannels(
         else { skipped.add(c.id); outcomes.push({ ...base(c), status: 'failed', message: messageOf(err), createdAs, ...extra }); }
         continue;
       }
-      newIds.set(c.id, newId);
+      created++;
       live.set(newId, { pid: parent, name });
+      await ids.add(snap.uid, 'channel', c.id, newId, name, opts.username ?? '');
 
       const permFailures: SnapshotRestorePermFailure[] = [];
       for (const [perm, v] of c.perms) {
@@ -165,11 +175,11 @@ export async function restoreChannels(
       } catch (err) {
         permFailures.push({ perm: '*', message: messageOf(err) });
       }
-      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...extra });
+      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...extra, references: referencesTo(refs, 'channel', c.id, newId) });
     }
   } finally {
     // TeamSpeak moved the query client into each channel it created; put it back where it was.
-    if (me && newIds.size) {
+    if (me && created) {
       try { await client.execute(sid, 'clientmove', { clid: me.clid, cid: me.cid }); } catch (err) { if (codeOf(err) !== ALREADY_THERE) console.warn(`[SnapshotRestore] Could not move the query client back: ${messageOf(err)}`); }
     }
     release?.();
