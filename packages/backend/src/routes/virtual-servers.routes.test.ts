@@ -119,13 +119,13 @@ test('migrate: from another server or a file, never from itself; nothing starts 
   assert.ok(locked.length > 0, 'the fixture has a channel with a password');
   const changing: string[] = [];
   let unreadable = false;
-  let hold: Promise<void> | null = null;
+  let hold: Promise<void> | undefined;
+  let atWork = () => {};
   const app = express();
   app.locals.prisma = fakePrisma();
   app.locals.connectionPool = { getClient: () => ({ execute: async (_sid: number, cmd: string) => {
     if (cmd === 'serversnapshotcreate') { if (unreadable) throw new Error('gone'); return snapshot; }
-    if (cmd === 'servergrouplist' && hold) await hold;
-    if (/create|add|del|move/.test(cmd)) { changing.push(cmd); return [{ cid: '1', sgid: '1', cgid: '1' }]; }
+    if (/create|add|del|move/.test(cmd)) { atWork(); await hold; changing.push(cmd); return [{ cid: '1', sgid: '1', cgid: '1' }]; }
     return serverAnswer(cmd, 'uid-target') ?? [];
   }, executeJsonBody: async (_sid: number, _cmd: string, body: { permsid: string[] }) => body.permsid.map((permsid) => ({ permsid, permvalue: permsid.startsWith('b_') ? '1' : '100' })) }) };
   app.use(express.json({ limit: '1mb' }));
@@ -160,10 +160,12 @@ test('migrate: from another server or a file, never from itself; nothing starts 
     let release = () => {};
     hold = new Promise((r) => { release = r; });
     const decided = { source, channels: locked.map((c) => ({ id: c.id, noPassword: true })) };
-    const both = Promise.all([post(decided), post(decided)]);
-    setTimeout(release, 50);
-    assert.deepEqual((await both).map((r) => r.body.code ?? r.status).sort(), [200, 'MIGRATION_RUNNING'], 'one at a time per virtual server');
-    hold = null;
+    const started = new Promise<void>((r) => { atWork = r; });
+    const first = post(decided);
+    await started;
+    assert.deepEqual([(await post(decided)).body.code], ['MIGRATION_RUNNING'], 'one at a time per virtual server');
+    release();
+    assert.equal((await first).status, 200);
     assert.equal((await post(decided)).status, 200, 'and the next one may run');
   } finally { server.close(); }
 });
