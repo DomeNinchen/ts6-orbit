@@ -50,6 +50,26 @@ describe('flowIdPlaces', () => {
     assert.deepEqual(switchAll(structuredClone(flow), 'channelgroup', 10, 40).fields, ['channelAdminGroupId']);
   });
 
+  it('finds what the engine reads too: lists with gaps or placeholders, a typed WebQuery command, sorting, more event fields', () => {
+    const one = (type: string, config: any, kind: IdPlaceType) => {
+      const r = switchAll({ nodes: [node(type, config)], edges: [] }, kind, 10, 20);
+      return r.left.length ? 'left' : r.fields.length ? r.flow.nodes[0].config : 'none';
+    };
+    for (const [from, to] of [['7,10,', '7,20,'], ['7,,10', '7,,20'], ['10,{{global.vips}}', '20,{{global.vips}}']]) {
+      assert.deepEqual(one('action_afkMover', { exemptGroupIds: from }, 'servergroup'), { exemptGroupIds: to });
+    }
+    assert.equal(one('action_groupAdd', { groupId: '{{temp.group10}}' }, 'servergroup'), 'none');
+    assert.deepEqual(one('action_webquery', { command: 'servergroupaddclient sgid=10 cldbid=10' }, 'servergroup'), { command: 'servergroupaddclient sgid=20 cldbid=10' });
+    assert.deepEqual(one('action_webquery', { command: 'channelmove cid=5 cpid=10 order=10' }, 'channel'), { command: 'channelmove cid=5 cpid=20 order=20' });
+    assert.equal(one('action_webquery', { command: 'channelinfo cid=100' }, 'channel'), 'none');
+    assert.equal(one('action_webquery', { command: 'servergroupaddclient sgid=10 cldbid=5' }, 'channel'), 'none');
+    assert.deepEqual(one('action_channelCreate', { params: { channel_order: '10' } }, 'channel'), { params: { channel_order: '20' } });
+    assert.deepEqual(one('trigger_event', { filters: { client_channel_group_id: '10' } }, 'channelgroup'), { filters: { client_channel_group_id: '20' } });
+    assert.deepEqual(one('condition', { expression: 'temp.item.pid == "10"' }, 'channel'), { expression: 'temp.item.pid == "20"' });
+    const rank = switchAll({ nodes: [], edges: [], template: { id: 'auto-rank', config: { ranks: '[{"hours":1,"groupId":10}]' } } }, 'servergroup', 10, 20);
+    assert.equal(rank.flow.template.config.ranks, '[{"hours":1,"groupId":20}]');
+  });
+
   it('conditions: switched where the number can only be this id, otherwise named for a look by hand', () => {
     const cond = (expression: string, type: IdPlaceType = 'servergroup') => {
       const r = switchAll({ nodes: [node('condition', { expression })], edges: [] }, type, 10, 20);

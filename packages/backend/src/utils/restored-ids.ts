@@ -39,6 +39,18 @@ export class RestoredIds {
     return found.size > 1 ? 'ambiguous' : [...found][0];
   }
 
+  /**
+   * The ids under which this server's settings may still name an object of its own: the one in the snapshot,
+   * and any it got from an earlier restore that is gone again (places may have been switched to that one).
+   */
+  former(kind: SnapshotObjectKind, oldId: number, live: (id: number) => boolean): number[] {
+    const out = new Set([oldId]);
+    for (const id of out) {
+      for (const r of this.rows) if (r.sourceUid === this.target.serverUid && r.kind === kind && r.oldId === id && !live(r.newId)) out.add(r.newId);
+    }
+    return [...out];
+  }
+
   /** Written right after the object was created. A failure costs the entry, not the restore. */
   async add(sourceUid: string, kind: SnapshotObjectKind, oldId: number, newId: number, name: string, createdBy: string): Promise<void> {
     this.rows.push({ sourceUid, kind, oldId, newId });
@@ -76,8 +88,9 @@ export async function switchRestoredIds(
     const isLive = (id: number) => live.get(kind)!.has(id);
     const newId = ids.current(server.uid, kind, oldId, isLive);
     const reason = isLive(oldId) ? 'still-exists' as const : newId === undefined ? 'no-new-id' as const : newId === 'ambiguous' ? newId : null;
-    if (reason === null) { ready.push({ kind, oldId, newId: newId as number, places }); continue; }
-    const known = new Map(referencesTo(refs, kind, oldId).map((r) => [r.key, r]));
+    const ownIds = ids.former(kind, oldId, isLive);
+    if (reason === null) { ready.push({ kind, oldId, newId: newId as number, places, ids: ownIds }); continue; }
+    const known = new Map(referencesTo(refs, kind, ownIds).map((r) => [r.key, r]));
     out.push(...[...new Set(places)].map((key): SnapshotSwitchOutcome => ({ ...(known.get(key) ?? goneReference(key)), kind, oldId, status: 'skipped', reason })));
   }
   const done = await switchReferences(refs, ready, services);

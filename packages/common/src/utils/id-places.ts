@@ -37,13 +37,22 @@ export interface FlowIdPlace {
   node: string;
   field: string;
   path: string;
-  /** rows: a JSON text of { groupId } rows; condition: an expression. */
-  form?: 'rows' | 'condition';
+  /** rows: a JSON text of { groupId } rows; condition: an expression; command: a WebQuery command with its parameters. */
+  form?: 'rows' | 'condition' | 'command';
   /** The number also stands in the condition in a way that may mean something else. */
   byHand?: true;
 }
 
-const EVENT_FILTERS: Record<IdPlaceType, readonly string[]> = { channel: ['ctid', 'cfid', 'cid', 'cpid'], servergroup: ['sgid'], channelgroup: ['cgid'] };
+/** The event fields holding an id, as constants/event-fields.ts lists them. */
+const EVENT_FILTERS: Record<IdPlaceType, readonly string[]> = {
+  channel: ['ctid', 'cfid', 'cid', 'cpid', 'order', 'channel_order'], servergroup: ['sgid', 'client_servergroups'], channelgroup: ['cgid', 'client_channel_group_id'],
+};
+
+/** Command parameters holding an id; `order` and `channel_order` name the channel above. */
+const COMMAND_PARAMS: Record<IdPlaceType, string> = { channel: 'cid|cpid|order|channel_order', servergroup: 'sgid|ssgid|tsgid', channelgroup: 'cgid|scgid|tcgid' };
+const commandPattern = (type: IdPlaceType, id: number) => new RegExp(`(\\s(?:${COMMAND_PARAMS[type]})=)${id}(?!\\S)`, 'g');
+/** The sorting parameters are no field of their own in the editor, but a flow made elsewhere may have them. */
+const ORDER_PARAMS = ['params.order', 'params.channel_order'];
 
 /** The settings of the built-in templates are all text; their names say what an id is of. */
 const TEMPLATE_KEY = (type: IdPlaceType, key: string) => (key === 'channelAdminGroupId' ? type === 'channelgroup'
@@ -54,9 +63,9 @@ const conditionPattern = (type: IdPlaceType, id: number): RegExp => (type === 's
   ? new RegExp(`((?:hasGroup|contains)\\([^(),]*servergroups\\s*,\\s*['"]?|\\bsgid\\s*(?:==|!=)\\s*['"]?)${id}(?![\\w.])`, 'g')
   : type === 'channelgroup'
     ? new RegExp(`(\\b(?:cgid|client_channel_group_id)\\s*(?:==|!=)\\s*['"]?)${id}(?![\\w.])`, 'g')
-    : new RegExp(`(\\b(?:ctid|cfid|cid|cpid)\\s*(?:==|!=)\\s*['"]?)${id}(?![\\w.])`, 'g'));
+    : new RegExp(`(\\b(?:ctid|cfid|cid|cpid|pid)\\s*(?:==|!=)\\s*['"]?)${id}(?![\\w.])`, 'g'));
 /** Words that make another mention of the number worth a look by hand. */
-const CONDITION_ABOUT: Record<IdPlaceType, RegExp> = { servergroup: /servergroup|\bsgid\b/, channelgroup: /channel_group|\bcgid\b/, channel: /\b(ctid|cfid|cid|cpid)\b/ };
+const CONDITION_ABOUT: Record<IdPlaceType, RegExp> = { servergroup: /servergroup|\bsgid\b/, channelgroup: /channel_group|\bcgid\b/, channel: /\b(ctid|cfid|cid|cpid|pid)\b/ };
 
 /** Every place of a flow that names this id. Free text (messages, web addresses) is not searched. */
 export function flowIdPlaces(flowData: any, type: IdPlaceType, id: number): FlowIdPlace[] {
@@ -72,6 +81,10 @@ export function flowIdPlaces(flowData: any, type: IdPlaceType, id: number): Flow
     if (n?.type === 'trigger_event') {
       for (const key of EVENT_FILTERS[type]) if (idsAt(config, `filters.${key}`).includes(id)) add(`filters.${key}`);
     }
+    if (n?.type === 'action_webquery' && commandPattern(type, id).test(String(config.command ?? ''))) add('command', { form: 'command' });
+    if (type === 'channel' && ['action_webquery', 'action_channelCreate', 'action_channelEdit'].includes(n?.type)) {
+      for (const field of ORDER_PARAMS) if (idsAt(config, field).includes(id)) add(field);
+    }
     if (n?.type === 'action_rankCheck' && type === 'servergroup' && rankRows(config.ranks)?.some((r) => Number(r?.groupId) === id)) add('ranks', { form: 'rows' });
     const conditions: Array<[string, unknown]> = n?.type === 'condition' ? [['expression', config.expression]]
       : n?.type === 'switch' && Array.isArray(config.cases) ? config.cases.map((e: unknown, k: number): [string, unknown] => [`cases.${k}`, e]) : [];
@@ -82,9 +95,11 @@ export function flowIdPlaces(flowData: any, type: IdPlaceType, id: number): Flow
       if (sure || (all && CONDITION_ABOUT[type].test(text))) add(field, { form: 'condition', ...(all > sure ? { byHand: true as const } : {}) });
     }
   });
-  for (const key of Object.keys(flowData?.template?.config ?? {})) {
-    if (TEMPLATE_KEY(type, key) && idsAt(flowData, `template.config.${key}`).includes(id)) {
-      out.push({ nodeId: 'template', node: String(flowData.template.id ?? ''), field: key, path: `template.config.${key}` });
+  // The form the template was filled in with: building the flow from it again must not bring the old id back.
+  for (const [key, text] of Object.entries(flowData?.template?.config ?? {})) {
+    const rows = key === 'ranks' && type === 'servergroup' && rankRows(text)?.some((r) => Number(r?.groupId) === id);
+    if (rows || (TEMPLATE_KEY(type, key) && idsAt(flowData, `template.config.${key}`).includes(id))) {
+      out.push({ nodeId: 'template', node: String(flowData.template.id ?? ''), field: key, path: `template.config.${key}`, ...(rows ? { form: 'rows' as const } : {}) });
     }
   }
   return out;
@@ -107,7 +122,8 @@ export function switchFlowId(flowData: unknown, place: FlowIdPlace, type: IdPlac
     parent[last] = JSON.stringify(box.rows);
     return true;
   }
-  if (conditionPattern(type, to).test(parent[last])) return false;
-  parent[last] = String(parent[last]).replace(conditionPattern(type, from), (_all, before: string) => `${before}${to}`);
+  const pattern = place.form === 'command' ? commandPattern : conditionPattern;
+  if (pattern(type, to).test(parent[last])) return false;
+  parent[last] = String(parent[last]).replace(pattern(type, from), (_all, before: string) => `${before}${to}`);
   return true;
 }

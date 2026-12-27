@@ -306,7 +306,7 @@ virtualServerRoutes.post('/:sid/snapshot/switch-references', requireRole('admin'
       id: o.oldId,
       name: [`${o.kind} #${o.oldId}${o.newId ? ` -> #${o.newId}` : ''}: ${o.where}`, o.detail, o.field].filter(Boolean).join(' / '),
       status: o.status === 'switched' ? 'ok' : o.status,
-      ...(o.reason ? { reason: o.reason === 'gone' ? 'not-found' as const : o.reason } : {}),
+      ...(o.reason ? { reason: o.reason } : {}),
       ...(o.message ? { message: o.message } : {}),
     }));
     res.json(result);

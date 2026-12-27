@@ -214,11 +214,11 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
 
 export interface IdCandidate extends FlowTemplateTarget { type: FlowTemplateInputType; multiple?: boolean; value: string; nodeLabel: string }
 
-function idCandidates(nodes: FlowTemplateNode[]): IdCandidate[] {
+function idCandidates(nodes: FlowTemplateNode[], holdsIds: RegExp = ID_VALUE): IdCandidate[] {
   const out: IdCandidate[] = [];
   const add = (node: FlowTemplateNode, field: string, type: FlowTemplateInputType, multiple?: boolean) => {
     const v = getConfigPath(node.config, field);
-    if ((typeof v === 'string' || typeof v === 'number') && ID_VALUE.test(String(v))) {
+    if ((typeof v === 'string' || typeof v === 'number') && holdsIds.test(String(v))) {
       out.push({ node: node.id, field, type, multiple: multiple || String(v).includes(',') || undefined, value: String(v).replace(/\s+/g, ''), nodeLabel: node.label || node.type });
     }
   };
@@ -232,8 +232,11 @@ function idCandidates(nodes: FlowTemplateNode[]): IdCandidate[] {
   return out;
 }
 
-/** The node fields that hold an id of a server object (the same ones a template export turns into inputs). */
-export const flowNodeIds = (nodes: unknown[]): IdCandidate[] => idCandidates(cloneNodes(nodes));
+/**
+ * The node fields that hold an id of a server object: the ones a template export turns into inputs, here
+ * also lists with an empty entry or a placeholder among the ids ("7,10,", "10,{{global.vips}}").
+ */
+export const flowNodeIds = (nodes: unknown[]): IdCandidate[] => idCandidates(cloneNodes(nodes), /\d/);
 
 /** Places the import cannot map automatically; `skip` are fields already covered by an input. */
 export function flowTemplateWarnings(nodes: FlowTemplateNode[], skip: FlowTemplateTarget[] = []): FlowTemplateWarning[] {

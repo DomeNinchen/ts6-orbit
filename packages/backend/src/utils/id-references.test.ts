@@ -77,7 +77,7 @@ async function state(sid: number) {
 }
 
 const live = { uid: 'uid-1', port: 9987, defaultServerGroup: 9, onlyServer: true };
-const placesOf = async (kind: 'serverGroup' | 'channel', oldId: number, newId?: number) => referencesTo(await loadReferences(prisma, 1, 1, live), kind, oldId, newId);
+const placesOf = async (kind: 'serverGroup' | 'channel', oldId: number, newId?: number) => referencesTo(await loadReferences(prisma, 1, 1, live), kind, [oldId], newId);
 
 before(async () => {
   const file = path.join(dir, 'ts6webui.db');
@@ -115,11 +115,11 @@ describe('referencesTo', () => {
       'music-bot|Radio 1|defaultChannel', 'widget|W1|visibleChannels', 'widget|W1|bannerChannels', 'flow|Welcome / Move|channelId',
     ]);
     const tier = (await loadReferences(prisma, 1, 1, { ...live, defaultServerGroup: 20 }));
-    assert.equal(referencesTo(tier, 'serverGroup', 10, 20).find((r) => r.where === 'rank-system')!.blocked, 'not-allowed');
+    assert.equal(referencesTo(tier, 'serverGroup', [10], 20).find((r) => r.where === 'rank-system')!.blocked, 'not-allowed');
   });
 
   it('settings of the whole connection are only switchable when it has one virtual server', async () => {
-    const refs = referencesTo(await loadReferences(prisma, 1, 1, { ...live, onlyServer: false }), 'serverGroup', 10);
+    const refs = referencesTo(await loadReferences(prisma, 1, 1, { ...live, onlyServer: false }), 'serverGroup', [10]);
     assert.deepEqual(refs.filter((r) => r.blocked === 'several-servers').map((r) => r.where), ['command-permission', 'command-admin-group']);
   });
 });
@@ -135,7 +135,7 @@ describe('switchRestoredIds', () => {
       raid: { reload: async (c: number, s: number) => { told.push(`raid ${c}:${s}`); } },
       ranks: { reload: async (c: number, s: number) => { told.push(`ranks ${c}:${s}`); } },
       voiceBots: { getBot: () => ({ updateConfig: (v: any) => told.push(`bot ${v.defaultChannel}`) }) } as any,
-      widgetCache: { delete: (t: string) => told.push(`widget ${t}`) },
+      widgetCache: { delete: (t: string) => told.push(`widget ${t}`), clear: () => { told.push('all widgets'); } },
     };
     const all = async (kind: 'serverGroup' | 'channel', id: number) => (await placesOf(kind, id)).map((r) => r.key);
     const groupKeys = (await all('serverGroup', 10)).filter((k) => !k.startsWith('command-admin-group'));
@@ -168,7 +168,7 @@ describe('switchRestoredIds', () => {
     assert.equal((await prisma.botCommandAdminGroup.findFirst())!.groupId, '10', 'not ticked, so as it was');
     const versions = await prisma.botFlowVersion.findMany();
     assert.deepEqual(versions.map((v) => [v.createdBy, v.source]), [['admin', 'save']]);
-    assert.deepEqual(told.sort(), ['bot 50', 'flow 1', 'raid 1:1', 'ranks 1:1', 'widget t1']);
+    assert.deepEqual(told.sort(), ['all widgets', 'bot 50', 'flow 1', 'raid 1:1', 'ranks 1:1', 'widget t1']);
   });
 
   it('refuses without one clear new id: old one still there, never restored, restored twice', async () => {
@@ -186,6 +186,13 @@ describe('switchRestoredIds', () => {
     ts.groups = ts.groups.filter((g) => g !== 21); // the second one is deleted again: clear once more
     assert.deepEqual(await run(10), ['switched:undefined']);
     assert.equal(await adminGroup(), '20');
+    // The restored one is deleted too and restored from the same snapshot again: what names 20 by now is still found under 10.
+    ts.groups = [...ts.groups.filter((g) => g !== 20), 22];
+    await ids.add('uid-1', 'serverGroup', 10, 22, 'x', 'admin');
+    const again = await RestoredIds.load(prisma, 1, 1, 'uid-1');
+    assert.deepEqual(again.former('serverGroup', 10, (id) => ts.groups.includes(id)), [10, 20, 21]);
+    assert.deepEqual(await run(10), ['switched:undefined']);
+    assert.equal(await adminGroup(), '22');
   });
 
   it('a record changed in the meantime is not overwritten', async () => {

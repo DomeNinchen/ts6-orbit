@@ -93,7 +93,7 @@ export function SwitchReferences({ configId, sid, outcomes }: { configId: number
                     <p id={`switch-note-${key}`} className={`text-[11px] ${result?.status === 'switched' ? 'text-emerald-800 dark:text-emerald-400' : result?.status === 'failed' ? 'text-destructive' : 'text-amber-800 dark:text-amber-500'}`}>
                       {result?.status === 'switched' ? t('pages.snapshotCompare.restore.switch.done')
                         : result?.status === 'failed' ? result.message
-                        : t(`components.bulkResult.reason.${reason === 'gone' ? 'not-found' : reason}`)}
+                        : t(`components.bulkResult.reason.${reason}`)}
                     </p>
                   )}
                 </div>

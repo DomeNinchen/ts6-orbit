@@ -6050,6 +6050,7 @@
         "invalid-name": "Invalid name",
         "parent-missing": "Parent channel missing",
         "no-new-id": "Not restored, so there is no new ID",
+        "gone": "No longer names the old ID",
         "taken": "The new ID is already used in this setting",
         "several-servers": "Applies to the whole connection, which has several virtual servers - please check by hand",
         "by-hand": "The number occurs in this condition in a way that may mean something else - please check by hand",

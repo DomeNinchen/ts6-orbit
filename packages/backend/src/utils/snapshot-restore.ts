@@ -79,16 +79,18 @@ export async function restoreGroups(
     const group = (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(Number(choice.id));
     const base = { kind, oldId: Number(choice.id), name: group?.name ?? '', permissions: group?.perms.size ?? 0 };
     if (!group) { outcomes.push({ ...base, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
-    const references = referencesTo(refs, kind, group.id);
     const members: SnapshotRestoreOutcome['members'] = kind === 'serverGroup' ? { inSnapshot: snap.serverGroupMembers.get(group.id)?.length ?? 0 } : undefined;
     const name = nameFor(choice, group);
     const createdAs = name !== null && name !== group.name ? name : undefined;
     const now = await liveOf(kind);
+    const isLive = (id: number) => now.ids.has(id);
+    const referencesNow = (newId?: number) => referencesTo(refs, kind, ids.former(kind, group.id, isLive), newId);
+    const references = referencesNow();
     if (name === null) { outcomes.push({ ...base, status: 'skipped', reason: 'invalid-name', members, references }); continue; }
     if (now.ids.has(group.id)) { outcomes.push({ ...base, status: 'skipped', reason: 'still-exists', members, references: [] }); continue; }
-    const back = ids.current(snap.uid, kind, group.id, (id) => now.ids.has(id));
+    const back = ids.current(snap.uid, kind, group.id, isLive);
     if (back === 'ambiguous') { outcomes.push({ ...base, status: 'skipped', reason: 'ambiguous', members, references }); continue; }
-    if (back !== undefined) { outcomes.push({ ...base, status: 'skipped', reason: 'already-restored', newId: back, members, references: referencesTo(refs, kind, group.id, back) }); continue; }
+    if (back !== undefined) { outcomes.push({ ...base, status: 'skipped', reason: 'already-restored', newId: back, members, references: referencesNow(back) }); continue; }
     if (now.names.has(name)) {
       outcomes.push({ ...base, status: opts.dryRun ? 'name-taken' : 'skipped', ...(opts.dryRun ? {} : { reason: 'name-taken' as const }), createdAs, members, references });
       continue;
@@ -137,7 +139,7 @@ export async function restoreGroups(
         }
       }
     }
-    outcomes.push({ ...base, status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), members, references: referencesTo(refs, kind, group.id, newId) });
+    outcomes.push({ ...base, status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), members, references: referencesNow(newId) });
   }
   return outcomes;
 }

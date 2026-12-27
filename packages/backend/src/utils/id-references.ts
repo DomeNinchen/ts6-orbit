@@ -47,7 +47,7 @@ export interface SwitchServices {
   raid?: Pick<RaidProtectionService, 'reload'>;
   ranks?: Pick<RankSystemService, 'reload'>;
   voiceBots?: Pick<VoiceBotManager, 'getBot'>;
-  widgetCache?: { delete(token: string): unknown };
+  widgetCache?: { delete(token: string): unknown; clear(): void };
   username?: string;
 }
 
@@ -219,8 +219,10 @@ export async function loadReferences(prisma: PrismaClient, configId: number, sid
     const row = counts.find((c) => c.key === key);
     const value = { [scope]: parse(row?.value) };
     if (!row || !value[scope]) continue;
-    out.push(record({ where: 'online-count', id: scope, value, fields: [['serverGroup', `${scope}.excludedGroups`]] }, async () => {
+    out.push(record({ where: 'online-count', id: scope, value, fields: [['serverGroup', `${scope}.excludedGroups`]] }, async ({ widgetCache }) => {
       saved(await prisma.appSetting.updateMany({ where: { key, value: row.value }, data: { value: JSON.stringify(value[scope]) } }));
+      // As when the filter is saved on the page: the widgets keep a counted number for a while.
+      if (scope === 'widgets') widgetCache?.clear();
     }));
   }
 
@@ -293,15 +295,17 @@ const blockOf = (value: any, place: Place, to: number): SnapshotSwitchBlock | un
 
 const shown = ({ swap: _swap, refuses: _refuses, blocked: _blocked, ...ref }: Place): SnapshotGroupReference => ref;
 
-/** The places naming this id; with the id it has now also whether each one can be switched. */
-export function referencesTo(refs: References, kind: SnapshotObjectKind, oldId: number, newId?: number): SnapshotGroupReference[] {
-  return refs.flatMap((h) => h.find(kind, oldId).map((p) => {
+/** The places naming one of these ids (see RestoredIds.former); with the id it has now also whether each one can be switched. */
+export function referencesTo(refs: References, kind: SnapshotObjectKind, oldIds: number[], newId?: number): SnapshotGroupReference[] {
+  const found = refs.flatMap((h) => oldIds.flatMap((id) => h.find(kind, id)).map((p) => {
     const blocked = newId === undefined ? p.blocked : blockOf(h.value, p, newId);
     return { ...shown(p), ...(blocked ? { blocked } : {}) };
   }));
+  return [...new Map(found.map((r) => [r.key, r])).values()];
 }
 
-export interface SwitchItem { kind: SnapshotObjectKind; oldId: number; newId: number; places: string[] }
+/** `ids`: every id to look for, when the object had others in between. */
+export interface SwitchItem { kind: SnapshotObjectKind; oldId: number; newId: number; places: string[]; ids?: number[] }
 export interface SwitchedPlace { item: SwitchItem; place: SnapshotGroupReference; status: 'switched' | 'skipped' | 'failed'; reason?: SnapshotSwitchBlock | 'gone'; message?: string }
 
 /** Switches the named places, each on its own: what cannot be is left as it is and said so. */
@@ -309,7 +313,7 @@ export async function switchReferences(refs: References, items: SwitchItem[], se
   const out: SwitchedPlace[] = [];
   const changed = new Map<Holder, SwitchedPlace[]>();
   for (const item of items) {
-    const places = refs.flatMap((holder) => holder.find(item.kind, item.oldId).map((place) => ({ holder, place })));
+    const places = refs.flatMap((holder) => (item.ids ?? [item.oldId]).flatMap((id) => holder.find(item.kind, id)).map((place) => ({ holder, place })));
     for (const key of new Set(item.places)) {
       const hit = places.find((p) => p.place.key === key);
       if (!hit) { out.push({ item, place: goneReference(key), status: 'skipped', reason: 'gone' }); continue; }

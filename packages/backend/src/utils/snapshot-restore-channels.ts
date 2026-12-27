@@ -71,6 +71,7 @@ export async function restoreChannels(
   const live = new Map(rows.map((r) => [Number(r.cid), { pid: Number(r.pid), name: r.channel_name }]));
   // The channel on the server now for one of the snapshot: itself, or what it was restored as (in an earlier run too).
   const now = (id: number): CurrentId => (live.has(id) ? id : ids.current(snap.uid, 'channel', id, (x) => live.has(x)));
+  const referencesNow = (id: number, newId?: number) => referencesTo(refs, 'channel', ids.former('channel', id, (x) => live.has(x)), newId);
   const outcomes: SnapshotRestoreOutcome[] = [];
   const base = (c: SnapshotChannel) => ({ kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid });
 
@@ -80,8 +81,8 @@ export async function restoreChannels(
     if (!c) { outcomes.push({ kind: 'channel', oldId: Number(choice.id), name: '', permissions: 0, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
     if (live.has(c.id)) { outcomes.push({ ...base(c), status: 'skipped', reason: 'still-exists', references: [] }); continue; }
     const back = now(c.id);
-    if (back === 'ambiguous') { outcomes.push({ ...base(c), status: 'skipped', reason: 'ambiguous', references: referencesTo(refs, 'channel', c.id) }); continue; }
-    if (back !== undefined) { outcomes.push({ ...base(c), status: 'skipped', reason: 'already-restored', newId: back, references: referencesTo(refs, 'channel', c.id, back) }); continue; }
+    if (back === 'ambiguous') { outcomes.push({ ...base(c), status: 'skipped', reason: 'ambiguous', references: referencesNow(c.id) }); continue; }
+    if (back !== undefined) { outcomes.push({ ...base(c), status: 'skipped', reason: 'already-restored', newId: back, references: referencesNow(c.id, back) }); continue; }
     plan.set(c.id, { choice });
   }
   for (const id of [...plan.keys()]) {
@@ -115,7 +116,7 @@ export async function restoreChannels(
     for (const id of ordered) {
       const c = snap.channels.get(id)!;
       const { choice, role } = plan.get(id)!;
-      const references = referencesTo(refs, 'channel', c.id);
+      const references = referencesNow(c.id);
       const hadPassword = c.fields.channel_flag_password === '1';
       const password = hadPassword ? (typeof choice.password === 'string' && choice.password !== '' ? 'set' as const : 'none' as const) : undefined;
       const extra = { references, ...(role ? { role } : {}), ...(password ? { password } : {}), ...(c.fields.channel_flag_default === '1' ? { defaultDropped: true as const } : {}) };
@@ -175,7 +176,7 @@ export async function restoreChannels(
       } catch (err) {
         permFailures.push({ perm: '*', message: messageOf(err) });
       }
-      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...extra, references: referencesTo(refs, 'channel', c.id, newId) });
+      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...extra, references: referencesNow(c.id, newId) });
     }
   } finally {
     // TeamSpeak moved the query client into each channel it created; put it back where it was.
