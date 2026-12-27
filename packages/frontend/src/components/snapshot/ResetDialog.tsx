@@ -10,6 +10,11 @@ import { errorReason } from '@/lib/ts-errors';
 
 const errorOf = (err: any, t: TFunction) => ({ text: errorReason(err, t), backupFailed: err?.response?.data?.code === 'BACKUP_FAILED' });
 
+/** A field's value the way the comparison and this dialog show it: a flag as on/off, nothing as words. */
+export const fieldValue = (t: TFunction, field: string, v: string): string => (
+  /_flag_|_log_|_enabled$|_only$/.test(field) && /^[01]$/.test(v) ? t(v === '1' ? 'common.on' : 'common.off')
+    : v !== '' ? v : t(field === 'parent' ? 'pages.snapshotCompare.topLevel' : field === 'below' ? 'pages.snapshotCompare.first' : 'pages.snapshotCompare.empty'));
+
 /**
  * Sets the ticked permissions and fields of groups and channels that still exist back to the snapshot
  * of the "before" side: preview first, a backup before, then the result per item.
@@ -48,7 +53,7 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
   const fieldLabel = (f: string) => t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f });
   const valueOf = (o: SnapshotResetOutcome) => {
     if (o.to === null) return t('pages.snapshotCompare.reset.remove');
-    if (typeof o.to === 'string') return o.to === '' ? t('pages.snapshotCompare.empty') : o.to;
+    if (typeof o.to === 'string') return fieldValue(t, o.key, o.to);
     const p = o.to as SnapshotPermValue;
     const flags = [p.negated && t('pages.snapshotCompare.negated'), p.skip && t('pages.snapshotCompare.skip')].filter(Boolean);
     return flags.length ? `${p.value} (${flags.join(', ')})` : String(p.value);

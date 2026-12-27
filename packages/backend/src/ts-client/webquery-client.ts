@@ -8,6 +8,9 @@ import { maskSecrets } from '../utils/mask-secrets.js';
 import { classifyWebQueryError } from '../utils/connection-cause.js';
 import type { ConnectionTestResult } from '@ts6/common';
 
+/** Writing or deploying a snapshot of a large virtual server takes longer than a usual command. */
+const SNAPSHOT_QUERY_TIMEOUT_MS = 120_000;
+
 /** TeamSpeak's answer to one command, as WebQuery delivered it. */
 export interface WebQueryEnvelope {
   httpStatus: number;
@@ -102,7 +105,8 @@ export class WebQueryClient {
       // For instance-level commands (sid=0): /{command}
       const path = sid > 0 ? `/${sid}/${command}` : `/${command}`;
 
-      const response = await this.http.get(path, { params: cleaned });
+      // A large virtual server needs longer than the usual 15 s to write its snapshot.
+      const response = await this.http.get(path, { params: cleaned, ...(command === 'serversnapshotcreate' ? { timeout: SNAPSHOT_QUERY_TIMEOUT_MS } : {}) });
 
       const data = response.data;
 
@@ -146,7 +150,7 @@ export class WebQueryClient {
       const path = sid > 0 ? `/${sid}/${command}` : `/${command}`;
       // A large snapshot: no 10 MB body cap (follow-redirects' default), and time for the server to rebuild itself.
       const response = inBody
-        ? await this.http.post(path, cleaned ?? {}, { maxBodyLength: Infinity, timeout: 120_000 })
+        ? await this.http.post(path, cleaned ?? {}, { maxBodyLength: Infinity, timeout: SNAPSHOT_QUERY_TIMEOUT_MS })
         : await this.http.post(path, null, { params: cleaned });
 
       const data = response.data;

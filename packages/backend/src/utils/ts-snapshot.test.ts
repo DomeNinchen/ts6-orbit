@@ -3,6 +3,7 @@
 // "Fixture Gone" (10) deleted, Moderators (9) talk power 42 -> 43 negated and ignore_antiflood
 // removed, channel group 9 join power 7 -> 8, channel 3 renamed, moved from parent 2 to the top
 // level below channel 4 and its needed talk power 55 -> 56; c = b taken again without a change.
+// Every file has its own invented keys, so the server's settings differ between them in the keys only.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -67,7 +68,7 @@ describe('compareSnapshots', () => {
     const r = compareSnapshots(readSnapshot(load('a.json')), readSnapshot(load('b.json')));
     const summary = r.objects.map((o) => `${o.kind}:${o.id}:${o.status}`);
     // Nothing else: channel 4, now with channel 3 sorted below it, did not change itself.
-    assert.deepEqual(summary, ['serverGroup:9:changed', 'serverGroup:10:removed', 'serverGroup:11:added', 'channelGroup:9:changed', 'channel:3:changed']);
+    assert.deepEqual(summary, ['server:0:changed', 'serverGroup:9:changed', 'serverGroup:10:removed', 'serverGroup:11:added', 'channelGroup:9:changed', 'channel:3:changed']);
 
     const mods = r.objects.find((o) => o.kind === 'serverGroup' && o.id === 9)!;
     assert.deepEqual(mods.fields, []);
@@ -98,8 +99,10 @@ describe('compareSnapshots', () => {
   it('is empty for two snapshots without a change, both ways round (negative control)', () => {
     const b = readSnapshot(load('b.json'));
     const c = readSnapshot(load('c.json'));
-    assert.deepEqual(compareSnapshots(b, c).objects, []);
-    assert.deepEqual(compareSnapshots(c, b).objects, []);
+    const other = (r: ReturnType<typeof compareSnapshots>) => r.objects.filter((o) => o.kind !== 'server');
+    assert.deepEqual(other(compareSnapshots(b, c)), []);
+    assert.deepEqual(other(compareSnapshots(c, b)), []);
+    assert.deepEqual(compareSnapshots(b, b).objects, []);
     assert.deepEqual(compareSnapshots(b, b).counts.channel, { added: 0, removed: 0, changed: 0, unchanged: b.channels.size });
   });
 
@@ -124,5 +127,142 @@ describe('compareSnapshots', () => {
     const renamed = parseSnapshotText(textOf('a.json').replace('channel_name=Fixture\\sParent', 'channel_name=Fixture\\sParent\\s2'));
     const r = compareSnapshots(a, renamed);
     assert.deepEqual(r.objects.map((o) => o.id), [2]);
+  });
+});
+
+// Clients 5 to 7 with memberships and permissions, in the form beta15 writes them: an owner's id
+// stands only in the first record of its run.
+const PERM = (id: string, v: number) => `permid=${id} permvalue=${v} permskip=0 permnegated=0`;
+interface Extra { clients?: string[]; server?: string; channelGroups?: string; clientFlat?: string; channelClientFlat?: string }
+function withClients(e: Extra) {
+  // The fixture's members sections are empty: first the server groups', then the channel groups'.
+  const parts = textOf('a.json').split('end_groups|end_relations');
+  assert.equal(parts.length, 3);
+  const members = (rows?: string) => (rows ? `end_groups|${rows}|end_relations` : 'end_groups|end_relations');
+  const text = [parts[0], members(e.server), parts[1], members(e.channelGroups), parts[2]].join('')
+    .replace('|client_flat end_flat', () => `|client_flat ${e.clientFlat ?? ''}|end_flat`)
+    .replace('|channel_client_flat end_flat', () => `|channel_client_flat ${e.channelClientFlat ?? ''}|end_flat`);
+  const rows = (e.clients ?? ['5:uid-five=:Fünf', '6:uid-six=:Six', '7:uid-seven=:Seven']).map((c) => {
+    const [id, uid, name] = c.split(':');
+    return `client_id=${id} client_unique_id=${uid} client_nickname=${name} client_description`;
+  });
+  return parseSnapshotText(text.replace('|end_clients', () => `|${rows.join('|')}|end_clients`));
+}
+
+describe('compareSnapshots: server settings', () => {
+  const set = (from: string, to: string) => parseSnapshotText(textOf('a.json').replace(from, () => to));
+  const server = (r: ReturnType<typeof compareSnapshots>) => r.objects.find((o) => o.kind === 'server');
+  const a = readSnapshot(load('a.json'));
+
+  it('shows settings with their values and default groups by name', () => {
+    const after = set('virtualserver_maxclients=32', 'virtualserver_maxclients=64');
+    after.server.virtualserver_default_server_group = '9';
+    const r = compareSnapshots(a, after);
+    assert.equal(r.objects.length, 1);
+    assert.deepEqual(server(r)!.fields, [
+      { field: 'virtualserver_maxclients', before: '32', after: '64' },
+      { field: 'virtualserver_default_server_group', before: 'Guest (#8)', after: 'Fixture Moderators (#9)' },
+    ]);
+    assert.deepEqual(r.counts.server, { added: 0, removed: 0, changed: 1, unchanged: 0 });
+  });
+
+  it('says of a key, a hash or an unknown field only that it changed', () => {
+    const r = compareSnapshots(a, readSnapshot(load('b.json')));
+    assert.deepEqual(server(r)!.fields, ['filebase', 'keypair', 'protocol_verify_keypair', 'unique_identifier', 'webrtc_certificate', 'webrtc_private_key']
+      .map((f) => ({ field: `virtualserver_${f}`, before: null, after: null, hidden: true })));
+    assert.doesNotMatch(JSON.stringify(r), /invented-/);
+
+    const later = set('virtualserver_password ', 'virtualserver_password=new-hash virtualserver_future_token=tok-1 ');
+    assert.deepEqual(server(compareSnapshots(a, later))!.fields.map((f) => [f.field, f.hidden]), [['virtualserver_future_token', true], ['virtualserver_password', true]]);
+    assert.doesNotMatch(JSON.stringify([compareSnapshots(a, later), [...later.clients], later.server, later.serverHidden]), /new-hash|tok-1/);
+  });
+});
+
+describe('compareSnapshots: members and client permissions', () => {
+  const base = withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9', channelGroups: 'iid=2 cldbid=5 gid=5|cldbid=6 gid=9|iid=4 cldbid=5 gid=9' });
+  const five = { cldbid: 5, uid: 'uid-five=', name: 'Fünf' };
+  const six = { cldbid: 6, uid: 'uid-six=', name: 'Six' };
+  const seven = { cldbid: 7, uid: 'uid-seven=', name: 'Seven' };
+
+  it('reads the rows of a run that leave out the owner id', () => {
+    assert.deepEqual(base.serverGroupMembers.get(9), [5, 6]);
+    assert.deepEqual([...base.channelGroupMembers].map(([cid, m]) => [cid, [...m]]), [[2, [[5, 5], [6, 9]]], [4, [[5, 9]]]]);
+    assert.deepEqual(compareSnapshots(base, base).objects, []);
+  });
+
+  it('lists members added and removed per server group', () => {
+    const r = compareSnapshots(base, withClients({ server: 'iid=0 cldbid=6 gid=9|cldbid=7 gid=9', channelGroups: 'iid=2 cldbid=5 gid=5|cldbid=6 gid=9|iid=4 cldbid=5 gid=9' }));
+    assert.equal(r.objects.length, 1);
+    assert.deepEqual([r.objects[0].kind, r.objects[0].id, r.objects[0].status, r.objects[0].perms], ['serverGroup', 9, 'changed', []]);
+    assert.deepEqual(r.objects[0].members, [
+      { client: five, before: 'Fixture Moderators (#9)', after: null },
+      { client: seven, before: null, after: 'Fixture Moderators (#9)' },
+    ]);
+  });
+
+  it('matches a member by UID: the same client under a new database id is no difference', () => {
+    const again = withClients({ clients: ['50:uid-five=:Fünf', '6:uid-six=:Six'], server: 'iid=0 cldbid=50 gid=9|cldbid=6 gid=9', channelGroups: 'iid=2 cldbid=50 gid=5|cldbid=6 gid=9|iid=4 cldbid=50 gid=9' });
+    assert.deepEqual(compareSnapshots(base, again).objects, []);
+  });
+
+  it('marks a member only one side knows: a deleted or new client did not leave or join', () => {
+    const r = compareSnapshots(
+      withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9' }),
+      withClients({ clients: ['6:uid-six=:Six', '8:uid-eight=:Eight'], server: 'iid=0 cldbid=8 gid=9' }),
+    );
+    assert.deepEqual(r.objects.find((o) => o.kind === 'serverGroup' && o.id === 9)!.members.map((m) => [m.client.name, m.onlyIn]),
+      [['Eight', 'after'], ['Fünf', 'before'], ['Six', undefined]]);
+  });
+
+  it('lists channel group members per channel', () => {
+    const r = compareSnapshots(base, withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9', channelGroups: 'iid=2 cldbid=5 gid=9|iid=4 cldbid=5 gid=9|cldbid=7 gid=5' }));
+    assert.deepEqual(r.objects.map((o) => [o.kind, o.id, o.status, o.members]), [
+      ['channel', 2, 'changed', [
+        { client: five, before: 'Channel Admin (#5)', after: 'Fixture Channel Mods (#9)' },
+        { client: six, before: 'Fixture Channel Mods (#9)', after: null },
+      ]],
+      ['channel', 4, 'changed', [{ client: seven, before: null, after: 'Channel Admin (#5)' }]],
+    ]);
+    assert.equal(r.channelGroupMembersOnlyIn, undefined);
+  });
+
+  it('does not show channel group members as deleted when one side has none at all', () => {
+    const none = withClients({ server: 'iid=0 cldbid=5 gid=9|cldbid=6 gid=9' });
+    assert.deepEqual(compareSnapshots(base, none), { ...compareSnapshots(none, none), channelGroupMembersOnlyIn: { side: 'before', count: 3 } });
+    assert.deepEqual(compareSnapshots(none, base).channelGroupMembersOnlyIn, { side: 'after', count: 3 });
+  });
+
+  it('compares client permissions by UID and lists clients only one side knows apart', () => {
+    const before = withClients({ clientFlat: `id1=5 id2=0 ${PERM('i_client_talk_power', 10)}|${PERM('b_client_ignore_antiflood', 1)}|id1=6 id2=0 ${PERM('i_client_talk_power', 20)}` });
+    // Six took database id 5; Fünf has the new id 50; Seven is only known afterwards ... under id 3.
+    const after = withClients({
+      clients: ['50:uid-five=:Fünf', '5:uid-six=:Six', '3:uid-new=:New'],
+      clientFlat: `id1=3 id2=0 ${PERM('i_icon_id', 1)}|id1=5 id2=0 ${PERM('i_client_talk_power', 20)}|id1=50 id2=0 ${PERM('i_client_talk_power', 11)}`,
+    });
+    const r = compareSnapshots(before, after);
+    assert.deepEqual(r.objects.map((o) => [o.kind, o.id, o.client?.uid, o.status, o.perms.map((p) => [p.perm, p.before?.value, p.after?.value])]), [
+      ['client', 50, 'uid-five=', 'changed', [['b_client_ignore_antiflood', 1, undefined], ['i_client_talk_power', 10, 11]]],
+      ['client', 3, 'uid-new=', 'added', [['i_icon_id', undefined, 1]]],
+    ]);
+    assert.deepEqual(r.counts.client, { added: 1, removed: 0, changed: 1, unchanged: 1 });
+  });
+
+  it('a permission given to a client that both sides know is a change, not a new client', () => {
+    const r = compareSnapshots(withClients({}), withClients({ clientFlat: `id1=6 id2=0 ${PERM('i_client_talk_power', 20)}` }));
+    assert.deepEqual(r.objects.map((o) => [o.kind, o.status, o.client]), [['client', 'changed', six]]);
+    // ... and one of a client the snapshot no longer lists is told by its database id.
+    const orphan = compareSnapshots(withClients({}), withClients({ clientFlat: `id1=99 id2=0 ${PERM('i_client_talk_power', 20)}` }));
+    assert.deepEqual(orphan.objects.map((o) => [o.kind, o.status, o.client]), [['client', 'added', { cldbid: 99, uid: null, name: '#99' }]]);
+  });
+
+  it('compares client permissions in a channel', () => {
+    const before = withClients({ channelClientFlat: `id1=2 id2=5 ${PERM('i_client_talk_power', 10)}|id1=2 id2=6 ${PERM('i_client_talk_power', 1)}|id1=999 id2=6 ${PERM('i_client_talk_power', 1)}` });
+    const after = withClients({ channelClientFlat: `id1=2 id2=5 ${PERM('i_client_talk_power', 12)}|id1=2 id2=6 ${PERM('i_client_talk_power', 1)}|id1=4 id2=7 ${PERM('i_client_talk_power', 3)}` });
+    const r = compareSnapshots(before, after);
+    assert.deepEqual(r.objects.map((o) => [o.kind, o.id, o.name, o.client?.name, o.status, o.perms.map((p) => [p.before?.value, p.after?.value])]), [
+      ['channelClient', 2, 'Fixture Parent', 'Fünf', 'changed', [[10, 12]]],
+      ['channelClient', 4, 'Fixture Other', 'Seven', 'changed', [[undefined, 3]]],
+    ]);
+    assert.deepEqual(r.counts.channelClient, { added: 0, removed: 0, changed: 2, unchanged: 1 });
   });
 });

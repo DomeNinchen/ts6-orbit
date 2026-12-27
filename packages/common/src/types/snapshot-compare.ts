@@ -1,8 +1,11 @@
-// Comparing a TeamSpeak snapshot with the live virtual server: groups, channels and their
-// permissions, each object added / removed / changed. Read-only; secrets in the snapshot
-// (keys, password hashes, client identities) never reach this shape.
+// Comparing a TeamSpeak snapshot with the live virtual server: its settings, groups, channels, their
+// permissions and members, and the permissions of single clients. Read-only; a secret in the snapshot
+// (keys, password hashes) only ever reaches this shape as "it changed", never with a value.
 
+/** What can be brought back or set back from a snapshot. */
 export type SnapshotObjectKind = 'serverGroup' | 'channelGroup' | 'channel';
+/** Everything compared: server = the settings (one object), client = its own permissions, channelClient = those in one channel. */
+export type SnapshotCompareKind = 'server' | SnapshotObjectKind | 'client' | 'channelClient';
 
 export interface SnapshotPermValue {
   value: number;
@@ -10,11 +13,13 @@ export interface SnapshotPermValue {
   skip: boolean;
 }
 
-/** One field of a group or channel; null = not set on that side. Channel parent/position are names, not ids. */
+/** One field; null = not set on that side. Channel parent/position and default groups are names, not ids. */
 export interface SnapshotFieldChange {
   field: string;
   before: string | null;
   after: string | null;
+  /** A key, a hash, or a setting this version does not know: it differs, the values are kept back. */
+  hidden?: true;
 }
 
 export interface SnapshotPermChange {
@@ -24,15 +29,39 @@ export interface SnapshotPermChange {
   after: SnapshotPermValue | null;
 }
 
+/** A client of the server's database. uid is null for permissions whose client the snapshot no longer lists. */
+export interface SnapshotClientRef {
+  cldbid: number;
+  uid: string | null;
+  name: string;
+}
+
+/** A client in a server group, or its channel group in a channel; before/after = the group's name there, null = none. */
+export interface SnapshotMemberChange {
+  client: SnapshotClientRef;
+  before: string | null;
+  after: string | null;
+  /** Only this side's client database knows the client: it did not join or leave, it is new or was deleted. */
+  onlyIn?: 'before' | 'after';
+}
+
 /** before = the request's `source`, after = its `against` (the live server by default). */
 export interface SnapshotObjectDiff {
-  kind: SnapshotObjectKind;
+  kind: SnapshotCompareKind;
+  /** The group, channel (channelClient too) or client database id; 0 for the server. */
   id: number;
   name: string;
-  /** added = only on the "after" side, removed = only on the "before" side. */
+  /**
+   * added = only on the "after" side, removed = only on the "before" side. For client permissions
+   * that is the client, matched by its UID: one the other side does not know cannot be compared.
+   */
   status: 'added' | 'removed' | 'changed';
   fields: SnapshotFieldChange[];
   perms: SnapshotPermChange[];
+  /** Server group: its members. Channel: who holds a channel group there. */
+  members: SnapshotMemberChange[];
+  /** Kinds client and channelClient. */
+  client?: SnapshotClientRef;
 }
 
 export interface SnapshotCompareCounts {
@@ -46,7 +75,12 @@ export interface SnapshotCompareResult {
   /** The snapshot format version both sides were read in. */
   formatVersion: string;
   objects: SnapshotObjectDiff[];
-  counts: Record<SnapshotObjectKind, SnapshotCompareCounts>;
+  counts: Record<SnapshotCompareKind, SnapshotCompareCounts>;
+  /**
+   * Set when only one side holds channel group memberships (older TeamSpeak versions leave them out of
+   * a snapshot): they are then not compared, since each would look deleted.
+   */
+  channelGroupMembersOnlyIn?: { side: 'before' | 'after'; count: number };
 }
 
 /**

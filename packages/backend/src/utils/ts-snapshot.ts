@@ -1,17 +1,21 @@
 // Reading a TeamSpeak 6 server snapshot ({version, data}) and comparing two of them.
 // data = base64 of a zstd frame holding ServerQuery text: records split by '|', fields by ' ',
 // `key=value` in query escaping, sections marked by bare begin_/end_ tokens (measured on
-// 6.0.0-beta13.1, format version 3; TeamSpeak does not document it). Only groups, channels and
-// their permissions are read; the server's keys, password hashes, API key hashes and client
-// identities that a snapshot also holds are never picked up.
+// 6.0.0-beta13.1 and beta15, format version 3; TeamSpeak does not document it). Read are the server's
+// settings, groups, channels, memberships, permissions, and of a client its nickname and UID. API key
+// and channel password hashes are never picked up; of the server's own keys and password hash only a
+// digest is kept, enough to say that they changed.
+import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { tsUnescape } from '@ts6/common';
 import type {
+  SnapshotClientRef,
   SnapshotCompareCounts,
+  SnapshotCompareKind,
   SnapshotCompareResult,
   SnapshotFieldChange,
+  SnapshotMemberChange,
   SnapshotObjectDiff,
-  SnapshotObjectKind,
   SnapshotPermChange,
   SnapshotPermValue,
 } from '@ts6/common';
@@ -35,6 +39,26 @@ const CHANNEL_FIELDS = [
   'channel_banner_gfx_url', 'channel_banner_mode', 'channel_storage_quota',
 ] as const;
 
+/**
+ * The server settings shown with their value. Every other virtualserver_ field - keys, the password
+ * hash, tokens, and whatever a later beta adds - is only reported as changed.
+ */
+const SERVER_FIELDS = [
+  'name', 'name_phonetic', 'nickname', 'welcomemessage', 'maxclients', 'reserved_slots', 'flag_password',
+  'hostmessage', 'hostmessage_mode', 'hostbanner_url', 'hostbanner_gfx_url', 'hostbanner_gfx_interval', 'hostbanner_mode',
+  'hostbutton_tooltip', 'hostbutton_url', 'hostbutton_gfx_url', 'icon_id',
+  'default_server_group', 'default_channel_group', 'default_channel_admin_group',
+  'needed_identity_security_level', 'mytsid_connect_only', 'min_client_version', 'min_android_version', 'min_ios_version',
+  'codec_encryption_mode', 'weblist_enabled', 'channel_temp_delete_delay_default',
+  'min_clients_in_channel_before_forced_silence', 'priority_speaker_dimm_modificator',
+  'complain_autoban_count', 'complain_autoban_time', 'complain_remove_time',
+  'antiflood_points_tick_reduce', 'antiflood_points_needed_command_block', 'antiflood_points_needed_ip_block', 'antiflood_points_needed_plugin_block',
+  'log_client', 'log_query', 'log_channel', 'log_permissions', 'log_server', 'log_filetransfer',
+  'max_download_total_bandwidth', 'max_upload_total_bandwidth', 'download_quota', 'upload_quota', 'storage_quota',
+  'max_homebases', 'homebase_storage_quota',
+].map((f) => `virtualserver_${f}`);
+
+type Perms = Map<string, SnapshotPermValue>;
 export interface SnapshotGroup { id: number; name: string; perms: Map<string, SnapshotPermValue> }
 export interface SnapshotChannel { id: number; pid: number; order: number; fields: Record<string, string>; perms: Map<string, SnapshotPermValue> }
 export interface ParsedSnapshot {
@@ -42,8 +66,19 @@ export interface ParsedSnapshot {
   serverGroups: Map<number, SnapshotGroup>;
   channelGroups: Map<number, SnapshotGroup>;
   channels: Map<number, SnapshotChannel>;
-  /** sgid -> cldbids. Channel group memberships are not in a TS6 snapshot (measured). */
+  /** The settings in SERVER_FIELDS, as far as the snapshot names them. */
+  server: Record<string, string>;
+  /** Digests of every other server field that is not empty. */
+  serverHidden: Record<string, string>;
+  clients: Map<number, SnapshotClientRef>;
+  /** sgid -> cldbids. */
   serverGroupMembers: Map<number, number[]>;
+  /** cid -> cldbid -> cgid. In a snapshot of beta15, not in one of beta13.1 (measured). */
+  channelGroupMembers: Map<number, Map<number, number>>;
+  /** cldbid -> the client's own permissions. */
+  clientPerms: Map<number, Perms>;
+  /** cid -> cldbid -> the client's permissions in that channel. */
+  channelClientPerms: Map<number, Map<number, Perms>>;
 }
 
 /** The text inside a snapshot, or a 400 saying why it is not one this version can read. */
@@ -70,22 +105,41 @@ function permOf(kv: Record<string, string>): [string, SnapshotPermValue] | null 
   return [kv.permid, { value: Number(kv.permvalue ?? 0), negated: kv.permnegated === '1', skip: kv.permskip === '1' }];
 }
 
-/** Groups, channels and their permissions out of a snapshot's text; a 400 when its sections are not the known ones. */
+/** The entry of a map, made on first use. */
+function entry<K, V>(map: Map<K, V>, key: K, make: () => V): V {
+  if (!map.has(key)) map.set(key, make());
+  return map.get(key)!;
+}
+
+/** What is compared, out of a snapshot's text; a 400 when its sections are not the known ones. */
 export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
   const missing = REQUIRED_MARKERS.filter((m) => !new RegExp(`(^|[ |])${m}([ |]|$)`).test(text));
   if (missing.length) throw new AppError(400, `The snapshot has an unknown layout (missing: ${missing.join(', ')})`);
-  const out: ParsedSnapshot = { version, serverGroups: new Map(), channelGroups: new Map(), channels: new Map(), serverGroupMembers: new Map() };
+  const out: ParsedSnapshot = {
+    version, serverGroups: new Map(), channelGroups: new Map(), channels: new Map(), server: {}, serverHidden: {}, clients: new Map(),
+    serverGroupMembers: new Map(), channelGroupMembers: new Map(), clientPerms: new Map(), channelClientPerms: new Map(),
+  };
   let relationsOf: 'serverGroups' | 'channelGroups' = 'serverGroups';
   const channelPerms = new Map<number, Map<string, SnapshotPermValue>>();
   type Section = 'server' | 'channels' | 'clients' | 'serverGroups' | 'channelGroups' | 'relations' | 'clientFlat' | 'channelFlat' | 'channelClientFlat' | 'apikeys' | 'other';
   let section: Section = 'server';
   let group: SnapshotGroup | null = null;
-  let flatId = 0;
+  // Owner ids stand in the first record of a run only; the records after it leave them out.
+  let iid = 0;
+  let id1 = 0;
+  let id2 = 0;
   for (const record of text.split('|')) {
     const kv: Record<string, string> = {};
     for (const token of record.split(' ')) {
       if (!token) continue;
       const eq = token.indexOf('=');
+      if (section === 'server' && token.startsWith('virtualserver_')) {
+        const field = eq >= 0 ? token.slice(0, eq) : token;
+        const value = eq >= 0 ? tsUnescape(token.slice(eq + 1)) : '';
+        if (SERVER_FIELDS.includes(field)) out.server[field] = value;
+        else if (value) out.serverHidden[field] = crypto.createHash('sha256').update(value).digest('hex');
+        continue;
+      }
       if (eq >= 0) { kv[token.slice(0, eq)] = tsUnescape(token.slice(eq + 1)); continue; }
       // A bare token: a section marker, or a field without value (empty) which changes nothing here.
       switch (token) {
@@ -93,7 +147,7 @@ export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
         case 'begin_clients': section = 'clients'; break;
         case 'server_groups': section = 'serverGroups'; group = null; break;
         case 'channel_groups': section = 'channelGroups'; group = null; break;
-        case 'end_groups': if (section === 'serverGroups' || section === 'channelGroups') relationsOf = section; section = 'relations'; group = null; break;
+        case 'end_groups': if (section === 'serverGroups' || section === 'channelGroups') relationsOf = section; section = 'relations'; group = null; iid = 0; break;
         case 'client_flat': section = 'clientFlat'; break;
         case 'channel_flat': section = 'channelFlat'; break;
         case 'channel_client_flat': section = 'channelClientFlat'; break;
@@ -112,17 +166,22 @@ export function parseSnapshotText(text: string, version = '3'): ParsedSnapshot {
       }
       const perm = permOf(kv);
       if (perm && group) group.perms.set(perm[0], perm[1]);
-    } else if (section === 'relations' && relationsOf === 'serverGroups' && kv.cldbid !== undefined && kv.gid !== undefined) {
-      const gid = Number(kv.gid);
-      if (!out.serverGroupMembers.has(gid)) out.serverGroupMembers.set(gid, []);
-      out.serverGroupMembers.get(gid)!.push(Number(kv.cldbid));
-    } else if (section === 'channelFlat') {
-      if (kv.id1 !== undefined) flatId = Number(kv.id1);
+    } else if (section === 'clients' && kv.client_id !== undefined) {
+      const cldbid = Number(kv.client_id);
+      out.clients.set(cldbid, { cldbid, uid: kv.client_unique_id || null, name: kv.client_nickname ?? '' });
+    } else if (section === 'relations' && kv.cldbid !== undefined && kv.gid !== undefined) {
+      if (kv.iid !== undefined) iid = Number(kv.iid);
+      if (relationsOf === 'serverGroups') entry(out.serverGroupMembers, Number(kv.gid), () => []).push(Number(kv.cldbid));
+      else entry(out.channelGroupMembers, iid, () => new Map()).set(Number(kv.cldbid), Number(kv.gid));
+    } else if (section === 'clientFlat' || section === 'channelFlat' || section === 'channelClientFlat') {
+      if (kv.id1 !== undefined) id1 = Number(kv.id1);
+      if (kv.id2 !== undefined) id2 = Number(kv.id2);
       const perm = permOf(kv);
-      if (perm) {
-        if (!channelPerms.has(flatId)) channelPerms.set(flatId, new Map());
-        channelPerms.get(flatId)!.set(perm[0], perm[1]);
-      }
+      if (!perm) continue;
+      const perms: Perms = section === 'channelFlat' ? entry(channelPerms, id1, () => new Map())
+        : section === 'clientFlat' ? entry(out.clientPerms, id1, () => new Map())
+        : entry(entry(out.channelClientPerms, id1, () => new Map()), id2, () => new Map());
+      perms.set(perm[0], perm[1]);
     }
   }
   // TeamSpeak keeps permissions of channels that are gone; only those of listed channels count.
@@ -142,7 +201,7 @@ function samePerm(a: SnapshotPermValue, b: SnapshotPermValue): boolean {
   return a.value === b.value && a.negated === b.negated && a.skip === b.skip;
 }
 
-function permChanges(before: Map<string, SnapshotPermValue>, after: Map<string, SnapshotPermValue>): SnapshotPermChange[] {
+function permChanges(before: Perms, after: Perms): SnapshotPermChange[] {
   const out: SnapshotPermChange[] = [];
   for (const perm of new Set([...before.keys(), ...after.keys()])) {
     const b = before.get(perm) ?? null;
@@ -153,58 +212,163 @@ function permChanges(before: Map<string, SnapshotPermValue>, after: Map<string, 
   return out.sort((x, y) => x.perm.localeCompare(y.perm));
 }
 
-/** "Name (#id)" of a channel, "" for the top level, "#id" when that channel is not on this side. */
-function channelLabel(channels: Map<number, SnapshotChannel>, id: number): string {
+/** "Name (#id)", "" for id 0 (none, the top level), "#id" when this side does not list it. */
+function label(name: string | undefined, id: number): string {
   if (!id) return '';
-  const c = channels.get(id);
-  return c ? `${c.fields.channel_name} (#${id})` : `#${id}`;
+  return name === undefined ? `#${id}` : `${name} (#${id})`;
 }
 
-/** Parent and position (the channel it sorts below) as ids, so renaming a neighbour changes nothing here; shown as names. */
-function channelFields(c: SnapshotChannel): Record<string, string> {
-  return { parent: String(c.pid), below: String(c.order), ...c.fields };
+/** One object of one side in the form that is compared. */
+interface Item {
+  id: number;
+  name: string;
+  fields: Record<string, string>;
+  /** What to show instead of a field's compared value (ids are compared, names are shown). */
+  labels?: Record<string, string>;
+  hidden?: Record<string, string>;
+  perms: Perms;
+  /** By client: the group held, compared by `group`, shown as `label`. */
+  members?: Map<string, { client: SnapshotClientRef; group: number; label: string }>;
+  client?: SnapshotClientRef;
 }
+type Items = Map<string, Item>;
 
-function emptyCounts(): SnapshotCompareCounts {
-  return { added: 0, removed: 0, changed: 0, unchanged: 0 };
+/** Clients are matched by their UID: a client deleted and back again has a new database id. */
+const clientKey = (c: SnapshotClientRef) => c.uid ?? `#${c.cldbid}`;
+const clientOf = (snap: ParsedSnapshot, cldbid: number): SnapshotClientRef => snap.clients.get(cldbid) ?? { cldbid, uid: null, name: `#${cldbid}` };
+
+/** Every compared object of one side, by the key it is matched with. */
+function itemsOf(snap: ParsedSnapshot, withChannelMembers: boolean): Record<SnapshotCompareKind, Items> {
+  const groupName = (kind: 'serverGroups' | 'channelGroups', id: number) => label(snap[kind].get(id)?.name, id);
+  const membersOf = (rows: Iterable<[number, number]>, kind: 'serverGroups' | 'channelGroups'): Item['members'] => new Map([...rows].map(([cldbid, group]) => {
+    const client = clientOf(snap, cldbid);
+    return [clientKey(client), { client, group, label: groupName(kind, group) }];
+  }));
+
+  const server: Items = new Map([['0', {
+    id: 0, name: snap.server.virtualserver_name ?? '', fields: snap.server, hidden: snap.serverHidden, perms: new Map(),
+    labels: Object.fromEntries(([['default_server_group', 'serverGroups'], ['default_channel_group', 'channelGroups'], ['default_channel_admin_group', 'channelGroups']] as const)
+      .map(([f, kind]) => [`virtualserver_${f}`, groupName(kind, Number(snap.server[`virtualserver_${f}`] ?? 0))])),
+  }]]);
+  const groups = (kind: 'serverGroups' | 'channelGroups'): Items => new Map([...snap[kind].values()].map((g) => [String(g.id), {
+    id: g.id, name: g.name, fields: { name: g.name }, perms: g.perms,
+    members: kind === 'serverGroups' ? membersOf((snap.serverGroupMembers.get(g.id) ?? []).map((c) => [c, g.id]), kind) : undefined,
+  }]));
+  const channelName = (id: number) => label(snap.channels.get(id)?.fields.channel_name, id);
+  // Parent and position (the channel it sorts below) are compared as ids, so renaming a neighbour changes nothing here.
+  const channel: Items = new Map([...snap.channels.values()].map((c) => [String(c.id), {
+    id: c.id, name: c.fields.channel_name, perms: c.perms,
+    fields: { parent: String(c.pid), below: String(c.order), ...c.fields },
+    labels: { parent: channelName(c.pid), below: channelName(c.order) },
+    members: withChannelMembers ? membersOf(snap.channelGroupMembers.get(c.id) ?? [], 'channelGroups') : undefined,
+  }]));
+  const client: Items = new Map([...snap.clientPerms].map(([cldbid, perms]) => {
+    const c = clientOf(snap, cldbid);
+    return [clientKey(c), { id: cldbid, name: c.name, fields: {}, perms, client: c }];
+  }));
+  const channelClient: Items = new Map();
+  for (const [cid, clients] of snap.channelClientPerms) {
+    const ch = snap.channels.get(cid);
+    // Like the permissions of a channel that is gone, those of its clients do not count.
+    if (!ch) continue;
+    for (const [cldbid, perms] of clients) {
+      const c = clientOf(snap, cldbid);
+      channelClient.set(`${cid}/${clientKey(c)}`, { id: cid, name: ch.fields.channel_name, fields: {}, perms, client: c });
+    }
+  }
+  return { server, serverGroup: groups('serverGroups'), channelGroup: groups('channelGroups'), channel, client, channelClient };
 }
 
 /**
- * What differs between `before` (the snapshot) and `after` (the live server), matched by id:
- * a group deleted and made again under the same name is one removed and one added object.
- * Sorted by kind, then id, so the same two snapshots always give the same list.
+ * Clients without a permission are not in a side's items. One the other side has permissions for, and
+ * this side knows (its channel too), is added with none: its permissions were given or taken, the
+ * client itself is no difference.
+ */
+function addKnownClients(items: Items, other: Items, snap: ParsedSnapshot, inChannel: boolean) {
+  const byUid = new Map([...snap.clients.values()].flatMap((c) => (c.uid ? [[c.uid, c] as const] : [])));
+  for (const [key, item] of other) {
+    if (items.has(key)) continue;
+    const client = byUid.get(item.client!.uid ?? '');
+    const channel = snap.channels.get(item.id);
+    if (!client || (inChannel && !channel)) continue;
+    items.set(key, { id: inChannel ? item.id : client.cldbid, name: inChannel ? channel!.fields.channel_name : client.name, fields: {}, perms: new Map(), client });
+  }
+}
+
+function fieldChanges(b: Item | undefined, a: Item | undefined): SnapshotFieldChange[] {
+  const out: SnapshotFieldChange[] = [];
+  const shown = (o: Item | undefined, field: string) => o?.labels?.[field] ?? o?.fields[field] ?? null;
+  for (const field of new Set([...Object.keys(b?.fields ?? {}), ...Object.keys(a?.fields ?? {})])) {
+    const vb = b?.fields[field] ?? '';
+    const va = a?.fields[field] ?? '';
+    // A new or removed object lists only the fields that carry something.
+    if (b && a ? vb === va : !(vb || va) || ((vb || va) === '0' && (field === 'parent' || field === 'below'))) continue;
+    out.push({ field, before: shown(b, field), after: shown(a, field) });
+  }
+  if (b && a) {
+    for (const field of [...new Set([...Object.keys(b.hidden ?? {}), ...Object.keys(a.hidden ?? {})])].sort((x, y) => x.localeCompare(y))) {
+      if (b.hidden?.[field] !== a.hidden?.[field]) out.push({ field, before: null, after: null, hidden: true });
+    }
+  }
+  return out;
+}
+
+function memberChanges(b: Item | undefined, a: Item | undefined, known: { before: Set<string>; after: Set<string> }): SnapshotMemberChange[] {
+  const out: SnapshotMemberChange[] = [];
+  for (const key of new Set([...(b?.members?.keys() ?? []), ...(a?.members?.keys() ?? [])])) {
+    const mb = b?.members?.get(key);
+    const ma = a?.members?.get(key);
+    if (mb?.group === ma?.group) continue;
+    const onlyIn = !ma && !known.after.has(key) ? 'before' as const : !mb && !known.before.has(key) ? 'after' as const : undefined;
+    out.push({ client: (ma ?? mb)!.client, before: mb?.label ?? null, after: ma?.label ?? null, ...(onlyIn ? { onlyIn } : {}) });
+  }
+  return out.sort((x, y) => x.client.name.localeCompare(y.client.name) || x.client.cldbid - y.client.cldbid);
+}
+
+/**
+ * What differs between `before` (the snapshot) and `after` (the live server). Groups and channels are
+ * matched by id - a group deleted and made again under the same name is one removed and one added
+ * object -, clients by their UID. Sorted by kind, then id, so the same two snapshots always give the
+ * same list; clients that only one side knows come after the others of their kind.
  */
 export function compareSnapshots(before: ParsedSnapshot, after: ParsedSnapshot): SnapshotCompareResult {
+  const rows = (snap: ParsedSnapshot) => [...snap.channelGroupMembers].reduce((n, [cid, m]) => n + (snap.channels.has(cid) ? m.size : 0), 0);
+  const [rowsBefore, rowsAfter] = [rows(before), rows(after)];
+  const oneSided = !rowsBefore !== !rowsAfter;
+  const b = itemsOf(before, !oneSided);
+  const a = itemsOf(after, !oneSided);
+  for (const kind of ['client', 'channelClient'] as const) {
+    addKnownClients(b[kind], a[kind], before, kind === 'channelClient');
+    addKnownClients(a[kind], b[kind], after, kind === 'channelClient');
+  }
+
+  const known = { before: new Set([...before.clients.values()].map(clientKey)), after: new Set([...after.clients.values()].map(clientKey)) };
   const objects: SnapshotObjectDiff[] = [];
-  const counts: Record<SnapshotObjectKind, SnapshotCompareCounts> = { serverGroup: emptyCounts(), channelGroup: emptyCounts(), channel: emptyCounts() };
-
-  const compare = <T>(kind: SnapshotObjectKind, b: Map<number, T>, a: Map<number, T>, name: (o: T) => string, fields: (o: T) => Record<string, string>, perms: (o: T) => Map<string, SnapshotPermValue>) => {
-    for (const id of [...new Set([...b.keys(), ...a.keys()])].sort((x, y) => x - y)) {
-      const ob = b.get(id);
-      const oa = a.get(id);
-      const fb = ob ? fields(ob) : {};
-      const fa = oa ? fields(oa) : {};
-      const fieldChanges: SnapshotFieldChange[] = [];
-      for (const field of new Set([...Object.keys(fb), ...Object.keys(fa)])) {
-        const vb = ob ? fb[field] ?? '' : null;
-        const va = oa ? fa[field] ?? '' : null;
-        // A new or removed object lists only the fields that carry something.
-        if (vb === va || (!ob && va === '') || (!oa && vb === '') || ((!ob || !oa) && (vb ?? va) === '0' && (field === 'parent' || field === 'below'))) continue;
-        const shown = (v: string | null, side: ParsedSnapshot) => (v !== null && kind === 'channel' && (field === 'parent' || field === 'below') ? channelLabel(side.channels, Number(v)) : v);
-        fieldChanges.push({ field, before: shown(vb, before), after: shown(va, after) });
-      }
-      const permDiff = permChanges(ob ? perms(ob) : new Map(), oa ? perms(oa) : new Map());
-      const status = !ob ? 'added' : !oa ? 'removed' : fieldChanges.length || permDiff.length ? 'changed' : null;
-      if (!status) { counts[kind].unchanged++; continue; }
-      counts[kind][status]++;
-      objects.push({ kind, id, name: name((oa ?? ob)!), status, fields: fieldChanges, perms: permDiff });
+  const compare = (kind: SnapshotCompareKind): SnapshotCompareCounts => {
+    const counts: SnapshotCompareCounts = { added: 0, removed: 0, changed: 0, unchanged: 0 };
+    const found: SnapshotObjectDiff[] = [];
+    for (const key of new Set([...b[kind].keys(), ...a[kind].keys()])) {
+      const ob = b[kind].get(key);
+      const oa = a[kind].get(key);
+      const fields = fieldChanges(ob, oa);
+      const perms = permChanges(ob?.perms ?? new Map(), oa?.perms ?? new Map());
+      const members = memberChanges(ob, oa, known);
+      const status = !ob ? 'added' : !oa ? 'removed' : fields.length || perms.length || members.length ? 'changed' : null;
+      if (!status) { counts.unchanged++; continue; }
+      counts[status]++;
+      const { id, name, client } = (oa ?? ob)!;
+      found.push({ kind, id, name, status, fields, perms, members, ...(client ? { client } : {}) });
     }
+    const unmatched = (o: SnapshotObjectDiff) => Number(!!o.client && o.status !== 'changed');
+    objects.push(...found.sort((x, y) => unmatched(x) - unmatched(y) || x.id - y.id || (x.client?.cldbid ?? 0) - (y.client?.cldbid ?? 0)));
+    return counts;
   };
-
-  const groupFields = (g: SnapshotGroup) => ({ name: g.name });
-  compare('serverGroup', before.serverGroups, after.serverGroups, (g) => g.name, groupFields, (g) => g.perms);
-  compare('channelGroup', before.channelGroups, after.channelGroups, (g) => g.name, groupFields, (g) => g.perms);
-  compare('channel', before.channels, after.channels, (c) => c.fields.channel_name, channelFields, (c) => c.perms);
-
-  return { formatVersion: after.version, objects, counts };
+  const counts = {
+    server: compare('server'), serverGroup: compare('serverGroup'), channelGroup: compare('channelGroup'),
+    channel: compare('channel'), client: compare('client'), channelClient: compare('channelClient'),
+  };
+  return {
+    formatVersion: after.version, objects, counts,
+    ...(oneSided ? { channelGroupMembersOnlyIn: rowsBefore ? { side: 'before' as const, count: rowsBefore } : { side: 'after' as const, count: rowsAfter } } : {}),
+  };
 }
