@@ -32,7 +32,7 @@ const L = MODERATION_LIMITS;
 const MAY_WRITE = [requirePermission('moderation.view'), requirePermission('moderation.manage')] as const;
 
 function scope(req: Request) {
-  const vs = { serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)) };
+  const vs = { serverConfigId: Number.parseInt(String(req.params.configId)), sid: Number.parseInt(String(req.params.sid)) };
   return {
     prisma: req.app.locals.prisma as PrismaClient,
     pool: req.app.locals.connectionPool as ConnectionPool,

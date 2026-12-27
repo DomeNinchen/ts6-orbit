@@ -55,7 +55,7 @@ export interface ModerationOrigin {
 
 export function webOrigin(req: Request): ModerationOrigin {
   return {
-    serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)), sid: Number.parseInt(String(req.params.sid)),
     source: 'web', actor: req.user?.username ?? 'unknown', actorUserId: req.user?.id,
   };
 }
@@ -141,7 +141,7 @@ export function isValidModerationRetention(value: unknown): value is number {
 
 export async function getModerationRetentionDays(prisma: PrismaClient): Promise<number> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY_RETENTION } });
-  const value = row ? Number(row.value) : NaN;
+  const value = row ? Number(row.value) : Number.NaN;
   return isValidModerationRetention(value) ? value : MODERATION_RETENTION_DEFAULT_DAYS;
 }
 
