@@ -24,7 +24,11 @@ export interface SnapshotMigrateRequest {
 /** What the target's connection may not do, or what cannot come along. */
 export interface SnapshotMigrateCheck {
   /** Rights the connection lacks on the target for what is to be created; `need` is 1 for a yes/no right. */
+  /** The login may not look up its own rights: what is missing only shows in the result. */
+  rightsUnknown?: true;
   missingRights: Array<{ perm: string; need: number; has: number }>;
+  /** Permissions of the new groups and channels that the login may not give to anybody. */
+  cannotGive: string[];
   leftOut: {
     /** Members of the server groups that are to be created or are here already. */
     members: number;

@@ -1,5 +1,5 @@
 // The migration assistant against a stand-in for the target server; its answers as measured on
-// 6.0.0-beta15 (2562 = no such permission). The live run is in the PR.
+// 6.0.0-beta15 (2562 = no such permission, 1541 = too many, 2568 = missing right). The live run is in the PR.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -44,13 +44,15 @@ class Target {
       case 'whoami': return [{ client_id: '1', client_channel_id: '70' }];
       case 'servergroupadd': case 'channelgroupadd': this.created.push([command, p]); this.groups[kind].set(++this.nextId, p.name); return [{ [kind === 'server' ? 'sgid' : 'cgid']: String(this.nextId) }];
       case 'channelcreate': this.created.push([command, p]); this.channels.set(++this.nextId, { pid: p.cpid, name: p.channel_name }); return [{ cid: String(this.nextId) }];
-      case 'permget': {
-        const value = this.rights[p.permsid] === undefined ? 100 : this.rights[p.permsid];
-        if (value === null) throw Object.assign(new Error('invalid permission ID'), { code: 2562 });
-        return [{ permsid: p.permsid, permvalue: String(value) }];
-      }
       default: return [];
     }
+  }
+  async executeJsonBody(_sid: number, _command: string, { permsid }: Record<string, any>): Promise<any> {
+    const refuse = (code: number) => Object.assign(new Error('refused'), { code });
+    if (this.rights.b_client_permissionoverview_own === 0) throw refuse(2568);
+    if (permsid.length > 10) throw refuse(1541);
+    if (permsid.some((p: string) => this.rights[p] === null)) throw refuse(2562);
+    return permsid.map((p: string) => ({ permsid: p, permvalue: String(this.rights[p] ?? (p === 'b_permission_modify_power_ignore' ? 1 : 100)) }));
   }
 }
 const brief = (o: SnapshotRestoreOutcome) => [o.kind, o.name, o.status, o.reason].filter(Boolean).join(' ');
@@ -109,6 +111,17 @@ describe('checkMigration', () => {
       { perm: 'i_permission_modify_power', need: 80, has: 75 },
     ], 'not the banner right (no banner), not a right this version does not know, and no limit for a talk power of 500');
     assert.deepEqual(check.leftOut, { members: 2, channelMembers: 1, clientPermissions: 2, icons: 1 });
+    assert.deepEqual(check.cannotGive, [], 'b_permission_modify_power_ignore gives everything');
+  });
+
+  it('names what the login may not give: a permission needs its own grant, set and not above the own power', async () => {
+    const target = new Target('another');
+    Object.assign(target.rights, { b_permission_modify_power_ignore: 0, i_permission_modify_power: 80, i_needed_modify_power_client_talk_power: 0, i_needed_modify_power_icon_id: 90, i_needed_modify_power_channel_needed_modify_power: 75 });
+    assert.deepEqual((await checkMigration(target, 1, snap, all)).cannotGive, ['i_client_talk_power', 'i_icon_id']);
+    const grant = 'i_needed_modify_power_client_poke_power'; // a grant in a group: handed on only up to the own power
+    const withGrant = (value: number) => ({ ...snap, serverGroups: new Map([[9, { id: 9, name: 'G', perms: new Map([[grant, perm(value)]]) }]]) });
+    target.rights[grant] = 75;
+    for (const [value, expected] of [[80, []], [81, [grant]]] as const) assert.deepEqual((await checkMigration(target, 1, withGrant(value), [ready('serverGroup', 9)])).cannotGive, expected);
   });
 
   it('asks only for what is to be created; the snapshot for backup and comparison is always needed', async () => {
@@ -116,5 +129,12 @@ describe('checkMigration', () => {
     Object.assign(target.rights, { b_channel_create_child: 0, b_virtualserver_snapshot_create: 0 });
     const check = await checkMigration(target, 1, snap, [ready('serverGroup', 9), { ...ready('channel', 2), status: 'name-taken' }]);
     assert.deepEqual(check.missingRights, [{ perm: 'b_virtualserver_snapshot_create', need: 1, has: 0 }]);
+  });
+
+  it('says so when the login may not look up its own rights', async () => {
+    const target = new Target('another');
+    target.rights.b_client_permissionoverview_own = 0;
+    const check = await checkMigration(target, 1, snap, all);
+    assert.deepEqual([check.rightsUnknown, check.missingRights, check.leftOut.members], [true, [], 2]);
   });
 });

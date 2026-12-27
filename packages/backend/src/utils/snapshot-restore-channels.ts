@@ -24,6 +24,12 @@ const CHANNEL_CREATE_FIELDS = [
   'channel_flag_permanent', 'channel_flag_semi_permanent', 'channel_banner_gfx_url', 'channel_banner_mode',
 ] as const;
 
+/** Naming these asks for a right of its own even when it says what a new channel is anyway (measured on 6.0.0-beta15). */
+const atDefault = (f: Record<string, string>, field: string) =>
+  (field === 'channel_maxclients' && f.channel_flag_maxclients_unlimited === '1')
+  || (field === 'channel_maxfamilyclients' && (f.channel_flag_maxfamilyclients_unlimited === '1' || f.channel_flag_maxfamilyclients_inherited === '1'))
+  || (field === 'channel_banner_mode' && f.channel_banner_mode === '0' && !f.channel_banner_gfx_url);
+
 /** The deleted channels above `id` (closest first) that must come back before it; stops at one that is there, also under a new id. */
 function deletedAncestors(snap: ParsedSnapshot, now: (id: number) => CurrentId, id: number): number[] {
   const out: number[] = [];
@@ -143,7 +149,7 @@ export async function restoreChannels(
       if (opts.dryRun) { live.set(-c.id, { pid: parent, name }); outcomes.push({ ...base(c), status: 'ready', createdAs, ...extra }); continue; }
 
       const params: Record<string, unknown> = { channel_name: name, cpid: parent };
-      for (const f of CHANNEL_CREATE_FIELDS) if (c.fields[f] !== '' && c.fields[f] !== undefined) params[f] = c.fields[f];
+      for (const f of CHANNEL_CREATE_FIELDS) if (c.fields[f] !== '' && c.fields[f] !== undefined && !atDefault(c.fields, f)) params[f] = c.fields[f];
       // A channel that is neither permanent nor semi-permanent would vanish the moment it is empty.
       if (params.channel_flag_permanent !== '1' && params.channel_flag_semi_permanent !== '1') params.channel_flag_permanent = 1;
       const below = c.order === 0 ? 0 : now(c.order);

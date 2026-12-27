@@ -1693,6 +1693,9 @@
       "rights": {
         "title": "Rights of the connection",
         "ok": "The connection of the selected server has every right that is needed.",
+        "cannotGive_one": "The connection of the selected server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
+        "cannotGive_other": "The connection of the selected server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:",
+        "unknown": "The connection of the selected server may not look up its own rights (b_client_permissionoverview_own). What is missing only shows in the result.",
         "missing": "The connection of the selected server lacks these rights. What needs them will fail and is named in the result:",
         "value": "needed: {{need}}, has: {{has}}"
       },

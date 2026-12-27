@@ -1693,6 +1693,9 @@
       "rights": {
         "title": "Rechte der Verbindung",
         "ok": "Die Verbindung des ausgewählten Servers hat alle nötigen Rechte.",
+        "cannotGive_one": "Die Verbindung des ausgewählten Servers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
+        "cannotGive_other": "Die Verbindung des ausgewählten Servers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
+        "unknown": "Die Verbindung des ausgewählten Servers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",
         "missing": "Der Verbindung des ausgewählten Servers fehlen diese Rechte. Was sie braucht, schlägt fehl und wird im Ergebnis genannt:",
         "value": "nötig: {{need}}, vorhanden: {{has}}"
       },

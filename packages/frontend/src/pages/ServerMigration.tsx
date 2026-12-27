@@ -262,7 +262,14 @@ function CheckView({ check, coming }: { check: SnapshotMigrateCheck; coming: Sna
             </ul>
           </>
         )}
-        {check.missingRights.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.ok')}</p>}
+        {check.rightsUnknown && <p className="text-amber-800 dark:text-amber-500">{t('pages.serverMigration.rights.unknown')}</p>}
+        {check.cannotGive.length > 0 && (
+          <details data-testid="migrate-cannot-give">
+            <summary className="cursor-pointer text-amber-800 dark:text-amber-500">{t('pages.serverMigration.rights.cannotGive', { count: check.cannotGive.length })}</summary>
+            <p className="mt-1 text-xs font-mono break-words text-muted-foreground">{check.cannotGive.join(', ')}</p>
+          </details>
+        )}
+        {!check.rightsUnknown && check.missingRights.length + check.cannotGive.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.ok')}</p>}
       </div>
       <div className="space-y-1 text-sm" data-testid="migrate-left-out">
         <h3 className="font-medium">{t('pages.serverMigration.leftOut.title')}</h3>
