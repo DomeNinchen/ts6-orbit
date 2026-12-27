@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
 import { channelParents } from '@/lib/search';
 import { useTranslation } from 'react-i18next';
@@ -295,12 +296,13 @@ export default function Channels() {
   const saveIdleMinutes = useSaveUserSetting('channelTreeIdleMinutes');
   const idleMinutes = userSettings?.channelTreeIdleMinutes ?? CHANNEL_TREE_IDLE_MINUTES_DEFAULT;
   // One set of action dialogs for the whole tree; a row's card or right-click menu picks what opens.
-  const [clientAction, setClientAction] = useState<{ kind: Exclude<TreeActionKind, 'info'>; client: TreeClient } | null>(null);
+  const [clientAction, setClientAction] = useState<{ kind: Exclude<TreeActionKind, 'info' | 'file'>; client: TreeClient } | null>(null);
+  const navigate = useNavigate();
   const treeContext = useMemo<ClientTreeContextValue>(() => ({
     groups,
     channelName: (cid) => (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`,
-    run: (kind, client) => setClientAction({ kind, client }),
-  }), [groups, channelData]);
+    run: (kind, client) => { if (kind === 'file') navigate(`/moderation?uid=${encodeURIComponent(client.uid)}`); else setClientAction({ kind, client }); },
+  }), [groups, channelData, navigate]);
   const createChannel = useCreateChannel();
   const deleteChannel = useDeleteChannel();
   const editChannel = useEditChannel();

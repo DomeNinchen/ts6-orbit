@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams as useAddressSearchParams } from 'react-router';
+import { Link, useSearchParams as useAddressSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAddressTarget } from '@/lib/search-target';
 import { type ColumnDef } from '@tanstack/react-table';
@@ -8,7 +8,7 @@ import {
   buildBanIndex, findBanMatches,
   type BanIndex, type ClientDbAssignableGroup, type ClientDbProfile, type ClientDbSearchParams, type ClientDbSearchResult,
 } from '@ts6/common';
-import { Ban as BanIcon, Clock, Database, Download, Eye, Loader2, MoreHorizontal, RefreshCw, Trash2, X } from 'lucide-react';
+import { Ban as BanIcon, Clock, Database, Download, Eye, FolderOpen, Loader2, MoreHorizontal, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useServerStore } from '@/stores/server.store';
 import { useClientDatabaseViewStore, type ClientDbColumnId } from '@/stores/client-database.store';
@@ -156,6 +156,7 @@ interface RowActionsProps {
 function RowActions({ profile, onDetails, onBan, onDelete }: RowActionsProps) {
   const { t } = useTranslation();
   const { onlineIds } = useContext(ViewStateContext);
+  const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -167,6 +168,11 @@ function RowActions({ profile, onDetails, onBan, onDelete }: RowActionsProps) {
         <DropdownMenuItem onClick={() => onDetails(profile)}>
           <Eye className="mr-2 h-4 w-4" /> {t('pages.clientDatabase.actions.details')}
         </DropdownMenuItem>
+        {canSeeFile && profile.uid && (
+          <DropdownMenuItem asChild>
+            <Link to={`/moderation?uid=${encodeURIComponent(profile.uid)}`}><FolderOpen className="mr-2 h-4 w-4" /> {t('pages.moderation.file')}</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onBan(profile)}>
           <BanIcon className="mr-2 h-4 w-4" /> {t('pages.clientDatabase.actions.ban')}
         </DropdownMenuItem>

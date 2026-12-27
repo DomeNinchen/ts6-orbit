@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowRightLeft, Ban, Copy, Info, LogOut, MessageSquare, Shield, UserRound, Zap } from 'lucide-react';
+import { ArrowRightLeft, Ban, Copy, FolderOpen, Info, LogOut, MessageSquare, Shield, UserRound, Zap } from 'lucide-react';
 import { isBuiltinIconId } from '@ts6/common';
 import { copy } from '@/lib/copy';
 import { useAuthStore } from '@/stores/auth.store';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { clientGroups, type TreeClient, type TreeGroup } from './ClientTreeEntry';
 import { errorReason } from '@/lib/ts-errors';
 
-export type TreeActionKind = 'message' | 'poke' | 'move' | 'info' | 'groups' | 'profile' | 'kick' | 'ban';
+export type TreeActionKind = 'message' | 'poke' | 'move' | 'info' | 'groups' | 'profile' | 'file' | 'kick' | 'ban';
 
 export interface TreeAction { kind: TreeActionKind; label: string; icon: LucideIcon; destructive?: boolean }
 
@@ -42,6 +42,7 @@ export function useClientActions(client: TreeClient): TreeAction[] {
     { kind: 'info', label: t('pages.channels.actions.info'), icon: Info, allowed: true },
     { kind: 'groups', label: t('pages.channels.actions.groups'), icon: Shield, allowed: person && can('groups.members') && can('groups.view') },
     { kind: 'profile', label: t('pages.channels.actions.profile'), icon: UserRound, allowed: person && can('clients.database') },
+    { kind: 'file', label: t('pages.moderation.file'), icon: FolderOpen, allowed: person && !!client.uid && can('moderation.view') },
     { kind: 'kick', label: t('pages.channels.actions.kick'), icon: LogOut, allowed: person && can('clients.kick'), destructive: true },
     { kind: 'ban', label: t('pages.channels.actions.ban'), icon: Ban, allowed: person && can('clients.ban'), destructive: true },
   ];

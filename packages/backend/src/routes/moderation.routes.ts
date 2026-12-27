@@ -1,23 +1,23 @@
 import { Router, Request, Response } from 'express';
 import {
   MODERATION_LIMITS,
-  MODERATION_SETTINGS_DEFAULTS,
   MODERATION_WARNING_MAX_MS,
   TEMP_GROUP_OPEN_STATES,
   moderationSettingsProblem,
   tempGroupDurationProblem,
   type ModerationCaseList,
-  type ModerationPunishmentGroup,
   type ModerationSettings,
+  type ModerationSettingsView,
 } from '@ts6/common';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import {
-  caseTitle, getModerationSettings, listAssignees, openCaseOf, profileOrRefuse, readCase, readFile, setModerationSettings, toCaseSummaries, toNotes, toWarnings, WITH_COUNTS,
+  caseTitle, findKnownClients, getModerationSettings, holdsText, listAssignees, listPunishmentGroups, openCaseOf, profileOrRefuse, readCase, readFile, setModerationSettings, toCaseSummaries, toNotes, toWarnings, WITH_COUNTS,
 } from '../utils/moderation.js';
 import { isClientUid } from '../utils/moderation-history.js';
+import { groupBlocked, readServerGroupFacts } from '../utils/portal-groups.js';
 import { assertProfilesNotProtected, targetIds } from '../utils/protected-groups.js';
 import { applyRevokeResult, grantTemporaryGroup, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
 
@@ -80,8 +80,13 @@ async function assigneeFrom(req: Request): Promise<{ assigneeUserId: number | nu
 
 moderationRoutes.get('/settings', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const { prisma, vs } = scope(req);
-    res.json({ settings: await getModerationSettings(prisma, vs), defaults: MODERATION_SETTINGS_DEFAULTS });
+    const { prisma, pool, vs } = scope(req);
+    const client = pool.tryGetClient(vs.serverConfigId);
+    const facts = client && await readServerGroupFacts(prisma, client, vs.serverConfigId, vs.sid).catch(() => null);
+    res.json({
+      settings: await getModerationSettings(prisma, vs),
+      groups: facts && [...facts.regular].map(([sgid, name]) => ({ sgid, name, blocked: groupBlocked(facts, sgid) as 'default' | 'protected' | null })),
+    } satisfies ModerationSettingsView);
   } catch (err) { next(err); }
 });
 
@@ -96,14 +101,11 @@ moderationRoutes.put('/settings', requireRole('admin'), async (req: Request, res
   } catch (err) { next(err); }
 });
 
-/** The punishment groups with their names; one deleted in TeamSpeak is left out. */
+/** The punishment groups that can be given now, with their names. */
 moderationRoutes.get('/punishment-groups', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs } = scope(req);
-    const { punishmentGroupIds } = await getModerationSettings(prisma, vs);
-    if (punishmentGroupIds.length === 0) return void res.json([]);
-    const groups = await pool.getClient(vs.serverConfigId).execute(vs.sid, 'servergrouplist') as Array<{ sgid: string; name: string }>;
-    res.json(groups.filter((g) => punishmentGroupIds.includes(Number(g.sgid))).map((g): ModerationPunishmentGroup => ({ sgid: Number(g.sgid), name: g.name })));
+    res.json(await listPunishmentGroups(prisma, pool.getClient(vs.serverConfigId), vs));
   } catch (err) { next(err); }
 });
 
@@ -115,6 +117,14 @@ moderationRoutes.get('/assignees', ...MAY_WRITE, async (req: Request, res: Respo
 });
 
 // --- The file of a client ------------------------------------------------------------
+
+// ?q= (part of a name, or a unique ID); empty: the newest ones. The way to a client who has already left.
+moderationRoutes.get('/clients', requirePermission('moderation.view'), async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, vs } = scope(req);
+    res.json(await findKnownClients(prisma, vs, typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 200) : ''));
+  } catch (err) { next(err); }
+});
 
 moderationRoutes.get('/file', requirePermission('moderation.view'), async (req: Request, res: Response, next) => {
   try {
@@ -146,8 +156,8 @@ moderationRoutes.post('/notes', ...MAY_WRITE, async (req: Request, res: Response
     const { prisma, pool, vs, by } = scope(req);
     const uid = uidOf(req.body?.uid);
     const note = text(req.body.text, 'text', L.noteMax);
-    await profileOrRefuse(pool.getClient(vs.serverConfigId), vs.sid, uid);
-    const row = await prisma.moderationNote.create({ data: { ...vs, ...by, clientUid: uid, text: note } });
+    const { nickname } = await profileOrRefuse(pool.getClient(vs.serverConfigId), vs.sid, uid);
+    const row = await prisma.moderationNote.create({ data: { ...vs, ...by, clientUid: uid, clientNickname: nickname, text: note } });
     res.status(201).json((await toNotes(prisma, [row]))[0]);
   } catch (err) { next(err); }
 });
@@ -155,7 +165,7 @@ moderationRoutes.post('/notes', ...MAY_WRITE, async (req: Request, res: Response
 moderationRoutes.delete('/notes/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
-    if ((await prisma.moderationNote.deleteMany({ where: { id: idOf(req), ...vs } })).count === 0) throw new AppError(404, 'Note not found');
+    if ((await prisma.moderationNote.deleteMany({ where: { id: idOf(req), ...vs } })).count === 0) throw new AppError(404, 'Note not found', undefined, 'ENTRY_GONE');
     res.status(204).send();
   } catch (err) { next(err); }
 });
@@ -207,7 +217,7 @@ moderationRoutes.post('/warnings/:id/lift', ...MAY_WRITE, async (req: Request, r
       where: { id, ...vs, liftedAt: null }, data: { liftedAt: new Date(), liftedBy: by.createdBy, liftReason },
     });
     const row = await prisma.moderationWarning.findFirst({ where: { id, ...vs } });
-    if (!row) throw new AppError(404, 'Warning not found');
+    if (!row) throw new AppError(404, 'Warning not found', undefined, 'ENTRY_GONE');
     if (count === 0) throw new AppError(409, `${row.liftedBy} has already lifted this warning`, undefined, 'WARNING_LIFTED');
     await touch(prisma, row.caseId);
     res.json((await toWarnings(prisma, [row]))[0]);
@@ -217,7 +227,7 @@ moderationRoutes.post('/warnings/:id/lift', ...MAY_WRITE, async (req: Request, r
 moderationRoutes.delete('/warnings/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
-    if ((await prisma.moderationWarning.deleteMany({ where: { id: idOf(req), ...vs } })).count === 0) throw new AppError(404, 'Warning not found');
+    if ((await prisma.moderationWarning.deleteMany({ where: { id: idOf(req), ...vs } })).count === 0) throw new AppError(404, 'Warning not found', undefined, 'ENTRY_GONE');
     res.status(204).send();
   } catch (err) { next(err); }
 });
@@ -234,13 +244,12 @@ moderationRoutes.get('/cases', requirePermission('moderation.view'), async (req:
       ...vs,
       ...(status === 'open' || status === 'done' ? { status } : {}),
       ...(assignee === 'me' ? { assigneeUserId: req.user!.id } : assignee === 'none' ? { assigneeUserId: null } : {}),
-      ...(q && { OR: [{ title: { contains: q } }, { clientNickname: { contains: q } }, { clientUid: q }, ...(/^#?\d{1,9}$/.test(q) ? [{ id: Number(q.replace('#', '')) }] : [])] }),
     };
-    const [rows, total] = await Promise.all([
-      prisma.moderationCase.findMany({ where, include: WITH_COUNTS, orderBy: { updatedAt: 'desc' }, take: LIST_MAX }),
-      prisma.moderationCase.count({ where }),
-    ]);
-    res.json({ items: await toCaseSummaries(prisma, rows), total } satisfies ModerationCaseList);
+    const orderBy = { updatedAt: 'desc' } as const;
+    const all = await prisma.moderationCase.findMany({ where, orderBy, select: { id: true, title: true, clientNickname: true, clientUid: true } });
+    const hits = q ? all.filter((k) => holdsText(k.title, q) || holdsText(k.clientNickname, q) || k.clientUid === q || String(k.id) === q.replace('#', '')) : all;
+    const rows = await prisma.moderationCase.findMany({ where: { id: { in: hits.slice(0, LIST_MAX).map((k) => k.id) } }, include: WITH_COUNTS, orderBy });
+    res.json({ items: await toCaseSummaries(prisma, rows), total: hits.length } satisfies ModerationCaseList);
   } catch (err) { next(err); }
 });
 
@@ -331,10 +340,10 @@ moderationRoutes.post('/cases/:id/punishments', ...MAY_WRITE, async (req: Reques
     const [sgid] = targetIds([req.body?.sgid], 'sgid');
     const problem = tempGroupDurationProblem(req.body.durationMs);
     if (problem) throw new AppError(400, problem);
-    if (!(await getModerationSettings(prisma, vs)).punishmentGroupIds.includes(sgid)) {
+    const client = pool.getClient(vs.serverConfigId);
+    if (!(await listPunishmentGroups(prisma, client, vs)).some((g) => g.sgid === sgid)) {
       throw new AppError(403, 'This server group is not one of the punishment groups of this virtual server', undefined, 'NOT_A_PUNISHMENT_GROUP');
     }
-    const client = pool.getClient(vs.serverConfigId);
     const { cldbid } = await profileOrRefuse(client, vs.sid, clientUid);
     await assertProfilesNotProtected(req, client, [cldbid]);
     const row = await grantTemporaryGroup(prisma, client, {
@@ -351,7 +360,7 @@ moderationRoutes.post('/cases/:id/punishments/:punishmentId/revoke', ...MAY_WRIT
     const { prisma, pool, vs } = scope(req);
     const { id } = await ownCase(req);
     const row = await prisma.temporaryServerGroup.findFirst({ where: { id: idOf(req, 'punishmentId'), caseId: id, ...vs } });
-    if (!row) throw new AppError(404, 'This case has no such punishment');
+    if (!row) throw new AppError(404, 'This case has no such punishment', undefined, 'ENTRY_GONE');
     const updated = row.endedAt ? null : await applyRevokeResult(prisma, row, await removeMembership(pool, row));
     if (!updated) throw new AppError(409, 'This membership has already ended', undefined, 'TEMP_GROUP_ENDED');
     await touch(prisma, id);

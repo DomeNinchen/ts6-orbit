@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useClients, useKickClient, useBanClient } from '@/hooks/use-clients';
 import { useChannels } from '@/hooks/use-channels';
 import { useServerStore } from '@/stores/server.store';
@@ -16,7 +16,7 @@ import { errorReason } from '@/lib/ts-errors';
 import { clientStatus } from '@/lib/client-status';
 import { BulkUndoList } from '@/components/clients/BulkUndoList';
 import { ClientActionDialog, type ClientDialogKind, type ClientTarget } from '@/components/clients/ClientActionDialog';
-import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, Pencil, X } from 'lucide-react';
+import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, FolderOpen, Pencil, X } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 
@@ -28,7 +28,8 @@ export default function Clients() {
   const canKick = useAuthStore((s) => s.can('clients.kick'));
   const canBan = useAuthStore((s) => s.can('clients.ban'));
   const canDescribe = useAuthStore((s) => s.can('clients.manage'));
-  const canAct = canMessage || canKick || canBan;
+  const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
+  const canAct = canMessage || canKick || canBan || canSeeFile;
   const canBulk = canMove || canKick || canBan || canDescribe;
   const { data, isLoading, error } = useClients();
   // ?q= from the global search fills the table's search field.
@@ -107,6 +108,11 @@ export default function Clients() {
                     <Zap className="mr-2 h-4 w-4" /> {t('pages.clients.poke')}
                   </DropdownMenuItem>
                 )}
+                {canSeeFile && c.client_unique_identifier && (
+                  <DropdownMenuItem asChild>
+                    <Link to={`/moderation?uid=${encodeURIComponent(c.client_unique_identifier)}`}><FolderOpen className="mr-2 h-4 w-4" /> {t('pages.moderation.file')}</Link>
+                  </DropdownMenuItem>
+                )}
                 {canKick && (
                   <DropdownMenuItem onClick={() => kickClient.mutate({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.kickedName', { name: c.client_nickname })),
@@ -131,7 +137,7 @@ export default function Clients() {
     }
     return cols;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canAct, canMessage, canKick, canBan, kickClient, banClient, t]);
+  }, [canAct, canMessage, canSeeFile, canKick, canBan, kickClient, banClient, t]);
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Users} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;

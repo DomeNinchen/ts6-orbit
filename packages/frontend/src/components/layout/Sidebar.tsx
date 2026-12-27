@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
   Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, MessageSquareWarning, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
-  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award,
+  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel,
 } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogDrawerContent, DialogTitle } from '@/components/ui/dialog';
@@ -84,6 +84,7 @@ function getNavSections(t: TFunction) {
       visible: (ctx: NavContext) => ctx.hasAnyServerAccess,
       items: [
         { to: '/bans', icon: Ban, label: t('nav.items.bans'), visible: may('bans.view'), ...needsWebQuery },
+        { to: '/moderation', icon: Gavel, label: t('nav.items.moderation'), visible: may('moderation.view'), ...needsWebQuery },
         { to: '/raid-protection', icon: ShieldAlert, label: t('nav.items.raidProtection'), visible: may('clients.kick'), ...needsWebQuery },
         { to: '/tokens', icon: KeyRound, label: t('nav.items.tokens'), visible: may('tokens.manage'), ...needsWebQuery },
         // Also about who signs in to this app, on any connection or none, so it needs no WebQuery.
