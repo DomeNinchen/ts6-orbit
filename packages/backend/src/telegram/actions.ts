@@ -6,6 +6,7 @@ import { mayRole } from '../utils/role-table.js';
 import { grantCovers, grantOf } from '../utils/vs-access.js';
 import { protectedTargets } from '../utils/protected-groups.js';
 import { recordChange } from '../utils/change-log.js';
+import { banidsOf, personOf, recordModeration, type ModerationRecord } from '../utils/moderation-history.js';
 
 // What the Telegram bot does on a TeamSpeak server (issue #506, stage 2). Every action runs the same
 // checks the web routes run for the same request - the permission (mayRole), the access to the
@@ -118,12 +119,17 @@ export class TelegramActions {
     if (hit.length) throw new TelegramActionError('protected', hit.join(', '));
   }
 
+  private history(user: ActingUser, configId: number, sid: number, c: Record<string, unknown>, record: Omit<ModerationRecord, 'person'>): Promise<void> {
+    return recordModeration(this.prisma, { serverConfigId: configId, sid, source: 'telegram', actor: user.username, actorUserId: user.id }, [{ person: personOf(c), ...record }]);
+  }
+
   async kick(user: ActingUser, configId: number, sid: number, clid: number, uid: string): Promise<string> {
     const client = await this.client(user, configId, sid, 'clients.kick');
     const c = await this.target(client, sid, clid, uid);
     await this.refuseProtected(user, client, configId, sid, clid);
     await this.run(user, { configId, sid, area: 'clients', route: '/servers/:configId/vs/:sid/clients/:clid/kick', targetId: String(clid), body: { client: c.client_nickname } },
       () => client.execute(sid, 'clientkick', { clid: String(clid), reasonid: 5 }));
+    await this.history(user, configId, sid, c, { kind: 'kick' });
     return String(c.client_nickname);
   }
 
@@ -134,8 +140,9 @@ export class TelegramActions {
     await this.refuseProtected(user, client, configId, sid, clid);
     // The banned client sees the reason; who banned stays in the change log, not in front of them.
     const banreason = 'Banned via TS6 Orbit';
-    await this.run(user, { configId, sid, area: 'clients', route: '/servers/:configId/vs/:sid/clients/:clid/ban', targetId: String(clid), body: { client: c.client_nickname, time: seconds, banreason } },
+    const made = await this.run(user, { configId, sid, area: 'clients', route: '/servers/:configId/vs/:sid/clients/:clid/ban', targetId: String(clid), body: { client: c.client_nickname, time: seconds, banreason } },
       () => client.execute(sid, 'banclient', { clid: String(clid), time: seconds, banreason }));
+    await this.history(user, configId, sid, c, { kind: 'ban', reason: banreason, durationSeconds: seconds, banids: banidsOf(made) });
     return String(c.client_nickname);
   }
 
@@ -145,6 +152,7 @@ export class TelegramActions {
     await this.refuseProtected(user, client, configId, sid, clid);
     await this.run(user, { configId, sid, area: 'clients', route: '/servers/:configId/vs/:sid/clients/:clid/move', targetId: String(clid), body: { client: c.client_nickname, cid } },
       () => client.execute(sid, 'clientmove', { clid: String(clid), cid: String(cid) }));
+    await this.history(user, configId, sid, c, { kind: 'move', channelId: cid });
     return String(c.client_nickname);
   }
 
@@ -184,11 +192,12 @@ export class TelegramActions {
     user: ActingUser,
     entry: { configId: number; sid: number; area: string; route: string; targetId: string; body: Record<string, unknown> },
     action: () => Promise<unknown>,
-  ): Promise<void> {
+  ): Promise<unknown> {
     const startedAt = Date.now();
     let error: string | null = null;
+    let answer: unknown;
     try {
-      await action();
+      answer = await action();
     } catch (err: any) {
       error = String(err?.message ?? err);
     }
@@ -201,5 +210,6 @@ export class TelegramActions {
       loggedToTeamSpeak: false, changes: null,
     });
     if (error) throw new TelegramActionError('teamspeak', error);
+    return answer;
   }
 }

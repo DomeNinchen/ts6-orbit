@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { TEMP_GROUP_NOTES } from '@ts6/common';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -64,7 +65,12 @@ serverGroupRoutes.delete('/:sgid', requirePermission('groups.edit'), async (req:
     if (Number.isInteger(sgid)) {
       const where = { serverConfigId: parseInt(String(req.params.configId)), sid: getSid(req), sgid };
       await req.app.locals.prisma.protectedServerGroup.deleteMany({ where });
-      await req.app.locals.prisma.temporaryServerGroup.deleteMany({ where });
+      // A punishment stays on its moderation case, as over.
+      await req.app.locals.prisma.temporaryServerGroup.updateMany({
+        where: { ...where, caseId: { not: null }, endedAt: null },
+        data: { state: 'already-removed', error: TEMP_GROUP_NOTES.groupGone, nextAttemptAt: null, pendingNotice: null, endedAt: new Date() },
+      });
+      await req.app.locals.prisma.temporaryServerGroup.deleteMany({ where: { ...where, caseId: null } });
     }
     res.json(result);
   } catch (err) { next(err); }

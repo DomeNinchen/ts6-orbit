@@ -26,6 +26,7 @@ import { startJournalPruner } from './utils/connection-journal.js';
 import { flushChangeLog, startChangeLogPruner } from './utils/change-log.js';
 import { startBotLogPruner } from './utils/bot-log-retention.js';
 import { startBulkUndoPruner } from './utils/bulk-undo.js';
+import { startModerationPruner } from './utils/moderation-history.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
@@ -91,6 +92,7 @@ async function main() {
   startChangeLogPruner(prisma);
   startBotLogPruner(prisma);
   startBulkUndoPruner(prisma);
+  startModerationPruner(prisma);
   await loadWebhookSettings(prisma);
   startYtCookieChecker();
 

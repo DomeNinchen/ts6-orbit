@@ -38,6 +38,7 @@ import { normalizeFlowData } from './normalize-flow.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 import { loadSecrets, maskValues } from '../utils/bot-secrets.js';
 import { acquireChannelCreateLock, clientMoveTolerating770 } from '../utils/channel-create-lock.js';
+import { banidsOf, kickKind, personOf, recordModeration, whoIs, type ModerationRecord, type Person } from '../utils/moderation-history.js';
 import { isAvailableSupporter, isSupporter, parseClientList, parseSettings as parseSupportSettings } from '../utils/support-queue.js';
 
 // Raised from 100 to give Loop nodes real headroom - a loop at its default
@@ -1166,30 +1167,48 @@ export class FlowRunner {
     }
   }
 
+  /** Who a kick, ban or move is about, for the moderation file (#703). A test changes nothing, so it records nobody. */
+  private async personFor(ctx: ExecutionContext, clid: unknown): Promise<Person | null> {
+    if (ctx.trace || !clid) return null;
+    let client: WebQueryClient;
+    try { client = this.connectionPool.getBotClient(ctx.configId); } catch { return null; }
+    return whoIs(client, ctx.sid, String(clid));
+  }
+
+  private async history(ctx: ExecutionContext, record: ModerationRecord): Promise<void> {
+    if (ctx.trace) return;
+    await recordModeration(this.prisma, { serverConfigId: ctx.configId, sid: ctx.sid, source: 'flow', actor: this.getFlow(ctx.rootFlowId)?.name ?? `#${ctx.rootFlowId}` }, [record]);
+  }
+
   private async executeKick(data: KickActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const reasonMsg = await ctx.resolveTemplate(data.reasonMsg || '');
+    const person = await this.personFor(ctx, clid);
     await client.executePost(ctx.sid, 'clientkick', {
       clid,
       reasonid: data.reasonId,
       reasonmsg: reasonMsg || undefined,
     });
+    await this.history(ctx, { person, kind: kickKind(data.reasonId), reason: reasonMsg });
   }
 
   private async executeBan(data: BanActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const reason = data.reason ? await ctx.resolveTemplate(data.reason) : undefined;
-    await client.executePost(ctx.sid, 'banclient', {
+    const person = await this.personFor(ctx, clid);
+    const made = await client.executePost(ctx.sid, 'banclient', {
       clid,
       time: data.duration || 0,
       banreason: reason,
     });
+    await this.history(ctx, { person, kind: 'ban', reason, durationSeconds: data.duration, banids: banidsOf(made) });
   }
 
   private async executeMove(data: MoveActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const clid = ctx.eventField('clid');
     const cid = await ctx.resolveTemplate(data.channelId);
     await client.executePost(ctx.sid, 'clientmove', { clid, cid });
+    await this.history(ctx, { person: await this.personFor(ctx, clid), kind: 'move', channelId: cid });
     // Someone is in a channel this execution created: the query client can leave it now.
     if (ctx.createdChannels.some((c) => c.cid === String(cid))) await this.leaveCreatedChannels(ctx, client);
   }
@@ -1560,7 +1579,7 @@ export class FlowRunner {
       : [];
 
     const mutedOnly = data.mutedOnly || '';
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '', ...(mutedOnly && { '-voice': '' }) });
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-uid': '', '-times': '', '-groups': '', ...(mutedOnly && { '-voice': '' }) });
     if (!Array.isArray(clients)) return;
 
     let movedCount = 0;
@@ -1585,6 +1604,7 @@ export class FlowRunner {
       }
       try {
         await client.executePost(ctx.sid, 'clientmove', { clid: cl.clid, cid: afkCid });
+        await this.history(ctx, { person: personOf(cl), kind: 'move', channelId: afkCid });
         movedCount++;
       } catch (err) { rethrowStop(err); /* skip clients that can't be moved */ }
     }
@@ -1598,7 +1618,7 @@ export class FlowRunner {
       ? (await ctx.resolveTemplate(data.exemptGroupIds)).split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '' });
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-uid': '', '-times': '', '-groups': '' });
     if (!Array.isArray(clients)) return;
 
     let kickedCount = 0;
@@ -1612,6 +1632,7 @@ export class FlowRunner {
       }
       try {
         await client.executePost(ctx.sid, 'clientkick', { clid: cl.clid, reasonid: 5, reasonmsg: reason });
+        await this.history(ctx, { person: personOf(cl), kind: 'kick', reason });
         kickedCount++;
       } catch (err) { rethrowStop(err); /* skip */ }
     }

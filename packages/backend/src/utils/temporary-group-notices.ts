@@ -166,8 +166,8 @@ export async function processTempGroupNotices(prisma: PrismaClient, pool: Connec
       await prisma.temporaryServerGroup.update({ where: { id: row.id }, data: { pendingNotice: null } });
       continue;
     }
-    const client = row.via === 'bot' ? pool.getBotClient(row.serverConfigId) : pool.tryGetClient(row.serverConfigId);
-    if (!client) continue; // connection off: try again on a later pass
+    if (!pool.tryGetClient(row.serverConfigId)) continue; // connection off: try again on a later pass
+    const client = row.via === 'bot' ? pool.getBotClient(row.serverConfigId) : pool.getClient(row.serverConfigId);
     if (view === undefined) {
       try {
         const [list, groups] = await Promise.all([

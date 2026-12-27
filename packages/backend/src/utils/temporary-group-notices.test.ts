@@ -9,7 +9,7 @@ import {
   noticeSettingsProblem,
   renderNoticeText,
 } from '@ts6/common';
-import { noticeToSend, noticeWanted } from './temporary-group-notices.js';
+import { noticeToSend, noticeWanted, processTempGroupNotices } from './temporary-group-notices.js';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -105,4 +105,22 @@ test('what an entry should hear now', () => {
   assert.deepEqual(noticeToSend({ ...ended, endedAt: new Date(now - TEMP_GROUP_EXPIRED_NOTICE_WAIT_MS - 1) }, s, now), { drop: true });
   // switched off: no new warnings
   assert.equal(noticeToSend(base, { ...s, enabled: false }, now), null);
+});
+
+test('a switched-off connection costs its own entries the pass, not everybody\'s', async () => {
+  const row = (id: number, serverConfigId: number, pendingNotice: string) => ({
+    id, serverConfigId, sid: 1, via: 'bot', state: 'revoked', sgid: 8, cldbid: id, clientUid: 'u', clientNickname: 'c', pendingNotice,
+    expiresAt: new Date(), deadlineSetAt: new Date(), endedAt: new Date(), warnedBeforeMin: null, lastNotice: null,
+  });
+  const updated: number[] = [];
+  const prisma: any = {
+    temporaryServerGroup: { findMany: async () => [row(1, 9, 'expired'), row(2, 1, 'expired')], update: async ({ where }: any) => { updated.push(where.id); } },
+    temporaryGroupNoticeSettings: { findUnique: async () => null },
+  };
+  const asked: string[] = [];
+  const client = { execute: async (_sid: number, cmd: string) => { asked.push(cmd); return []; } };
+  const get = (id: number) => { if (id === 9) throw new Error('off'); return client; };
+  const pool: any = { tryGetClient: (id: number) => (id === 9 ? null : client), getClient: get, getBotClient: get };
+  await processTempGroupNotices(prisma, pool);
+  assert.ok(asked.includes('clientlist') || updated.includes(2), 'the entry of the other connection had its turn');
 });
