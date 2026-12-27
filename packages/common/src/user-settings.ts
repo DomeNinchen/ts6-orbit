@@ -3,6 +3,11 @@
 // frontend on everything it reads back, so a value that is broken (edited by hand, or
 // written by another version) counts as "not set" rather than breaking the page.
 
+import {
+  ACCENT_PRESETS, DARK_BASE_THEMES, DESIGNS, LIGHT_BASE_THEMES, NAV_SECTIONS,
+  type AccentPreset, type BaseTheme, type DarkBaseTheme, type Design, type LightBaseTheme, type NavSection,
+} from './webgui-look.js';
+
 /** How wide a dashboard tile is on a wide screen: 1 = a third of the row, 2 = two thirds, 3 = the whole row. */
 export type DashboardTileWidth = 1 | 2 | 3;
 
@@ -19,7 +24,25 @@ export interface DashboardLayoutSetting {
   tiles: DashboardTileSetting[];
 }
 
+/** One user's own look. null = follow the installation default, so a reset is stored too: "nothing stored" only ever means "never chosen". */
+export interface AppearanceSetting {
+  design: Design | null;
+  baseTheme: BaseTheme | null;
+  accent: AccentPreset | null;
+  /** What the header's light/dark button goes back to. */
+  lastDarkTheme: DarkBaseTheme;
+  lastLightTheme: LightBaseTheme;
+}
+
+export interface SidebarSetting {
+  /** The whole sidebar is narrowed to its icons. */
+  collapsed: boolean;
+  collapsedSections: NavSection[];
+}
+
 export interface UserSettings {
+  appearance?: AppearanceSetting;
+  sidebar?: SidebarSetting;
   dashboardLayout?: DashboardLayoutSetting;
   /** Minutes without input after which the channel tree shows a client as idle. */
   channelTreeIdleMinutes?: number;
@@ -50,6 +73,7 @@ export interface OnlineGroupChoice {
 export type OnlineGroupsSetting = Record<string, OnlineGroupChoice[]>;
 
 export const USER_SETTING_KEYS = [
+  'appearance', 'sidebar',
   'dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups',
   'channelTreeHeight', 'onlineGroupsHeight', 'botFlowsHeight', 'musicBotsHeight', 'supportQueueHeight',
   'filesHeight', 'iconsHeight', 'permissionsHeight', 'serverGroupsHeight',
@@ -130,7 +154,27 @@ function parseOnlineGroups(raw: unknown): OnlineGroupsSetting | null {
   return out;
 }
 
+const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value);
+
+function parseAppearance(raw: unknown): AppearanceSetting | null {
+  const { design, baseTheme, accent, lastDarkTheme, lastLightTheme } = (raw ?? {}) as Record<string, unknown>;
+  if (design !== null && !oneOf(DESIGNS, design)) return null;
+  if (baseTheme !== null && !oneOf([...DARK_BASE_THEMES, ...LIGHT_BASE_THEMES], baseTheme)) return null;
+  if (accent !== null && !oneOf(ACCENT_PRESETS, accent)) return null;
+  if (!oneOf(DARK_BASE_THEMES, lastDarkTheme) || !oneOf(LIGHT_BASE_THEMES, lastLightTheme)) return null;
+  return { design, baseTheme, accent, lastDarkTheme, lastLightTheme };
+}
+
+/** A section this version does not know is dropped; the rest of the choice still counts. */
+function parseSidebar(raw: unknown): SidebarSetting | null {
+  const { collapsed, collapsedSections } = (raw ?? {}) as Record<string, unknown>;
+  if (typeof collapsed !== 'boolean' || !Array.isArray(collapsedSections)) return null;
+  return { collapsed, collapsedSections: NAV_SECTIONS.filter((id) => collapsedSections.includes(id)) };
+}
+
 const PARSERS: { [K in UserSettingKey]: (raw: unknown) => UserSettings[K] | null } = {
+  appearance: parseAppearance,
+  sidebar: parseSidebar,
   dashboardLayout: parseDashboardLayout,
   channelTreeIdleMinutes: parseIdleMinutes,
   onlineGroups: parseOnlineGroups,

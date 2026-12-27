@@ -42,6 +42,7 @@ export * from './utils/permission-overview.js';
 export * from './utils/permission-action.js';
 export * from './utils/permission-whatif.js';
 export * from './widget-themes.js';
+export * from './webgui-look.js';
 export * from './user-settings.js';
 export * from './permissions.js';
 export * from './types/flow-template.js';

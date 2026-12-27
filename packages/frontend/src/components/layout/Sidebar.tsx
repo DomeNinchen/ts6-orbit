@@ -49,6 +49,7 @@ const isItemVisible = (item: any, ctx: NavContext): boolean =>
 function getNavSections(t: TFunction) {
   return [
     {
+      id: 'overview' as const,
       label: t('nav.sections.overview'),
       items: [
         { to: '/dashboard', icon: LayoutDashboard, label: t('nav.items.dashboard'), ...needsWebQuery },
@@ -57,6 +58,7 @@ function getNavSections(t: TFunction) {
       ],
     },
     {
+      id: 'management' as const,
       label: t('nav.sections.management'),
       // Channels/Clients are only meaningful once a server is actually
       // reachable - for a non-admin with zero UserServerAccess grants,
@@ -76,6 +78,7 @@ function getNavSections(t: TFunction) {
       ],
     },
     {
+      id: 'security' as const,
       label: t('nav.sections.security'),
       // Empty sections are dropped, so this one shows whenever one of its pages does.
       visible: (ctx: NavContext) => ctx.hasAnyServerAccess,
@@ -92,6 +95,7 @@ function getNavSections(t: TFunction) {
       ],
     },
     {
+      id: 'content' as const,
       label: t('nav.sections.content'),
       // Unlike the other admin-only sections, this one also has to appear for
       // non-admins, since the icon browser is readable by every role.
@@ -104,6 +108,7 @@ function getNavSections(t: TFunction) {
       ],
     },
     {
+      id: 'system' as const,
       label: t('nav.sections.system'),
       visible: (ctx: NavContext) => ctx.hasAnyServerAccess,
       items: [
@@ -116,6 +121,7 @@ function getNavSections(t: TFunction) {
       ],
     },
     {
+      id: 'automation' as const,
       label: t('nav.sections.automation'),
       visible: (ctx: NavContext) => ctx.can('bots.manage') || ctx.can('bots.approve') || ctx.can('music.manage'),
       items: [
@@ -254,13 +260,13 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
               .map((section, si) => {
                 const visibleItems = section.items.filter((item) => isItemVisible(item, navCtx));
                 if (visibleItems.length === 0) return null;
-                const isCollapsed = !sidebarCollapsed && collapsedSections[section.label];
+                const isCollapsed = !sidebarCollapsed && collapsedSections.includes(section.id);
                 return (
-                  <div key={section.label}>
+                  <div key={section.id}>
                     {si > 0 && <Separator className="my-2 bg-sidebar-border" />}
                     {!sidebarCollapsed && (
                       <button
-                        onClick={() => toggleSection(section.label)}
+                        onClick={() => toggleSection(section.id)}
                         className="flex items-center justify-between w-full px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary"
                       >
                         <span className="font-display">{section.label}</span>

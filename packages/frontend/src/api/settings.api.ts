@@ -1,3 +1,4 @@
+import type { AccentPreset, BaseTheme, Design } from '@ts6/common';
 import api from './client';
 
 export const settingsApi = {
@@ -143,23 +144,6 @@ export interface ClientIpDiagnostics {
   suggestedHops: number | null;
 }
 
-export const ACCENT_PRESETS =['violet', 'teal', 'red', 'blue', 'yellow', 'green', 'orange', 'pink', 'cyan', 'lime'] as const;
-export type AccentPreset = (typeof ACCENT_PRESETS)[number];
-
-/**
- * The structural background/surface palette - independent of (and combinable with) the
- * accent preset above. A base theme also decides whether the app renders light or dark,
- * which is why these two lists are kept separate: the UI store derives the `.dark` class
- * from which list the selected theme is in.
- */
-export const DARK_BASE_THEMES = ['command-deck', 'oled', 'graphite', 'carbon', 'frost', 'deep-forest', 'petrol'] as const;
-export const LIGHT_BASE_THEMES = ['daylight', 'paper', 'frost-light', 'chalk'] as const;
-export type BaseTheme = (typeof DARK_BASE_THEMES)[number] | (typeof LIGHT_BASE_THEMES)[number];
-
-export function isDarkBaseTheme(theme: BaseTheme): boolean {
-  return (DARK_BASE_THEMES as readonly string[]).includes(theme);
-}
-
 /**
  * The accent that suits each base theme. Only ever offered as a one-click suggestion when
  * the theme changes - never applied silently, since the accent is the user's own choice.
@@ -177,14 +161,6 @@ export const RECOMMENDED_ACCENT: Record<BaseTheme, AccentPreset> = {
   'frost-light': 'blue',
   chalk: 'yellow',
 };
-
-/**
- * The layout and typography - a third axis, independent of base theme and accent.
- * Cockpit is the original dense look (sidebar, tiles); Lounge is typographic, with a
- * two-row top navigation and ruled sections instead of cards.
- */
-export const DESIGNS = ['cockpit', 'lounge'] as const;
-export type Design = (typeof DESIGNS)[number];
 
 export interface OidcSettings {
   enabled: boolean;

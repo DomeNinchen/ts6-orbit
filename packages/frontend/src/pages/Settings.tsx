@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { rolesApi, usersApi } from '@/api/bots.api';
 import { authApi } from '@/api/auth.api';
 import { serversApi } from '@/api/servers.api';
-import { settingsApi, RECOMMENDED_ACCENT, type ScheduledRestartConfig, type OidcSettings, type OidcSettingsInput, type MusicCacheSettings, type AccentPreset, type BaseTheme, DESIGNS, type Design } from '@/api/settings.api';
+import { settingsApi, RECOMMENDED_ACCENT, type ScheduledRestartConfig, type OidcSettings, type OidcSettingsInput, type MusicCacheSettings } from '@/api/settings.api';
 import { ACCENT_PRESETS, DARK_THEME_PRESETS, LIGHT_THEME_PRESETS, accentLabel, baseThemeLabel } from '@/lib/themes';
 import { useAuthStore } from '@/stores/auth.store';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
@@ -29,7 +29,7 @@ import { TelegramTab } from '@/components/settings/TelegramTab';
 import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
-import { compareVersions, type CheckFailure, type ConnectionDiagnosis, type UserAvatarRef } from '@ts6/common';
+import { DESIGNS, compareVersions, type AccentPreset, type BaseTheme, type CheckFailure, type ConnectionDiagnosis, type Design, type UserAvatarRef } from '@ts6/common';
 import { ConnectionDiagnosisDialog } from '@/components/shared/ConnectionDiagnosisDialog';
 import { useUpdateCheck, useRecheckUpdate } from '@/hooks/use-update-check';
 import { useYtCookieCheck, useRecheckYtCookies } from '@/hooks/use-yt-cookie-check';
@@ -463,7 +463,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   if (loadError) return <LoadError error={loadError} />;
 
   // Picking a preset that already matches the installation default clears the personal
-  // override instead of pinning the same value, so a later admin change still reaches this browser.
+  // override instead of pinning the same value, so a later admin change still reaches this user.
   const pickAccent = (preset: AccentPreset) => setAccentOverride(preset === installTheme?.preset ? null : preset);
   const pickDesign = (design: Design) => setDesignOverride(design === installDesign?.design ? null : design);
 
