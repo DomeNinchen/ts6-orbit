@@ -488,7 +488,7 @@
       },
       "retention": {
         "title": "Executions: retention and limit",
-        "maxRuntimeHint": "0 to {{max}}; 0 = no limit. Counted from its start, also across a restart. An execution running longer ends as failed before its next node or when a Delay ends; a WebQuery command or HTTP call already under way still finishes.",
+        "maxRuntimeHint": "0 to {{max}}; 0 = no limit. Counted from its start, also across a restart. An execution running longer ends as failed: an HTTP call or a Delay stops right then, a TeamSpeak command already under way still finishes.",
         "maxRuntimeLabel": "Longest runtime of one execution (minutes)",
         "description": "How long the execution history of every bot flow (runs and their log lines) is kept. Applies to the whole instance; anything older is removed hourly.",
         "retentionLabel": "Retention (days)",
@@ -4112,7 +4112,34 @@
         "droppedRow_one": "{{count}} {{trigger}} trigger dropped",
         "droppedRow_other": "{{count}} {{trigger}} triggers dropped",
         "droppedDetail_one": "{{count}} trigger in this minute did not run: the flow was already running its maximum number of concurrent executions.",
-        "droppedDetail_other": "{{count}} triggers in this minute did not run: the flow was already running its maximum number of concurrent executions."
+        "droppedDetail_other": "{{count}} triggers in this minute did not run: the flow was already running its maximum number of concurrent executions.",
+        "cancel": "Cancel",
+        "cancelled": "Execution #{{id}} cancelled",
+        "cancelFailed": "The execution could not be cancelled.",
+        "rerun": "Run again",
+        "rerunOf": "Another run of #{{id}}",
+        "rerunTitle": "Run execution #{{id}} again?",
+        "rerunDescription": "The flow runs from the beginning, with the same trigger data and the way it is saved now. What this execution did already happens once more, for example messages, moves or kicks.",
+        "rerunUnchecked": "The trigger data names a person only by their client ID ({{clid}}). TeamSpeak hands these numbers out again, so it can belong to somebody else by now. Check that first if the flow kicks, bans or moves.",
+        "rerunStarted": "Flow started again",
+        "rerunFailed": "The flow was not started again.",
+        "errors": {
+          "EXECUTION_ENDED": "This execution has already ended.",
+          "RERUN_STATUS": "Only a failed, cancelled or interrupted execution can be run again.",
+          "RERUN_FLOW_OFF": "The flow is not running: switch it on first.",
+          "RERUN_SERVER_OFF": "The server connection of this flow is switched off.",
+          "RERUN_TRIGGER_GONE": "The trigger that started this execution is no longer in the flow.",
+          "RERUN_TRIGGER_UNKNOWN": "This execution is from before the trigger was saved along with it. The flow has several of this kind, so it is not known which one started it.",
+          "RERUN_BUSY": "This flow is already running its maximum number of concurrent executions.",
+          "RERUN_OTHER_CLIENT": "The ID in the trigger data belongs to \"{{name}}\" by now, no longer to the person who triggered the flow."
+        }
+      },
+      "settings": {
+        "button": "Settings",
+        "title": "Flow settings",
+        "strictLabel": "Missing variables as errors",
+        "strictHint": "On: the run ends before the action that would use a variable that does not exist, and names the node and the variable. A variable that is there but empty is no error. Also applies in the subflows this flow calls, and in the test. Off: a missing variable counts as empty.",
+        "saveHint": "Applies once you save the flow."
       },
       "versions": {
         "button": "Versions",
@@ -4468,7 +4495,7 @@
           "label": "Retry on passing errors",
           "off": "Off (one attempt)",
           "attempts": "Up to {{count}} attempts",
-          "hint": "Tries the action again only after an error that may pass by itself: no connection, a timeout, a busy server (HTTP 408/429/502/503/504), TeamSpeak's command flood limit. Waits 2 s, 4 s, 8 s, 16 s between attempts. Missing rights, a client or channel that is not there, a ban (3329) or a wrong parameter fail at once. After the last attempt the action fails as usual (on its error output if connected, otherwise the run ends); temp.attempts holds how many were made. A request that timed out may still have arrived. The wait does not survive a backend restart."
+          "hint": "Tries the action again only after an error that may pass by itself: no connection, a timeout, a busy server (HTTP 408/429/502/503/504), TeamSpeak's command flood limit. Waits 2 s, 4 s, 8 s, 16 s between attempts. Missing rights, a client or channel that is not there, a ban (3329) or a wrong parameter fail at once. After the last attempt the action fails as usual (on its error output if connected, otherwise the run ends); temp.attempts holds how many were made. A request that timed out may still have arrived: when TeamSpeak says from the second attempt on that the action is done already, that counts as success. The wait does not survive a backend restart."
         },
         "switch": {
           "caseLabel": "Case {{n}} (expression)",
@@ -5652,7 +5679,7 @@
       "approvedToast": "Approved - the flow goes on.",
       "rejectedToast": "Rejected - the flow goes on at \"rejected\".",
       "gone": "Someone else decided this approval already, or it has expired.",
-      "flowOff": "The flow was switched off meanwhile; its run was cancelled.",
+      "flowOff": "The run was cancelled meanwhile: by hand, or because the flow was switched off.",
       "decideFailed": "The decision could not be saved.",
       "status": {
         "approved": "Approved",

@@ -488,7 +488,7 @@
       },
       "retention": {
         "title": "Ausführungen: Aufbewahrung und Limit",
-        "maxRuntimeHint": "0 bis {{max}}; 0 = ohne Grenze. Gezählt ab dem Start, auch über einen Neustart hinweg. Länger laufende Ausführungen enden vor dem nächsten Knoten oder am Ende einer Verzögerung als fehlgeschlagen; ein WebQuery-Befehl oder HTTP-Aufruf, der gerade läuft, wird noch beendet.",
+        "maxRuntimeHint": "0 bis {{max}}; 0 = ohne Grenze. Gezählt ab dem Start, auch über einen Neustart hinweg. Länger laufende Ausführungen enden als fehlgeschlagen: Ein HTTP-Aufruf oder eine Verzögerung hört dann sofort auf, ein TeamSpeak-Befehl, der gerade läuft, wird noch beendet.",
         "maxRuntimeLabel": "Höchstdauer einer Ausführung (Minuten)",
         "description": "Wie lange der Ausführungsverlauf aller Bot-Flows (Ausführungen und ihre Logzeilen) aufbewahrt wird. Gilt für die ganze Instanz; Älteres wird stündlich entfernt.",
         "retentionLabel": "Aufbewahrung (Tage)",
@@ -4112,7 +4112,34 @@
         "droppedRow_one": "{{count}} {{trigger}}-Auslösung verworfen",
         "droppedRow_other": "{{count}} {{trigger}}-Auslösungen verworfen",
         "droppedDetail_one": "{{count}} Auslösung in dieser Minute wurde nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
-        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen."
+        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
+        "cancel": "Abbrechen",
+        "cancelled": "Ausführung #{{id}} abgebrochen",
+        "cancelFailed": "Die Ausführung konnte nicht abgebrochen werden.",
+        "rerun": "Erneut ausführen",
+        "rerunOf": "Erneuter Lauf von #{{id}}",
+        "rerunTitle": "Ausführung #{{id}} erneut starten?",
+        "rerunDescription": "Der Flow läuft von vorn, mit denselben Auslöserdaten und so, wie er jetzt gespeichert ist. Was diese Ausführung schon getan hat, geschieht dabei noch einmal, zum Beispiel Nachrichten, Verschiebungen oder Kicks.",
+        "rerunUnchecked": "Die Auslöserdaten nennen eine Person nur mit ihrer Client-ID ({{clid}}). TeamSpeak vergibt diese Nummern neu, sie kann also inzwischen jemand anderem gehören. Prüfe das zuerst, wenn der Flow kickt, bannt oder verschiebt.",
+        "rerunStarted": "Flow erneut gestartet",
+        "rerunFailed": "Der Flow wurde nicht erneut gestartet.",
+        "errors": {
+          "EXECUTION_ENDED": "Diese Ausführung ist schon zu Ende.",
+          "RERUN_STATUS": "Nur eine fehlgeschlagene, abgebrochene oder unterbrochene Ausführung lässt sich erneut starten.",
+          "RERUN_FLOW_OFF": "Der Flow läuft nicht: Schalte ihn zuerst ein.",
+          "RERUN_SERVER_OFF": "Die Server-Verbindung dieses Flows ist ausgeschaltet.",
+          "RERUN_TRIGGER_GONE": "Den Auslöser, der diese Ausführung gestartet hat, gibt es im Flow nicht mehr.",
+          "RERUN_TRIGGER_UNKNOWN": "Diese Ausführung stammt aus der Zeit, bevor der Auslöser mitgespeichert wurde. Der Flow hat mehrere dieser Art, daher ist nicht bekannt, welcher sie gestartet hat.",
+          "RERUN_BUSY": "Von diesem Flow läuft schon die Höchstzahl gleichzeitiger Ausführungen.",
+          "RERUN_OTHER_CLIENT": "Die ID aus den Auslöserdaten gehört inzwischen „{{name}}“ und nicht mehr der Person, die den Flow ausgelöst hat."
+        }
+      },
+      "settings": {
+        "button": "Einstellungen",
+        "title": "Einstellungen des Flows",
+        "strictLabel": "Fehlende Variablen als Fehler",
+        "strictHint": "An: Der Lauf endet vor der Aktion, die eine nicht vorhandene Variable benutzen würde, und nennt Knoten und Variable. Eine Variable, die es gibt und die leer ist, ist kein Fehler. Gilt auch in den Subflows, die dieser Flow aufruft, und im Test. Aus: Eine fehlende Variable zählt als leer.",
+        "saveHint": "Gilt, sobald du den Flow speicherst."
       },
       "versions": {
         "button": "Versionen",
@@ -4468,7 +4495,7 @@
           "label": "Bei vorübergehenden Fehlern wiederholen",
           "off": "Aus (ein Versuch)",
           "attempts": "Bis zu {{count}} Versuche",
-          "hint": "Versucht die Aktion nur nach einem Fehler erneut, der von selbst vergehen kann: keine Verbindung, Zeitüberschreitung, ein ausgelasteter Server (HTTP 408/429/502/503/504), TeamSpeaks Befehls-Flood-Grenze. Wartet 2 s, 4 s, 8 s, 16 s zwischen den Versuchen. Fehlende Rechte, ein Client oder Channel, den es nicht gibt, ein Bann (3329) oder ein falscher Parameter scheitern sofort. Nach dem letzten Versuch scheitert die Aktion wie sonst auch (am Fehlerausgang, falls verbunden, sonst endet der Lauf); temp.attempts enthält die Zahl der Versuche. Eine Anfrage mit Zeitüberschreitung kann trotzdem angekommen sein. Die Wartezeit übersteht keinen Neustart des Backends."
+          "hint": "Versucht die Aktion nur nach einem Fehler erneut, der von selbst vergehen kann: keine Verbindung, Zeitüberschreitung, ein ausgelasteter Server (HTTP 408/429/502/503/504), TeamSpeaks Befehls-Flood-Grenze. Wartet 2 s, 4 s, 8 s, 16 s zwischen den Versuchen. Fehlende Rechte, ein Client oder Channel, den es nicht gibt, ein Bann (3329) oder ein falscher Parameter scheitern sofort. Nach dem letzten Versuch scheitert die Aktion wie sonst auch (am Fehlerausgang, falls verbunden, sonst endet der Lauf); temp.attempts enthält die Zahl der Versuche. Eine Anfrage mit Zeitüberschreitung kann trotzdem angekommen sein: Meldet TeamSpeak ab dem zweiten Versuch, dass die Aktion schon erledigt ist, zählt das als Erfolg. Die Wartezeit übersteht keinen Neustart des Backends."
         },
         "switch": {
           "caseLabel": "Fall {{n}} (Ausdruck)",
@@ -5652,7 +5679,7 @@
       "approvedToast": "Bestätigt - der Flow läuft weiter.",
       "rejectedToast": "Abgelehnt - der Flow geht bei „abgelehnt“ weiter.",
       "gone": "Jemand anderes hat diese Freigabe schon entschieden, oder sie ist abgelaufen.",
-      "flowOff": "Der Flow wurde inzwischen ausgeschaltet; sein Lauf wurde abgebrochen.",
+      "flowOff": "Der Lauf wurde inzwischen abgebrochen: von Hand, oder weil der Flow ausgeschaltet wurde.",
       "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
       "status": {
         "approved": "Bestätigt",

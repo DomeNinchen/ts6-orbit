@@ -123,11 +123,13 @@ export function stepProblem(step: FlowTestStep): 'error' | 'warning' | null {
  * real one), run the editor's current graph as a test and read what it did, step by step.
  * Clicking a step selects its node; the editor marks the path on the canvas from `onResult`.
  */
-export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onResult, embedded }: {
+export function TestPanel({ botId, nodes, edges, template, strictVariables, onClose, onPick, onResult, embedded }: {
   botId: number;
   nodes: EditorNode[];
   edges: unknown[];
   template?: unknown;
+  /** The editor's unsaved switch; without it the test uses the saved one. */
+  strictVariables?: boolean;
   onClose?: () => void;
   /** Inside another dialog (template import): a bordered box, no close button. */
   embedded?: boolean;
@@ -198,7 +200,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
       } else if (type !== 'cron') {
         for (const r of rows) if (r.key.trim()) event[r.key.trim()] = r.value;
       }
-      return botsApi.test(botId, { flowData: { nodes, edges, ...(template ? { template } : {}) }, triggerNodeId: trigger!.id, event, forceBranches });
+      return botsApi.test(botId, { flowData: { nodes, edges, ...(template ? { template } : {}) }, triggerNodeId: trigger!.id, event, forceBranches, strictVariables });
     },
     onMutate: () => setNotice(null),
     onSuccess: show,
