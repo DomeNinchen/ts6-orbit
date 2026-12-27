@@ -23,8 +23,6 @@ export interface SnapshotMigrateRequest {
 
 /** What the target's connection may not do, or what cannot come along. */
 export interface SnapshotMigrateCheck {
-  /** The API key has no "manage" scope: TeamSpeak then refuses every command that creates something. */
-  keyScope?: true;
   /** Rights the connection lacks on the target for what is to be created; `need` is 1 for a yes/no right. */
   missingRights: Array<{ perm: string; need: number; has: number }>;
   leftOut: {

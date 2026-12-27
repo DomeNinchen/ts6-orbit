@@ -201,7 +201,7 @@ function References({ refs }: { refs: SnapshotGroupReference[] }) {
   );
 }
 
-function ResultView({ result }: { result: SnapshotRestoreResult }) {
+export function ResultView({ result }: { result: SnapshotRestoreResult }) {
   const { t } = useTranslation();
   const created = result.outcomes.filter((o) => o.status === 'created');
   const skipped = result.outcomes.filter((o) => o.status === 'skipped');

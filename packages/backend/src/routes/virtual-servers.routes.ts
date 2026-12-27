@@ -10,7 +10,8 @@ import type { VirtualServerDeleteResult } from '@ts6/common';
 import { backupsWithSnapshot, readBackupSnapshot } from '../utils/backups.js';
 import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts-snapshot.js';
 import type {
-  BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotRestoreRequest, SnapshotRestoreResult,
+  BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
+  SnapshotRestoreOutcome, SnapshotRestoreRequest, SnapshotRestoreResult,
   SnapshotSwitchRequest, SnapshotSwitchResult,
 } from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';

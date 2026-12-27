@@ -69,6 +69,7 @@ const Console = lazy(() => import('@/pages/Console'));
 const Instance = lazy(() => import('@/pages/Instance'));
 const Miscellaneous = lazy(() => import('@/pages/Miscellaneous'));
 const SnapshotCompare = lazy(() => import('@/pages/SnapshotCompare'));
+const ServerMigration = lazy(() => import('@/pages/ServerMigration'));
 const AdvancedServerSettings = lazy(() => import('@/pages/AdvancedServerSettings'));
 const BotList = lazy(() => import('@/pages/BotList'));
 const FlowApprovals = lazy(() => import('@/pages/FlowApprovals'));
@@ -124,6 +125,7 @@ export function App() {
               <Route path="/instance" element={<AdminRoute><WebQueryRoute><Instance /></WebQueryRoute></AdminRoute>} />
               <Route path="/miscellaneous" element={<AdminRoute><WebQueryRoute><Miscellaneous /></WebQueryRoute></AdminRoute>} />
               <Route path="/snapshot-compare" element={<AdminRoute><WebQueryRoute><SnapshotCompare /></WebQueryRoute></AdminRoute>} />
+              <Route path="/server-migration" element={<AdminRoute><WebQueryRoute><ServerMigration /></WebQueryRoute></AdminRoute>} />
               <Route path="/advanced-settings" element={<PermissionRoute permission="vserver.edit"><WebQueryRoute><AdvancedServerSettings /></WebQueryRoute></PermissionRoute>} />
               <Route path="/music-requests" element={<AdminRoute><MusicRequests /></AdminRoute>} />
               <Route path="/bots" element={<PermissionRoute permission="bots.manage"><BotList /></PermissionRoute>} />

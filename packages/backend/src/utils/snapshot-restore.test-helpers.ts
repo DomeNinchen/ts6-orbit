@@ -4,7 +4,7 @@
 export function fakePrisma(rows: Record<string, any[]> = {}) {
   const restored: any[] = [];
   const model = (name: string) => (name === 'restoredId'
-    ? { findMany: async () => [...restored], create: async ({ data }: any) => { restored.push(data); return data; } }
+    ? { findMany: async () => [...restored], create: async ({ data }: any) => { restored.push({ id: restored.length + 1, createdAt: new Date(0), ...data }); } }
     : { findMany: async () => rows[name] ?? [], findUnique: async () => rows[name]?.[0] ?? null });
   return new Proxy({}, { get: (_t, name) => model(String(name)) }) as any;
 }

@@ -19,6 +19,7 @@ const REASON_KEYS: Record<number | string, string> = {
   2566: 'errors.ts.invalidPermValue',
   2570: 'errors.ts.insufficientModifyPower',
   3329: 'errors.ts.addressBlocked',
+  5120: 'errors.reason.apiKeyScope', // measured on 6.0.0-beta15, already for serverinfo
   PROTECTED_TARGET: 'errors.protectedTarget',
   CONNECTION_UNAVAILABLE: 'errors.reason.connectionUnavailable',
   ROLE_FORBIDDEN: 'errors.reason.roleForbidden',
@@ -57,6 +58,7 @@ const REASON_KEYS: Record<number | string, string> = {
   AVATAR_TYPE: 'errors.reason.avatarType',
   AVATAR_UNREADABLE: 'errors.reason.avatarUnreadable',
   OTHER_SERVER: 'errors.reason.otherServer',
+  PASSWORDS_UNDECIDED: 'errors.reason.passwordsUndecided',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

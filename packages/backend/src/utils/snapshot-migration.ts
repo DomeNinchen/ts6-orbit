@@ -1,14 +1,13 @@
 // The migration assistant (#702): every group and channel of another server's snapshot onto a virtual
 // server, with normal commands (snapshot-restore.ts), never a deploy: what is there stays as it is.
 // Ids of the two servers have nothing to do with each other, so everything is matched by name.
-import type { SnapshotMigrateCheck, SnapshotMigrateRequest, SnapshotRestoreOutcome } from '@ts6/common';
+import type { SnapshotMigrateCheck, SnapshotMigrateRequest, SnapshotObjectKind, SnapshotRestoreOutcome } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import type { QueryClient } from './id-references.js';
 import { codeOf, restoreGroups } from './snapshot-restore.js';
 import { restoreChannels } from './snapshot-restore-channels.js';
 
-const OUT_OF_KEY_SCOPE = 5120;
 const UNKNOWN_PERMISSION = 2562;
 
 type Choices = Pick<SnapshotMigrateRequest, 'groups' | 'channels'>;
@@ -50,55 +49,50 @@ const CHANNEL_RIGHTS: Record<string, (c: SnapshotChannel) => boolean> = {
   b_channel_create_modify_with_codec_opusmusic: ({ fields: f }) => f.channel_codec === '5',
 };
 
+/** Permissions whose value may not exceed the caller's own power (2570 / 2569), whatever else it may; every other value is free. */
+const LIMITED_BY = {
+  i_permission_modify_power: ['i_permission_modify_power', 'i_channel_modify_power', 'i_channel_needed_modify_power', 'i_channel_permission_modify_power',
+    'i_channel_needed_permission_modify_power', 'i_client_needed_permission_modify_power'],
+  i_group_modify_power: ['i_group_modify_power', 'i_group_needed_modify_power', 'i_group_member_add_power', 'i_group_member_remove_power', 'i_client_permission_modify_power'],
+};
+
 /** What stands in the way, looked up before anything is created (measured on 6.0.0-beta15). */
 export async function checkMigration(client: QueryClient, sid: number, snap: ParsedSnapshot, outcomes: SnapshotRestoreOutcome[]): Promise<SnapshotMigrateCheck> {
-  const coming = outcomes.filter((o) => o.status === 'ready');
-  const objects = (kind: SnapshotRestoreOutcome['kind']) => {
-    const from: Map<number, { perms: ParsedSnapshot['clientPerms'] extends Map<number, infer P> ? P : never }> = kind === 'serverGroup' ? snap.serverGroups : kind === 'channelGroup' ? snap.channelGroups : snap.channels;
-    return coming.filter((o) => o.kind === kind).map((o) => from.get(o.oldId)!);
-  };
-  const channels = objects('channel') as SnapshotChannel[];
-  const created = [...objects('serverGroup'), ...objects('channelGroup'), ...channels];
+  const coming = <T>(kind: SnapshotObjectKind, from: Map<number, T>) => outcomes.filter((o) => o.kind === kind && o.status === 'ready').map((o) => from.get(o.oldId)!);
+  const serverGroups = coming('serverGroup', snap.serverGroups);
+  const channelGroups = coming('channelGroup', snap.channelGroups);
+  const channels = coming('channel', snap.channels);
+  const created = [...serverGroups, ...channelGroups, ...channels];
 
   // The backup before the run and the comparison after it read a snapshot too.
   const need = new Map([['b_virtualserver_snapshot_create', 1]]);
-  if (objects('serverGroup').length) need.set('b_virtualserver_servergroup_create', 1).set('b_virtualserver_servergroup_permission_list', 1);
-  if (objects('channelGroup').length) need.set('b_virtualserver_channelgroup_create', 1).set('b_virtualserver_channelgroup_permission_list', 1);
+  if (serverGroups.length) need.set('b_virtualserver_servergroup_create', 1).set('b_virtualserver_servergroup_permission_list', 1);
+  if (channelGroups.length) need.set('b_virtualserver_channelgroup_create', 1).set('b_virtualserver_channelgroup_permission_list', 1);
   if (channels.length) need.set('b_virtualserver_channel_permission_list', 1);
   for (const [perm, applies] of Object.entries(CHANNEL_RIGHTS)) if (channels.some(applies)) need.set(perm, 1);
   need.set('i_channel_create_modify_with_codec_maxquality', Math.max(0, ...channels.map((c) => Number(c.fields.channel_codec_quality) || 0)));
+  for (const [own, limited] of Object.entries(LIMITED_BY)) need.set(own, Math.max(0, ...created.flatMap((o) => limited.map((p) => o.perms.get(p)?.value ?? 0))));
 
-  const own = async (permsid: string): Promise<number | null> => {
-    try {
-      const r = await client.execute(sid, 'permget', { permsid });
-      return Number((Array.isArray(r) ? r[0] : r)?.permvalue ?? 0);
-    } catch (err) {
-      if (codeOf(err) === UNKNOWN_PERMISSION) return null; // this TeamSpeak version has no such right, so it asks for none
-      throw err;
-    }
-  };
-  // Nobody can set a permission to more than the own modify power (2570), unless allowed to ignore that.
-  if (!await own('b_permission_modify_power_ignore')) need.set('i_permission_modify_power', Math.max(0, ...created.flatMap((o) => [...o.perms.values()].map((p) => p.value))));
   const missingRights: SnapshotMigrateCheck['missingRights'] = [];
   for (const [perm, value] of need) {
-    const has = await own(perm);
-    if (has !== null && has < value && has !== -1) missingRights.push({ perm, need: value, has });
-  }
-
-  // The rights are there and the key still may not use them: only a command of that scope tells.
-  let keyScope = false;
-  if (!missingRights.some((r) => r.perm === 'b_virtualserver_snapshot_create')) {
-    try { await client.execute(sid, 'serversnapshotcreate'); } catch (err) {
-      if (codeOf(err) !== OUT_OF_KEY_SCOPE) throw err;
-      keyScope = true;
+    if (value === 0) continue;
+    try {
+      const answer = await client.execute(sid, 'permget', { permsid: perm });
+      const has = Number((Array.isArray(answer) ? answer[0] : answer)?.permvalue ?? 0);
+      if (has < value && has !== -1) missingRights.push({ perm, need: value, has });
+    } catch (err) {
+      if (codeOf(err) !== UNKNOWN_PERMISSION) throw err; // this TeamSpeak version has no such right, so it asks for none
     }
   }
 
-  const count = (m: Map<number, { size: number } | number[]>) => [...m.values()].reduce((n, x) => n + (Array.isArray(x) ? x.length : x.size), 0);
-  const icons = new Set(created.map((o) => o.perms.get('i_icon_id')?.value).filter(Boolean));
+  const sum = (sizes: number[]) => sizes.reduce((n, x) => n + x, 0);
   return {
-    ...(keyScope ? { keyScope: true as const } : {}),
     missingRights,
-    leftOut: { members: count(snap.serverGroupMembers), channelMembers: count(snap.channelGroupMembers), clientPermissions: snap.clientPerms.size + count(snap.channelClientPerms), icons: icons.size },
+    leftOut: {
+      members: sum([...snap.serverGroupMembers.values()].map((m) => m.length)),
+      channelMembers: sum([...snap.channelGroupMembers.values()].map((m) => m.size)),
+      clientPermissions: snap.clientPerms.size + sum([...snap.channelClientPerms.values()].map((m) => m.size)),
+      icons: new Set(created.map((o) => o.perms.get('i_icon_id')?.value).filter(Boolean)).size,
+    },
   };
 }
