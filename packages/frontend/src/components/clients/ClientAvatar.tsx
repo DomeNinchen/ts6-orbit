@@ -8,7 +8,7 @@ import { useServerStore } from '@/stores/server.store';
 /** A client's TeamSpeak avatar, or the first letter of the name in its place. */
 export function ClientAvatar({ uid, name, size = 24, alt = '' }: { uid: string; name: string; size?: number; alt?: string }) {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
-  const avatar = useAvatars()?.get(uid);
+  const avatar = useAvatars()?.[uid];
   const { data: blob } = useQuery({
     queryKey: ['avatar-image', c, s, avatar?.hash, avatar?.modified],
     queryFn: () => limitImageFetch(() => avatarsApi.image(c!, s!, avatar!)),

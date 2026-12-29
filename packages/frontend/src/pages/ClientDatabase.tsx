@@ -159,7 +159,7 @@ interface RowActionsProps {
 
 function RowActions({ profile, onDetails, onBan, onDelete, onDeleteAvatar }: RowActionsProps) {
   const { t } = useTranslation();
-  const hasAvatar = useAvatars()?.has(profile.uid);
+  const hasAvatar = !!useAvatars()?.[profile.uid];
   const canAvatars = useAuthStore((s) => s.can('clients.avatars'));
   const { onlineIds } = useContext(ViewStateContext);
   const canSeeFile = useAuthStore((s) => s.can('moderation.view'));

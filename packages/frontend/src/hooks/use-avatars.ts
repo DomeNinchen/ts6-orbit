@@ -1,17 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ClientAvatar } from '@ts6/common';
 import { avatarsApi } from '@/api/avatars.api';
 import { useServerStore } from '@/stores/server.store';
-
-const byUid = (avatars: ClientAvatar[]) => new Map(avatars.map((a) => [a.uid, a]));
 
 /** The avatars of the selected virtual server by unique ID. Empty without SSH access: the lists work without pictures. */
 export function useAvatars() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   return useQuery({
     queryKey: ['avatars', c, s],
-    queryFn: () => avatarsApi.list(c!, s!),
-    select: byUid,
+    // Sorted once here, not in every row that asks
+    queryFn: async () => Object.fromEntries((await avatarsApi.list(c!, s!)).map((a) => [a.uid, a])),
     enabled: !!c && !!s,
     refetchInterval: 60_000,
     retry: false,

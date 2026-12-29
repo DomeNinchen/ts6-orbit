@@ -117,7 +117,7 @@ export default function Clients() {
                     <Link to={`/moderation?uid=${encodeURIComponent(c.client_unique_identifier)}`}><FolderOpen className="mr-2 h-4 w-4" /> {t('pages.moderation.file')}</Link>
                   </DropdownMenuItem>
                 )}
-                {canAvatars && avatars?.has(c.client_unique_identifier) && (
+                {canAvatars && avatars?.[c.client_unique_identifier] && (
                   <DropdownMenuItem onClick={() => setAvatarOwner({ cldbid: Number(c.client_database_id), uid: c.client_unique_identifier, name: String(c.client_nickname) })}>
                     <ImageOff className="mr-2 h-4 w-4" /> {t('components.clientAvatar.delete')}
                   </DropdownMenuItem>

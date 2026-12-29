@@ -101,7 +101,7 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
                 <Field label={t('pages.clientDatabase.columns.lastIp')}><span className="font-mono-data">{profile.lastIp || '-'}</span></Field>
                 <Field label={t('pages.clientDatabase.columns.description')}>{profile.description || '-'}</Field>
                 <Field label={t('pages.clientDatabase.detail.avatar')}>
-                  {avatars?.has(profile.uid) ? (
+                  {avatars?.[profile.uid] ? (
                     <span className="flex flex-wrap items-center gap-2">
                       <ClientAvatar uid={profile.uid} name={profile.nickname} size={64} alt={t('components.clientAvatar.alt', { name: profile.nickname })} />
                       {canAvatars && (
