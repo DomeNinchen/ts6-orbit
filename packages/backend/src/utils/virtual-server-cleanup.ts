@@ -30,6 +30,7 @@ export function changeLogResultOf(result: VirtualServerDeleteResult, configId: n
     removed_protected_groups: c.protectedGroups,
     ended_temporary_groups: c.temporaryGroups,
     disabled_support_queues: c.supportQueues,
+    removed_support_tickets: c.tickets,
     removed_raid_protection: c.raidProtection ? 'yes' : 'no',
     disabled_rank_system: c.rankSystem ? 'yes' : 'no',
     disabled_flows: c.flowsDisabled.map((f) => f.name).join(', '),
@@ -49,7 +50,7 @@ export async function cleanUpDeletedVirtualServer({ prisma, botEngine, raid, ran
   const flows = await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid, enabled: true }, select: { id: true, name: true } });
   const queues = await prisma.supportQueue.findMany({ where: { ...vs, enabled: true }, select: { id: true } });
 
-  const [access, protectedGroups, temporaryGroups, , , , , , , supportQueues, raidProtection, , rankSystem] = await prisma.$transaction([
+  const [access, protectedGroups, temporaryGroups, , , , , , , tickets, supportQueues, raidProtection, , rankSystem] = await prisma.$transaction([
     prisma.userVirtualServerAccess.deleteMany({ where: { sid, access: { serverConfigId: configId } } }),
     prisma.protectedServerGroup.deleteMany({ where: vs }),
     // The group went with the server: an open deadline ends here, the row stays as history.
@@ -64,6 +65,8 @@ export async function cleanUpDeletedVirtualServer({ prisma, botEngine, raid, ran
     prisma.moderationDroppedComplaint.deleteMany({ where: vs }),
     prisma.moderationWarning.updateMany({ where: vs, data: { pendingNotice: null } }),
     prisma.portalChannel.deleteMany({ where: vs }),
+    // Nobody could read or answer them any more.
+    prisma.portalTicket.deleteMany({ where: vs }),
     // Switched off, not deleted: deleting a queue would take its cases (history) with it.
     prisma.supportQueue.updateMany({ where: { ...vs, enabled: true }, data: { enabled: false } }),
     prisma.raidProtection.deleteMany({ where: vs }),
@@ -84,6 +87,7 @@ export async function cleanUpDeletedVirtualServer({ prisma, botEngine, raid, ran
     protectedGroups: protectedGroups.count,
     temporaryGroups: temporaryGroups.count,
     supportQueues: supportQueues.count,
+    tickets: tickets.count,
     raidProtection: raidProtection.count > 0,
     rankSystem: rankSystem.count > 0,
     flowsDisabled: flows,

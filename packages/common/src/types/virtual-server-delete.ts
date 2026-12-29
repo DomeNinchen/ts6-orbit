@@ -8,6 +8,8 @@ export interface VirtualServerCleanup {
   temporaryGroups: number;
   /** Support queues, switched off (their cases stay as history). */
   supportQueues: number;
+  /** Support tickets from the self-service portal, deleted. */
+  tickets: number;
   /** Raid protection settings removed (incidents stay as history). */
   raidProtection: boolean;
   /** Rank system switched off (the counted times stay). */

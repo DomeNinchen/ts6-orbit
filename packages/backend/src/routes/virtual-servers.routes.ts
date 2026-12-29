@@ -21,6 +21,8 @@ import { restoreChannels } from '../utils/snapshot-restore-channels.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
 import { checkMigration, migrate, undecidedPasswords } from '../utils/snapshot-migration.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { followDeployedChannels, tsText } from '../utils/portal-channels.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const virtualServerRoutes: Router = Router({ mergeParams: true });
@@ -188,9 +190,14 @@ virtualServerRoutes.post('/:sid/snapshot/deploy', requireRole('admin'), async (r
     if (typeof data !== 'string' || data === '' || (typeof version !== 'string' && typeof version !== 'number')) {
       throw new AppError(400, 'Not a server snapshot (version and data are missing)');
     }
-    const params: Record<string, string> = { version: String(version), data };
+    // -mapping: TeamSpeak answers with the new channel ids.
+    const params: Record<string, string> = { version: String(version), data, '-mapping': '' };
     if (keepFiles === true) params['-keepfiles'] = '';
     const result = await getClient(req).executePost(sid, 'serversnapshotdeploy', params, true);
+    // The own channels of the portal (#706) stay their owners'. The snapshot is in place, so a failure here is not one of the deploy.
+    const mapping = (Array.isArray(result) ? result : []).map((r) => ({ ocid: Number(r?.ocid), ncid: Number(r?.ncid) })).filter((r) => r.ncid > 0);
+    await followDeployedChannels(req.app.locals.prisma as PrismaClient, getClient(req), parseInt(String(req.params.configId)), sid, mapping)
+      .catch((err) => console.warn(`[Portal] The own channels on ${String(req.params.configId)}/${sid} could not be found again after the snapshot: ${tsText(err)}`));
     res.json(result);
   } catch (err) { next(err); }
 });

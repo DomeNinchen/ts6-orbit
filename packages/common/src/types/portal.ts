@@ -19,6 +19,7 @@ export const PORTAL_FEATURES = [
   { id: 'rank', alwaysOn: false },
   { id: 'favorites', alwaysOn: false },
   { id: 'channel', alwaysOn: false },
+  { id: 'tickets', alwaysOn: false },
 ] as const satisfies readonly PortalFeatureDefinition[];
 
 export interface PortalFeatureDefinition {
@@ -46,6 +47,8 @@ export interface PortalFeatureRights {
   channelGroupId?: number;
   /** Function 'channel' only: an own channel nobody was in for this many days is deleted; 0 = never. */
   deleteEmptyDays?: number;
+  /** Function 'tickets' only: a closed ticket is deleted after this many days, also while the function is off. */
+  deleteClosedDays?: number;
 }
 
 /** The own settings of the function 'groups' (roadmap #30), filled in with their defaults. */
@@ -105,6 +108,12 @@ export function portalChannelProblem(b: PortalChannelBody, create: boolean): 'na
   if (password !== undefined && (!oneLine(password) || password.length > PORTAL_CHANNEL_PASSWORD_MAX)) return 'password';
   return null;
 }
+
+export const PORTAL_TICKETS_CLOSED_DAYS_DEFAULT = 365;
+export const PORTAL_TICKETS_CLOSED_DAYS_MAX = 3650;
+
+/** The own setting of the function 'tickets' (#706). */
+export const portalTicketDays = (s: PortalSettings): number => s.features.tickets?.deleteClosedDays ?? PORTAL_TICKETS_CLOSED_DAYS_DEFAULT;
 
 export type PortalGroupChangeProblem = 'notSelectable' | 'limit';
 
@@ -185,6 +194,10 @@ function featureExtrasProblem(id: string, rights: PortalFeatureRights): string |
     if (!(Number.isInteger(channelGroupId) && channelGroupId >= min)) return 'channelGroupId must be the id of a channel group';
     return Number.isInteger(deleteEmptyDays) && deleteEmptyDays >= 0 && deleteEmptyDays <= PORTAL_CHANNEL_EMPTY_DAYS_MAX ? null : `deleteEmptyDays must be a whole number from 0 to ${PORTAL_CHANNEL_EMPTY_DAYS_MAX}`;
   }
+  if (id === 'tickets') {
+    const { deleteClosedDays: days = PORTAL_TICKETS_CLOSED_DAYS_DEFAULT } = rights;
+    return Number.isInteger(days) && days >= 1 && days <= PORTAL_TICKETS_CLOSED_DAYS_MAX ? null : `deleteClosedDays must be a whole number from 1 to ${PORTAL_TICKETS_CLOSED_DAYS_MAX}`;
+  }
   if (id !== 'groups') return null;
   if (rights.selectable !== undefined && !isGroupList(rights.selectable)) return 'selectable must be a list of server group ids';
   const max = rights.maxSelected;
@@ -196,6 +209,7 @@ function featureExtrasProblem(id: string, rights: PortalFeatureRights): string |
 function featureExtras(id: string, rights: PortalFeatureRights): Partial<PortalFeatureRights> {
   if (id === 'rank') return { leaderboard: rights.leaderboard ?? false };
   if (id === 'channel') return { parentChannelId: rights.parentChannelId ?? 0, channelGroupId: rights.channelGroupId ?? 0, deleteEmptyDays: rights.deleteEmptyDays ?? 0 };
+  if (id === 'tickets') return { deleteClosedDays: rights.deleteClosedDays ?? PORTAL_TICKETS_CLOSED_DAYS_DEFAULT };
   if (id !== 'groups') return {};
   return { selectable: [...new Set(rights.selectable ?? [])], maxSelected: rights.maxSelected ?? 0 };
 }
