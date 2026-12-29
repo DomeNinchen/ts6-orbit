@@ -47,6 +47,8 @@ export interface BotConnectionInfo {
   /** Number of the automatic retry this refers to; 0 for the first attempt (Start, or boot). */
   attempt: number;
   maxAttempts: number;
+  /** The bot goes on until the server lets it in (keepReconnecting): `maxAttempts` does not apply. */
+  endless: boolean;
   /** ISO time the next automatic attempt starts; only while 'retrying'. */
   nextAttemptAt: string | null;
   kind: BotFailureKind;
@@ -91,6 +93,8 @@ export interface MusicBotSummary {
   voteSkipHint: boolean;
   /** Fair queue: requests take turns per requester instead of first come, first served. */
   fairQueue: boolean;
+  /** After the ten automatic attempts, go on every five minutes until the server lets the bot in (#705). */
+  keepReconnecting: boolean;
   /** Loudness normalization: songs and radio play at about loudnessTargetLufs; live streams stay unchanged. */
   normalizeLoudness: boolean;
   loudnessTargetLufs: number;
@@ -139,6 +143,7 @@ export interface CreateMusicBotRequest {
   voteSkipMinVotes?: number;
   voteSkipHint?: boolean;
   fairQueue?: boolean;
+  keepReconnecting?: boolean;
   normalizeLoudness?: boolean;
   loudnessTargetLufs?: number;
   clientPlatform?: ClientPlatform;
@@ -167,6 +172,7 @@ export interface UpdateMusicBotRequest {
   voteSkipMinVotes?: number;
   voteSkipHint?: boolean;
   fairQueue?: boolean;
+  keepReconnecting?: boolean;
   normalizeLoudness?: boolean;
   loudnessTargetLufs?: number;
   clientPlatform?: ClientPlatform;

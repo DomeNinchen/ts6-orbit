@@ -333,3 +333,89 @@ test('manager: after ten failed retries it gives up for good', async (t) => {
   assert.equal(run.starts, 10);
   assert.equal(manager.getConnectionInfo(1).phase, 'failed');
 });
+
+// #705: keepReconnecting
+/** `rounds` times: the pause runs out, the attempt fails, its connection is torn down. */
+async function failFor(t: any, bot: any, rounds: number, ms: number) {
+  for (let i = 0; i < rounds; i++) {
+    t.mock.timers.tick(ms);
+    t.mock.timers.tick(5000);
+    await settle();
+    bot.emit('disconnected');
+  }
+}
+
+test('manager: with keepReconnecting it goes on every five minutes after the ten retries', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { manager, bot, run } = managed();
+  manager.setKeepReconnecting(1, true);
+  bot.emit('disconnected');
+  await failFor(t, bot, 10, 30000);
+  assert.equal(run.starts, 10);
+  await failFor(t, bot, 1, 290000);
+  assert.equal(run.starts, 10, 'no attempt before the five minutes are over');
+  await failFor(t, bot, 5, 300000);
+  assert.equal(run.starts, 15);
+  const info = manager.getConnectionInfo(1);
+  assert.deepEqual([info.phase, info.endless], ['retrying', true]);
+  run.fail = false;
+  t.mock.timers.tick(300000);
+  t.mock.timers.tick(5000);
+  await settle();
+  assert.equal(manager.getConnectionInfo(1), null);
+  assert.equal(manager.reconnectState.size, 0);
+});
+
+test('manager: switching keepReconnecting revives a bot that gave up, and ends the endless attempts', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { manager, bot, run } = managed();
+  bot.emit('disconnected');
+  await failFor(t, bot, 11, 30000);
+  assert.equal(manager.getConnectionInfo(1).phase, 'failed');
+  manager.setKeepReconnecting(1, true);
+  assert.equal(manager.getConnectionInfo(1).phase, 'retrying');
+  await failFor(t, bot, 11, 300000);
+  assert.equal(run.starts, 21);
+  manager.setKeepReconnecting(1, false);
+  assert.equal(manager.getConnectionInfo(1).phase, 'failed');
+  await failFor(t, bot, 3, 300000);
+  assert.equal(run.starts, 21);
+});
+
+test('manager: a full server or a connected identity is only waited for with keepReconnecting, a wrong password never', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const [code, keep, retries] of [[1027, true, true], [521, true, true], [1027, false, false], [521, false, false],
+    [1028, true, false], [3329, true, false], [1541, true, false], [2568, true, false], [519, true, false]] as const) {
+    const { manager, bot, run } = managed();
+    manager.setKeepReconnecting(1, keep);
+    bot.start = async () => {
+      run.starts++;
+      bot._fatalError = false;
+      bot.client.emit('ts3error', { id: String(code), msg: 'refused' });
+      throw new Error('refused');
+    };
+    await outcome(manager.startBot(1));
+    bot.client.emit('disconnected');
+    await failFor(t, bot.client, 12, 300000);
+    assert.equal(run.starts, retries ? 13 : 1, `code ${code}, keepReconnecting ${keep}`);
+    assert.equal(manager.getConnectionInfo(1).phase, retries ? 'retrying' : 'failed');
+    manager.setKeepReconnecting(1, false);
+    assert.equal(manager.getConnectionInfo(1).phase, 'failed');
+    assert.equal(manager.reconnectState.size, 0);
+  }
+});
+
+test('manager: with keepReconnecting a flood refusal is waited for beyond the ten retries too', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { manager, bot, run } = managed();
+  manager.setKeepReconnecting(1, true);
+  bot.start = async () => {
+    run.starts++;
+    bot.client.emit('ts3error', { id: '3329', msg: 'you are banned', extra_msg: 'flood prevention, please try again later' });
+    throw new Error('Connection timeout');
+  };
+  bot.emit('disconnected');
+  await failFor(t, bot, 14, 300000);
+  assert.equal(run.starts, 14);
+  assert.deepEqual([manager.getConnectionInfo(1).phase, manager.getConnectionInfo(1).kind], ['retrying', 'flood']);
+});

@@ -18,7 +18,7 @@ import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
 import { AppError } from '../middleware/error-handler.js';
 import { virtualServerOfPort } from '../utils/vs-access.js';
 import { loadBlocklist, songFacts, stationFacts } from './music-blocklist.js';
-import { IDENTITY_RAISE_MAX_LEVEL, type BotConnectionInfo, type ClientPlatform, type IdentityRaiseStatus } from '@ts6/common';
+import { IDENTITY_RAISE_MAX_LEVEL, type BotConnectionInfo, type BotFailureKind, type ClientPlatform, type IdentityRaiseStatus } from '@ts6/common';
 
 /** H8: a bot identity is stored encrypted, bigints as strings. */
 const encryptIdentity = (identity: IdentityData): string =>
@@ -33,6 +33,10 @@ const PROGRESS_INTERVAL_MS = 1000;
 const MAX_RECONNECT_ATTEMPTS = 10;
 const MAX_RECONNECT_DELAY_MS = 30000;
 const RECONNECT_GRACE_PERIOD_MS = 5000;
+/** The pause between attempts of a bot with keepReconnecting, once the quick ones are used up. */
+const KEEP_RECONNECT_DELAY_MS = 300000;
+/** Refusals that pass by themselves: final for other bots, tried again slowly with keepReconnecting. */
+const PASSING_REFUSALS: readonly (BotFailureKind | null)[] = ['serverFull', 'clones'];
 // The server's flood protection (reported as a "ban") lifts by itself, but every
 // further attempt - refused ones too - counts against its limit: retrying every
 // 6 s never got through in 5 minutes, retrying every 30 s did after about 90 s.
@@ -180,6 +184,7 @@ export class VoiceBotManager extends EventEmitter {
         sidecarPort: (dbBot as any).sidecarPort ?? 9800,
         descriptionTemplate: dbBot.descriptionTemplate ?? undefined,
         idlePauseMinutes: dbBot.idlePauseMinutes,
+      keepReconnecting: dbBot.keepReconnecting,
         normalizeLoudness: dbBot.normalizeLoudness,
         loudnessTargetLufs: dbBot.loudnessTargetLufs,
         clientPlatform: dbBot.clientPlatform as ClientPlatform,
@@ -305,7 +310,7 @@ export class VoiceBotManager extends EventEmitter {
       // A fatal error (banned, ...) tears the connection down half a second
       // after it is reported - that disconnect is the end of the story, not a
       // dropped connection to retry (see the 'fatalError' handler below).
-      if (!bot.manuallyStopped && !bot.hasFatalError) {
+      if (!bot.manuallyStopped && !this.refusedForGood(bot)) {
         console.log(`[VoiceBotManager] Bot ${config.id}: unexpected disconnect, scheduling reconnect`);
         this.scheduleReconnect(config.id);
       }
@@ -338,6 +343,8 @@ export class VoiceBotManager extends EventEmitter {
     });
 
     bot.on('fatalError', (msg: string) => {
+      // Not final for this bot: the disconnect that follows plans the next attempt
+      if (!this.refusedForGood(bot)) return;
       console.error(`[VoiceBotManager] Bot ${config.id}: fatal error — ${msg}. No reconnect.`);
       this.clearReconnect(config.id);
       broadcast('music:bot:error', { botId: config.id, error: msg });
@@ -371,6 +378,7 @@ export class VoiceBotManager extends EventEmitter {
     voteSkipMinVotes?: number;
     voteSkipHint?: boolean;
     fairQueue?: boolean;
+    keepReconnecting?: boolean;
     normalizeLoudness?: boolean;
     loudnessTargetLufs?: number;
     clientPlatform?: ClientPlatform;
@@ -422,6 +430,7 @@ export class VoiceBotManager extends EventEmitter {
         voteSkipMinVotes: data.voteSkipMinVotes,
         voteSkipHint: data.voteSkipHint,
         fairQueue: data.fairQueue,
+        keepReconnecting: data.keepReconnecting,
         normalizeLoudness: data.normalizeLoudness,
         loudnessTargetLufs: data.loudnessTargetLufs,
         clientPlatform: data.clientPlatform,
@@ -450,6 +459,7 @@ export class VoiceBotManager extends EventEmitter {
       sidecarPort: 9800,
       descriptionTemplate: dbBot.descriptionTemplate ?? undefined,
       idlePauseMinutes: dbBot.idlePauseMinutes,
+      keepReconnecting: dbBot.keepReconnecting,
       normalizeLoudness: dbBot.normalizeLoudness,
       loudnessTargetLufs: dbBot.loudnessTargetLufs,
       clientPlatform: dbBot.clientPlatform as ClientPlatform,
@@ -659,25 +669,44 @@ export class VoiceBotManager extends EventEmitter {
     const kind = bot.failureKind ?? 'other';
     const reason = bot.failureReason;
     const attempt = state?.attempts ?? 0;
+    const endless = bot.currentConfig.keepReconnecting ?? false;
+    const base = { attempt, maxAttempts: MAX_RECONNECT_ATTEMPTS, endless, nextAttemptAt: null, kind, reason };
 
-    if (this.gaveUp.has(botId)) {
-      return { phase: 'failed', attempt: MAX_RECONNECT_ATTEMPTS, maxAttempts: MAX_RECONNECT_ATTEMPTS, nextAttemptAt: null, kind, reason };
-    }
+    if (this.gaveUp.has(botId)) return { ...base, phase: 'failed', attempt: MAX_RECONNECT_ATTEMPTS };
 
-    // Refused for good (banned, wrong password, server full): nothing will be tried again
-    if (bot.hasFatalError) {
-      return { phase: 'failed', attempt, maxAttempts: MAX_RECONNECT_ATTEMPTS, nextAttemptAt: null, kind, reason };
-    }
+    // Refused for good (banned, wrong password, ...): nothing will be tried again
+    if (this.refusedForGood(bot)) return { ...base, phase: 'failed' };
     if (state?.timer && state.nextAttemptAt !== null) {
-      return { phase: 'retrying', attempt, maxAttempts: MAX_RECONNECT_ATTEMPTS, nextAttemptAt: new Date(state.nextAttemptAt).toISOString(), kind, reason };
+      return { ...base, phase: 'retrying', nextAttemptAt: new Date(state.nextAttemptAt).toISOString() };
     }
     // An automatic attempt is under way (its grace pause included), or Start / boot is connecting.
     // 'error' is the half second between a failed attempt and the disconnect that
     // decides what happens next (retry or give up) - still "connecting", not "nothing".
     if (state || bot.status === 'starting' || bot.status === 'error') {
-      return { phase: 'connecting', attempt, maxAttempts: MAX_RECONNECT_ATTEMPTS, nextAttemptAt: null, kind, reason };
+      return { ...base, phase: 'connecting' };
     }
     return null;
+  }
+
+  /** The server refused the bot and waiting does not help - or this bot is not meant to wait. */
+  private refusedForGood(bot: VoiceBot): boolean {
+    return bot.hasFatalError && !(bot.currentConfig.keepReconnecting && PASSING_REFUSALS.includes(bot.failureKind));
+  }
+
+  /** The setting was saved: it also counts for a bot that has given up already, or is in its endless attempts. */
+  setKeepReconnecting(id: number, keepReconnecting: boolean): void {
+    const bot = this.bots.get(id);
+    if (!bot) return;
+    bot.updateConfig({ keepReconnecting });
+    if (keepReconnecting) {
+      const gaveUp = this.gaveUp.delete(id);
+      if ((gaveUp || bot.hasFatalError) && !bot.manuallyStopped) this.scheduleReconnect(id);
+      return;
+    }
+    const state = this.reconnectState.get(id);
+    if (!state?.timer || (!bot.hasFatalError && state.attempts <= MAX_RECONNECT_ATTEMPTS)) return;
+    this.clearReconnect(id);
+    if (!bot.hasFatalError) this.gaveUp.add(id);
   }
 
   async startBot(id: number): Promise<void> {
@@ -730,8 +759,8 @@ export class VoiceBotManager extends EventEmitter {
     if (!bot) return;
 
     // Also covers the failure path of attemptReconnect: a refused connection
-    // (banned, wrong password, server full) must not queue another attempt.
-    if (bot.hasFatalError) {
+    // (banned, wrong password, ...) must not queue another attempt.
+    if (this.refusedForGood(bot)) {
       this.clearReconnect(botId);
       return;
     }
@@ -750,7 +779,8 @@ export class VoiceBotManager extends EventEmitter {
     // and attemptReconnect catch block trigger simultaneously)
     if (state.timer || state.running) return;
 
-    if (state.attempts >= MAX_RECONNECT_ATTEMPTS) {
+    const quickOnesUsed = state.attempts >= MAX_RECONNECT_ATTEMPTS;
+    if (quickOnesUsed && !bot.currentConfig.keepReconnecting) {
       console.error(`[VoiceBotManager] Bot ${botId}: max reconnect attempts (${MAX_RECONNECT_ATTEMPTS}) reached, giving up`);
       this.gaveUp.add(botId);
       this.reconnectState.delete(botId);
@@ -767,11 +797,13 @@ export class VoiceBotManager extends EventEmitter {
       const turn = Math.max(Date.now() + delay, this.floodNextSlot.get(server) ?? 0);
       this.floodNextSlot.set(server, turn + FLOOD_ATTEMPT_SPACING_MS);
       delay = turn - Date.now();
+    } else if (quickOnesUsed || bot.hasFatalError) {
+      delay = KEEP_RECONNECT_DELAY_MS;
     } else {
       delay = Math.min(Math.pow(2, state.attempts) * 1000, MAX_RECONNECT_DELAY_MS);
     }
     state.attempts++;
-    console.log(`[VoiceBotManager] Bot ${botId}: reconnect attempt ${state.attempts}/${MAX_RECONNECT_ATTEMPTS} in ${Math.round(delay / 100) / 10}s${flood ? ' (the server\'s flood protection refused the connection, backing off slowly)' : ''}`);
+    console.log(`[VoiceBotManager] Bot ${botId}: reconnect attempt ${state.attempts}${bot.currentConfig.keepReconnecting ? '' : `/${MAX_RECONNECT_ATTEMPTS}`} in ${Math.round(delay / 100) / 10}s${flood ? ' (the server\'s flood protection refused the connection, backing off slowly)' : ''}`);
 
     state.nextAttemptAt = Date.now() + delay;
     state.timer = setTimeout(() => this.attemptReconnect(botId), delay);

@@ -37,12 +37,14 @@ export function BotConnectionNotice({ connection }: { connection: BotConnectionI
   const wait = useSecondsUntil(connection.phase === 'retrying' ? connection.nextAttemptAt : null);
   const failed = connection.phase === 'failed';
   const params = { attempt: connection.attempt, max: connection.maxAttempts };
+  // With "keep trying" there is no "of 10" to show
+  const suffix = connection.endless ? 'Endless' : '';
 
   let headline: string;
   if (connection.phase === 'connecting') {
-    headline = connection.attempt > 0 ? t(`${KEY}.connectingRetry`, params) : t(`${KEY}.connecting`);
+    headline = connection.attempt > 0 ? t(`${KEY}.connectingRetry${suffix}`, params) : t(`${KEY}.connecting`);
   } else if (connection.phase === 'retrying') {
-    headline = t(`${KEY}.retrying`, { ...params, time: formatWait(wait ?? 0) });
+    headline = t(`${KEY}.retrying${suffix}`, { ...params, time: formatWait(wait ?? 0) });
   } else {
     headline = connection.attempt >= connection.maxAttempts ? t(`${KEY}.gaveUp`, params) : t(`${KEY}.final`);
   }

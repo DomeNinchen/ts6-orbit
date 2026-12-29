@@ -27,7 +27,7 @@ test('music bot duplicate: what is copied where, and who may', async () => {
   await withBotRoutes(async ({ prisma, send }) => {
     const src = await prisma.musicBot.create({ data: {
       name: 'Radio', serverConfigId: 1, voicePort: 9987, nickname: 'DJ', serverPassword: 'sp', channelPassword: 'cp', defaultChannel: 'Music',
-      autoStart: true, volume: 30, autoplayMode: 'radio', autoplayRadioStationId: null, fairQueue: true, clientPlatform: 'Windows',
+      autoStart: true, volume: 30, autoplayMode: 'radio', autoplayRadioStationId: null, fairQueue: true, keepReconnecting: true, clientPlatform: 'Windows',
       avatarData: new Uint8Array([1, 2, 3]), avatarMimeType: 'image/png', identityData: 'secret',
     } });
     const other = await prisma.musicBot.create({ data: { name: 'Other', serverConfigId: 2 } });
@@ -40,7 +40,7 @@ test('music bot duplicate: what is copied where, and who may', async () => {
     const c = created.at(-1);
     assert.equal(c.name, 'Radio (Copy)');
     assert.deepEqual([c.serverConfigId, c.voicePort, c.serverPassword, c.channelPassword, c.defaultChannel], [1, 9987, 'sp', 'cp', 'Music']);
-    assert.deepEqual([c.autoStart, c.nickname, c.volume, c.fairQueue, c.clientPlatform, c.identity], [false, 'DJ', 30, true, 'Windows', undefined]);
+    assert.deepEqual([c.autoStart, c.nickname, c.volume, c.fairQueue, c.keepReconnecting, c.clientPlatform, c.identity], [false, 'DJ', 30, true, true, 'Windows', undefined]);
     assert.deepEqual([...c.avatar.data], [1, 2, 3]);
 
     // Same connection, another virtual server: passwords stay, the default channel goes

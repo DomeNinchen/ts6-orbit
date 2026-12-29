@@ -125,6 +125,8 @@ export interface VoiceBotConfig {
   getVideoStreamLimits?: () => Promise<VideoStreamLimits>;
   /** Live-stream rules from Settings -> Streaming, read at each live start. */
   getLiveSettings?: () => Promise<{ liveAudioEnabled: boolean; liveVideoEnabled: boolean; liveMaxMinutes: number }>;
+  /** After the ten automatic attempts, go on every five minutes instead of giving up (see VoiceBotManager.scheduleReconnect). */
+  keepReconnecting?: boolean;
   /** Loudness normalization: every song and radio station plays at about loudnessTargetLufs. Off = unchanged signal. */
   normalizeLoudness?: boolean;
   loudnessTargetLufs?: number;
