@@ -1,0 +1,145 @@
+// Server templates: what the file leaves out, and what a run would change on the target. Creating and
+// setting go through migrate and resetItems, which have their own tests; the live runs are in the PR.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { flowToTemplate } from '@ts6/common';
+import type { ServerTemplateFile } from '@ts6/common';
+import { compareSnapshots, readSnapshot, type ParsedSnapshot, type SnapshotChannel } from './ts-snapshot.js';
+import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate, templateSnapshot } from './server-template.js';
+import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
+
+const fixture = readSnapshot(JSON.parse(fs.readFileSync(new URL('./__fixtures__/snapshots/a.json', import.meta.url), 'utf8')));
+const perm = (value: number, negated = false, skip = false) => ({ value, negated, skip });
+const plain = { channel_flag_password: '0', channel_flag_default: '0', channel_flag_permanent: '1', channel_codec: '4', channel_codec_quality: '6', channel_maxclients: '-1', channel_flag_maxclients_unlimited: '1', channel_banner_mode: '0' };
+const channel = (id: number, pid: number, order: number, name: string, fields: Record<string, string> = {}, perms: SnapshotChannel['perms'] = new Map()): [number, SnapshotChannel] => {
+  const empty = Object.fromEntries(Object.keys([...fixture.channels.values()][0].fields).map((f) => [f, '']));
+  return [id, { id, pid, order, fields: { ...empty, ...plain, channel_name: name, ...fields }, perms }];
+};
+const source: ParsedSnapshot = {
+  ...fixture,
+  server: { virtualserver_name: 'Original', virtualserver_welcomemessage: 'Hi [url=client://5/abc~Bob]Bob[/url]', virtualserver_maxclients: '20', virtualserver_hostbanner_gfx_url: 'https://u:p@a.de/b.png?token=x', virtualserver_icon_id: '77', virtualserver_default_server_group: '9' },
+  serverGroups: new Map([[9, { id: 9, name: 'Team', perms: new Map([['i_client_talk_power', perm(40, true, true)], ['i_icon_id', perm(4711)]]) }], [6, { id: 6, name: 'Admin', perms: new Map([['i_icon_id', perm(300)]]) }]]),
+  channelGroups: new Map([[5, { id: 5, name: 'Chef', perms: new Map() }]]),
+  channels: new Map([
+    channel(12, 10, 0, 'Below', { channel_flag_password: '1' }),
+    channel(11, 0, 10, 'Second', { channel_banner_gfx_url: 'ts3image://a.de:9987?channel=11&path=%2Fx.png', channel_description: '![x](ts3image://a) [Lobby](channelid://10) https://b.de' }),
+    channel(10, 0, 0, 'First', { channel_flag_default: '1' }, new Map([['i_channel_needed_join_power', perm(7)]])),
+  ]),
+  serverGroupMembers: new Map([[9, [2, 3]]]), channelGroupMembers: new Map(), clientPerms: new Map(), channelClientPerms: new Map(),
+};
+const node = (id: string, type: string, config: Record<string, unknown>) => ({ id, type, config, x: 0, y: 0 });
+const flow = {
+  name: 'Flow',
+  asTemplate: async (prepare: (f: any) => void) => {
+    const data = { nodes: [node('a', 'action_move', { cid: '12' }), node('b', 'action_groupRemove', { groupId: '9' }), node('c', 'condition', { expression: 'event.ctid == 11' }), node('d', 'action_voiceStop', { botId: '9' }), node('e', 'action_idleKicker', { exemptGroupIds: '6,999' })], edges: [] };
+    prepare(data);
+    return flowToTemplate(data, { name: 'Flow' }).template;
+  },
+};
+const exported = () => exportServerTemplate(source, 'My template', true, [flow]);
+
+describe('exportServerTemplate', () => {
+  it('holds no client, secret, picture or id of the server and says what is missing', async () => {
+    const { template, leftOut } = await exported();
+    const text = JSON.stringify(template);
+    assert.doesNotMatch(text, /Bob~|client:|channelid:|ts3image|4711|u:p@|token=x|"77"|999/);
+    assert.deepEqual(leftOut, { members: 2, channelMembers: 0, clientPermissions: 0, passwords: 1, icons: 1, banners: 1, links: 3, flows: [] });
+    assert.deepEqual(template.channels.map((c) => [c.ref, c.parent, c.fields.channel_name, c.password, c.default]), [[1000001, 0, 'First', undefined, true], [1000002, 1000001, 'Below', true, undefined], [1000003, 0, 'Second', undefined, undefined]]);
+    assert.equal(template.channels[2].fields.channel_description, ' Lobby https://b.de');
+    assert.deepEqual(template.server, { settings: { virtualserver_welcomemessage: 'Hi Bob', virtualserver_maxclients: '20', virtualserver_hostbanner_gfx_url: 'https://a.de/b.png?token=' }, defaultServerGroup: 1000001 });
+  });
+
+  it('is read back as the same groups and channels', async () => {
+    const template = readServerTemplate(JSON.parse(JSON.stringify((await exported()).template)));
+    const { objects } = compareSnapshots(source, templateSnapshot(template), true);
+    assert.deepEqual(objects.filter((o) => o.kind !== 'server').map((o) => [o.name, ...o.fields.map((f) => f.field), ...o.perms.map((p) => p.perm)]), [['Team', 'i_icon_id'], ['Second', 'channel_description', 'channel_banner_gfx_url']]);
+  });
+});
+
+it('readServerTemplate refuses what could not come out of an export', async () => {
+  const { template } = await exported();
+  const refused = (change: (t: any) => void) => {
+    const t = JSON.parse(JSON.stringify(template));
+    change(t);
+    assert.throws(() => readServerTemplate(t), { code: 'TEMPLATE_INVALID' });
+  };
+  refused((t) => { t.format = 'x'; });
+  refused((t) => { t.formatVersion = 2; });
+  refused((t) => { t.serverGroups[0].perms['a b'] = 1; });
+  refused((t) => { t.serverGroups[0].perms.b_x = '1'; });
+  refused((t) => { t.serverGroups[1].name = t.serverGroups[0].name; });
+  refused((t) => { t.channelGroups[0].ref = 5; });
+  refused((t) => { t.channels[0].fields.channel_password = 'x'; });
+  refused((t) => { t.channels.reverse(); });
+  refused((t) => { t.server.settings.virtualserver_password = 'x'; });
+  refused((t) => { t.server.defaultServerGroup = 1000099; });
+  refused((t) => { t.flows[0].flow.nodes[0].type = 'x'; });
+  assert.doesNotThrow(() => readServerTemplate(template));
+});
+
+describe('applyServerTemplate', () => {
+  const target = (channels: ParsedSnapshot['channels']): ParsedSnapshot => ({
+    ...source, server: { virtualserver_name: 'New', virtualserver_maxclients: '20', virtualserver_default_server_group: '8' }, channels, channelGroups: new Map(),
+    serverGroups: new Map([[70, { id: 70, name: 'Team', perms: new Map([['i_client_talk_power', perm(40)], ['b_old', perm(1)], ['i_icon_id', perm(5000)]]) }]]),
+  });
+  const apply = async (template: ServerTemplateFile, live: ParsedSnapshot, dryRun = true) => {
+    const sent: Array<[string, any]> = [];
+    const client = { execute: async (_sid: number, command: string, p: any = {}): Promise<any> => {
+      if (command === 'servergrouplist') return [...live.serverGroups.values()].map((g) => ({ sgid: String(g.id), name: g.name, type: '1' }));
+      if (command === 'channellist') return [...live.channels.values()].map((c) => ({ cid: String(c.id), pid: String(c.pid), channel_name: c.fields.channel_name }));
+      const server = serverAnswer(command, 'target');
+      if (server) return server;
+      if (!command.endsWith('list')) sent.push([command, p]);
+      const id = ({ channelcreate: 'cid', servergroupadd: 'sgid', channelgroupadd: 'cgid' } as Record<string, string>)[command];
+      return id ? { [id]: String(100 + sent.length) } : [];
+    } };
+    return { ...await applyServerTemplate(client, fakePrisma(), 1, 1, template, async () => live, { dryRun, username: 'x', server: true, channels: [{ id: 1000002, password: 'new' }] }), sent };
+  };
+  const there = new Map([channel(4, 0, 0, 'Second'), channel(5, 0, 4, 'First', { channel_maxclients: '5' }), channel(6, 5, 0, 'Below'), channel(3, 0, 5, 'Default Channel', { channel_flag_default: '1' })]);
+
+  it('says what it would create and change, and changes nothing', async () => {
+    const { template } = await exported();
+    const { result, sent, aligned } = await apply(template, target(there));
+    assert.deepEqual(sent, []);
+    assert.deepEqual(result.outcomes.filter((o) => o.status === 'ready').map((o) => o.name), ['Admin', 'Chef']);
+    assert.deepEqual([result.leftover, result.passwords], [['Default Channel'], [1000002]]);
+    assert.deepEqual(result.changes.map((c) => [c.name, c.key, c.to === null || typeof c.to === 'string' ? c.to : c.to.value]), [
+      ['Team', 'i_client_talk_power', 40], ['Team', 'b_old', null], // its own picture is none of the template's business
+      ['First', 'i_channel_needed_join_power', 7], ['Second', 'channel_description', ' Lobby https://b.de'],
+      ['Below', 'channel_flag_password', '1'], ['First', 'channel_flag_default', '1'], ['First', 'below', ''], // "Second" is right below it then
+      ['', 'virtualserver_welcomemessage', 'Hi Bob'], ['', 'virtualserver_hostbanner_gfx_url', 'https://a.de/b.png?token='], ['', 'virtualserver_default_server_group', 'Team'],
+    ]);
+    assert.deepEqual([...aligned[0].perms.keys()], ['i_client_talk_power']);
+  });
+
+  it('sends each change with the ids of the target', async () => {
+    const { template } = await exported();
+    const { sent } = await apply(template, target(there), false);
+    for (const line of [
+      ['servergroupaddperm', { sgid: 70, permsid: 'i_client_talk_power', permvalue: 40, permnegated: 1, permskip: 1 }], ['channeledit', { cid: 6, channel_password: 'new' }],
+      ['channeledit', { cid: 5, channel_flag_default: 1 }], ['channeledit', { cid: 5, channel_order: 0 }], ['serveredit', { virtualserver_default_server_group: 70 }],
+    ]) assert.ok(sent.some((s) => JSON.stringify(s) === JSON.stringify(line)), JSON.stringify(line));
+  });
+
+  it('does not set the password of a channel it has just created again', async () => {
+    const { template } = await exported();
+    const { sent, result } = await apply(template, target(new Map([...there].filter(([id]) => id !== 6))), false);
+    assert.deepEqual(sent.filter(([, p]) => p.channel_password).map(([command]) => command), ['channelcreate']);
+    assert.equal(result.outcomes.find((o) => o.name === 'Below')?.status, 'created');
+    assert.ok(!result.changes.some((c) => c.key === 'channel_flag_password'));
+  });
+
+  it('refuses a server with more than one channel that the template does not have', async () => {
+    const { template } = await exported();
+    await assert.rejects(apply(template, target(new Map([channel(1, 0, 0, 'X'), channel(2, 0, 1, 'Y')]))), { code: 'TARGET_NOT_EMPTY', details: 'X, Y' });
+  });
+
+  it('points a flow at the ids of the target and names what is left to fill in', async () => {
+    const { template } = await exported();
+    const ids = { serverGroup: new Map([[1000001, 70], [1000002, 71]]), channelGroup: new Map(), channel: new Map([[1000002, 6], [1000003, 4]]) };
+    const { flowData, open } = flowForServer(readServerTemplate(JSON.parse(JSON.stringify(template))).flows![0], ids);
+    assert.deepEqual(flowData.nodes.map((n) => Object.values(n.config)[0]), ['6', '70', 'event.ctid == 4', '', '71']);
+    assert.deepEqual(open, [{ node: 'action_voiceStop', field: 'botId' }, { node: 'condition', field: 'expression' }]);
+  });
+});

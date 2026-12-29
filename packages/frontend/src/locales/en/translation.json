@@ -1793,6 +1793,90 @@
       "cleanupFailed": "The server is deleted, but cleaning up the manager's data for it failed: {{reason}}",
       "cleanupRanks": "Rank system switched off (the counted times stay)"
     },
+    "serverTemplates": {
+      "title": "Server templates",
+      "description": "Saves the groups, channels, permissions and bot flows of a virtual server as a file, to set up new, empty virtual servers with. The file holds no clients, passwords or IDs.",
+      "create": {
+        "title": "Create a template",
+        "from": "From the selected server:",
+        "withServer": "Also the server settings (without name, password and icon)",
+        "run": "Create template",
+        "running": "Creating...",
+        "name": "Name of the template",
+        "download": "Download"
+      },
+      "contents": {
+        "title": "In the template:",
+        "serverGroups_one": "{{count}} server group",
+        "serverGroups_other": "{{count}} server groups",
+        "channelGroups_one": "{{count}} channel group",
+        "channelGroups_other": "{{count}} channel groups",
+        "channels_one": "{{count}} channel",
+        "channels_other": "{{count}} channels",
+        "flows_one": "{{count}} bot flow",
+        "flows_other": "{{count}} bot flows",
+        "server": "server settings"
+      },
+      "leftOut": {
+        "title": "Not in the template",
+        "members_one": "{{count}} server group membership",
+        "members_other": "{{count}} server group memberships",
+        "channelMembers_one": "{{count}} client's channel group",
+        "channelMembers_other": "{{count}} clients' channel groups",
+        "clientPermissions_one": "Permissions that {{count}} single client has",
+        "clientPermissions_other": "Permissions that single clients have ({{count}})",
+        "passwords_one": "The password of {{count}} channel: it gets a new one or none when the template is applied",
+        "passwords_other": "The passwords of {{count}} channels: each gets a new one or none when the template is applied",
+        "icons_one": "{{count}} custom icon of groups or channels",
+        "icons_other": "{{count}} custom icons of groups and channels",
+        "banners_one": "{{count}} picture address that leads to a file on this server",
+        "banners_other": "{{count}} picture addresses that lead to files on this server",
+        "links_one": "{{count}} link to a client, a channel or a file: its text stays, the link does not",
+        "links_other": "{{count}} links to clients, channels or files: their text stays, the links do not",
+        "flow": "The flow \"{{name}}\": {{reason}}",
+        "always": "Files in channels, bans, global variables, music bots and the credentials in bot flows",
+        "texts": "Descriptions and messages come along as text. Read them through before you pass the file on."
+      },
+      "apply": {
+        "title": "Apply a template",
+        "target": "To the selected server:",
+        "hint": "The virtual server has to be empty: apart from the channel that TeamSpeak creates itself, it may not have one that is not in the template. Groups and channels of the same name get the permissions and settings of the template, the rest is created. A template brings permissions along: only use files you trust.",
+        "pickFile": "Choose a template",
+        "notTemplate": "This file is not a server template.",
+        "withServer": "Also apply the server settings",
+        "withFlows_one": "Add {{count}} bot flow (switched off)",
+        "withFlows_other": "Add {{count}} bot flows (switched off)",
+        "checkHint": "The check changes nothing. It shows what would be created and changed.",
+        "run": "Apply template",
+        "running": "Applying...",
+        "withoutBackup": "Apply without a backup",
+        "nothing": "There is nothing to do: the server already matches the template.",
+        "leftover": "The channel \"{{name}}\" is not in the template and stays."
+      },
+      "confirm": {
+        "title": "Apply the template to {{target}}?",
+        "description": "\"{{target}}\" is set up from the template \"{{template}}\". Groups and channels of the same name lose the permissions and settings they have now. A backup of this virtual server is taken first."
+      },
+      "changes": {
+        "title": "Permissions and settings that change",
+        "done": "Changed permissions and settings",
+        "server": "Server settings",
+        "count_one": "{{count}} change",
+        "count_other": "{{count}} changes",
+        "failed_one": "{{count}} failed",
+        "failed_other": "{{count}} failed"
+      },
+      "flows": {
+        "title": "Bot flows",
+        "hint": "New flows are switched off. Enter credentials and music bots again before you switch them on.",
+        "ready": "will be created",
+        "created": "created",
+        "skipped": "already there",
+        "failed": "failed",
+        "open": "Fill in or look at:"
+      },
+      "stopped": "Ended early: {{reason}}. What is listed here is done; a second run does the rest."
+    },
     "serverMigration": {
       "title": "Migration assistant",
       "description": "Brings all groups and channels of another virtual server onto the selected one, with their permissions. What is on it already stays as it is: only what is missing is created, matched by name. Nothing is changed on the source.",
@@ -8275,6 +8359,8 @@
       "otherServer": "The other server could not be read: {{detail}}",
       "apiKeyScope": "The API key of this connection may not run this command: its scope is too small. Create a key with the scope \"manage\" and enter it in the connection.",
       "migrationRunning": "A transfer onto this virtual server is still running. Its result is in the change log once it is done.",
+      "targetNotEmpty": "This virtual server is not empty. These channels are not in the template: {{detail}}. To bring something onto a server that is already set up, use the migration assistant.",
+      "templateInvalid": "This file is not a valid server template: {{detail}}",
       "passwordsUndecided": "Every channel that had a password needs a new one, or the tick \"without a password\": {{detail}}",
       "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",
       "undoNotYours": "Only the user who ran this bulk action and admins can take it back.",

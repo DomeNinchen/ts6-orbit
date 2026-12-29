@@ -133,6 +133,11 @@ function blankPathTokens(url: string): string {
   return PATH_TOKEN_PATTERNS.reduce((u, pattern) => u.replace(pattern, (m, prefix: string, token: string) => (onlySecretRefs(token) ? m : prefix)), url);
 }
 
+/** A web address without its credentials, path tokens and secret query parameters. */
+export function withoutUrlSecrets(url: string): string {
+  return blankSecretPairs(blankPathTokens(url).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
+}
+
 function decodeURIComponentSafe(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
@@ -191,7 +196,7 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
           continue;
         }
         if (!prefix && key === 'url' && typeof value === 'string') {
-          const cleaned = blankSecretPairs(blankPathTokens(value).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
+          const cleaned = withoutUrlSecrets(value);
           if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
           continue;
         }

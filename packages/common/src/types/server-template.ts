@@ -1,0 +1,112 @@
+// A server template (#707): groups, channels, permissions, flows and, when wanted, settings of a virtual
+// server as a file without clients, secrets and ids, to set up empty virtual servers with.
+import type { FlowTemplateFile, FlowTemplateTarget } from './flow-template.js';
+import type { SnapshotObjectKind } from './snapshot-compare.js';
+import type { SnapshotMigrateChannelChoice, SnapshotMigrateCheck } from './snapshot-migrate.js';
+import type { SnapshotResetOutcome, SnapshotRestoreResult } from './snapshot-restore.js';
+
+export const SERVER_TEMPLATE_FORMAT = 'ts6-server-template';
+export const SERVER_TEMPLATE_FORMAT_VERSION = 1;
+/**
+ * The first number the file gives a group or channel in place of its id. Far above any real id, so that a
+ * number in a flow is either the one or the other.
+ */
+export const SERVER_TEMPLATE_FIRST_REF = 1_000_001;
+
+/** A plain number, or with the two flags a server group's permission can have. */
+export type ServerTemplatePerms = Record<string, number | { value: number; negated?: true; skip?: true }>;
+
+export interface ServerTemplateGroup { ref: number; name: string; perms: ServerTemplatePerms }
+
+export interface ServerTemplateChannel {
+  ref: number;
+  /** The ref of the channel above; 0 = top level. It stands before its subchannels, and siblings stand in their order. */
+  parent: number;
+  /** TeamSpeak's own field names; an empty one is left out. */
+  fields: Record<string, string>;
+  perms: ServerTemplatePerms;
+  /** It had a password, which is not in the file: whoever applies the template gives it a new one or none. */
+  password?: true;
+  default?: true;
+}
+
+export interface ServerTemplateFile {
+  format: typeof SERVER_TEMPLATE_FORMAT;
+  formatVersion: number;
+  name: string;
+  serverGroups: ServerTemplateGroup[];
+  channelGroups: ServerTemplateGroup[];
+  channels: ServerTemplateChannel[];
+  server?: {
+    /** virtualserver_ fields. */
+    settings: Record<string, string>;
+    /** Refs of the default groups. */
+    defaultServerGroup?: number;
+    defaultChannelGroup?: number;
+    defaultChannelAdminGroup?: number;
+  };
+  /** Their object inputs name groups and channels by ref in `default`. */
+  flows?: FlowTemplateFile[];
+}
+
+/** GET …/template: the file, and what of the server is not in it. */
+export interface ServerTemplateExport {
+  template: ServerTemplateFile;
+  leftOut: {
+    members: number;
+    channelMembers: number;
+    clientPermissions: number;
+    /** Channels whose password is not in the file. */
+    passwords: number;
+    /** Different pictures of groups and channels; TeamSpeak's own icons are kept. */
+    icons: number;
+    /** Banner and button addresses that lead to a file on this server. */
+    banners: number;
+    /** Links in texts to a client, a channel or a file of this server. */
+    links: number;
+    /** Flows that cannot be a template, with the reason. */
+    flows: Array<{ name: string; reason: string }>;
+  };
+}
+
+/** POST …/template/apply on the empty virtual server. */
+export interface ServerTemplateApplyRequest {
+  /** The file's content. */
+  template: unknown;
+  /** Also the server settings in the file. Off unless asked for. */
+  server?: boolean;
+  flows?: boolean;
+  /** For each channel in the result's `passwords` one, or `noPassword`; `id` is its ref. */
+  channels?: SnapshotMigrateChannelChoice[];
+  /** Preview only: nothing is changed and no backup is taken. */
+  dryRun?: boolean;
+  skipBackup?: boolean;
+}
+
+/** One permission or setting of something that is there already, set to what the template says. */
+export interface ServerTemplateChange extends Omit<SnapshotResetOutcome, 'kind'> {
+  kind: SnapshotObjectKind | 'server';
+}
+
+export interface ServerTemplateFlowOutcome {
+  name: string;
+  /** skipped: a flow of this name is on the virtual server. */
+  status: 'ready' | 'created' | 'skipped' | 'failed';
+  id?: number;
+  message?: string;
+  /** What to fill in or look at before switching it on; `node` is the node's label. */
+  open: FlowTemplateTarget[];
+}
+
+export interface ServerTemplateApplyResult extends Omit<SnapshotRestoreResult, 'resets'> {
+  changes: ServerTemplateChange[];
+  flows: ServerTemplateFlowOutcome[];
+  /** Refs of the channels that need a password, or the decision to have none: the file only says that there was one. */
+  passwords: number[];
+  /** The one channel the empty server came with and the template does not have: it stays. */
+  leftover: string[];
+  /** In a preview. */
+  check?: Omit<SnapshotMigrateCheck, 'leftOut'>;
+  /** Why it ended early; what is listed was done. */
+  stopped?: string;
+}

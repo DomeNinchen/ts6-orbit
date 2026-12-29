@@ -105,6 +105,14 @@ export function flowIdPlaces(flowData: any, type: IdPlaceType, id: number): Flow
   return out;
 }
 
+/** Puts another id in every place of a flow that surely names one of `ids`. */
+export function switchFlowIds(flowData: unknown, type: IdPlaceType, ids: ReadonlyMap<number, number>): void {
+  for (const n of new Set(JSON.stringify(flowData).match(/\d+/g))) {
+    const to = ids.get(Number(n));
+    if (to !== undefined) for (const place of flowIdPlaces(flowData, type, Number(n))) switchFlowId(flowData, place, type, Number(n), to);
+  }
+}
+
 function rankRows(text: unknown): any[] | null {
   try {
     const rows = JSON.parse(String(text));

@@ -12,7 +12,7 @@ import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts
 import type {
   BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
   SnapshotRestoreOutcome, SnapshotRestoreRequest, SnapshotRestoreResult,
-  SnapshotSwitchRequest, SnapshotSwitchResult,
+  ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFlowOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
 } from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
@@ -21,6 +21,11 @@ import { restoreChannels } from '../utils/snapshot-restore-channels.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
 import { checkMigration, migrate, undecidedPasswords } from '../utils/snapshot-migration.js';
+import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate } from '../utils/server-template.js';
+import { assertSecretFields } from '../utils/bot-secrets.js';
+import { calledSubflowIds } from '../utils/subflows.js';
+import { messageOf } from '../utils/snapshot-restore.js';
+import { createFlowWithSubflows, flowAsTemplate } from './bots.routes.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const virtualServerRoutes: Router = Router({ mergeParams: true });
@@ -311,7 +316,7 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
 // The migration assistant (#702): every group and channel of a snapshot file or of another virtual server
 // onto this one. dryRun = the check (rights, what cannot come along, what is here already). A run creates
 // only what is missing, after a backup, and starts only when every channel that had a password is decided.
-const migrating = new Set<string>(); // a second one would not know what the first is creating
+const migrating = new Set<string>(); // a second one, or a template, would not know what the first is creating
 virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = Number.parseInt(String(req.params.configId));
@@ -351,6 +356,88 @@ virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (
     } finally { migrating.delete(target); }
   } catch (err) { next(err); }
 });
+
+// This virtual server as a template file (#707): no clients, secrets or ids. ?server=1 adds its settings.
+virtualServerRoutes.get('/:sid/template', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const { prisma } = req.app.locals;
+    const [serverConfigId, virtualServerId] = [Number.parseInt(String(req.params.configId)), Number.parseInt(String(req.params.sid))];
+    const [snap, rows] = await Promise.all([readSource(req, { type: 'live' }, 'source'), prisma.botFlow.findMany({ where: { serverConfigId, virtualServerId }, orderBy: { id: 'asc' } })]);
+    // A subflow comes along in the file of each flow that calls it; one that nothing calls is a file of its own.
+    const called = new Set(rows.flatMap((f: { flowData: string }) => calledSubflowIds(JSON.parse(f.flowData))));
+    const flows = rows.filter((f: { id: number; kind: string }) => f.kind !== 'subflow' || !called.has(f.id))
+      .map((f: any) => ({ name: f.name, asTemplate: async (prepare: (flowData: any) => void) => (await flowAsTemplate(prisma, f, prepare)).template }));
+    res.json(await exportServerTemplate(snap, snap.server.virtualserver_name ?? '', req.query.server === '1', flows));
+  } catch (err) { next(err); }
+});
+
+// Puts such a file on this virtual server, which has to be empty. dryRun = the preview. A run takes a backup
+// first, creates what is missing, sets same-named groups and channels to the template, and adds the flows switched off.
+virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
+    const body = (req.body ?? {}) as Partial<ServerTemplateApplyRequest>;
+    if (body.dryRun === true) res.locals.dryRun = true;
+    const { channels = [] } = body;
+    if (!Array.isArray(channels) || !channels.every((c) => Number.isInteger(c?.id) && c.newName === undefined && (c.password === undefined || typeof c.password === 'string') && (c.noPassword === undefined || typeof c.noPassword === 'boolean'))) {
+      throw new AppError(400, 'Channels are named by id, password and noPassword');
+    }
+    const template = readServerTemplate(body.template);
+    const { prisma } = req.app.locals;
+    const username = req.user?.username ?? 'unknown';
+    const apply = (dryRun: boolean) => applyServerTemplate(getClient(req), prisma, configId, sid, template, () => readSource(req, { type: 'live' }, 'target'), { dryRun, username, server: body.server === true, channels });
+    const files = body.flows === true ? template.flows ?? [] : [];
+    const names = new Set((files.length ? await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid }, select: { name: true } }) : []).map((f: { name: string }) => f.name));
+
+    const preview = await apply(true);
+    if (body.dryRun === true) {
+      const { leftOut: _none, ...check } = await checkMigration(getClient(req), sid, preview.snap, preview.result.outcomes, preview.aligned);
+      const flows = files.map((f): ServerTemplateFlowOutcome => ({ name: f.name, status: names.has(f.name) ? 'skipped' : 'ready', open: [] }));
+      const result: ServerTemplateApplyResult = { dryRun: true, ...preview.result, flows, check };
+      return res.json(result);
+    }
+    const undecided = preview.result.passwords.filter((ref) => !channels.some((c) => c.id === ref && (c.password || c.noPassword === true)));
+    if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((ref) => preview.snap.channels.get(ref)!.fields.channel_name).join(', '), 'PASSWORDS_UNDECIDED');
+    const target = `${configId}:${sid}`;
+    if (migrating.has(target)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
+    migrating.add(target);
+    try {
+      const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
+      const { result: done, ids } = await apply(false);
+      const flows: ServerTemplateFlowOutcome[] = [];
+      for (const file of files) {
+        if (names.has(file.name)) { flows.push({ name: file.name, status: 'skipped', open: [] }); continue; }
+        try {
+          const { flowData, subflows, open } = flowForServer(file, ids);
+          for (const f of [flowData, ...subflows.map((s) => s.flow)]) assertSecretFields(f);
+          const { bot } = await createFlowWithSubflows(prisma, {
+            flowData, subflows, name: file.name, description: file.description ?? null, kind: file.kind === 'subflow' ? 'subflow' : 'flow',
+            serverConfigId: configId, virtualServerId: sid, createdBy: req.user?.username ?? null, source: 'import',
+          });
+          flows.push({ name: file.name, status: 'created', id: bot.id, open });
+        } catch (err) { flows.push({ name: file.name, status: 'failed', message: messageOf(err), open: [] }); }
+      }
+      res.locals.bulkOutcomes = templateLog(done, flows);
+      const result: ServerTemplateApplyResult = { ...done, flows, ...(backup ? { backup } : {}) };
+      res.json(result);
+    } finally { migrating.delete(target); }
+  } catch (err) { next(err); }
+});
+
+/** One line for each group, channel and flow that a template made or changed; what stayed as it was has none. */
+function templateLog({ outcomes, changes }: Pick<ServerTemplateApplyResult, 'outcomes' | 'changes'>, flows: ServerTemplateFlowOutcome[]): BulkOutcome[] {
+  const changed = new Map<string, ServerTemplateApplyResult['changes']>();
+  for (const c of changes) changed.set(`${c.kind}:${c.id}`, [...(changed.get(`${c.kind}:${c.id}`) ?? []), c]);
+  return [
+    ...outcomes.filter((o) => !['name-taken', 'already-restored'].includes(o.reason ?? '')).map((o) => ({ ...restoreLog([o])[0], id: o.newId ?? 0 })),
+    ...[...changed.values()].map((list): BulkOutcome => {
+      const failed = list.filter((c) => c.status === 'failed');
+      return { id: list[0].id, name: `${list[0].name || 'Server settings'}: ${list.length - failed.length} set`, status: failed.length ? 'failed' : 'ok', ...(failed.length ? { message: failed.map((c) => `${c.key}: ${c.message}`).join('; ').slice(0, 500) } : {}) };
+    }),
+    ...flows.filter((f) => f.status !== 'skipped').map((f): BulkOutcome => ({ id: f.id ?? 0, name: `Flow ${f.name}`, status: f.status === 'created' ? 'ok' : 'failed', ...(f.message ? { message: f.message } : {}) })),
+  ];
+}
 
 // The stored assignments old id -> new id of this virtual server: shown and deleted in the assistant.
 virtualServerRoutes.get('/:sid/snapshot/restored-ids', requireRole('admin'), async (req: Request, res: Response, next) => {

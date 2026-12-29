@@ -91,8 +91,8 @@ async function ownRights(client: RightsClient, sid: number, perms: string[]): Pr
   }
 }
 
-/** What stands in the way, looked up before anything is created (measured on 6.0.0-beta15). */
-export async function checkMigration(client: RightsClient, sid: number, snap: ParsedSnapshot, outcomes: SnapshotRestoreOutcome[]): Promise<SnapshotMigrateCheck> {
+/** What stands in the way, looked up before anything is created (measured on 6.0.0-beta15). `aligned`: what existing groups and channels get. */
+export async function checkMigration(client: RightsClient, sid: number, snap: ParsedSnapshot, outcomes: SnapshotRestoreOutcome[], aligned: Array<Pick<SnapshotChannel, 'perms'>> = []): Promise<SnapshotMigrateCheck> {
   const coming = <T>(kind: SnapshotObjectKind, from: Map<number, T>) => outcomes.filter((o) => o.kind === kind && o.status === 'ready').map((o) => from.get(o.oldId)!);
   const serverGroups = coming('serverGroup', snap.serverGroups);
   const channelGroups = coming('channelGroup', snap.channelGroups);
@@ -106,10 +106,10 @@ export async function checkMigration(client: RightsClient, sid: number, snap: Pa
   if (channels.length) need.set('b_virtualserver_channel_permission_list', 1);
   for (const [perm, applies] of Object.entries(CHANNEL_RIGHTS)) if (channels.some(applies)) need.set(perm, 1);
   need.set('i_channel_create_modify_with_codec_maxquality', Math.max(0, ...channels.map((c) => Number(c.fields.channel_codec_quality) || 0)));
-  for (const [own, limited] of Object.entries(LIMITED_BY)) need.set(own, Math.max(0, ...created.flatMap((o) => limited.map((p) => o.perms.get(p)?.value ?? 0))));
+  for (const [own, limited] of Object.entries(LIMITED_BY)) need.set(own, Math.max(0, ...[...created, ...aligned].flatMap((o) => limited.map((p) => o.perms.get(p)?.value ?? 0))));
 
   const given = new Map<string, number>();
-  for (const o of created) for (const [perm, v] of o.perms) given.set(perm, Math.max(v.value, given.get(perm) ?? 0));
+  for (const o of [...created, ...aligned]) for (const [perm, v] of o.perms) given.set(perm, Math.max(v.value, given.get(perm) ?? 0));
 
   let rights: Map<string, number> | null = null; // null: not to be found out
   try {
