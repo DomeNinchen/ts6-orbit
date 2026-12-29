@@ -164,7 +164,7 @@ function blankSecretKeysDeep(value: unknown): { value: unknown; changed: boolean
  * Empties everything secret in the nodes' settings (in place) and returns where:
  * every HTTP header value but HARMLESS_HEADERS, every secret-looking setting at any depth (passwords,
  * webhook secret, tokens in WebQuery params), credentials, path tokens and secret query
- * parameters in URLs, and secret keys in JSON or form bodies.
+ * parameters in URLs, secret keys in JSON or form bodies, and secret parameters typed into a WebQuery command.
  */
 export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[] {
   const found: FlowTemplateTarget[] = [];
@@ -197,6 +197,13 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
         }
         if (!prefix && key === 'url' && typeof value === 'string') {
           const cleaned = withoutUrlSecrets(value);
+          if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
+          continue;
+        }
+        // The runner also reads parameters from the command text: "clientmove clid=5 cid=7 cpw=...".
+        if (!prefix && key === 'command' && node.type === 'action_webquery' && typeof value === 'string') {
+          const cleaned = value.replace(/(\s)([^\s=]+)=((?:\{\{[^}]*\}\}|\S)+)/g, (pair, sep: string, param: string, v: string) =>
+            isSecretConfigKey(param) && !onlySecretRefs(v) ? `${sep}${param}=` : pair);
           if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
           continue;
         }

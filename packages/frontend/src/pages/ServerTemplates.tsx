@@ -183,7 +183,7 @@ function ApplyTemplate({ configId, sid }: { configId: number; sid: number }) {
       {preview && !run.data && (
         <>
           <Section title={t('pages.serverMigration.create.title')}>
-            {preview.check && <RightsView check={preview.check} />}
+            {preview.check && <RightsView check={preview.check} notChecked={preview.changes.some((c) => c.item === 'field')} />}
             {KINDS.map((k) => <NameList key={k} kind={k} items={coming.filter((o) => o.kind === k)} all={preview.outcomes} />)}
             <Changes changes={preview.changes} />
             <Flows flows={preview.flows} />
@@ -284,7 +284,7 @@ function Flows({ flows }: { flows: ServerTemplateFlowOutcome[] }) {
           <li key={`${i}:${f.name}`} className="break-words">
             <Badge variant={variant[f.status]}>{t(`pages.serverTemplates.flows.${f.status}`)}</Badge>{' '}
             {f.id ? <Link className="underline" to={`/bots/${f.id}`}>{f.name}</Link> : f.name}
-            {f.message && <span className="block text-xs text-destructive">{f.message}</span>}
+            {f.status === 'failed' && <span className="block text-xs text-destructive">{f.message ?? t('pages.serverTemplates.flows.afterStop')}</span>}
             {f.open.length > 0 && <span className="block text-xs text-muted-foreground">{t('pages.serverTemplates.flows.open')} {f.open.map((o) => `${o.node} (${o.field})`).join(', ')}</span>}
           </li>
         ))}

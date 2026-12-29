@@ -415,6 +415,8 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
       const flows: ServerTemplateFlowOutcome[] = [];
       for (const file of files) {
         if (names.has(file.name)) { flows.push({ name: file.name, status: 'skipped', open: [] }); continue; }
+        // Now it would name groups and channels that are not there yet, and the next run would leave it as it is.
+        if (done.stopped) { flows.push({ name: file.name, status: 'failed', open: [] }); continue; }
         try {
           const { flowData, subflows, open } = flowForServer(file, ids);
           for (const f of [flowData, ...subflows.map((s) => s.flow)]) assertSecretFields(f);

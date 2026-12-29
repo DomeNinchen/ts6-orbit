@@ -1878,8 +1878,8 @@
         "links_one": "{{count}} Link zu einem Client, Channel oder einer Datei: Der Text bleibt, der Link nicht",
         "links_other": "{{count}} Links zu Clients, Channels oder Dateien: Der Text bleibt, der Link nicht",
         "flow": "Der Flow „{{name}}“: {{reason}}",
-        "always": "Dateien in Channels, Bans, globale Variablen, Musikbots und die Zugangsdaten in Bot-Flows",
-        "texts": "Beschreibungen und Nachrichten kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst."
+        "always": "Dateien in Channels, Bans, globale Variablen, Musikbots sowie Zugangsdaten, Clients, Musiktitel und Support-Warteschlangen in Bot-Flows",
+        "texts": "Beschreibungen, Nachrichten und die Bedingungen von Bot-Flows kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst."
       },
       "apply": {
         "title": "Vorlage anwenden",
@@ -1917,7 +1917,8 @@
         "created": "angelegt",
         "skipped": "gibt es schon",
         "failed": "fehlgeschlagen",
-        "open": "Ausfüllen oder ansehen:"
+        "open": "Ausfüllen oder ansehen:",
+        "afterStop": "Nicht angelegt, weil der Lauf vorzeitig endete. Der zweite Lauf legt ihn an."
       },
       "stopped": "Vorzeitig beendet: {{reason}}. Was hier steht, ist erledigt; ein zweiter Lauf holt den Rest nach."
     },
@@ -1947,6 +1948,7 @@
       "rights": {
         "title": "Rechte der Verbindung",
         "ok": "Die Verbindung des ausgewählten Servers hat alle nötigen Rechte.",
+        "notChecked": "Ob die Verbindung die unten genannten Einstellungen ändern darf, wird vorher nicht geprüft. Was TeamSpeak ablehnt, steht im Ergebnis.",
         "cannotGive_one": "Die Verbindung des ausgewählten Servers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
         "cannotGive_other": "Die Verbindung des ausgewählten Servers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
         "unknown": "Die Verbindung des ausgewählten Servers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",

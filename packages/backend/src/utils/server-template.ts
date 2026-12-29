@@ -3,7 +3,7 @@
 // a group or channel of the same name is set to what the template says (snapshot-reset.ts).
 import crypto from 'node:crypto';
 import {
-  CHANNEL_NAME_MAX, checkFlowTemplate, FLOW_TEMPLATE_OBJECT_TYPES, flowTemplateWarnings, GROUP_NAME_MAX, SERVER_TEMPLATE_FIRST_REF, SERVER_TEMPLATE_FORMAT,
+  CHANNEL_NAME_MAX, checkFlowTemplate, FLOW_TEMPLATE_OBJECT_TYPES, flowTemplateWarnings, getConfigPath, GROUP_NAME_MAX, SERVER_TEMPLATE_FIRST_REF, SERVER_TEMPLATE_FORMAT,
   SERVER_TEMPLATE_FORMAT_VERSION, setConfigPath, switchFlowIds, templateNodes, templateToFlowData, withoutUrlSecrets,
 } from '@ts6/common';
 import type {
@@ -37,6 +37,36 @@ const CHANNEL_TEXTS: readonly string[] = ['channel_topic', 'channel_description'
 const ICON = 'i_icon_id';
 /** Icons 100 to 600 are TeamSpeak's own; any other number names a picture that only this server has. */
 const ownIcon = (value: number) => value < 0 || value >= 1000;
+
+/** Settings of flow nodes that hold a number of this manager or TeamSpeak server which a template cannot translate. */
+const LOCAL_NUMBERS: Record<string, string[]> = {
+  action_voicePlay: ['songId', 'playlistId', 'radioStationId'], action_rankBonus: ['clientDbId'], trigger_support: ['queueId'], action_supportEnqueue: ['queueId'],
+  action_webquery: ['params.cldbid', 'params.tcldbid'],
+};
+/** A client's unique id, as TeamSpeak 6 writes it (44 characters) and as TeamSpeak 3 did (28). */
+const CLIENT_UID = /(?<![A-Za-z0-9+])(?:[A-Za-z0-9+/]{43}|[A-Za-z0-9+/]{27})=(?![A-Za-z0-9+/=])/g;
+
+/** Empties what names one client, song, radio station or queue (in place), and lists it with the settings to fill in again. */
+function withoutLocalNumbers(file: FlowTemplateFile): void {
+  const emptied = (node: string, field: string) => { if (!file.secrets.some((s) => s.node === node && s.field === field)) file.secrets.push({ node, field }); };
+  for (const n of templateNodes(file)) {
+    for (const field of LOCAL_NUMBERS[n.type] ?? []) {
+      const value = String(getConfigPath(n.config, field) ?? '');
+      if (value !== '' && !value.includes('{{')) { setConfigPath(n.config, field, ''); emptied(n.id, field); }
+    }
+    const walk = (obj: Record<string, unknown>, prefix: string) => {
+      for (const [key, value] of Object.entries(obj)) {
+        if (value !== null && typeof value === 'object') { walk(value as Record<string, unknown>, `${prefix}${key}.`); continue; }
+        if (typeof value !== 'string') continue;
+        // Not simply emptied: a filter or condition without the id could then apply to everybody.
+        let cleaned = value.replace(CLIENT_UID, 'CLIENT_UID');
+        if (n.type === 'action_webquery' && key === 'command') cleaned = cleaned.replace(/(\st?cldbid=)\d+/g, '$1');
+        if (cleaned !== value) { obj[key] = cleaned; emptied(n.id, prefix + key); }
+      }
+    };
+    walk(n.config, '');
+  }
+}
 
 const LOCAL = '(?:client|channelid|ts3file|ts3image):\\/\\/';
 /** Links to a client, a channel or a file mean something on this server only; what they were called stays. */
@@ -118,6 +148,7 @@ export async function exportServerTemplate(
       if (known.length) input.default = known.join(','); else delete input.default;
       for (const t of input.targets) setConfigPath(nodes.get(t.node)!.config, t.field, '');
     }
+    withoutLocalNumbers(file);
     const check = checkFlowTemplate(file);
     if (check.ok) (template.flows ??= []).push(file); else leftFlows.push({ name: flow.name, reason: check.errors[0] });
   }
@@ -215,7 +246,9 @@ export function templateSnapshot(template: ServerTemplateFile): ParsedSnapshot {
   const channels = new Map(template.channels.map((c): [number, SnapshotChannel] => {
     const order = above.get(c.parent) ?? 0;
     above.set(c.parent, c.ref);
-    const fields = { ...Object.fromEntries(CHANNEL_CREATE_FIELDS.map((f) => [f, ''])), ...c.fields, channel_flag_password: c.password ? '1' : '0', channel_flag_default: c.default ? '1' : '0' };
+    const fields: Record<string, string> = { ...Object.fromEntries(CHANNEL_CREATE_FIELDS.map((f) => [f, ''])), ...c.fields, channel_flag_password: c.password ? '1' : '0', channel_flag_default: c.default ? '1' : '0' };
+    // As when it is created: a channel is never made temporary, TeamSpeak would delete it once it is empty.
+    if (fields.channel_flag_semi_permanent !== '1') fields.channel_flag_permanent = '1';
     return [c.ref, { id: c.ref, pid: c.parent, order, fields, perms: perms(c.perms) }];
   }));
   return {
@@ -357,11 +390,13 @@ export function flowForServer(file: FlowTemplateFile, ids: Ids) {
   const values = Object.fromEntries(file.inputs.filter((i) => FLOW_TEMPLATE_OBJECT_TYPES.includes(i.type))
     .map((i) => [i.key, (i.default ?? '').split(',').map((ref) => idOf[i.type]?.get(Number(ref))).filter(Boolean).join(',')]));
   const { flowData, subflows, missing } = templateToFlowData(file, values);
+  // A list that lost one of its groups or channels is incomplete, whether the setting is required or not.
+  const lacking = file.inputs.filter((i) => missing.includes(i.key) || (FLOW_TEMPLATE_OBJECT_TYPES.includes(i.type) && !!i.default && i.default.split(',').some((ref) => !idOf[i.type]?.has(Number(ref)))));
   for (const graph of [flowData, ...subflows.map((s) => s.flow)]) for (const kind of KINDS) switchFlowIds(graph, FLOW_TYPE[kind], ids[kind]);
   const nodes = templateNodes({ flow: flowData, subflows });
   const labels = new Map(nodes.map((n) => [n.id, n.label || n.type]));
   const open: FlowTemplateTarget[] = [
-    ...file.inputs.filter((i) => missing.includes(i.key)).flatMap((i) => i.targets), ...file.secrets, ...flowTemplateWarnings(nodes, file.inputs.flatMap((i) => i.targets)),
+    ...lacking.flatMap((i) => i.targets), ...file.secrets, ...flowTemplateWarnings(nodes, file.inputs.flatMap((i) => i.targets)),
   ].map(({ node, field }) => ({ node: labels.get(node) ?? node, field }));
   return { flowData, subflows, open };
 }

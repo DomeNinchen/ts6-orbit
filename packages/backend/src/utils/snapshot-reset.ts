@@ -9,6 +9,9 @@ import { readLiveServer, type QueryClient } from './id-references.js';
 import { AppError } from '../middleware/error-handler.js';
 import { messageOf } from './snapshot-restore.js';
 
+/** Whether a channel is permanent, semi-permanent or temporary is said by two flags; neither may be sent alone. */
+const TYPE_FLAGS = ['channel_flag_permanent', 'channel_flag_semi_permanent'];
+
 const CMD = {
   serverGroup: { list: 'servergrouplist', idKey: 'sgid', nameKey: 'name', addPerm: 'servergroupaddperm', delPerm: 'servergroupdelperm', rename: 'servergrouprename' },
   channelGroup: { list: 'channelgrouplist', idKey: 'cgid', nameKey: 'name', addPerm: 'channelgroupaddperm', delPerm: 'channelgroupdelperm', rename: 'channelgrouprename' },
@@ -55,7 +58,8 @@ export async function resetItems(client: QueryClient, sid: number, snap: ParsedS
       const line = { kind, id, name, item, key };
       if (!live.has(id)) { out.push({ ...line, to: null, status: 'skipped', reason: 'object-gone' }); continue; }
       if (!was) { out.push({ ...line, to: null, status: 'skipped', reason: 'not-in-snapshot' }); continue; }
-      if (item === 'field' && (SNAPSHOT_RESET_EXCLUDED_FIELDS.includes(key) || !(key in was.fields))) {
+      // A temporary channel (neither flag set) is deleted by TeamSpeak the moment it is empty: never made one here.
+      if (item === 'field' && (SNAPSHOT_RESET_EXCLUDED_FIELDS.includes(key) || !(key in was.fields) || (TYPE_FLAGS.includes(key) && TYPE_FLAGS.every((f) => was.fields[f] !== '1')))) {
         out.push({ ...line, to: null, status: 'skipped', reason: 'not-resettable' });
         continue;
       }
@@ -63,7 +67,9 @@ export async function resetItems(client: QueryClient, sid: number, snap: ParsedS
       if (opts.dryRun) { out.push({ ...line, to, status: 'ready' }); continue; }
       try {
         if (item === 'field') {
-          if (kind === 'channel') await client.execute(sid, 'channeledit', { cid: id, [key]: to as string });
+          // permanent=0 on its own makes the channel temporary, and an empty one is gone at once (measured on 6.0.0-beta15).
+          const fields = TYPE_FLAGS.includes(key) ? Object.fromEntries(TYPE_FLAGS.map((f) => [f, was.fields[f] === '1' ? '1' : '0'])) : { [key]: to as string };
+          if (kind === 'channel') await client.execute(sid, 'channeledit', { cid: id, ...fields });
           else await client.execute(sid, cmd.rename, { [cmd.idKey]: id, name: to as string });
           if (key === 'name' || key === 'channel_name') live.set(id, to as string);
         } else if (to === null) {

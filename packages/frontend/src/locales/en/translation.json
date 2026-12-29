@@ -1878,8 +1878,8 @@
         "links_one": "{{count}} link to a client, a channel or a file: its text stays, the link does not",
         "links_other": "{{count}} links to clients, channels or files: their text stays, the links do not",
         "flow": "The flow \"{{name}}\": {{reason}}",
-        "always": "Files in channels, bans, global variables, music bots and the credentials in bot flows",
-        "texts": "Descriptions and messages come along as text. Read them through before you pass the file on."
+        "always": "Files in channels, bans, global variables, music bots, and the credentials, clients, music titles and support queues in bot flows",
+        "texts": "Descriptions, messages and the conditions of bot flows come along as text. Read them through before you pass the file on."
       },
       "apply": {
         "title": "Apply a template",
@@ -1917,7 +1917,8 @@
         "created": "created",
         "skipped": "already there",
         "failed": "failed",
-        "open": "Fill in or look at:"
+        "open": "Fill in or look at:",
+        "afterStop": "Not added, because the run ended early. The second run adds it."
       },
       "stopped": "Ended early: {{reason}}. What is listed here is done; a second run does the rest."
     },
@@ -1947,6 +1948,7 @@
       "rights": {
         "title": "Rights of the connection",
         "ok": "The connection of the selected server has every right that is needed.",
+        "notChecked": "Whether the connection may change the settings listed below is not checked beforehand. What TeamSpeak refuses is named in the result.",
         "cannotGive_one": "The connection of the selected server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
         "cannotGive_other": "The connection of the selected server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:",
         "unknown": "The connection of the selected server may not look up its own rights (b_client_permissionoverview_own). What is missing only shows in the result.",

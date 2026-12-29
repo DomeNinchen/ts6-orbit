@@ -78,6 +78,27 @@ it('readServerTemplate refuses what could not come out of an export', async () =
   assert.doesNotThrow(() => readServerTemplate(template));
 });
 
+it('names no client, song, radio station or queue in the flows of the file', async () => {
+  const uid = `${'aB3+'.repeat(10)}xyz=`;
+  const old = `${'aB3+'.repeat(6)}xyz=`;
+  const { template } = await exportServerTemplate(source, 'x', false, [{ name: 'F', asTemplate: async (prepare) => {
+    const data = { nodes: [
+      node('a', 'condition', { expression: `event.invokeruid == '${uid}' || event.uid == "${old}"` }), node('b', 'action_rankBonus', { clientDbId: 77, hours: '3' }),
+      node('c', 'action_voicePlay', { botId: '{{temp.bot}}', songId: '55', playlistId: '{{temp.list}}' }), node('d', 'action_supportEnqueue', { queueId: '66' }),
+      node('e', 'action_webquery', { command: `clientdbedit cldbid=88 uid=${uid} cpw=geheim`, params: { cldbid: '99', url: `client://0/${uid}~x` } }),
+    ], edges: [] };
+    prepare(data);
+    return flowToTemplate(data, { name: 'F' }).template;
+  } }]);
+  const file = readServerTemplate(JSON.parse(JSON.stringify(template))).flows![0];
+  assert.deepEqual(file.flow.nodes.map((n) => n.config), [
+    { expression: `event.invokeruid == 'CLIENT_UID' || event.uid == "CLIENT_UID"` }, { clientDbId: '', hours: '3' }, { botId: '{{temp.bot}}', songId: '', playlistId: '{{temp.list}}' }, { queueId: '' },
+    { command: 'clientdbedit cldbid= uid=CLIENT_UID cpw=', params: { cldbid: '', url: 'client://0/CLIENT_UID~x' } },
+  ]);
+  const { open } = flowForServer(file, { serverGroup: new Map(), channelGroup: new Map(), channel: new Map() });
+  assert.deepEqual(open.map((o) => `${o.node}.${o.field}`).sort(), ['action_rankBonus.clientDbId', 'action_supportEnqueue.queueId', 'action_voicePlay.songId', 'action_webquery.command', 'action_webquery.params.cldbid', 'action_webquery.params.url', 'condition.expression']);
+});
+
 describe('applyServerTemplate', () => {
   const target = (channels: ParsedSnapshot['channels']): ParsedSnapshot => ({
     ...source, server: { virtualserver_name: 'New', virtualserver_maxclients: '20', virtualserver_default_server_group: '8' }, channels, channelGroups: new Map(),
@@ -122,6 +143,19 @@ describe('applyServerTemplate', () => {
     ]) assert.ok(sent.some((s) => JSON.stringify(s) === JSON.stringify(line)), JSON.stringify(line));
   });
 
+  it('never makes a channel temporary: TeamSpeak would delete it at once', async () => {
+    const { template } = await exported();
+    const type = (permanent: string, semi: string) => ({ channel_flag_permanent: permanent, channel_flag_semi_permanent: semi });
+    const [first, below, second] = template.channels;
+    Object.assign(first.fields, type('0', '1'));
+    Object.assign(below.fields, type('0', '0'));
+    Object.assign(second.fields, type('1', '0'));
+    const { sent, result } = await apply(template, target(new Map([channel(4, 0, 0, 'Second', type('0', '1')), channel(5, 0, 4, 'First', type('1', '0')), channel(6, 5, 0, 'Below', type('1', '0'))])), false);
+    const flags = sent.filter(([, p]) => 'channel_flag_permanent' in p || 'channel_flag_semi_permanent' in p).map(([, p]) => [p.cid, p.channel_flag_permanent, p.channel_flag_semi_permanent].join());
+    assert.deepEqual([...new Set(flags)].sort(), ['4,1,0', '5,0,1']);
+    assert.ok(!result.changes.some((c) => c.name === 'Below' && c.key.endsWith('permanent')), 'nothing to change on the one that is permanent already');
+  });
+
   it('does not set the password of a channel it has just created again', async () => {
     const { template } = await exported();
     const { sent, result } = await apply(template, target(new Map([...there].filter(([id]) => id !== 6))), false);
@@ -141,5 +175,12 @@ describe('applyServerTemplate', () => {
     const { flowData, open } = flowForServer(readServerTemplate(JSON.parse(JSON.stringify(template))).flows![0], ids);
     assert.deepEqual(flowData.nodes.map((n) => Object.values(n.config)[0]), ['6', '70', 'event.ctid == 4', '', '71']);
     assert.deepEqual(open, [{ node: 'action_voiceStop', field: 'botId' }, { node: 'condition', field: 'expression' }]);
+
+    // a list that is only partly there on the target is named too
+    const list = readServerTemplate(JSON.parse(JSON.stringify(template))).flows![0];
+    list.inputs.find((i) => i.targets.some((x) => x.field === 'exemptGroupIds'))!.default = '1000002,1000001';
+    const partly = flowForServer(list, { ...ids, serverGroup: new Map([[1000002, 71]]) });
+    assert.equal(partly.flowData.nodes[4].config.exemptGroupIds, '71');
+    assert.ok(partly.open.some((o) => o.field === 'exemptGroupIds'));
   });
 });

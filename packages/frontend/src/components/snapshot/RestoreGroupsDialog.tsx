@@ -223,7 +223,7 @@ export function ResultView({ result, fromFile = false }: { result: SnapshotResto
               </p>
               {o.password === 'none' && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.passwordNone')}</p>}
               {o.password === 'set' && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.passwordSet')}</p>}
-              {o.defaultDropped && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
+              {o.defaultDropped && !fromFile && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
               {o.permFailures && (
                 <ul className="text-xs text-destructive list-disc pl-5">
                   {o.permFailures.map((f) => <li key={f.perm}><span className="font-mono">{f.perm}</span>: {f.message}</li>)}

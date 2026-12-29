@@ -26,8 +26,8 @@ export function Section({ title, children }: { title: ReactNode; children: React
   );
 }
 
-/** What the connection of the target may not do. */
-export function RightsView({ check }: { check: Omit<SnapshotMigrateCheck, 'leftOut'> }) {
+/** What the connection of the target may not do. `notChecked`: settings change too, whose rights nobody looked up. */
+export function RightsView({ check, notChecked = false }: { check: Omit<SnapshotMigrateCheck, 'leftOut'>; notChecked?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-1 text-sm" data-testid="migrate-rights">
@@ -49,7 +49,8 @@ export function RightsView({ check }: { check: Omit<SnapshotMigrateCheck, 'leftO
           <p className="mt-1 text-xs font-mono break-words text-muted-foreground">{check.cannotGive.join(', ')}</p>
         </details>
       )}
-      {!check.rightsUnknown && check.missingRights.length + check.cannotGive.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.ok')}</p>}
+      {notChecked && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.notChecked')}</p>}
+      {!notChecked && !check.rightsUnknown && check.missingRights.length + check.cannotGive.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.ok')}</p>}
     </div>
   );
 }
