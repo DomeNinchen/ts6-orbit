@@ -5,6 +5,9 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tsApiErrorFrom, WebQueryClient } from './webquery-client.js';
 
+// Nothing listens there: a request that took the proxy of the environment would fail.
+process.env.HTTP_PROXY = 'http://127.0.0.1:9';
+
 test("an error keeps what TeamSpeak adds to it: the missing permission and the extra message", () => {
   // As answered by TS6 6.0.0-beta15 while its flood protection blocked the address
   const blocked = tsApiErrorFrom({ code: 3329, message: 'connection failed, you are banned', extra_message: 'you may retry in 529 seconds' });

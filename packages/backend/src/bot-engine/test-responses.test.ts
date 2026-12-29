@@ -15,7 +15,7 @@ import { flowLogicKey } from '../utils/flow-approval.js';
 function harness() {
   const prisma = { botSecret: { findMany: async () => [] }, botExecutionLog: { create: async () => undefined } } as any;
   const runner = new FlowRunner(prisma, {} as any, {} as any) as any;
-  runner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: {} };
+  runner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: { proxy: false } };
   const ctx = (trace?: FlowTestTrace) => new ExecutionContext(prisma, 1, 1, 1, 1, 'event', {}, undefined, trace);
   return { runner, ctx };
 }

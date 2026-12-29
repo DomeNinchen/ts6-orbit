@@ -93,6 +93,8 @@ export class WebQueryClient {
       baseURL: `${protocol}://${host}:${port}`,
       headers: { 'x-api-key': apiKey },
       timeout: 15000,
+      // The TeamSpeak server is ours and often internal: never through a proxy from the environment.
+      proxy: false,
       httpAgent: useHttps ? undefined : this.agent,
       httpsAgent: useHttps ? this.agent : undefined,
     });

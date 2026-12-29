@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { freshDatabase, withBotRoutes } from './bot-routes.test-helpers.js';
 import { radioLibraryRoutes, RADIO_PRESETS } from './radio-library.routes.js';
 import { radioStationRoutes } from './radio-stations.routes.js';
 
-// The shared radio station library (#553). Public IP literals: validateUrl needs no DNS for them.
+// The shared radio station library (#553). Public IP literals for the own stations.
 const A = 'http://93.184.215.14/a.mp3';
 const B = 'https://93.184.215.14/b.mp3';
 const ONE_LIVE = RADIO_PRESETS[0].url;
@@ -41,7 +42,9 @@ test('migration: own server stations go into the library once per URL, built-ins
   }
 });
 
-test('library routes: own stations, built-ins only hidden, server stations join the library', async () => {
+test('library routes: own stations, built-ins only hidden, server stations join the library', async (t) => {
+  // The built-in stations have real names.
+  t.mock.method(dns.promises, 'lookup', async () => [{ address: '93.184.215.14', family: 4 }]);
   const both = Router();
   both.use('/radio-library', radioLibraryRoutes);
   both.use('/servers/:configId/radio-stations', radioStationRoutes);

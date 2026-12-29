@@ -30,7 +30,7 @@ function startEngine(prisma: PrismaClient, answer: (cmd: string, params: any) =>
   const client = { execute: send, executePost: send };
   const engine = new BotEngine(prisma, { getBotClient: () => client, tryGetClient: () => client } as any, { clients: new Set() } as any, {} as any) as any;
   // The requests here go to this test's own listener.
-  engine.flowRunner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: {} };
+  engine.flowRunner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: { proxy: false } };
   return { engine, sent };
 }
 

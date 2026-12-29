@@ -1,4 +1,3 @@
-import { lookup } from 'dns/promises';
 import dns from 'dns';
 import http from 'http';
 import https from 'https';
@@ -66,9 +65,10 @@ const publicOnlyLookup: net.LookupFunction = (hostname, options, callback) => {
  * sees the first URL; these hold every hop to the same rules: the agents resolve names through
  * publicOnlyLookup, and a redirect to an address literal - which is never looked up - is checked
  * here. Without them a public URL that answers "307 -> http://<internal host>/" reached that host,
- * method and body included.
+ * method and body included. The agents have to connect to the target itself, so no proxy from the environment.
  */
 export const ssrfSafeAxiosOptions = {
+  proxy: false as const,
   httpAgent: new http.Agent({ lookup: publicOnlyLookup }),
   httpsAgent: new https.Agent({ lookup: publicOnlyLookup }),
   beforeRedirect: (options: Record<string, any>) => {
@@ -135,7 +135,7 @@ export async function validateUrl(
   if (!options.skipDnsCheck) {
     let addresses: string[];
     try {
-      addresses = (await lookup(hostname, { all: true })).map((a) => a.address);
+      addresses = (await dns.promises.lookup(hostname, { all: true })).map((a) => a.address);
     } catch {
       return { valid: false, error: `Hostname "${hostname}" could not be resolved` };
     }

@@ -87,7 +87,7 @@ function harness(rows: Row[]) {
     botExecutionLog: { create: async ({ data }: any) => { logs.push(data.message); } },
   } as any;
   const runner = new FlowRunner(prisma, {} as any, {} as any) as any;
-  runner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: {} };
+  runner.ssrf = { validateUrl: async () => ({ valid: true }), axiosOptions: { proxy: false } };
   const ctx = (event: Record<string, string> = {}, trace?: FlowTestTrace) => new ExecutionContext(prisma, 1, 1, 1, 1, 'event', event, undefined, trace);
   return { runner, logs, ctx };
 }
