@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { TeamSpeakTextField } from '@/components/teamspeak-text/TeamSpeakTextField';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -344,9 +345,8 @@ export default function Channels() {
   const [showBulkEdit, setShowBulkEdit] = useState(false);
   const [bulkEdit, setBulkEdit] = useState(BULK_EDIT_START);
   const topicBytes = utf8Length(bulkEdit.topic.value);
-  const descriptionBytes = utf8Length(bulkEdit.description.value);
   const topicTooLong = bulkEdit.topic.apply && topicBytes > CHANNEL_TOPIC_MAX_BYTES;
-  const descriptionTooLong = bulkEdit.description.apply && descriptionBytes > CHANNEL_DESCRIPTION_MAX_BYTES;
+  const descriptionTooLong = bulkEdit.description.apply && utf8Length(bulkEdit.description.value) > CHANNEL_DESCRIPTION_MAX_BYTES;
   const maxClientsInvalid = bulkEdit.maxClients.apply && bulkEdit.maxClients.limited && !/^\d{1,9}$/.test(bulkEdit.maxClients.value);
   const [bulkEditPending, setBulkEditPending] = useState(false);
   // Extra channel permissions for the selected channels (#526): filled fields are written to each
@@ -691,9 +691,8 @@ export default function Channels() {
               <Checkbox className="mt-2" aria-label={t('common.description')} checked={bulkEdit.description.apply} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, description: { ...bulkEdit.description, apply: !!v } })} />
               <Label className="text-xs w-28 mt-2.5">{t('common.description')}</Label>
               <div className="flex-1 min-w-0">
-                <Textarea className="text-xs" rows={3} placeholder={t('pages.channels.emptyClears')} disabled={!bulkEdit.description.apply} aria-label={t('common.description')}
-                  value={bulkEdit.description.value} onChange={(e) => setBulkEdit({ ...bulkEdit, description: { ...bulkEdit.description, value: e.target.value } })} />
-                {descriptionTooLong && <p className="text-[11px] text-destructive mt-1">{t('common.tooLongBytes', { bytes: descriptionBytes, max: CHANNEL_DESCRIPTION_MAX_BYTES })}</p>}
+                <TeamSpeakTextField label={t('common.description')} value={bulkEdit.description.value} onChange={(value) => setBulkEdit({ ...bulkEdit, description: { ...bulkEdit.description, value } })}
+                  maxBytes={CHANNEL_DESCRIPTION_MAX_BYTES} rows={3} placeholder={t('pages.channels.emptyClears')} disabled={!bulkEdit.description.apply} />
               </div>
             </div>
             <div className="flex items-start gap-2">

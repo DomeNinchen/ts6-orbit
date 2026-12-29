@@ -35,6 +35,8 @@ export * from './utils/icon-id.js';
 export * from './utils/variable-types.js';
 export * from './utils/bulk-outcomes.js';
 export * from './utils/text-bytes.js';
+export * from './utils/channel-banner.js';
+export * from './utils/teamspeak-text.js';
 export * from './utils/file-repository.js';
 export * from './utils/version-compare.js';
 export * from './utils/random-password.js';

@@ -2527,6 +2527,7 @@
       "welcomeMessage": "Welcome Message",
       "welcomeMessagePlaceholder": "Shown to clients right after they connect",
       "hostMessage": "Host Message",
+      "hostMessageHint": "TeamSpeak shows the host message as plain text, without formatting or line breaks. At most 200 characters.",
       "hostMessageMode": "Host Message Mode",
       "dontShow": "Don't show",
       "showInChatLog": "Show in chat log",
@@ -7250,6 +7251,48 @@
       },
       "filledCount_one": "{{count}} set",
       "filledCount_other": "{{count}} set"
+    },
+    "teamSpeakText": {
+      "toolbar": "Formatting: {{field}}",
+      "sample": "text",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "color": "Colour",
+      "size": "Size",
+      "link": "Link",
+      "image": "Picture from a channel",
+      "list": "List",
+      "align": "Alignment",
+      "colors": {
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "cyan": "Cyan",
+        "blue": "Blue",
+        "purple": "Purple",
+        "gray": "Grey"
+      },
+      "sizes": {
+        "+3": "Very large",
+        "+2": "Larger",
+        "+1": "Large",
+        "-1": "Small",
+        "-2": "Very small"
+      },
+      "alignments": {
+        "left": "Left",
+        "center": "Centred",
+        "right": "Right"
+      },
+      "bytes": "{{bytes}} / {{max}} bytes",
+      "preview": "How TeamSpeak shows it",
+      "imageFailed": "{{name}} (could not be loaded)",
+      "imageTitle": "Insert picture",
+      "imageHint": "In texts TeamSpeak only shows pictures stored in a channel of this server. Guests do not see a picture stored in a channel with a password.",
+      "imageChannel": "Channel",
+      "imageNone": "There is no picture in this folder."
     },
     "editChannelDialog": {
       "title": "Edit Channel",

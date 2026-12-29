@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
 import {
   PREVIEW_MAX_BYTES,
+  channelBannerPath,
+  channelBannerUrl,
   checkFileName,
   checkRepositoryPath,
   isPreviewableImageName,
@@ -16,7 +18,6 @@ import { sshExecute, sshExecuteFor, toSshAppError } from '../utils/ssh-query.js'
 import { ftDownloadBytes, ftUploadStream } from '../ts-client/file-transfer.js';
 import { MAX_PREVIEW_PIXELS, sniffImage } from '../utils/image-sniff.js';
 import { planFolderArchive } from '../utils/folder-archive.js';
-import { channelBannerPath, channelBannerUrl } from '../utils/channel-banner.js';
 import {
   TICKET_FRESH_MS,
   UPLOAD_SESSION_TTL_MS,

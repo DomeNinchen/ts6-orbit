@@ -1,7 +1,5 @@
-import { isIPv6 } from 'node:net';
-
 /**
- * The `ts3image://` address of a file in a channel's own repository, as a channel banner.
+ * The `ts3image://` address of a file in a channel's own repository, as a channel banner or in an [img] tag.
  *
  * Measured with the TS6 client 6.0.0-beta5.3: it loads the picture over the connection it already
  * has, so host and port have no effect (an empty or malformed host does break the address). It
@@ -10,7 +8,7 @@ import { isIPv6 } from 'node:net';
  * slashes between them raw (an encoded slash is not found).
  */
 export function channelBannerUrl(host: string, port: string, cid: number, path: string): string {
-  const urlHost = isIPv6(host) ? `[${host}]` : encodeURIComponent(host);
+  const urlHost = host.includes(':') ? `[${host}]` : encodeURIComponent(host);
   const filename = path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   return `ts3image://${urlHost}?port=${port}&channel=${cid}&path=/&filename=${filename}`;
 }

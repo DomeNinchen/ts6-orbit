@@ -2527,6 +2527,7 @@
       "welcomeMessage": "Willkommensnachricht",
       "welcomeMessagePlaceholder": "Wird Clients direkt nach dem Verbinden angezeigt",
       "hostMessage": "Host-Nachricht",
+      "hostMessageHint": "TeamSpeak zeigt die Host-Nachricht als reinen Text: Formatierungen und Zeilenumbrüche gibt es dort nicht. Höchstens 200 Zeichen.",
       "hostMessageMode": "Host-Nachricht-Modus",
       "dontShow": "Nicht anzeigen",
       "showInChatLog": "Im Chat-Log anzeigen",
@@ -7250,6 +7251,48 @@
       },
       "filledCount_one": "{{count}} gesetzt",
       "filledCount_other": "{{count}} gesetzt"
+    },
+    "teamSpeakText": {
+      "toolbar": "Formatierung: {{field}}",
+      "sample": "Text",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "underline": "Unterstrichen",
+      "color": "Farbe",
+      "size": "Größe",
+      "link": "Link",
+      "image": "Bild aus einem Channel",
+      "list": "Liste",
+      "align": "Ausrichtung",
+      "colors": {
+        "red": "Rot",
+        "orange": "Orange",
+        "yellow": "Gelb",
+        "green": "Grün",
+        "cyan": "Türkis",
+        "blue": "Blau",
+        "purple": "Lila",
+        "gray": "Grau"
+      },
+      "sizes": {
+        "+3": "Sehr groß",
+        "+2": "Größer",
+        "+1": "Groß",
+        "-1": "Klein",
+        "-2": "Sehr klein"
+      },
+      "alignments": {
+        "left": "Links",
+        "center": "Zentriert",
+        "right": "Rechts"
+      },
+      "bytes": "{{bytes}} / {{max}} Bytes",
+      "preview": "So zeigt es TeamSpeak",
+      "imageFailed": "{{name}} (nicht ladbar)",
+      "imageTitle": "Bild einfügen",
+      "imageHint": "TeamSpeak zeigt in Texten nur Bilder, die in einem Channel dieses Servers liegen. Liegt das Bild in einem Channel mit Passwort, sehen Gäste es nicht.",
+      "imageChannel": "Channel",
+      "imageNone": "In diesem Ordner liegt kein Bild."
     },
     "editChannelDialog": {
       "title": "Channel bearbeiten",
