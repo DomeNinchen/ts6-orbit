@@ -18,7 +18,7 @@ import type { ModerationAction, ModerationCase, ModerationNote, ModerationWarnin
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { decisionsOf, suggestionFor } from './moderation-escalation.js';
-import { parseWarningNotice } from './moderation-notices.js';
+import { parseNotice } from './moderation-notices.js';
 import { groupBlocked, readServerGroupFacts } from './portal-groups.js';
 import { profileIsProtected } from './protected-groups.js';
 import { mayRole } from './role-table.js';
@@ -111,7 +111,7 @@ export async function toCaseSummaries(prisma: PrismaClient, rows: CaseRow[]): Pr
 export async function toWarnings(prisma: PrismaClient, rows: ModerationWarning[]): Promise<ModerationWarningEntry[]> {
   return (await withAvatars(prisma, rows, (r) => ({ id: r.createdByUserId }))).map((r) => ({
     id: r.id, caseId: r.caseId, reason: r.reason, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy,
-    expiresAt: iso(r.expiresAt), liftedAt: iso(r.liftedAt), liftedBy: r.liftedBy, liftReason: r.liftReason, notice: parseWarningNotice(r.notice),
+    expiresAt: iso(r.expiresAt), liftedAt: iso(r.liftedAt), liftedBy: r.liftedBy, liftReason: r.liftReason, notice: parseNotice(r.notice),
     ...(r.userAvatar && { userAvatar: r.userAvatar }),
   }));
 }

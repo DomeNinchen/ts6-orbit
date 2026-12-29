@@ -31,6 +31,7 @@ import { startBulkUndoPruner } from './utils/bulk-undo.js';
 import { startModerationPruner } from './utils/moderation-history.js';
 import { startPortalChannelJob } from './utils/portal-channels.js';
 import { startModerationJob } from './utils/moderation-job.js';
+import { startTicketPruner } from './utils/tickets.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
@@ -102,6 +103,7 @@ async function main() {
   startBotLogPruner(prisma);
   startBulkUndoPruner(prisma);
   startModerationPruner(prisma);
+  startTicketPruner(prisma);
   await loadWebhookSettings(prisma);
   startYtCookieChecker();
 
