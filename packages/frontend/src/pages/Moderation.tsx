@@ -101,6 +101,7 @@ function CaseOverview({ filters, onFilters }: { filters: Filters; onFilters: (f:
         </Select>
         <Button size="sm" className="sm:ml-auto" onClick={() => setPicking(true)}><FolderOpen className="mr-1.5 h-4 w-4" aria-hidden />{t('pages.moderation.openFile')}</Button>
       </div>
+      {data?.complaintsError && <p role="status" className="break-words rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{t('pages.moderation.complaintsError', { reason: data.complaintsError })}</p>}
       {isLoading ? <PageLoader /> : !data ? <LoadError error={error} /> : data.items.length === 0 ? (
         <EmptyState icon={Gavel} title={t(filtered ? 'pages.moderation.noMatch' : 'pages.moderation.noOpenCases')} description={t('pages.moderation.emptyHint')} />
       ) : (

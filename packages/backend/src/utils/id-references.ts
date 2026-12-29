@@ -218,7 +218,7 @@ export async function loadReferences(prisma: PrismaClient, configId: number, sid
 
   const moderationSettings = parse(moderation?.settings);
   if (moderation && moderationSettings) {
-    out.push(record({ where: 'moderation', id: moderation.id, value: moderationSettings, fields: [['serverGroup', 'punishmentGroupIds']] }, async () => {
+    out.push(record({ where: 'moderation', id: moderation.id, value: moderationSettings, fields: [['serverGroup', 'punishmentGroupIds'], ['serverGroup', 'rules', 'sgid']] }, async () => {
       saved(await prisma.moderationSettings.updateMany({ where: { id: moderation.id, settings: moderation.settings }, data: { settings: JSON.stringify(moderationSettings) } }));
     }));
   }

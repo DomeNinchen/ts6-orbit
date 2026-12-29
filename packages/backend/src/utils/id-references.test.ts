@@ -50,7 +50,7 @@ async function fill(sid: number) {
   await prisma.raidProtection.create({ data: { ...vs, settings: JSON.stringify({ ...RAID_DEFAULTS, exemptGroupIds: [10], notifyGroupIds: [10, 20], restrictGroupId: 10 }) } });
   await prisma.rankSystem.create({ data: { ...vs, settings: JSON.stringify({ ...RANK_DEFAULTS, excludeGroupIds: [9], tiers: [{ hours: 5, groupId: 10 }], channelMultipliers: [{ channelId: 3, factor: 0 }] }) } });
   await prisma.portalSettings.create({ data: { ...vs, settings: JSON.stringify({ ...portalDefaults(), allowedGroups: [10], features: { groups: { enabled: true, groups: [10], selectable: [9, 10], maxSelected: 1 } } }) } });
-  await prisma.moderationSettings.create({ data: { ...vs, settings: JSON.stringify({ punishmentGroupIds: [9, 10] }) } });
+  await prisma.moderationSettings.create({ data: { ...vs, settings: JSON.stringify({ punishmentGroupIds: [9, 10], rules: [{ action: 'group', sgid: 10 }, { action: 'ban', sgid: null }] }) } });
   for (const scope of ['dashboard', 'widgets']) await prisma.appSetting.create({ data: { key: `online_count_filter:1:${sid}:${scope}`, value: JSON.stringify({ excludedGroups: [10], excludeMusicBots: true }) } });
   await prisma.musicBot.create({ data: { name: `Radio ${sid}`, serverConfigId: 1, defaultChannel: '3', voicePort: 9986 + sid } as any });
   await prisma.widget.create({ data: { name: `W${sid}`, token: `t${sid}`, serverConfigId: 1, virtualServerId: sid, visibleChannels: '[1,3]', bannerChannels: '[3]' } as any });
@@ -102,7 +102,7 @@ describe('referencesTo', () => {
     assert.deepEqual(refs.map((r) => `${r.where}|${r.detail}|${r.field ?? ''}${r.blocked ? ` !${r.blocked}` : ''}`), [
       'protected-group||rows', 'temporary-group|2|', 'support-queue|Help|vipGroupIds', 'support-queue|Help|supporterGroupIds',
       'raid-protection||exemptGroupIds', 'raid-protection||notifyGroupIds !taken', 'raid-protection||restrictGroupId',
-      'rank-system||tiers', 'portal||allowedGroups', 'portal||features.groups.groups', 'portal||features.groups.selectable', 'moderation||punishmentGroupIds',
+      'rank-system||tiers', 'portal||allowedGroups', 'portal||features.groups.groups', 'portal||features.groups.selectable', 'moderation||punishmentGroupIds', 'moderation||rules',
       'online-count||dashboard.excludedGroups', 'online-count||widgets.excludedGroups', 'dashboard-tile|testbotop|1:1',
       'command-permission|play|allowedGroupIds', 'command-admin-group||rows',
       'flow|Welcome / Give VIP|groupId', 'flow|Welcome / VIP?|expression !by-hand',
@@ -159,7 +159,7 @@ describe('switchRestoredIds', () => {
       raid: { ...before1.raid, exemptGroupIds: [20], notifyGroupIds: [10, 20], restrictGroupId: 20 },
       ranks: { ...before1.ranks, tiers: [{ hours: 5, groupId: 20 }], channelMultipliers: [{ channelId: 50, factor: 0 }] },
       portal: { ...before1.portal, allowedGroups: [20], features: { groups: { enabled: true, groups: [20], selectable: [9, 20], maxSelected: 1 } } },
-      moderation: { punishmentGroupIds: [9, 20] },
+      moderation: { punishmentGroupIds: [9, 20], rules: [{ action: 'group', sgid: 20 }, { action: 'ban', sgid: null }] },
       counts: [[20], [20]],
       tile: [{ sgid: 20, limit: 5 }],
       bot: '50',

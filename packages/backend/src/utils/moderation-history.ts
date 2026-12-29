@@ -68,6 +68,8 @@ export interface ModerationRecord {
   channelId?: unknown;
   durationSeconds?: unknown;
   banids?: number[];
+  /** The case it belongs to, when that is known; otherwise the client's open one. */
+  caseId?: number;
 }
 
 /** TeamSpeak's reasonid 4 is a kick out of the channel, 5 one off the server. */
@@ -88,6 +90,9 @@ export async function recordModeration(prisma: PrismaClient, origin: ModerationO
       where: { serverConfigId, sid, status: 'open', clientUid: { in: uids } }, orderBy: { id: 'asc' }, select: { id: true, clientUid: true },
     });
     const caseOf = new Map(open.map((c) => [c.clientUid, c.id])); // the newest one wins
+    // A case the caller named can have been deleted while TeamSpeak was busy; the action still belongs in the history.
+    const named = known.flatMap((r) => r.caseId ?? []);
+    const there = new Set(named.length === 0 ? [] : (await prisma.moderationCase.findMany({ where: { id: { in: named } }, select: { id: true } })).map((c) => c.id));
     await prisma.moderationAction.createMany({
       data: known.map((r) => ({
         serverConfigId, sid, clientUid: r.person.uid, clientNickname: r.person.nickname,
@@ -96,7 +101,7 @@ export async function recordModeration(prisma: PrismaClient, origin: ModerationO
         channelId: r.kind === 'move' ? int(r.channelId) : null,
         durationSeconds: r.kind === 'ban' ? int(r.durationSeconds) ?? 0 : null,
         banids: r.banids?.length ? `,${r.banids.join(',')},` : null,
-        caseId: r.kind === 'move' ? null : caseOf.get(r.person.uid) ?? null,
+        caseId: r.caseId !== undefined && there.has(r.caseId) ? r.caseId : (r.kind === 'move' ? null : caseOf.get(r.person.uid) ?? null),
       })),
     });
   } catch (err: any) {

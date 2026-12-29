@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { AssigneeSelect, PunishDialog, TextDialog, WarnDialog } from './dialogs';
 import { ActionLine, CaseSourceBadge, CaseStatusBadge, DeleteButton, fileLink, GroupLine, NotesCard, SectionCard, WarningsCard } from './parts';
+import { SuggestionCard } from './Suggestion';
 
 export function BackToCases() {
   const { t } = useTranslation();
@@ -25,8 +26,11 @@ export function CaseView({ id }: { id: number }) {
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const { data: k, error, isLoading } = useModerationCase(id);
   const groupsQ = usePunishmentGroups();
-  // Only an admin may warn or punish somebody in a protected group; the client's file knows whether it is.
-  const isProtected = !!useModerationFile(k?.clientUid ?? '', !!k && canModerate && !isAdmin).data?.protected;
+  // The client's file knows what the rules suggest, and whether the client is protected: only an admin may warn or punish those.
+  const file = useModerationFile(k?.clientUid ?? '', !!k && canModerate).data;
+  // As the backend writes it into the message: the client may have renamed since the case was opened.
+  const name = file?.profile?.nickname || k?.clientNickname || '';
+  const isProtected = !isAdmin && !!file?.protected;
   const [dialog, setDialog] = useState<'warn' | 'punish' | 'close' | 'rename' | null>(null);
   const shut = () => setDialog(null);
   const update = useModerationAction((c, s, body: { title?: string; assigneeUserId?: number | null }) => moderationApi.updateCase(c, s, id, body), (tr) => tr('pages.moderation.toasts.saved'));
@@ -78,6 +82,7 @@ export function CaseView({ id }: { id: number }) {
         )}
       </div>
 
+      {file && <SuggestionCard file={file} />}
       {isProtected && <p className="text-xs text-muted-foreground">{t('pages.moderation.protectedHint')}</p>}
 
       {k.closingNote && <SectionCard title={t('pages.moderation.closingNote')}><p className="whitespace-pre-wrap break-words">{k.closingNote}</p></SectionCard>}
@@ -107,10 +112,10 @@ export function CaseView({ id }: { id: number }) {
         </div>
       </div>
 
-      {dialog === 'warn' && <WarnDialog uid={k.clientUid} name={k.clientNickname} caseId={id} onClose={shut} />}
-      {dialog === 'punish' && <PunishDialog caseId={id} name={k.clientNickname} onClose={shut} />}
+      {dialog === 'warn' && <WarnDialog uid={k.clientUid} name={name} caseId={id} onClose={shut} />}
+      {dialog === 'punish' && <PunishDialog caseId={id} name={name} onClose={shut} />}
       {dialog === 'close' && (
-        <TextDialog title={t('pages.moderation.closeTitle', { id })} description={t('pages.moderation.closeHint')} label={t('pages.moderation.closingNoteOptional')} max={MODERATION_LIMITS.closingNoteMax}
+        <TextDialog title={t('pages.moderation.closeTitle', { id })} description={[t('pages.moderation.closeHint'), k.reports.some((r) => r.source === 'complaint') && t('pages.moderation.closeComplaints')].filter(Boolean).join(' ')} label={t('pages.moderation.closingNoteOptional')} max={MODERATION_LIMITS.closingNoteMax}
           confirmLabel={t('pages.moderation.close')} busy={close.isPending} onClose={shut} onConfirm={(note) => close.mutate(note, { onSuccess: shut })} />
       )}
       {dialog === 'rename' && (

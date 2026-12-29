@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   isOpenTempGroupState, isWarningActive, MODERATION_LIMITS,
-  type ModerationActionEntry, type ModerationCaseSummary, type ModerationNoteEntry, type ModerationWarningEntry, type TemporaryGroupEntry,
+  type ModerationActionEntry, type ModerationCaseSummary, type ModerationDecisionEntry, type ModerationNoteEntry, type ModerationWarningEntry, type TemporaryGroupEntry,
 } from '@ts6/common';
-import { Ban, FolderOpen, LogOut, ArrowRightLeft, Loader2, ShieldMinus, Trash2, TriangleAlert, Undo2, UserMinus, type LucideIcon } from 'lucide-react';
+import { Ban, Check, CircleHelp, FolderOpen, LogOut, ArrowRightLeft, Loader2, ShieldMinus, Trash2, TriangleAlert, Undo2, UserMinus, X, type LucideIcon } from 'lucide-react';
 import { moderationApi } from '@/api/moderation.api';
 import { useChannels } from '@/hooks/use-channels';
 import { useCanModerate, useGroupName, useModerationAction } from '@/hooks/use-moderation';
@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { TextDialog } from './dialogs';
+import { useRuleText } from './Suggestion';
 
 export const caseLink = (id: number) => `/moderation?case=${id}`;
 export const fileLink = (uid: string) => `/moderation?uid=${encodeURIComponent(uid)}`;
@@ -100,13 +101,27 @@ function WarningStateBadge({ warning: w }: { warning: ModerationWarningEntry }) 
   return <Badge variant={state === 'active' ? 'warning' : 'secondary'} className="whitespace-nowrap">{t(`pages.moderation.warnings.states.${state}`)}</Badge>;
 }
 
-/** Who gave a warning and until when it counts, and how it was lifted. */
+/** How the client heard about it. */
+function NoticeFact({ notice: n }: { notice: ModerationWarningEntry['notice'] }) {
+  const { t } = useTranslation();
+  const told = (n?.sent ?? []).map((way) => t('pages.moderation.warnings.told', { ways: t(`pages.temporaryGroups.notice.channels.${way}`), date: formatTempDate((way === 'message' && n!.messageAt) || n!.at) }));
+  return (
+    <span className="block break-words">
+      {told.length > 0 ? told.join(' · ') : t('pages.moderation.warnings.notTold')}
+      {n?.waiting && <> · {t('pages.temporaryGroups.notice.waiting')}</>}
+      {n?.error && <> · {t('pages.moderation.warnings.noticeError', { reason: n.error })}</>}
+    </span>
+  );
+}
+
+/** Who gave a warning and until when it counts, how the client was told, and how it was lifted. */
 function WarningFacts({ warning: w }: { warning: ModerationWarningEntry }) {
   const { t } = useTranslation();
   return (
     <>
       <UserSentence avatar={w.userAvatar} name={w.createdBy} text={(name) => t('pages.moderation.by', { name, date: formatTempDate(w.createdAt) })} />
       {' · '}{w.expiresAt ? t('pages.moderation.warnings.until', { date: formatTempDate(w.expiresAt) }) : t('pages.moderation.warnings.noExpiry')}
+      <NoticeFact notice={w.notice} />
       {w.liftedAt && <span className="block break-words">{t('pages.moderation.warnings.liftedBy', { name: w.liftedBy, date: formatTempDate(w.liftedAt), reason: w.liftReason })}</span>}
     </>
   );
@@ -131,7 +146,7 @@ export function WarningsCard({ warnings, action, withCase }: { warnings: Moderat
                   <p className={active ? 'whitespace-pre-wrap break-words font-medium' : 'whitespace-pre-wrap break-words text-muted-foreground'}>{w.reason}</p>
                   <p className="text-xs text-muted-foreground">
                     <WarningFacts warning={w} />
-                    {withCase && <> · <Link to={caseLink(w.caseId)} className="underline-offset-2 hover:underline">{t('pages.moderation.caseNumber', { id: w.caseId })}</Link></>}
+                    {withCase && <Link to={caseLink(w.caseId)} className="underline-offset-2 hover:underline">{t('pages.moderation.caseNumber', { id: w.caseId })}</Link>}
                   </p>
                 </div>
                 <WarningStateBadge warning={w} />
@@ -242,6 +257,17 @@ export function CaseLine({ entry: k }: { entry: ModerationCaseSummary }) {
   return (
     <Line icon={FolderOpen} title={<Link to={caseLink(k.id)} className="underline-offset-2 hover:underline">{t('pages.moderation.caseNumber', { id: k.id })}: {k.title}</Link>} badge={<><CaseSourceBadge source={k.source} /><CaseStatusBadge status={k.status} /></>}>
       {t('pages.moderation.openedBy', { name: k.createdBy, date: formatTempDate(k.createdAt) })}
+    </Line>
+  );
+}
+
+export function DecisionLine({ decision: d }: { decision: ModerationDecisionEntry }) {
+  const { t } = useTranslation();
+  const ruleText = useRuleText();
+  return (
+    <Line icon={{ applied: Check, dismissed: X, unconfirmed: CircleHelp }[d.outcome]} title={t(`pages.moderation.suggestion.${d.outcome}`, { action: ruleText(d.rule) })}>
+      <span className="block whitespace-pre-wrap text-foreground">{d.reason}</span>
+      <UserSentence avatar={d.userAvatar} name={d.createdBy} text={(name) => t('pages.moderation.by', { name, date: formatTempDate(d.createdAt) })} />
     </Line>
   );
 }

@@ -59,7 +59,6 @@ const Moderation = lazy(() => import('@/pages/Moderation'));
 const Tokens = lazy(() => import('@/pages/Tokens'));
 const Files = lazy(() => import('@/pages/Files'));
 const Icons = lazy(() => import('@/pages/Icons'));
-const Complaints = lazy(() => import('@/pages/Complaints'));
 const Support = lazy(() => import('@/pages/Support'));
 const RaidProtection = lazy(() => import('@/pages/RaidProtection'));
 const RankSystem = lazy(() => import('@/pages/RankSystem'));
@@ -120,7 +119,8 @@ export function App() {
               <Route path="/backups" element={<AdminRoute><Backups /></AdminRoute>} />
               <Route path="/files" element={<PermissionRoute permission="files.manage"><WebQueryRoute><Files /></WebQueryRoute></PermissionRoute>} />
               <Route path="/icons" element={<WebQueryRoute><Icons /></WebQueryRoute>} />
-              <Route path="/complaints" element={<PermissionRoute permission="complaints.manage"><WebQueryRoute><Complaints /></WebQueryRoute></PermissionRoute>} />
+              {/* The complaints are cases of the moderation now; old bookmarks still lead there. */}
+              <Route path="/complaints" element={<Navigate to="/moderation" replace />} />
               <Route path="/messages" element={<PermissionRoute permission="messages.manage"><WebQueryRoute><Messages /></WebQueryRoute></PermissionRoute>} />
               <Route path="/logs" element={<AdminRoute><WebQueryRoute><ServerLogs /></WebQueryRoute></AdminRoute>} />
               <Route path="/console" element={<AdminRoute><WebQueryRoute><Console /></WebQueryRoute></AdminRoute>} />

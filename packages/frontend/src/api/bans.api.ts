@@ -32,13 +32,6 @@ export const tempPasswordsApi = {
     api.delete(`/servers/${configId}/vs/${sid}/tokens/temp-passwords/${encodeURIComponent(pw)}`),
 };
 
-export const complaintsApi = {
-  list: (configId: number, sid: number) =>
-    api.get(`/servers/${configId}/vs/${sid}/complaints`).then((r) => r.data),
-  delete: (configId: number, sid: number, tcldbid: number, fcldbid: number) =>
-    api.delete(`/servers/${configId}/vs/${sid}/complaints/${tcldbid}/${fcldbid}`),
-};
-
 export const messagesApi = {
   list: (configId: number, sid: number) =>
     api.get(`/servers/${configId}/vs/${sid}/messages`).then((r) => r.data),

@@ -27,6 +27,7 @@ import { flushChangeLog, startChangeLogPruner } from './utils/change-log.js';
 import { startBotLogPruner } from './utils/bot-log-retention.js';
 import { startBulkUndoPruner } from './utils/bulk-undo.js';
 import { startModerationPruner } from './utils/moderation-history.js';
+import { startModerationJob } from './utils/moderation-job.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
@@ -187,6 +188,8 @@ async function main() {
   const grantNarrowing = startGrantNarrowing(prisma, connectionPool);
   // Takes temporary server groups away once they expire; its first pass catches up on what expired while the backend was down.
   const temporaryGroups = startTemporaryGroupJob(prisma, connectionPool);
+  // Moderation: TeamSpeak's complaints become cases, and warned clients who were offline get their message.
+  const moderation = startModerationJob(prisma, connectionPool);
   // Support queues: reads the client list every few seconds and moves each case along.
   const supportQueues = startSupportQueueJob(prisma, connectionPool);
   // The query console's live events: one shared SSH listener per virtual server, opened when an admin starts listening.
@@ -299,6 +302,7 @@ async function main() {
     // A removal in progress finishes (and writes its change-log row) before the batch is flushed.
     await temporaryGroups.stop();
     await supportQueues.stop();
+    await moderation.stop();
     // Change-log rows still waiting for their batch.
     await flushChangeLog(prisma);
     connectionPool.destroy();

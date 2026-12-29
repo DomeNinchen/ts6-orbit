@@ -383,6 +383,8 @@ model TsServerConfig {
   moderationCases    ModerationCase[]
   moderationWarnings ModerationWarning[]
   moderationNotes    ModerationNote[]
+  moderationSuggestions ModerationSuggestion[]
+  moderationDroppedComplaints ModerationDroppedComplaint[]
   moderationActions  ModerationAction[]
   temporaryGroupNotices TemporaryGroupNoticeSettings[]
   portalSettings PortalSettings[]
@@ -1461,6 +1463,10 @@ model ModerationWarning {
   liftedAt        DateTime?
   liftedBy        String?
   liftReason      String?
+  // ModerationWarningNotice in common, as JSON; null: the client was not to be told.
+  notice          String?
+  // The private message a client who was offline still gets; null: nothing waits.
+  pendingNotice   String?
   case            ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
   serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
 
@@ -1486,6 +1492,38 @@ model ModerationNote {
 
   @@index([serverConfigId, sid, clientUid])
   @@index([caseId])
+}
+
+// A suggestion after several warnings that a moderator carried out or dismissed. It stays away until a newer warning.
+model ModerationSuggestion {
+  id              Int            @id @default(autoincrement())
+  serverConfigId  Int
+  sid             Int
+  clientUid       String
+  // The newest warning that counted.
+  lastWarningId   Int
+  // applied | dismissed | unconfirmed
+  outcome         String
+  // ModerationRule in common, as JSON.
+  rule            String
+  reason          String
+  createdAt       DateTime       @default(now())
+  createdByUserId Int?
+  createdBy       String
+  serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid, clientUid, lastWarningId])
+}
+
+// A TeamSpeak complaint whose case was deleted, until TeamSpeak has dropped it too: it must not open the case again.
+model ModerationDroppedComplaint {
+  // As in ModerationReport.
+  externalKey    String         @id
+  serverConfigId Int
+  sid            Int
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@index([serverConfigId, sid])
 }
 
 // The history: kicks, bans and moves the manager carried out (web, Telegram, bot flows, raid protection).

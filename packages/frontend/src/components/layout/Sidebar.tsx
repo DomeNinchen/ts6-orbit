@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
   LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
-  Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, MessageSquareWarning, Mail,
+  Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
   BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel,
 } from 'lucide-react';
@@ -104,7 +104,6 @@ function getNavSections(t: TFunction) {
       items: [
         { to: '/files', icon: FolderOpen, label: t('nav.items.files'), visible: may('files.manage'), ...needsWebQuery },
         { to: '/icons', icon: ImageIcon, label: t('nav.items.icons'), ...needsWebQuery },
-        { to: '/complaints', icon: MessageSquareWarning, label: t('nav.items.complaints'), visible: may('complaints.manage'), ...needsWebQuery },
         { to: '/messages', icon: Mail, label: t('nav.items.messages'), visible: may('messages.manage'), ...needsWebQuery },
       ],
     },

@@ -132,6 +132,16 @@ export async function grantTemporaryGroup(prisma: PrismaClient, client: WebQuery
   return row;
 }
 
+/** Moves the deadline of a membership that is still open; false when it has ended meanwhile. */
+export async function moveDeadline(prisma: PrismaClient, id: number, expiresAt: Date): Promise<boolean> {
+  const { count } = await prisma.temporaryServerGroup.updateMany({
+    where: { id, state: { in: [...TEMP_GROUP_OPEN_STATES] } },
+    // A new deadline starts the warnings over; one still waiting for the client was about the old one.
+    data: { expiresAt, nextAttemptAt: expiresAt, state: 'active', error: null, attempts: 0, deadlineSetAt: new Date(), warnedBeforeMin: null, pendingNotice: null },
+  });
+  return count > 0;
+}
+
 /** The rows the job has to work on at `now`; isTempGroupDue is the same rule for one row. */
 export function dueTempGroupsWhere(now: Date) {
   return { state: { in: [...TEMP_GROUP_OPEN_STATES] }, nextAttemptAt: { lte: now } };

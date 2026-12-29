@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
 import {
   MODERATION_LIMITS,
+  MODERATION_SETTINGS_DEFAULTS,
   MODERATION_WARNING_MAX_MS,
   TEMP_GROUP_OPEN_STATES,
   moderationSettingsProblem,
+  renderWarningNotice,
   tempGroupDurationProblem,
   type ModerationCaseList,
   type ModerationSettings,
@@ -13,6 +15,9 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
+import { complaintsProblem, dropComplaints, syncComplaints } from '../utils/moderation-complaints.js';
+import { applySuggestion, dismissSuggestion } from '../utils/moderation-escalation.js';
+import { tellWarned } from '../utils/moderation-notices.js';
 import {
   caseTitle, findKnownClients, getModerationSettings, holdsText, listAssignees, listPunishmentGroups, openCaseOf, profileOrRefuse, readCase, readFile, setModerationSettings, toCaseSummaries, toNotes, toWarnings, WITH_COUNTS,
 } from '../utils/moderation.js';
@@ -64,6 +69,13 @@ async function ownCase(req: Request) {
   return row;
 }
 
+/** A done or deleted case takes its complaints off TeamSpeak right away; what fails is up to the job. */
+function forgetComplaints(req: Request): void {
+  const { prisma, pool, vs } = scope(req);
+  const client = pool.tryGetClient(vs.serverConfigId);
+  if (client) void syncComplaints(prisma, client, vs);
+}
+
 /** A case somebody worked on moves up in the list. */
 const touch = (prisma: PrismaClient, id: number) => prisma.moderationCase.update({ where: { id }, data: { updatedAt: new Date() } });
 
@@ -90,14 +102,30 @@ moderationRoutes.get('/settings', requireRole('admin'), async (req: Request, res
   } catch (err) { next(err); }
 });
 
+const SETTINGS = Object.keys(MODERATION_SETTINGS_DEFAULTS) as Array<keyof ModerationSettings>;
+
+// Only what is sent changes: the page saves each part on its own.
 moderationRoutes.put('/settings', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, vs } = scope(req);
-    const settings: ModerationSettings = { punishmentGroupIds: req.body?.punishmentGroupIds };
+    const sent = SETTINGS.filter((key) => req.body?.[key] !== undefined);
+    if (sent.length === 0) throw new AppError(400, `Nothing to save; known are ${SETTINGS.join(', ')}`);
+    const settings: ModerationSettings = { ...await getModerationSettings(prisma, vs), ...Object.fromEntries(sent.map((key) => [key, req.body[key]])) };
+    if (Array.isArray(settings.punishmentGroupIds) && Array.isArray(settings.rules) && settings.rules.some((r) => r?.action === 'group' && !settings.punishmentGroupIds.includes(r.sgid!))) {
+      throw new AppError(400, 'A rule gives a group that is not one of the punishment groups', undefined, 'RULE_GROUP_NOT_ALLOWED');
+    }
     const problem = moderationSettingsProblem(settings);
     if (problem) throw new AppError(400, problem);
     await setModerationSettings(prisma, vs, settings);
     res.json({ settings });
+  } catch (err) { next(err); }
+});
+
+/** What a warned client gets to read, for the preview while warning. */
+moderationRoutes.get('/notice', ...MAY_WRITE, async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, vs } = scope(req);
+    res.json((await getModerationSettings(prisma, vs)).notice);
   } catch (err) { next(err); }
 });
 
@@ -139,6 +167,7 @@ moderationRoutes.delete('/file', requireRole('admin'), async (req: Request, res:
   try {
     const { prisma, vs } = scope(req);
     const where = { ...vs, clientUid: uidOf(req.body?.uid) };
+    await dropComplaints(prisma, vs, { clientUid: where.clientUid });
     const [cases, warnings, notes, actions, temporaryGroups] = await prisma.$transaction([
       prisma.moderationCase.count({ where }),
       prisma.moderationWarning.deleteMany({ where }),
@@ -146,7 +175,9 @@ moderationRoutes.delete('/file', requireRole('admin'), async (req: Request, res:
       prisma.moderationAction.deleteMany({ where }),
       prisma.temporaryServerGroup.deleteMany({ where: { ...where, state: { notIn: [...TEMP_GROUP_OPEN_STATES] } } }),
       prisma.moderationCase.deleteMany({ where }),
+      prisma.moderationSuggestion.deleteMany({ where }),
     ]);
+    forgetComplaints(req);
     res.json({ cases, warnings: warnings.count, notes: notes.count, actions: actions.count, temporaryGroups: temporaryGroups.count });
   } catch (err) { next(err); }
 });
@@ -173,6 +204,7 @@ moderationRoutes.delete('/notes/:id', requireRole('admin'), async (req: Request,
 // --- Warnings ---------------------------------------------------------------------------
 
 // Into the case named, else the client's open one, else one of its own that counts as done at once.
+// { notify: true }: the client is told; `language` picks the default text when the admin has set none.
 moderationRoutes.post('/warnings', ...MAY_WRITE, async (req: Request, res: Response, next) => {
   try {
     const { prisma, pool, vs, by } = scope(req);
@@ -204,7 +236,13 @@ moderationRoutes.post('/warnings', ...MAY_WRITE, async (req: Request, res: Respo
       }
       return tx.moderationWarning.create({ data: { ...warning, caseId: target.id } });
     });
-    res.status(201).json((await toWarnings(prisma, [row]))[0]);
+    if (req.body.notify !== true) { res.status(201).json((await toWarnings(prisma, [row]))[0]); return; }
+    const message = renderWarningNotice((await getModerationSettings(prisma, vs)).notice, req.body.language === 'de' ? 'de' : 'en',
+      { client: profile.nickname, reason, expiresAt: row.expiresAt?.getTime() ?? null });
+    const { notice, pending } = await tellWarned(client, vs.sid, uid, message);
+    const told = { notice: JSON.stringify(notice), pendingNotice: pending ? message : null };
+    await prisma.moderationWarning.updateMany({ where: { id: row.id }, data: told });
+    res.status(201).json((await toWarnings(prisma, [{ ...row, ...told }]))[0]);
   } catch (err) { next(err); }
 });
 
@@ -232,6 +270,25 @@ moderationRoutes.delete('/warnings/:id', requireRole('admin'), async (req: Reque
   } catch (err) { next(err); }
 });
 
+// --- Suggestions after several warnings -----------------------------------------------------
+
+// { uid, key, reason }: `key` names the suggestion the caller saw. Banning and kicking take their own right as well.
+moderationRoutes.post('/suggestion/apply', ...MAY_WRITE, async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, pool, vs } = scope(req);
+    await applySuggestion(req, prisma, pool.getClient(vs.serverConfigId), vs, uidOf(req.body?.uid), req.body.key, text(req.body.reason, 'reason', L.reasonMax));
+    res.status(204).send();
+  } catch (err) { next(err); }
+});
+
+moderationRoutes.post('/suggestion/dismiss', ...MAY_WRITE, async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, vs } = scope(req);
+    await dismissSuggestion(req, prisma, vs, uidOf(req.body?.uid), req.body.key, text(req.body.reason, 'reason', L.reasonMax));
+    res.status(204).send();
+  } catch (err) { next(err); }
+});
+
 // --- Cases --------------------------------------------------------------------------------
 
 // ?status=open|done, ?assignee=me|none, ?q= (title, client name, unique ID or case number)
@@ -249,7 +306,7 @@ moderationRoutes.get('/cases', requirePermission('moderation.view'), async (req:
     const all = await prisma.moderationCase.findMany({ where, orderBy, select: { id: true, title: true, clientNickname: true, clientUid: true } });
     const hits = q ? all.filter((k) => holdsText(k.title, q) || holdsText(k.clientNickname, q) || k.clientUid === q || String(k.id) === q.replace('#', '')) : all;
     const rows = await prisma.moderationCase.findMany({ where: { id: { in: hits.slice(0, LIST_MAX).map((k) => k.id) } }, include: WITH_COUNTS, orderBy });
-    res.json({ items: await toCaseSummaries(prisma, rows), total: hits.length } satisfies ModerationCaseList);
+    res.json({ items: await toCaseSummaries(prisma, rows), total: hits.length, complaintsError: complaintsProblem(vs) } satisfies ModerationCaseList);
   } catch (err) { next(err); }
 });
 
@@ -305,6 +362,7 @@ const setStatus = (to: 'done' | 'open') => async (req: Request, res: Response, n
     if ((await prisma.moderationCase.updateMany({ where: { id, status: to === 'done' ? 'open' : 'done' }, data })).count === 0) {
       throw new AppError(409, to === 'done' ? 'This case is already done' : 'This case is already open', undefined, 'CASE_STATUS_CHANGED');
     }
+    if (to === 'done') forgetComplaints(req);
     res.json(await readCase(prisma, vs, id));
   } catch (err) { next(err); }
 };
@@ -314,8 +372,11 @@ moderationRoutes.post('/cases/:id/reopen', ...MAY_WRITE, setStatus('open'));
 // With its reports, warnings and notes; the kicks and bans stay in the client's history.
 moderationRoutes.delete('/cases/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const { prisma } = scope(req);
-    await prisma.moderationCase.delete({ where: { id: (await ownCase(req)).id } });
+    const { prisma, vs } = scope(req);
+    const { id } = await ownCase(req);
+    await dropComplaints(prisma, vs, { id });
+    await prisma.moderationCase.delete({ where: { id } });
+    forgetComplaints(req);
     res.status(204).send();
   } catch (err) { next(err); }
 });

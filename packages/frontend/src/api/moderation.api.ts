@@ -1,6 +1,6 @@
 import type {
   ModerationAssignee, ModerationCaseDetail, ModerationCaseList, ModerationCaseStatus, ModerationFile, ModerationKnownClient,
-  ModerationNoteEntry, ModerationPunishmentGroup, ModerationSettings, ModerationSettingsView, ModerationWarningEntry, TemporaryGroupEntry,
+  ModerationNoteEntry, ModerationNoticeLanguage, ModerationNoticeSettings, ModerationPunishmentGroup, ModerationSettings, ModerationSettingsView, ModerationWarningEntry, TemporaryGroupEntry,
 } from '@ts6/common';
 import api from './client';
 
@@ -26,12 +26,18 @@ export const moderationApi = {
       .then((r) => r.data as ModerationNoteEntry),
   deleteNote: (c: number, s: number, id: number) => api.delete(`${base(c, s)}/notes/${id}`),
 
-  /** durationMs null: does not expire. */
-  warn: (c: number, s: number, body: { uid: string; caseId?: number; reason: string; durationMs: number | null }) =>
+  /** durationMs null: does not expire. language: of the default text, when the client is told. */
+  warn: (c: number, s: number, body: { uid: string; caseId?: number; reason: string; durationMs: number | null; notify: boolean; language: ModerationNoticeLanguage }) =>
     api.post(`${base(c, s)}/warnings`, body).then((r) => r.data as ModerationWarningEntry),
   liftWarning: (c: number, s: number, id: number, reason: string) =>
     api.post(`${base(c, s)}/warnings/${id}/lift`, { reason }).then((r) => r.data as ModerationWarningEntry),
   deleteWarning: (c: number, s: number, id: number) => api.delete(`${base(c, s)}/warnings/${id}`),
+
+  /** What a warned client gets to read. */
+  notice: (c: number, s: number) => api.get(`${base(c, s)}/notice`).then((r) => r.data as ModerationNoticeSettings),
+
+  applySuggestion: (c: number, s: number, body: { uid: string; key: string; reason: string }) => api.post(`${base(c, s)}/suggestion/apply`, body),
+  dismissSuggestion: (c: number, s: number, body: { uid: string; key: string; reason: string }) => api.post(`${base(c, s)}/suggestion/dismiss`, body),
 
   punish: (c: number, s: number, caseId: number, body: { sgid: number; durationMs: number }) =>
     api.post(`${base(c, s)}/cases/${caseId}/punishments`, body).then((r) => r.data as TemporaryGroupEntry),
@@ -46,5 +52,5 @@ export const moderationApi = {
   assignees: (c: number, s: number) => api.get(`${base(c, s)}/assignees`).then((r) => r.data as ModerationAssignee[]),
   punishmentGroups: (c: number, s: number) => api.get(`${base(c, s)}/punishment-groups`).then((r) => r.data as ModerationPunishmentGroup[]),
   settings: (c: number, s: number) => api.get(`${base(c, s)}/settings`).then((r) => r.data as ModerationSettingsView),
-  saveSettings: (c: number, s: number, settings: ModerationSettings) => api.put(`${base(c, s)}/settings`, settings).then((r) => r.data as { settings: ModerationSettings }),
+  saveSettings: (c: number, s: number, settings: Partial<ModerationSettings>) => api.put(`${base(c, s)}/settings`, settings).then((r) => r.data as { settings: ModerationSettings }),
 };
