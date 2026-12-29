@@ -29,6 +29,7 @@ import { channelGroupRoutes } from './routes/channel-groups.routes.js';
 import { permissionRoutes } from './routes/permissions.routes.js';
 import { banRoutes } from './routes/bans.routes.js';
 import { moderationRoutes } from './routes/moderation.routes.js';
+import { ticketRoutes } from './routes/tickets.routes.js';
 import { tokenRoutes } from './routes/tokens.routes.js';
 import { fileRoutes } from './routes/files.routes.js';
 import { fileDownloadRoutes } from './routes/file-downloads.routes.js';
@@ -349,6 +350,14 @@ export function createApp(): Express {
     { method: 'POST', path: '/notes', permission: 'moderation.manage' },
     { method: 'POST', path: '/warnings', permission: 'moderation.manage' },
     { method: 'POST', path: '/warnings/:id/lift', permission: 'moderation.manage' },
+  ]);
+  // Support tickets of the self-service portal (#706). Deleting one stays admin-only.
+  serverScoped('vs/:sid/tickets', ticketRoutes, [
+    { method: 'GET', path: '/', permission: 'tickets.manage' },
+    { method: 'GET', path: '/count', permission: 'tickets.manage' },
+    { method: 'GET', path: '/:id', permission: 'tickets.manage' },
+    { method: 'POST', path: '/:id/messages', permission: 'tickets.manage' },
+    { method: 'POST', path: '/:id/close', permission: 'tickets.manage' },
   ]);
   serverScoped('vs/:sid/messages', messageRoutes, [{ method: '*', path: '/*', permission: 'messages.manage' }]);
   // The server log carries client IP addresses and every admin's actions: admin-only.

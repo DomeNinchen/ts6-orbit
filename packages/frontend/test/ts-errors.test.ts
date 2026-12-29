@@ -49,7 +49,7 @@ test('a reached stream limit names the limit and who is streaming, and counts wh
 
 test('every reason has a text in English and German, with the placeholders it is given', () => {
   const source = readFileSync(new URL('../src/lib/ts-errors.ts', import.meta.url), 'utf8');
-  const keys = [...source.matchAll(/'((?:errors|pages|components)\.[\w.]+)'/g)].map((m) => m[1]);
+  const keys = [...source.matchAll(/'((?:errors|portal|pages|components)\.[\w.]+)'/g)].map((m) => m[1]);
   assert.ok(keys.length > 40, `only ${keys.length} keys found`);
   const placeholders = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort().join();
   const [en, de] = ['en', 'de'].map((lang) => {

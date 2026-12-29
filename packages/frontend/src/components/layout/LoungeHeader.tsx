@@ -9,6 +9,7 @@ import { UserAvatar } from '@/components/shared/UserAvatar';
 import { ServerSelector } from './ServerSelector';
 import { GlobalSearchButton } from './GlobalSearch';
 import { useVisibleNavSections } from './Sidebar';
+import { NavBadge } from './TicketBadge';
 import { useAuthStore } from '@/stores/auth.store';
 import { useLogout } from '@/hooks/use-auth';
 import { roleLabel } from '@/lib/roles';
@@ -116,6 +117,8 @@ export function LoungeHeader() {
             className={tabClass(section.items.some((item) => isActive(item.to)))}
           >
             {section.items.length === 1 ? section.items[0].label : section.label}
+            {/* In the open section the page's own link below carries the number. */}
+            {section !== activeSection && section.items.map((item) => <NavBadge key={item.to} to={item.to} className="ml-1.5" />)}
           </NavLink>
         ))}
         <div className="flex flex-1 justify-end whitespace-nowrap">
@@ -141,7 +144,7 @@ export function LoungeHeader() {
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
-              {link.label}
+              {link.label}<NavBadge to={link.to} className="ml-1.5" />
             </Link>
           ))}
         </nav>
