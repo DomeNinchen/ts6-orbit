@@ -290,7 +290,8 @@ const ADMIN_ONLY = [
   /^\/api\/servers\/:configId\/vs\/:sid\/(logs|statistics)(\/|$)/,
   /^\/api\/servers\/:configId\/virtual-servers(\/:sid)?(\/(start|stop|snapshot|snapshot\/deploy|permission-reset))?$/,
   /^\/api\/servers\/:configId\/vs\/:sid\/permissions\/automatic-groups\//,
-  /^\/api\/servers\/:configId\/(identity|global-message|test|bot-identity)$/,
+  /^\/api\/servers\/:configId\/(identity|test|bot-identity)$/,
+  /^\/api\/servers\/message$/,
   /^\/api\/(users|roles|backups|change-log|connection-journal)(\/|$)/,
   /^\/api\/settings\/(?!webgui-theme$|webgui-base-theme$|webgui-design$)/,
 ];

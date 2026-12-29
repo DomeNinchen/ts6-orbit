@@ -12,6 +12,8 @@ import { builtInStreamDefaults, getStreamDefaults, parseStreamDefaults, setStrea
 import { STREAM_PRESETS } from '../voice/streaming/types.js';
 import type { BotEngine } from '../bot-engine/engine.js';
 import type { DiagnosisRequest } from '@ts6/common';
+import { isDryRun, sendBulk, sendPreview } from '../utils/bulk.js';
+import { messageServers, parseServerMessage } from '../utils/server-message.js';
 
 export const serverRoutes: Router = Router();
 
@@ -272,18 +274,15 @@ serverRoutes.put('/:configId/identity', requireRole('admin'), async (req: Reques
   } catch (err) { next(err); }
 });
 
-// Sends an anonymous ("server") text message to every virtual server on this
-// TeamSpeak instance at once - an instance-level broadcast, not scoped to any
-// one virtual server.
-serverRoutes.post('/:configId/global-message', requireRole('admin'), async (req: Request, res: Response, next) => {
+// One message to the virtual servers the admin ticked, also across connections (#707): one by one
+// under each connection's query login, so every server has its own result.
+serverRoutes.post('/message', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const { msg } = req.body;
-    if (!msg) throw new AppError(400, 'A message is required');
-
-    const pool: ConnectionPool = req.app.locals.connectionPool;
-    const client = pool.getClient(parseInt(String(req.params.configId)));
-    const result = await client.execute(0, 'gm', { msg });
-    res.json(result);
+    const { msg, targets } = parseServerMessage(req.body);
+    const dryRun = isDryRun(req);
+    const outcomes = await messageServers(req.app.locals.prisma, req.app.locals.connectionPool, targets, msg, dryRun);
+    if (dryRun) sendPreview(res, outcomes);
+    else sendBulk(res, outcomes);
   } catch (err) { next(err); }
 });
 

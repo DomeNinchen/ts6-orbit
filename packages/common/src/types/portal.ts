@@ -2,6 +2,8 @@
 // in with their TeamSpeak identity - a one-time code arrives as a private message in TeamSpeak - and see
 // only their own data. Set up per virtual server by an admin; off by default.
 
+import { CHANNEL_TOPIC_MAX_BYTES, utf8Length } from '../utils/text-bytes.js';
+
 // ---- the portal's functions ----------------------------------------------------
 
 /**
@@ -78,7 +80,7 @@ export const PORTAL_CHANNEL_EMPTY_DAYS_MAX = 365;
 export const PORTAL_CHANNEL_CHANGES_PER_MINUTE = 10;
 /** Measured on TeamSpeak 6.0.0-beta15: 40 characters (an emoji is one), the topic 255 bytes. */
 export const PORTAL_CHANNEL_NAME_MAX = 40;
-export const PORTAL_CHANNEL_TOPIC_BYTES = 255;
+export const PORTAL_CHANNEL_TOPIC_BYTES = CHANNEL_TOPIC_MAX_BYTES;
 export const PORTAL_CHANNEL_PASSWORD_MAX = 100;
 
 export function portalChannelOptions(s: PortalSettings): PortalChannelOptions {
@@ -103,8 +105,6 @@ export function portalChannelProblem(b: PortalChannelBody, create: boolean): 'na
   if (password !== undefined && (!oneLine(password) || password.length > PORTAL_CHANNEL_PASSWORD_MAX)) return 'password';
   return null;
 }
-// This package has no DOM or Node types, so no TextEncoder.
-const utf8Length = (text: string) => [...text].reduce((n, ch) => n + (ch < '\u0080' ? 1 : ch < '\u0800' ? 2 : ch.length === 1 ? 3 : 4), 0);
 
 export type PortalGroupChangeProblem = 'notSelectable' | 'limit';
 

@@ -49,7 +49,7 @@ export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   'bulk-undo',
   // under /servers/:configId/
   'virtual-servers', 'console', 'instance', 'command-permissions', 'music-blocklist', 'music-library', 'radio-stations', 'music-requests',
-  // the connection itself (add, edit, delete, identity, bot-identity, global message)
+  // the connection itself (add, edit, delete, identity, bot-identity) and a message to several servers
   'servers',
   // top-level mounts
   'users', 'roles', 'settings', 'bots', 'music-bots', 'playlists', 'radio-library', 'widgets', 'connection-journal', 'change-log',
@@ -137,6 +137,10 @@ export function classifyChange(method: string, path: string): ChangeDecision {
 
   const critical = (area: string) => CRITICAL_AREAS.has(area);
 
+  // One message to servers of any connection (#707). Not fail-closed, so its preview leaves no entry.
+  if (rest[0] === 'servers' && rest[1] === 'message' && rest.length === 2) {
+    return { kind: 'log', target: { area: 'servers', routePattern: '/servers/message', serverConfigId: null, virtualServerId: null, targetId: null, critical: false } };
+  }
   if (rest[0] === 'servers') {
     if (rest.length === 1) {
       return { kind: 'log', target: { area: 'servers', routePattern: '/servers', serverConfigId: null, virtualServerId: null, targetId: null, critical: true } };
@@ -158,7 +162,7 @@ export function classifyChange(method: string, path: string): ChangeDecision {
       const { pattern, targetId } = leafOf(method, area, after.slice(1));
       return { kind: 'log', target: { area, routePattern: `/servers/:configId/${area}${pattern}`, serverConfigId, virtualServerId: null, targetId, critical: critical(area) } };
     }
-    // A sub-resource of the connection (identity, bot-identity, global-message).
+    // A sub-resource of the connection (identity, bot-identity).
     return { kind: 'log', target: { area: 'servers', routePattern: `/servers/:configId${leafOf(method, 'servers', after).pattern}`, serverConfigId, virtualServerId: null, targetId: null, critical: true } };
   }
 

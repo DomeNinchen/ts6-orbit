@@ -5,6 +5,7 @@
 
 import { isReadOnlyCommand, isSecretKey } from '../serverquery/classification.js';
 import { mentionsSecret, SECRET_REF_PATTERN } from './flow-secrets.js';
+import { utf8Length } from './text-bytes.js';
 import {
   FLOW_TEMPLATE_FORMAT, FLOW_TEMPLATE_FORMAT_VERSION, FLOW_TEMPLATE_INPUT_TYPES, FLOW_TEMPLATE_MAX_BYTES,
   FLOW_TEMPLATE_MAX_INPUTS, FLOW_TEMPLATE_MAX_NODES, FLOW_TEMPLATE_MAX_SUBFLOWS, FLOW_TEMPLATE_OBJECT_TYPES,
@@ -366,17 +367,6 @@ export type FlowTemplateCheck = { ok: true; template: FlowTemplateFile } | { ok:
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const optString = (v: unknown, max: number) => v === undefined || (typeof v === 'string' && v.length <= max);
-
-/** Bytes, not characters: the size limit is about the file. (common has no TextEncoder typing.) */
-function utf8Length(s: string): number {
-  if (s.length > FLOW_TEMPLATE_MAX_BYTES) return s.length;
-  let n = 0;
-  for (const ch of s) {
-    const c = ch.codePointAt(0)!;
-    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-  }
-  return n;
-}
 
 /**
  * Checks an uploaded template. `text` is the raw file content (size and JSON are

@@ -44,6 +44,9 @@ test('the excluded writing routes are not logged', () => {
   assert.deepEqual(classifyChange('POST', '/api/servers/3/vs/1/ranks/import/preview'), excluded);
   // only the read-only previews, not their neighbours
   assert.equal(classifyChange('POST', '/api/servers/3/vs/1/ranks/import').kind, 'log');
+  // Logged, but not written ahead: a critical area would keep an entry for the preview too.
+  const message = classifyChange('POST', '/api/servers/message');
+  assert.deepEqual(message.kind === 'log' && [message.target.routePattern, message.target.serverConfigId, message.target.critical], ['/servers/message', null, false]);
   assert.equal(classifyChange('POST', '/api/servers/3/vs/1/permissions/automatic-groups/add').kind, 'log');
   assert.equal(classifyChange('PUT', '/api/servers/3/vs/1/permissions/explain-whatif').kind, 'log');
   for (const path of ['/api/auth/login', '/api/auth/login/verify-totp', '/api/auth/refresh', '/api/auth/logout']) {

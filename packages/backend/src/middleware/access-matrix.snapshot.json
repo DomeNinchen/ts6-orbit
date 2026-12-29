@@ -122,20 +122,14 @@
     "moderator": "403",
     "moderator (no grant)": "403"
   },
-  "POST /api/servers/:configId/global-message": {
+  "POST /api/servers/message": {
     "portal": "401",
     "admin": "ok",
-    "admin (no grant)": "ok",
     "viewer": "403",
-    "viewer (no grant)": "403",
     "bot-operator": "403",
-    "bot-operator (no grant)": "403",
     "music-operator": "403",
-    "music-operator (no grant)": "403",
     "server-admin": "403",
-    "server-admin (no grant)": "403",
-    "moderator": "403",
-    "moderator (no grant)": "403"
+    "moderator": "403"
   },
   "POST /api/servers/:configId/test": {
     "portal": "401",
@@ -432,21 +426,6 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/virtual-servers/:sid/connection-info": {
-    "portal": "401",
-    "admin": "ok",
-    "admin (no grant)": "ok",
-    "viewer": "403",
-    "viewer (no grant)": "403",
-    "bot-operator": "403",
-    "bot-operator (no grant)": "403",
-    "music-operator": "403",
-    "music-operator (no grant)": "403",
-    "server-admin": "ok",
-    "server-admin (no grant)": "403",
-    "moderator": "403",
-    "moderator (no grant)": "403"
-  },
-  "POST /api/servers/:configId/virtual-servers/:sid/message": {
     "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
