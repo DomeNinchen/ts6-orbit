@@ -36,10 +36,21 @@ test('links and pictures: unsafe addresses do not open, pictures come from chann
   assert.equal(inline('[img]https://a.example/x.png[/img]'), '[img]https://a.example/x.png[/img]');
 });
 
+test('addresses in running text end where the client ends them; a link holds no other link', () => {
+  const own = (url: string) => `link(${url} ${url})`;
+  assert.equal(inline('https://a.de/x_(y) (https://a.de/x) https://a.de/x*, https://a.de:8080/x'), `${own('https://a.de/x_(y)')} (${own('https://a.de/x')}) ${own('https://a.de/x')}*, ${own('https://a.de:8080/x')}`);
+  assert.equal(inline('https://a.de?x=1 www.müller.de https://localhost/x'), `${own('https://a.de')}?x=1 www.müller.de ${own('https://localhost/x')}`);
+  assert.equal(inline('[url]www.müller.de/x[/url] www.a.de:8080/x'), 'link(https://www.müller.de/x www.müller.de/x) link(null www.a.de:8080/x)');
+  assert.equal(inline('[t](https://a.de/x_(y)) [www.b.de](https://a.de)'), 'link(https://a.de/x_(y) t) link(https://a.de www.b.de)');
+  assert.equal(inline('[url=https://a.de]www.b.de[/url]'), 'link(https://www.b.de www.b.de)');
+  assert.equal(inline('![a](https://a.de/x.png) [b]x[/b ]y [color=red]a[/color=red]'), '![a](https://a.de/x.png) [b]x[/b ]y [color=red]a[/color=red]');
+});
+
 test('Markdown marks need text inside and leave ordinary text alone', () => {
   assert.equal(inline('**a** __b__ *c* _d_ ***e*** ~~f~~ `**g**`'), 'bold(a) bold(b) italic(c) italic(d) bold(italic(e)) strike(f) code(**g**)');
   assert.equal(inline('==a== ++b++ ||c|| x^2^ H~2~O'), 'mark(a) insert(b) spoiler(c) xsup(2) Hsub(2)O');
   assert.equal(inline('5 * 3 * 2, snake_case_name, a ~ b ~ c, 1^ 2^, \\*x\\*'), '5 * 3 * 2, snake_case_name, a ~ b ~ c, 1^ 2^, *x*');
+  assert.equal(inline('канал_для_всех Menü_alt_über'), 'канал_для_всех Menü_alt_über');
 });
 
 test('blocks: every line on its own, lists, tasks, quote, rule, code, alignment over several lines', () => {
@@ -49,6 +60,8 @@ test('blocks: every line on its own, lists, tasks, quote, rule, code, alignment 
   assert.deepEqual(list.type === 'list' && list.items.map((x) => [x.done, brief(x.content)]), [[true, 'a'], [false, 'b'], [undefined, 'c']]);
   const [numbers] = parseTsText('3. a\n4. b');
   assert.deepEqual(numbers.type === 'list' && [numbers.ordered, numbers.start, numbers.items.length], [true, 3, 2]);
+  assert.deepEqual(kinds('```a``` b\nc'), ['line', 'line']);
+  assert.deepEqual(parseTsText('```js\na\n```js\nb\n```\nc').map((b) => (b.type === 'code' ? b.text : b.type)), ['a\n```js\nb', 'line']);
   // An inline tag does not reach over a line break
   assert.deepEqual(parseTsText('[b]a\nb[/b]').map((b) => b.type === 'line' && brief(b.content)), ['[b]a', 'b[/b]']);
 });
@@ -58,6 +71,8 @@ test('the longest description parses fast, also a hostile one', () => {
   const started = process.cpuUsage();
   for (const piece of ['[b]', '**a', '[url=x]', '*_', '`', '[color=red]x[/color]', '> ', '[center]\n', '||a']) parseTsText(piece.repeat(8192 / piece.length));
   for (const [open, close] of [['[b]', '[/b]'], ['[center]\n', '\n[/center]'], ['[color=red]', '[/color]']]) parseTsText(open.repeat(400) + 'x' + close.repeat(400));
+  for (const [open, half] of [['[b]', '[b '], ['[url]', '[url='], ['[i]', '[i ']]) parseTsText(open.repeat(4096 / open.length) + half.repeat(4096 / half.length));
+  parseTsText('https://a.de/' + ')'.repeat(8000));
   const ms = process.cpuUsage(started).user / 1000;
   assert.ok(ms < 3000, `${ms} ms`);
 });

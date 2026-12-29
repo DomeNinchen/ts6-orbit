@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AlignCenter, Bold, Image as ImageIcon, Italic, Link, List, Palette, Type, Underline } from 'lucide-react';
 import { utf8Length } from '@ts6/common';
 import { useAuthStore } from '@/stores/auth.store';
-import { prefixLines, wrapSelection, type TextEdit } from '@/lib/text-format';
+import { linkSelection, prefixLines, wrapSelection, type TextEdit } from '@/lib/text-format';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +16,7 @@ const SIZES = ['+3', '+2', '+1', '-1', '-2'];
 const ALIGNMENTS = ['left', 'center', 'right'];
 
 /** A text TeamSpeak shows with formatting: buttons for its BBCode, its limit in bytes and a live preview. */
-export function TeamSpeakTextField({ label, value, onChange, maxBytes, rows, placeholder, disabled, cid }: {
+export function TeamSpeakTextField({ label, value: stored, onChange, maxBytes, rows, placeholder, disabled, cid }: {
   label: string; value: string; onChange: (v: string) => void; maxBytes: number;
   rows?: number; placeholder?: string; disabled?: boolean;
   /** The channel whose pictures the image button offers first. */
@@ -29,7 +29,9 @@ export function TeamSpeakTextField({ label, value, onChange, maxBytes, rows, pla
   const applied = useRef(false);
   const [pickImage, setPickImage] = useState(false);
   const mayReadFiles = useAuthStore((s) => s.can('files.manage'));
-  const bytes = utf8Length(value);
+  // A text area counts every line break as one character, so the text has to as well.
+  const value = stored.replace(/\r\n?/g, '\n');
+  const bytes = utf8Length(stored);
   const tooLong = bytes > maxBytes;
 
   const apply = (change: (start: number, end: number) => TextEdit) => {
@@ -42,11 +44,7 @@ export function TeamSpeakTextField({ label, value, onChange, maxBytes, rows, pla
     applied.current = true;
   };
   const wrap = (before: string, after: string) => apply((start, end) => wrapSelection(value, start, end, before, after, tx('sample')));
-  const link = () => apply((start, end) => {
-    const text = value.slice(start, end) || tx('sample');
-    // The address is what is still missing, so it ends up selected.
-    return { text: `${value.slice(0, start)}[url=https://]${text}[/url]${value.slice(end)}`, start: start + 5, end: start + 13 };
-  });
+  const link = () => apply((start, end) => linkSelection(value, start, end, tx('sample')));
   const insertImage = (address: string) => {
     setPickImage(false);
     const code = `[img]${address}[/img]`;
@@ -96,11 +94,12 @@ export function TeamSpeakTextField({ label, value, onChange, maxBytes, rows, pla
         <div>
           <p className="text-[11px] text-muted-foreground">{tx('preview')}</p>
           <div role="region" aria-label={`${tx('preview')}: ${label}`} tabIndex={0} className="mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-muted/30 p-3">
-            <TeamSpeakText text={value} />
+            <TeamSpeakText text={value.slice(0, maxBytes)} />
           </div>
         </div>
       )}
-      {pickImage && <ChannelImageDialog initialCid={cid} onSelect={insertImage} onClose={() => setPickImage(false)} />}
+      {pickImage && <ChannelImageDialog initialCid={cid} onSelect={insertImage} onClose={() => setPickImage(false)}
+        onCloseAutoFocus={(e) => { e.preventDefault(); ref.current?.focus(); }} />}
     </div>
   );
 }

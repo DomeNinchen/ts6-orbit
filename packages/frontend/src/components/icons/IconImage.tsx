@@ -6,12 +6,7 @@ import { isBuiltinIconId } from '@ts6/common';
 import { iconsApi } from '@/api/icons.api';
 import { useServerStore } from '@/stores/server.store';
 import { cn } from '@/lib/utils';
-import { createConcurrencyLimiter } from '@/lib/concurrency-limiter';
-
-// Shared across every IconImage instance on the page, so a grid of thumbnails
-// never opens more than this many `ftinitdownload` transfers at once - see
-// concurrency-limiter.ts for why that matters on a real TeamSpeak server.
-const limitIconFetch = createConcurrencyLimiter(4);
+import { limitImageFetch } from '@/lib/concurrency-limiter';
 
 // Renders a single icon from the active server's icon pool. Kept deliberately
 // standalone so anything that shows an icon ID - the icon browser, and later
@@ -24,7 +19,7 @@ export function useIconBlob(iconId: number) {
   const { selectedConfigId: configId, selectedSid: sid } = useServerStore();
   return useQuery({
     queryKey: ['icon-image', configId, sid, iconId],
-    queryFn: () => limitIconFetch(() => iconsApi.image(configId!, sid!, iconId)),
+    queryFn: () => limitImageFetch(() => iconsApi.image(configId!, sid!, iconId)),
     enabled: !!configId && !!sid && iconId > 0 && !isBuiltinIconId(iconId),
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,

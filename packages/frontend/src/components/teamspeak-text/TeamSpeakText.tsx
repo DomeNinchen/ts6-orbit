@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Image as ImageIcon } from 'lucide-react';
 import { parseTsText, type TsBlock, type TsInline, type TsTextWrap } from '@ts6/common';
 import { filesApi } from '@/api/files.api';
+import { limitImageFetch } from '@/lib/concurrency-limiter';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
@@ -33,9 +34,11 @@ function ChannelImage({ image }: { image: Extract<TsInline, { type: 'image' }> }
   const mayRead = useAuthStore((st) => st.can('files.manage'));
   const { data: blob, error } = useQuery({
     queryKey: ['file-preview', c, s, image.cid, image.path],
-    queryFn: ({ signal }) => filesApi.preview(c!, s!, image.cid, image.path, signal),
+    queryFn: ({ signal }) => limitImageFetch(() => filesApi.preview(c!, s!, image.cid, image.path, signal)),
     enabled: mayRead && !!c && !!s,
-    retry: false,
+    // The server shows a few pictures at a time to everybody together, so a refused one may work a moment later
+    retry: 2,
+    retryDelay: 800,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });

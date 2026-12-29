@@ -14,8 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatBytes } from '@/lib/utils';
 
 /** Picks a picture from a channel's files; TeamSpeak shows no others inside a text. */
-export function ChannelImageDialog({ initialCid, onSelect, onClose }: {
-  initialCid?: number; onSelect: (address: string) => void; onClose: () => void;
+export function ChannelImageDialog({ initialCid, onSelect, onClose, onCloseAutoFocus }: {
+  initialCid?: number; onSelect: (address: string) => void; onClose: () => void; onCloseAutoFocus: (e: Event) => void;
 }) {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
@@ -40,7 +40,7 @@ export function ChannelImageDialog({ initialCid, onSelect, onClose }: {
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('components.teamSpeakText.imageTitle')}</DialogTitle>
           <DialogDescription>{t('components.teamSpeakText.imageHint')}</DialogDescription>
