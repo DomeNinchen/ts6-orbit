@@ -1837,6 +1837,91 @@
       "cleanupFailed": "Der Server ist gelöscht, aber das Aufräumen der Manager-Daten dazu ist fehlgeschlagen: {{reason}}",
       "cleanupRanks": "Rangsystem ausgeschaltet (die gezählten Zeiten bleiben)"
     },
+    "serverTemplates": {
+      "title": "Server-Vorlagen",
+      "description": "Speichert Gruppen, Channels, Rechte und Bot-Flows eines virtuellen Servers als Datei, um damit neue, leere virtuelle Server einzurichten. In der Datei stehen keine Clients, Passwörter oder IDs.",
+      "create": {
+        "title": "Vorlage erstellen",
+        "from": "Vom ausgewählten Server:",
+        "withServer": "Auch die Servereinstellungen (ohne Name, Passwort und Icon)",
+        "run": "Vorlage erstellen",
+        "running": "Erstelle...",
+        "name": "Name der Vorlage",
+        "download": "Herunterladen"
+      },
+      "contents": {
+        "title": "In der Vorlage:",
+        "serverGroups_one": "{{count}} Servergruppe",
+        "serverGroups_other": "{{count}} Servergruppen",
+        "channelGroups_one": "{{count}} Channel-Gruppe",
+        "channelGroups_other": "{{count}} Channel-Gruppen",
+        "channels_one": "{{count}} Channel",
+        "channels_other": "{{count}} Channels",
+        "flows_one": "{{count}} Bot-Flow",
+        "flows_other": "{{count}} Bot-Flows",
+        "server": "Servereinstellungen"
+      },
+      "leftOut": {
+        "title": "Nicht in der Vorlage",
+        "members_one": "{{count}} Mitgliedschaft in einer Servergruppe",
+        "members_other": "{{count}} Mitgliedschaften in Servergruppen",
+        "channelMembers_one": "{{count}} Channel-Gruppen-Zuweisung eines Clients",
+        "channelMembers_other": "{{count}} Channel-Gruppen-Zuweisungen von Clients",
+        "clientPermissions_one": "Rechte, die {{count}} einzelner Client hat",
+        "clientPermissions_other": "Rechte, die einzelne Clients haben ({{count}})",
+        "passwords_one": "Das Passwort von {{count}} Channel: Beim Anwenden bekommt er ein neues oder keins",
+        "passwords_other": "Die Passwörter von {{count}} Channels: Beim Anwenden bekommt jeder ein neues oder keins",
+        "icons_one": "{{count}} eigenes Icon von Gruppen oder Channels",
+        "icons_other": "{{count}} eigene Icons von Gruppen und Channels",
+        "banners_one": "{{count}} Bild-Adresse, die auf eine Datei dieses Servers zeigt",
+        "banners_other": "{{count}} Bild-Adressen, die auf Dateien dieses Servers zeigen",
+        "links_one": "{{count}} Link zu einem Client, Channel oder einer Datei: Der Text bleibt, der Link nicht",
+        "links_other": "{{count}} Links zu Clients, Channels oder Dateien: Der Text bleibt, der Link nicht",
+        "flow": "Der Flow „{{name}}“: {{reason}}",
+        "always": "Dateien in Channels, Bans, globale Variablen, Musikbots sowie Zugangsdaten, Clients, Musiktitel und Support-Warteschlangen in Bot-Flows",
+        "texts": "Beschreibungen, Nachrichten und die Bedingungen von Bot-Flows kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst."
+      },
+      "apply": {
+        "title": "Vorlage anwenden",
+        "target": "Auf den ausgewählten Server:",
+        "hint": "Der virtuelle Server muss leer sein: Außer dem Channel, den TeamSpeak selbst anlegt, darf es keinen geben, der nicht in der Vorlage steht. Gleichnamige Gruppen und Channels bekommen die Rechte und Einstellungen der Vorlage, der Rest wird angelegt. Eine Vorlage bringt Rechte mit: Nimm nur Dateien, denen du vertraust.",
+        "pickFile": "Vorlage wählen",
+        "notTemplate": "Diese Datei ist keine Server-Vorlage.",
+        "withServer": "Auch die Servereinstellungen übernehmen",
+        "withFlows_one": "{{count}} Bot-Flow übernehmen (ausgeschaltet)",
+        "withFlows_other": "{{count}} Bot-Flows übernehmen (ausgeschaltet)",
+        "checkHint": "Die Prüfung ändert nichts. Sie zeigt, was angelegt und geändert würde.",
+        "run": "Vorlage anwenden",
+        "running": "Wende an...",
+        "withoutBackup": "Ohne Backup anwenden",
+        "nothing": "Es gibt nichts zu tun: Der Server entspricht schon der Vorlage.",
+        "leftover": "Der Channel „{{name}}“ steht nicht in der Vorlage und bleibt."
+      },
+      "confirm": {
+        "title": "Vorlage auf {{target}} anwenden?",
+        "description": "„{{target}}“ wird nach der Vorlage „{{template}}“ eingerichtet. Gleichnamige Gruppen und Channels verlieren ihre bisherigen Rechte und Einstellungen. Vorher wird ein Backup dieses virtuellen Servers angelegt."
+      },
+      "changes": {
+        "title": "Rechte und Einstellungen, die geändert werden",
+        "done": "Geänderte Rechte und Einstellungen",
+        "server": "Servereinstellungen",
+        "count_one": "{{count}} Änderung",
+        "count_other": "{{count}} Änderungen",
+        "failed_one": "{{count}} fehlgeschlagen",
+        "failed_other": "{{count}} fehlgeschlagen"
+      },
+      "flows": {
+        "title": "Bot-Flows",
+        "hint": "Neue Flows sind ausgeschaltet. Zugangsdaten und Musikbots musst du neu eintragen, bevor du sie einschaltest.",
+        "ready": "wird angelegt",
+        "created": "angelegt",
+        "skipped": "gibt es schon",
+        "failed": "fehlgeschlagen",
+        "open": "Ausfüllen oder ansehen:",
+        "afterStop": "Nicht angelegt, weil der Lauf vorzeitig endete. Der zweite Lauf legt ihn an."
+      },
+      "stopped": "Vorzeitig beendet: {{reason}}. Was hier steht, ist erledigt; ein zweiter Lauf holt den Rest nach."
+    },
     "serverMigration": {
       "title": "Umzugs-Assistent",
       "description": "Bringt alle Gruppen und Channels eines anderen virtuellen Servers mit ihren Rechten auf den ausgewählten. Was dort schon ist, bleibt, wie es ist: Angelegt wird nur, was fehlt, zugeordnet über den Namen. An der Quelle ändert sich nichts.",
@@ -1863,6 +1948,7 @@
       "rights": {
         "title": "Rechte der Verbindung",
         "ok": "Die Verbindung des ausgewählten Servers hat alle nötigen Rechte.",
+        "notChecked": "Ob die Verbindung die unten genannten Einstellungen ändern darf, wird vorher nicht geprüft. Was TeamSpeak ablehnt, steht im Ergebnis.",
         "cannotGive_one": "Die Verbindung des ausgewählten Servers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
         "cannotGive_other": "Die Verbindung des ausgewählten Servers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
         "unknown": "Die Verbindung des ausgewählten Servers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",
@@ -4592,7 +4678,7 @@
       "opusVoice": "Opus Voice",
       "opusMusic": "Opus Music",
       "emptyClears": "Leer = wird geleert",
-      "notPermanentWarning": "Ein Channel, der nicht mehr permanent ist, wird temporär, und TeamSpeak löscht temporäre Channels, sobald niemand mehr darin ist. Von den ausgewählten Channels werden die leeren beim Speichern gelöscht.",
+      "notPermanentWarning": "Ein Channel, der nicht mehr dauerhaft ist, wird temporär, und TeamSpeak löscht temporäre Channels, sobald niemand mehr darin ist. Von den ausgewählten Channels werden die leeren beim Speichern gelöscht.",
       "invalidMaxClients": "Bitte eine ganze Zahl ab 0 eingeben.",
       "codecQuality": "Codec-Qualität",
       "neededTalkPower": "Benötigte Sprechkraft",
@@ -8355,6 +8441,8 @@
       "otherServer": "Der andere Server konnte nicht gelesen werden: {{detail}}",
       "apiKeyScope": "Der API-Schlüssel dieser Verbindung darf diesen Befehl nicht ausführen: Sein Geltungsbereich ist zu klein. Erstelle einen Schlüssel mit dem Geltungsbereich „manage“ und trage ihn in der Verbindung ein.",
       "migrationRunning": "Auf diesen virtuellen Server läuft noch eine Übertragung. Ihr Ergebnis steht im Änderungsprotokoll, sobald sie fertig ist.",
+      "targetNotEmpty": "Dieser virtuelle Server ist nicht leer. Diese Channels stehen nicht in der Vorlage: {{detail}}. Um etwas auf einen eingerichteten Server zu bringen, nimm den Umzugs-Assistenten.",
+      "templateInvalid": "Diese Datei ist keine gültige Server-Vorlage: {{detail}}",
       "passwordsUndecided": "Jeder Channel, der ein Passwort hatte, braucht ein neues oder den Haken „ohne Passwort“: {{detail}}",
       "undoNotFound": "Die Daten, um diese Massenaktion zurückzunehmen, gibt es nicht mehr. Sie werden 24 Stunden aufbewahrt und früher gelöscht, wenn sich die Adresse der Serververbindung ändert.",
       "undoNotYours": "Nur wer diese Massenaktion ausgeführt hat und Admins können sie zurücknehmen.",

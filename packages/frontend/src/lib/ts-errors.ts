@@ -91,6 +91,8 @@ const REASON_KEYS: Record<number | string, string> = {
   OTHER_SERVER: 'errors.reason.otherServer',
   PASSWORDS_UNDECIDED: 'errors.reason.passwordsUndecided',
   MIGRATION_RUNNING: 'errors.reason.migrationRunning',
+  TARGET_NOT_EMPTY: 'errors.reason.targetNotEmpty',
+  TEMPLATE_INVALID: 'errors.reason.templateInvalid',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

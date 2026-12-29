@@ -491,13 +491,15 @@ botRoutes.get('/:botId/export', requirePermission('bots.manage'), async (req: Re
 
 /**
  * A flow as its template file (export, duplicate, the template library): secrets emptied, server ids as inputs, and
- * every subflow the flow reaches along in the file (each once), named sf1, sf2 ... there.
+ * every subflow the flow reaches along in the file (each once), named sf1, sf2 ... there. `prepare` may change each
+ * graph before.
  */
-export async function flowAsTemplate(prisma: any, bot: { flowData: string; name: string; description: string | null; kind: string; serverConfigId: number; virtualServerId: number }) {
+export async function flowAsTemplate(prisma: any, bot: { flowData: string; name: string; description: string | null; kind: string; serverConfigId: number; virtualServerId: number }, prepare?: (flowData: any) => void) {
   const flowData = JSON.parse(bot.flowData);
   const imported: ImportedTemplateRef | undefined = flowData?.imported;
   const graph = await loadCallGraph(prisma, bot.serverConfigId, bot.virtualServerId);
   const subflows = reachableSubflows(graph, calledSubflowIds(flowData));
+  if (prepare) for (const graphData of [flowData, ...subflows.map((s) => s.flowData)]) prepare(graphData);
   const meta = { id: imported?.id, version: imported?.version, name: bot.name, description: bot.description ?? undefined, ...(bot.kind === 'subflow' ? { kind: 'subflow' as const } : {}) };
   return { flowData, subflows, ...flowToTemplate(flowData, meta, subflows) };
 }
@@ -509,7 +511,7 @@ type TemplateFlow = { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
  * one, R16), always disabled, all of it or nothing. The subflows are created first, so the Call nodes can be given
  * their ids in place of the template's refs (sf1, sf2 ...).
  */
-async function createFlowWithSubflows(prisma: any, o: {
+export async function createFlowWithSubflows(prisma: any, o: {
   flowData: TemplateFlow; subflows: { ref: string; name: string; description?: string; flow: TemplateFlow }[];
   name: string; description: string | null; kind: 'flow' | 'subflow'; serverConfigId: number; virtualServerId: number;
   createdBy: string | null; source: 'import' | 'duplicate'; strictVariables?: boolean;

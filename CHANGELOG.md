@@ -4,10 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.39.0 · frontend 4.49.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.40.0 · frontend 4.50.0 · sidecar 4.1.0**
 
 ### New Features
 
+- **Server templates: set up new virtual servers from a file** — **Miscellaneous → Server templates** (admins only) saves the groups, channels, permissions and bot flows of a virtual server as a template file, on request with its server settings, and puts such a file onto an empty virtual server. The file holds no clients, passwords, credentials, custom icons or ids, and the page lists what was left out. Before anything changes, a check shows what will be created, which permissions and settings of same-named groups and channels change and which rights the connection lacks for creating it; a backup is taken first. Bot flows always arrive switched off, and the result names the fields to fill in again. *backend 4.40.0, frontend 4.50.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - **TeamSpeak avatars of your clients, with a way to delete them** — **Clients** and **Client Database** now show every client's TeamSpeak avatar in place of the first letter, the details of a profile show it larger, and an avatar can be deleted there after a question. Deleting needs the new permission **Delete TeamSpeak avatars**, which server admins and moderators have from the start; the avatars of members of a protected group can only be deleted by admins, and every deletion is in the change log. The pictures come over SSH, so a connection without SSH access keeps showing letters. *backend 4.39.0, frontend 4.49.0* [#735](https://github.com/DomeNinchen/ts6-orbit/pull/735)
 - **Formatting buttons and a live preview for channel descriptions and the welcome message** — The description of a channel (also when editing several at once) and the welcome message under **Advanced Settings** now have buttons for bold, italic, underline, colour, size, link, picture, list and alignment, and below the text a preview shows what the TeamSpeak 6 client makes of it, Markdown included. The picture button offers the pictures stored in the server's channels, the only ones TeamSpeak shows inside a text. *backend 4.38.1, frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
 - **Message to the servers you choose, with the result of each** — **Global Message** under **Miscellaneous** now goes to any virtual servers you tick, also on several connections. A preview shows first which servers it reaches and under which name; afterwards the page says for every server whether it was sent, and why not. Stopped servers are left out and stay stopped. It is always sent under the name of the connection's query login; the anonymous sender "server" is gone. Admins only, with one entry in the change log. *backend 4.38.0, frontend 4.47.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
@@ -142,6 +143,7 @@ Versions at the end of the month: **backend 4.39.0 · frontend 4.49.0 · sidecar
 
 ### Security
 
+- **Exported bot flows leave out passwords typed into a WebQuery command** — A channel password or key written directly into the command text of a **WebQuery** node is now emptied in the exported file and listed as to be filled in again, as it already was in the node's parameters. References to the Secrets Vault stay. *backend 4.40.0, frontend 4.50.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - **Signed webhook calls count once, also across a restart** — The signatures that were used are now kept in the database until their time window of five minutes is over, and then deleted. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709), requested in [#701](https://github.com/DomeNinchen/ts6-orbit/issues/701)
 - **Dependency updates for two security alerts** — `es-toolkit` 1.54.0 and `axios` 1.22.0 close two Dependabot alerts; neither was reachable in this app. *backend 4.3.1, frontend 4.6.1* [#618](https://github.com/DomeNinchen/ts6-orbit/pull/618)
 - **`mysql2` updated to 3.27.0 in the backend** — Raised to a patched release through the existing `pnpm.overrides` entry; the package only comes with the Prisma command-line tool. *backend 4.0.3* [#612](https://github.com/DomeNinchen/ts6-orbit/pull/612)
@@ -157,6 +159,7 @@ Versions at the end of the month: **backend 4.39.0 · frontend 4.49.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed empty channels being deleted by TeamSpeak when the **Snapshot comparison** set the type of a channel back from permanent to semi-permanent; the channel now stays and only changes its type. *backend 4.40.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - Fixed the tab bars on narrow screens: a bar with more tabs than fit also showed a small vertical scrollbar and cut the tabs off at the bottom. *frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
 - Fixed channel descriptions and messages of more than about 4,000 characters: they failed with "socket hang up"; TeamSpeak's full 8,192 bytes now work, in the web interface and in bot flows. *backend 4.38.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
 - Fixed a missing warning in the dialog **Edit selected** under **Channels**: it now says that switching off **Permanent** makes channels temporary and that TeamSpeak deletes the empty ones right away. *frontend 4.47.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)

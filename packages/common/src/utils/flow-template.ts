@@ -133,6 +133,11 @@ function blankPathTokens(url: string): string {
   return PATH_TOKEN_PATTERNS.reduce((u, pattern) => u.replace(pattern, (m, prefix: string, token: string) => (onlySecretRefs(token) ? m : prefix)), url);
 }
 
+/** A web address without its credentials, path tokens and secret query parameters. */
+export function withoutUrlSecrets(url: string): string {
+  return blankSecretPairs(blankPathTokens(url).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
+}
+
 function decodeURIComponentSafe(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
@@ -159,7 +164,7 @@ function blankSecretKeysDeep(value: unknown): { value: unknown; changed: boolean
  * Empties everything secret in the nodes' settings (in place) and returns where:
  * every HTTP header value but HARMLESS_HEADERS, every secret-looking setting at any depth (passwords,
  * webhook secret, tokens in WebQuery params), credentials, path tokens and secret query
- * parameters in URLs, and secret keys in JSON or form bodies.
+ * parameters in URLs, secret keys in JSON or form bodies, and secret parameters typed into a WebQuery command.
  */
 export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[] {
   const found: FlowTemplateTarget[] = [];
@@ -191,8 +196,16 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
           continue;
         }
         if (!prefix && key === 'url' && typeof value === 'string') {
-          const cleaned = blankSecretPairs(blankPathTokens(value).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
+          const cleaned = withoutUrlSecrets(value);
           if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
+          continue;
+        }
+        // The runner also reads parameters from the command text: "clientmove clid=5 cid=7 cpw=...".
+        if (!prefix && key === 'command' && node.type === 'action_webquery' && typeof value === 'string') {
+          const text = value.replace(SECRET_REF_PATTERN, '{{secret.$1}}'); // without spaces it is one word
+          const cleaned = text.replace(/(\s)([^\s=]+)=(\S+)/g, (pair, sep: string, param: string, v: string) =>
+            isSecretConfigKey(param) && !onlySecretRefs(v) ? `${sep}${param}=` : pair);
+          if (cleaned !== text) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
           continue;
         }
         if (!prefix && key === 'body' && typeof value === 'string') {

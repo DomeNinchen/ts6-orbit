@@ -62,6 +62,18 @@ describe('resetItems', () => {
     ]);
   });
 
+  it('the type of a channel is set with both flags at once, and never to temporary', async () => {
+    const withFlags = (permanent: string, semi: string) => {
+      const c = snap.channels.get(4)!;
+      return { ...snap, channels: new Map([[4, { ...c, fields: { ...c.fields, channel_flag_permanent: permanent, channel_flag_semi_permanent: semi } }]]) };
+    };
+    const ts = new FakeTs();
+    await resetItems(ts, 1, withFlags('0', '1'), [{ kind: 'channel', id: 4, fields: ['channel_flag_permanent'] }], {});
+    assert.deepEqual(ts.calls.filter((c) => c[0] === 'channeledit'), [['channeledit', { cid: 4, channel_flag_permanent: '0', channel_flag_semi_permanent: '1' }]]);
+    const none = await resetItems(ts, 1, withFlags('0', '0'), [{ kind: 'channel', id: 4, fields: ['channel_flag_permanent'] }], {});
+    assert.deepEqual(sum(none), ['channel:4:field:channel_flag_permanent:skipped:not-resettable']);
+  });
+
   it("refuses another server's snapshot: group 9 there is not group 9 here", async () => {
     const ts = new FakeTs();
     ts.uid = 'another';
