@@ -49,7 +49,8 @@ async function fill(sid: number) {
   await prisma.supportQueue.create({ data: { ...vs, channelId: 3, settings: JSON.stringify({ ...SUPPORT_QUEUE_DEFAULTS, name: 'Help', vipGroupIds: [10], supporterGroupIds: [9, 10], afkChannelIds: [3] }) } });
   await prisma.raidProtection.create({ data: { ...vs, settings: JSON.stringify({ ...RAID_DEFAULTS, exemptGroupIds: [10], notifyGroupIds: [10, 20], restrictGroupId: 10 }) } });
   await prisma.rankSystem.create({ data: { ...vs, settings: JSON.stringify({ ...RANK_DEFAULTS, excludeGroupIds: [9], tiers: [{ hours: 5, groupId: 10 }], channelMultipliers: [{ channelId: 3, factor: 0 }] }) } });
-  await prisma.portalSettings.create({ data: { ...vs, settings: JSON.stringify({ ...portalDefaults(), allowedGroups: [10], features: { groups: { enabled: true, groups: [10], selectable: [9, 10], maxSelected: 1 } } }) } });
+  await prisma.portalSettings.create({ data: { ...vs, settings: JSON.stringify({ ...portalDefaults(), allowedGroups: [10], features: { groups: { enabled: true, groups: [10], selectable: [9, 10], maxSelected: 1 }, channel: { enabled: true, groups: [], parentChannelId: 3, channelGroupId: 5, deleteEmptyDays: 0 } } }) } });
+  await prisma.portalChannel.create({ data: { ...vs, uid: 'U=', cldbid: 70, nickname: 'Anna', cid: 3, channelUid: 'old' } });
   await prisma.moderationSettings.create({ data: { ...vs, settings: JSON.stringify({ punishmentGroupIds: [9, 10], rules: [{ action: 'group', sgid: 10 }, { action: 'ban', sgid: null }] }) } });
   for (const scope of ['dashboard', 'widgets']) await prisma.appSetting.create({ data: { key: `online_count_filter:1:${sid}:${scope}`, value: JSON.stringify({ excludedGroups: [10], excludeMusicBots: true }) } });
   await prisma.musicBot.create({ data: { name: `Radio ${sid}`, serverConfigId: 1, defaultChannel: '3', voicePort: 9986 + sid } as any });
@@ -69,6 +70,7 @@ async function state(sid: number) {
     raid: json((await prisma.raidProtection.findFirst({ where: vs }))!.settings),
     ranks: json((await prisma.rankSystem.findFirst({ where: vs }))!.settings),
     portal: json((await prisma.portalSettings.findFirst({ where: vs }))!.settings),
+    ownChannel: await prisma.portalChannel.findFirst({ where: vs }).then((c) => [c!.cid, c!.channelUid]),
     moderation: json((await prisma.moderationSettings.findFirst({ where: vs }))!.settings),
     counts: (await prisma.appSetting.findMany({ where: { key: { startsWith: `online_count_filter:1:${sid}:` } } })).map((r) => json(r.value).excludedGroups),
     tile: json((await prisma.userSetting.findFirst({ where: { key: 'onlineGroups' } }))!.value)[`1:${sid}`],
@@ -114,6 +116,7 @@ describe('referencesTo', () => {
   it('channels, with only the music bot on this server; a tier cannot be the default group', async () => {
     assert.deepEqual((await placesOf('channel', 3, 50)).map((r) => `${r.where}|${r.detail}|${r.field ?? ''}`), [
       'support-queue|Help|channelId', 'support-queue|Help|afkChannelIds', 'rank-system||channelMultipliers',
+      'portal||features.channel.parentChannelId', 'portal-channel|Anna|cid',
       'music-bot|Radio 1|defaultChannel', 'widget|W1|visibleChannels', 'widget|W1|bannerChannels', 'flow|Welcome / Move|channelId',
     ]);
     const tier = (await loadReferences(prisma, 1, 1, { ...live, defaultServerGroup: 20 }));
@@ -158,7 +161,8 @@ describe('switchRestoredIds', () => {
       queue: [50, [20], [9, 20], [50], 'Help'],
       raid: { ...before1.raid, exemptGroupIds: [20], notifyGroupIds: [10, 20], restrictGroupId: 20 },
       ranks: { ...before1.ranks, tiers: [{ hours: 5, groupId: 20 }], channelMultipliers: [{ channelId: 50, factor: 0 }] },
-      portal: { ...before1.portal, allowedGroups: [20], features: { groups: { enabled: true, groups: [20], selectable: [9, 20], maxSelected: 1 } } },
+      portal: { ...before1.portal, allowedGroups: [20], features: { groups: { enabled: true, groups: [20], selectable: [9, 20], maxSelected: 1 }, channel: { ...before1.portal.features.channel, parentChannelId: 50 } } },
+      ownChannel: [50, ''],
       moderation: { punishmentGroupIds: [9, 20], rules: [{ action: 'group', sgid: 20 }, { action: 'ban', sgid: null }] },
       counts: [[20], [20]],
       tile: [{ sgid: 20, limit: 5 }],

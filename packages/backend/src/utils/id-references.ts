@@ -108,13 +108,14 @@ export type References = Holder[];
 export async function loadReferences(prisma: PrismaClient, configId: number, sid: number, server: LiveServer): Promise<References> {
   const vs = { serverConfigId: configId, sid };
   const countKeys = { dashboard: onlineCountKey(configId, sid, 'dashboard'), widgets: onlineCountKey(configId, sid, 'widgets') };
-  const [protectedRows, temporary, queues, raid, ranks, portal, moderation, counts, tiles, commands, admins, bots, widgets, flows] = await Promise.all([
+  const [protectedRows, temporary, queues, raid, ranks, portal, ownChannels, moderation, counts, tiles, commands, admins, bots, widgets, flows] = await Promise.all([
     prisma.protectedServerGroup.findMany({ where: vs }),
     prisma.temporaryServerGroup.findMany({ where: { ...vs, state: { in: [...TEMP_GROUP_OPEN_STATES] } }, select: { id: true, sgid: true, cldbid: true } }),
     prisma.supportQueue.findMany({ where: vs }),
     prisma.raidProtection.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.rankSystem.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.portalSettings.findUnique({ where: { serverConfigId_sid: vs } }),
+    prisma.portalChannel.findMany({ where: vs, select: { id: true, cid: true, nickname: true } }),
     prisma.moderationSettings.findUnique({ where: { serverConfigId_sid: vs } }),
     prisma.appSetting.findMany({ where: { key: { in: Object.values(countKeys) } } }),
     prisma.userSetting.findMany({ where: { key: 'onlineGroups' }, include: { user: { select: { username: true } } } }),
@@ -210,10 +211,20 @@ export async function loadReferences(prisma: PrismaClient, configId: number, sid
         ['serverGroup', 'allowedGroups'],
         ...Object.keys(portalSettings.features ?? {}).map((f): Field => ['serverGroup', `features.${f}.groups`]),
         ['serverGroup', 'features.groups.selectable'],
+        ['channel', 'features.channel.parentChannelId'], ['channelGroup', 'features.channel.channelGroupId'],
       ],
     }, async () => {
       saved(await prisma.portalSettings.updateMany({ where: { id: portal.id, settings: portal.settings }, data: { settings: JSON.stringify(portalSettings) } }));
     }));
+  }
+
+  for (const own of ownChannels) {
+    const value = { cid: own.cid };
+    out.push(record({
+      where: 'portal-channel', id: own.id, detail: own.nickname, value, fields: [['channel', 'cid']],
+      refuses: (_field, to) => (ownChannels.some((c) => c.id !== own.id && c.cid === to) ? 'taken' : undefined),
+      // Another channel, so another unique identifier: read again when the owner opens the page.
+    }, async () => { saved(await prisma.portalChannel.updateMany({ where: { id: own.id, cid: own.cid }, data: { cid: value.cid, channelUid: '' } })); }));
   }
 
   const moderationSettings = parse(moderation?.settings);

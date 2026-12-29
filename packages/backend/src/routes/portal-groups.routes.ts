@@ -70,7 +70,7 @@ function change(add: boolean) {
     let error: string | null = null;
     // Recorded once the answer is out, whatever it was (his decision 4).
     res.on('finish', () => {
-      void recordPortalChange(req, user, { method: (add ? 'PUT' : 'DELETE') as UiChangeMethod, sgid, groupName, httpStatus: res.statusCode, error, startedAt });
+      void recordPortalChange(req, user, { method: (add ? 'PUT' : 'DELETE') as UiChangeMethod, route: '/portal/groups/:sgid', targetId: String(sgid), body: { group: groupName }, httpStatus: res.statusCode, error, startedAt });
     });
     try {
       // One change of an identity at a time, with its groups read again inside: two requests at once

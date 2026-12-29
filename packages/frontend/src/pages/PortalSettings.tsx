@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Globe, Link2Off, UserRound } from 'lucide-react';
 import {
+  PORTAL_CHANNEL_EMPTY_DAYS_MAX,
   PORTAL_CODE_MESSAGE_MAX,
   PORTAL_CODE_PLACEHOLDER,
   PORTAL_FEATURES,
@@ -18,7 +19,9 @@ import {
 } from '@ts6/common';
 import { portalAdminApi } from '@/api/portal.api';
 import { useServerStore } from '@/stores/server.store';
-import { useServerGroups } from '@/hooks/use-groups';
+import { useChannels } from '@/hooks/use-channels';
+import { useChannelGroups, useServerGroups } from '@/hooks/use-groups';
+import { orderChannels } from '@/components/client-database/format';
 import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -141,6 +145,59 @@ function GroupSelectionSettings({ configId, sid, rights, onChange }: {
           onChange={(e) => onChange({ maxSelected: e.target.value === '' ? 0 : Number(e.target.value) })} />
         <p className="text-muted-foreground">{t('pages.portalSettings.groupSelection.maxHint')}</p>
         {maxInvalid && <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.maxInvalid', { max: PORTAL_GROUPS_MAX_SELECTED })}</p>}
+      </div>
+    </div>
+  );
+}
+
+const validDays = (n = 0) => Number.isInteger(n) && n >= 0 && n <= PORTAL_CHANNEL_EMPTY_DAYS_MAX;
+
+/** The own settings of the function "Own channel" (#706): below which channel, with which channel group, and how long an empty one stays. */
+function OwnChannelSettings({ rights, onChange }: { rights: PortalFeatureRights; onChange: (change: Partial<PortalFeatureRights>) => void }) {
+  const { t } = useTranslation();
+  const channelsQ = useChannels();
+  const groupsQ = useChannelGroups();
+  const days = rights.deleteEmptyDays ?? 0;
+  const pickers = [
+    {
+      id: 'portal-channel-parent', key: 'parentChannelId' as const, query: channelsQ, text: 'parent',
+      options: orderChannels(Array.isArray(channelsQ.data) ? channelsQ.data : []).map((ch) => ({ id: ch.cid, name: `${'\u00a0\u00a0'.repeat(ch.depth)}${ch.name}` })),
+    },
+    {
+      id: 'portal-channel-group', key: 'channelGroupId' as const, query: groupsQ, text: 'group',
+      // Regular groups only (type 1); a template cannot be given to anyone.
+      options: ((groupsQ.data ?? []) as any[]).filter((g) => String(g.type) === '1').map((g) => ({ id: Number(g.cgid), name: String(g.name) })),
+    },
+  ];
+  return (
+    <div className="space-y-4 border-t border-border pt-3">
+      {pickers.map(({ id, key, query, text, options }) => {
+        const value = rights[key] ?? 0;
+        // Deleted in TeamSpeak since: said so, not an empty field.
+        const gone = value > 0 && query.isSuccess && !options.some((o) => o.id === value);
+        return (
+          <div key={key} className="space-y-1.5">
+            <Label htmlFor={id}>{t(`pages.portalSettings.channel.${text}`)}</Label>
+            {query.isError && !query.data ? <LoadError error={query.error} /> : (
+              <Select value={value ? String(value) : ''} onValueChange={(v) => onChange({ [key]: Number(v) })}>
+                <SelectTrigger id={id} className="max-w-md" aria-invalid={!value || gone} aria-describedby={`${id}-hint`}><SelectValue placeholder={t('pages.portalSettings.channel.choose')} /></SelectTrigger>
+                <SelectContent>
+                  {options.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>)}
+                  {gone && <SelectItem value={String(value)}>{t('pages.portalSettings.channel.gone', { id: value })}</SelectItem>}
+                </SelectContent>
+              </Select>
+            )}
+            <p id={`${id}-hint`} className="text-muted-foreground">{t(`pages.portalSettings.channel.${text}Hint`)}</p>
+            {!value && <p role="alert" className="text-destructive">{t('pages.portalSettings.channel.required')}</p>}
+          </div>
+        );
+      })}
+      <div className="space-y-1.5">
+        <Label htmlFor="portal-channel-days">{t('pages.portalSettings.channel.days')}</Label>
+        <Input id="portal-channel-days" type="number" inputMode="numeric" min={0} max={PORTAL_CHANNEL_EMPTY_DAYS_MAX} className="w-28" value={days} aria-invalid={!validDays(days)} aria-describedby="portal-channel-days-hint"
+          onChange={(e) => onChange({ deleteEmptyDays: e.target.value === '' ? 0 : Number(e.target.value) })} />
+        <p id="portal-channel-days-hint" className="text-muted-foreground">{t('pages.portalSettings.channel.daysHint')}</p>
+        {!validDays(days) && <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.maxInvalid', { max: PORTAL_CHANNEL_EMPTY_DAYS_MAX })}</p>}
       </div>
     </div>
   );
@@ -279,7 +336,12 @@ export default function PortalSettings() {
                         : (
                           <div className="flex items-center gap-2">
                             {/* Named by the function and "On", not "On" alone: every function's switch reads the same otherwise. */}
-                            <Switch id={`portal-feature-${feature.id}`} checked={rights.enabled} onCheckedChange={(v) => setFeature(feature.id, !v && !validMax(rights.maxSelected) ? { enabled: v, maxSelected: 0 } : { enabled: v })}
+                            <Switch id={`portal-feature-${feature.id}`} checked={rights.enabled} onCheckedChange={(v) => setFeature(feature.id, {
+                              enabled: v,
+                              // Switched off, its fields are hidden: a wrong number in one must not block saving.
+                              ...(!v && !validMax(rights.maxSelected) ? { maxSelected: 0 } : {}),
+                              ...(!v && !validDays(rights.deleteEmptyDays) ? { deleteEmptyDays: 0 } : {}),
+                            })}
                               aria-labelledby={`portal-feature-name-${feature.id} portal-feature-on-${feature.id}`} />
                             <Label id={`portal-feature-on-${feature.id}`} htmlFor={`portal-feature-${feature.id}`}>{t('pages.portalSettings.features.on')}</Label>
                           </div>
@@ -294,6 +356,9 @@ export default function PortalSettings() {
                     )}
                     {feature.id === 'groups' && rights.enabled && (
                       <GroupSelectionSettings configId={c!} sid={s!} rights={rights} onChange={(change) => setFeature(feature.id, change)} />
+                    )}
+                    {feature.id === 'channel' && rights.enabled && (
+                      <OwnChannelSettings rights={rights} onChange={(change) => setFeature(feature.id, change)} />
                     )}
                     {feature.id === 'rank' && rights.enabled && (
                       // His decision 8: off by default; switching it on shows nicknames to everyone who may open the function.
