@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BulkOutcome, BulkResult } from '@ts6/common';
+import { MODERATION_LIMITS, type BulkOutcome, type BulkResult } from '@ts6/common';
 import { ArrowRightLeft, Ban, LogOut, MessageSquare, Pencil, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -123,7 +123,7 @@ export function ClientActionDialog({ kind, targets, channels, channelsError, onC
           <DialogHeader><DialogTitle>{t('pages.clients.kickCount', { count: targets.length })}</DialogTitle></DialogHeader>
           <div>
             <Label className="text-xs">{t('pages.clients.reasonOptional')}</Label>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('pages.clients.kickedByAdmin')} className="mt-1" autoFocus />
+            <Input value={reason} maxLength={MODERATION_LIMITS.kickReasonMax} onChange={(e) => setReason(e.target.value)} placeholder={t('pages.clients.kickedByAdmin')} className="mt-1" autoFocus />
           </div>
           {preview.outcomes && <BulkPreview outcomes={preview.outcomes} />}
           <DialogFooter>

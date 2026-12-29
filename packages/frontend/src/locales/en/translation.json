@@ -2489,6 +2489,7 @@
       "noMatch": "No case matches the filters",
       "emptyHint": "A new case is opened from the file of the client it is about.",
       "cut": "{{shown}} of {{total}} cases are shown. Narrow the search to see the others.",
+      "complaintsError": "TeamSpeak's complaints cannot be handled right now: {{reason}}",
       "openFile": "Open a client file",
       "openFileHint": "Choose a client who is online or already has a record here, or paste a unique ID.",
       "openFileSearch": "Nickname or unique ID",
@@ -2509,6 +2510,7 @@
       "close": "Close the case",
       "closeTitle": "Close case #{{id}}",
       "closeHint": "Warnings and punishment groups stay as they are. The case can be opened again.",
+      "closeComplaints": "If complaints are taken in as cases, those of this case are then deleted on TeamSpeak.",
       "closingNote": "Closing note",
       "closingNoteOptional": "Closing note (optional)",
       "reopen": "Open again",
@@ -2557,6 +2559,38 @@
       },
       "banLifted": "Lifted",
       "banLiftedBy": "lifted by {{name}} on {{date}}",
+      "suggestion": {
+        "title": "Suggestion",
+        "because_one": "{{count}} active warning, counted over the last {{days}} days.",
+        "because_other": "{{count}} active warnings, counted over the last {{days}} days.",
+        "actions": {
+          "kick": "kick from the server",
+          "group": "server group {{name}} for {{duration}}",
+          "ban": "ban for {{duration}}",
+          "banForever": "permanent ban"
+        },
+        "apply": "Carry out",
+        "dismiss": "Dismiss",
+        "dismissed": "Suggestion dismissed: {{action}}",
+        "applied": "Suggestion carried out: {{action}}",
+        "unconfirmed": "Suggestion without an answer from TeamSpeak, so it may have been carried out or not: {{action}}",
+        "dismissTitle": "Dismiss the suggestion",
+        "dismissHint": "It comes back when the client gets another warning. The reason stays in the history.",
+        "effect": {
+          "kick": "The client is taken off the server at once and may come back. They see the reason, of which TeamSpeak shows at most 80 characters.",
+          "group": "The client gets the server group now; it is taken away by itself when the time is over. If they already have it for a time, the later end counts. The reason is not shown to them.",
+          "ban": "The client is banned now, also when they are offline. They see the reason."
+        },
+        "reason_one": "{{count}} active warning",
+        "reason_other": "{{count}} active warnings",
+        "blocked": {
+          "unknown": "TeamSpeak no longer knows this client, or never did, so there is nobody to do this to.",
+          "unreachable": "TeamSpeak does not answer right now.",
+          "protected": "This client is in a protected server group. Only an admin can carry this out.",
+          "noRight": "Your role lacks the right for this action.",
+          "offline": "The client is offline, so there is nobody to kick."
+        }
+      },
       "warnings": {
         "title": "Warnings",
         "one": "Warning",
@@ -2578,6 +2612,11 @@
           "expired": "Expired",
           "lifted": "Lifted"
         },
+        "told": "Told on {{date}}: {{ways}}",
+        "notTold": "The client was not told.",
+        "noticeError": "failed: {{reason}}",
+        "notify": "Tell the client",
+        "notifyHint": "Online clients get a private message. Offline clients get an offline message at once, and a private message when they are back.",
         "deleteTitle": "Delete this warning?",
         "deleteDescription": "It disappears from the file for good. To take it back and keep it readable, lift it instead."
       },
@@ -2609,6 +2648,34 @@
           "default": "default group",
           "protected": "protected group"
         },
+        "complaintsTitle": "TeamSpeak complaints",
+        "complaints": "Take complaints in as cases",
+        "complaintsHint": "The manager looks for new complaints once a minute. Several about the same client go into one open case. When the case is done, its complaints are deleted on TeamSpeak.",
+        "noticeTitle": "Message to warned clients",
+        "noticeHint": "Whoever warns decides each time whether the client is told. The message goes out in the name of the server connection.",
+        "ownTexts": "Use own texts (otherwise the standard text: German when the interface of whoever warns is in German, else English)",
+        "texts": {
+          "expiring": "For a warning that expires",
+          "permanent": "For a warning that does not expire"
+        },
+        "timeZone": "Time zone for the date",
+        "sampleReason": "Advertising in the lobby",
+        "rulesTitle": "Suggestions after several warnings",
+        "rulesHint": "When a client has enough active warnings, their file and their cases suggest what to do. Nothing happens by itself: a moderator carries it out or dismisses it. If several rules fit, the strictest counts.",
+        "noRules": "No rule yet, so nothing is suggested.",
+        "rule": "Rule {{number}}",
+        "ruleWarnings": "Min. warnings",
+        "ruleDays": "Within (days)",
+        "ruleAction": "Suggest",
+        "ruleDuration": "Duration",
+        "ruleActions": {
+          "kick": "Kick",
+          "group": "Punishment group",
+          "ban": "Ban"
+        },
+        "addRule": "Add a rule",
+        "removeRule": "Remove this rule",
+        "ruleInvalid": "Needs 1 to {{warnings}} warnings within 1 to {{days}} days, a duration between one minute and five years, and for a group one of the punishment groups.",
         "historyTitle": "History",
         "historyHint": "Kicks, bans and moves that belong to no case are deleted after this time. Cases, warnings and notes stay until an admin deletes them. This holds for all servers.",
         "retention": "Keep the history for (days)"
@@ -2619,7 +2686,14 @@
         "created": "Case #{{id}} is open",
         "closed": "Case #{{id}} is done",
         "reopened": "Case #{{id}} is open again",
-        "warned": "{{name}} has the warning in the file. The client was not notified.",
+        "warned": "{{name}} has the warning in the file.",
+        "warnedMessage": "{{name}} is warned and got a private message.",
+        "warnedOffline": "{{name}} is warned and got an offline message. A private message follows when they are back.",
+        "warnedOfflineOnly": "{{name}} is warned and got an offline message, but no private message: {{reason}}",
+        "warnedWaiting": "{{name}} has the warning in the file. The offline message failed ({{reason}}); a private message follows when they are online.",
+        "warnedNotTold": "{{name}} has the warning in the file, but could not be told: {{reason}}",
+        "applied": "The suggestion was carried out",
+        "dismissed": "The suggestion is dismissed",
         "lifted": "The warning is lifted",
         "noteAdded": "Note added"
       },
@@ -2629,15 +2703,13 @@
         "ASSIGNEE_NOT_ALLOWED": "This user cannot take the case: the account is disabled, or lacks the moderation permission or the access to this virtual server.",
         "NOT_A_PUNISHMENT_GROUP": "This server group is not (or no longer) one of the punishment groups of this virtual server.",
         "CLIENT_NOT_FOUND": "TeamSpeak knows no client with this unique ID on this virtual server.",
+        "SUGGESTION_UNCONFIRMED": "TeamSpeak did not answer, so it is not known whether this was carried out. Check the client on TeamSpeak; the suggestion is marked in the history.",
+        "SUGGESTION_CHANGED": "This suggestion no longer holds: a warning or a rule has changed, or somebody else was faster.",
+        "CLIENT_OFFLINE": "The client is offline, so there is nobody to kick.",
+        "RULE_GROUP_NOT_ALLOWED": "A rule still gives a group that is no longer among the punishment groups. Change that rule first.",
         "WARNING_LIFTED": "Somebody else has already lifted this warning.",
         "ENTRY_GONE": "This entry has already been deleted."
       }
-    },
-    "complaints": {
-      "from": "From",
-      "about": "About",
-      "when": "When",
-      "searchPlaceholder": "Search complaints..."
     },
     "widgetPage": {
       "title": "TS Server Widget",
@@ -3022,7 +3094,6 @@
             "clients_database": "Client database",
             "bans_view": "View the ban list",
             "bans_manage": "Add and remove bans",
-            "complaints_manage": "Handle complaints",
             "moderation_view": "View moderation cases and client files",
             "moderation_manage": "Handle moderation cases, warn clients, give punishment groups",
             "channels_edit": "Create, edit and move channels",

@@ -1,14 +1,16 @@
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { MODERATION_LIMITS } from '@ts6/common';
+import { MODERATION_LIMITS, renderWarningNotice } from '@ts6/common';
 import { Loader2, Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { moderationApi } from '@/api/moderation.api';
 import { useClients } from '@/hooks/use-clients';
-import { useKnownClients, useModerationAction, useModerationAssignees, usePunishmentGroups } from '@/hooks/use-moderation';
+import { noticeLanguage, useKnownClients, useModerationAction, useModerationAssignees, usePunishmentGroups, useWarningNotice } from '@/hooks/use-moderation';
 import { DeadlineFields, DeadlinePreview, DEFAULT_DEADLINE, formatTempDate, resolveDeadline, type DeadlineInput } from '@/components/temporary-groups/TemporaryGroups';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,18 +74,29 @@ function useDuration(input: DeadlineInput): (send: (durationMs: number) => void)
 
 /** Warns the client: into the case given, else into its open one or a case of its own. */
 export function WarnDialog({ uid, name, caseId, onClose }: { uid: string; name: string; caseId?: number; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = noticeLanguage(i18n.language);
+  const [notify, setNotify] = useState(true);
+  const notice = useWarningNotice().data;
   const [reason, setReason] = useState('');
   const [expires, setExpires] = useState(true);
   const [deadline, setDeadline] = useState<DeadlineInput>(DEFAULT_DEADLINE);
-  const warn = useModerationAction((c, s, body: Parameters<typeof moderationApi.warn>[2]) => moderationApi.warn(c, s, body), (tr) => tr('pages.moderation.toasts.warned', { name }));
+  const warn = useModerationAction((c, s, body: Parameters<typeof moderationApi.warn>[2]) => moderationApi.warn(c, s, body), (tr, w) => {
+    if (!w.notice) return tr('pages.moderation.toasts.warned', { name });
+    const { sent, waiting, error } = w.notice;
+    if (sent.includes('message')) return tr('pages.moderation.toasts.warnedMessage', { name });
+    if (sent.length > 0 && waiting) return tr('pages.moderation.toasts.warnedOffline', { name });
+    toast.warning(tr(`pages.moderation.toasts.${sent.length > 0 ? 'warnedOfflineOnly' : waiting ? 'warnedWaiting' : 'warnedNotTold'}`, { name, reason: error ?? '' }));
+    return undefined;
+  });
   const withDuration = useDuration(deadline);
-  const send = (durationMs: number | null) => warn.mutate({ uid, caseId, reason: reason.trim(), durationMs }, { onSuccess: onClose });
+  const send = (durationMs: number | null) => warn.mutate({ uid, caseId, reason: reason.trim(), durationMs, notify, language }, { onSuccess: onClose });
   const now = Date.now();
+  const until = resolveDeadline(deadline, now);
   return (
     <FormDialog title={t('pages.moderation.warnings.newTitle', { name })} busy={warn.isPending} confirmLabel={t('pages.moderation.warnings.give')}
       description={caseId === undefined ? t('pages.moderation.warnings.withoutCase') : t('pages.moderation.warnings.intoCase', { id: caseId })}
-      disabled={!reason.trim() || (expires && 'problem' in resolveDeadline(deadline, now))} onClose={onClose}
+      disabled={!reason.trim() || (expires && 'problem' in until)} onClose={onClose}
       onConfirm={() => { if (expires) withDuration(send); else send(null); }}>
       <div className="space-y-2">
         <Label htmlFor="moderation-warn-reason">{t('pages.moderation.reason')}</Label>
@@ -96,6 +109,18 @@ export function WarnDialog({ uid, name, caseId, onClose }: { uid: string; name: 
       {expires
         ? <div className="space-y-2"><DeadlineFields value={deadline} onChange={setDeadline} /><DeadlinePreview input={deadline} now={now} /></div>
         : <p className="text-xs text-muted-foreground">{t('pages.moderation.warnings.noExpiryHint')}</p>}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Checkbox id="moderation-warn-notify" checked={notify} onCheckedChange={(v) => setNotify(v === true)} />
+          <Label htmlFor="moderation-warn-notify">{t('pages.moderation.warnings.notify')}</Label>
+        </div>
+        {notify && <p className="text-xs text-muted-foreground">{t('pages.moderation.warnings.notifyHint')}</p>}
+        {notify && notice && !(expires && 'problem' in until) && (
+          <p className="whitespace-pre-wrap break-words rounded-md bg-muted px-3 py-2 text-xs">
+            {renderWarningNotice(notice, language, { client: name, reason: reason.trim() || '…', expiresAt: expires && 'expiresAt' in until ? until.expiresAt : null })}
+          </p>
+        )}
+      </div>
     </FormDialog>
   );
 }

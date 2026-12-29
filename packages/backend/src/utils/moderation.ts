@@ -17,6 +17,8 @@ import {
 import type { ModerationAction, ModerationCase, ModerationNote, ModerationWarning, PrismaClient } from '../generated/prisma/client.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
+import { decisionsOf, suggestionFor } from './moderation-escalation.js';
+import { parseWarningNotice } from './moderation-notices.js';
 import { groupBlocked, readServerGroupFacts } from './portal-groups.js';
 import { profileIsProtected } from './protected-groups.js';
 import { mayRole } from './role-table.js';
@@ -109,7 +111,7 @@ export async function toCaseSummaries(prisma: PrismaClient, rows: CaseRow[]): Pr
 export async function toWarnings(prisma: PrismaClient, rows: ModerationWarning[]): Promise<ModerationWarningEntry[]> {
   return (await withAvatars(prisma, rows, (r) => ({ id: r.createdByUserId }))).map((r) => ({
     id: r.id, caseId: r.caseId, reason: r.reason, createdAt: r.createdAt.toISOString(), createdBy: r.createdBy,
-    expiresAt: iso(r.expiresAt), liftedAt: iso(r.liftedAt), liftedBy: r.liftedBy, liftReason: r.liftReason,
+    expiresAt: iso(r.expiresAt), liftedAt: iso(r.liftedAt), liftedBy: r.liftedBy, liftReason: r.liftReason, notice: parseWarningNotice(r.notice),
     ...(r.userAvatar && { userAvatar: r.userAvatar }),
   }));
 }
@@ -153,7 +155,7 @@ export async function readCase(prisma: PrismaClient, vs: VsRef, id: number): Pro
 export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, client: WebQueryClient | null): Promise<ModerationFile> {
   const { serverConfigId, sid } = vs;
   const where = { serverConfigId, sid, clientUid: uid };
-  const [cases, warnings, notes, sanctions, moves, kicksAndBansTotal, movesTotal, groups] = await Promise.all([
+  const [cases, warnings, notes, sanctions, moves, kicksAndBansTotal, movesTotal, groups, decisions] = await Promise.all([
     prisma.moderationCase.findMany({ where, include: WITH_COUNTS, ...newestFirst }),
     prisma.moderationWarning.findMany({ where, ...newestFirst }),
     prisma.moderationNote.findMany({ where, ...newestFirst }),
@@ -162,6 +164,7 @@ export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, cli
     prisma.moderationAction.count({ where: { ...where, kind: { not: 'move' } } }),
     prisma.moderationAction.count({ where: { ...where, kind: 'move' } }),
     prisma.temporaryServerGroup.findMany({ where, ...newestFirst }),
+    decisionsOf(prisma, vs, uid),
   ]);
   const actions = [...sanctions, ...moves].sort((a, b) => b.id - a.id);
   // The manager's own records are shown whatever TeamSpeak says.
@@ -187,6 +190,7 @@ export async function readFile(prisma: PrismaClient, vs: VsRef, uid: string, cli
     uid, ...live, lastKnownNickname: named?.clientNickname ?? '',
     cases: await toCaseSummaries(prisma, cases), warnings: await toWarnings(prisma, warnings), notes: await toNotes(prisma, notes),
     actions: await toActions(prisma, actions), kicksAndBansTotal, movesTotal, temporaryGroups: groups.map(toTempGroupEntry),
+    suggestion: await suggestionFor(prisma, vs, uid, warnings), decisions,
   };
 }
 

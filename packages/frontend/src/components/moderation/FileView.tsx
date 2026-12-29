@@ -16,7 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { BackToCases } from './CaseView';
 import { NewCaseDialog, WarnDialog } from './dialogs';
-import { ActionLine, CaseLine, CaseList, DeleteButton, GroupLine, NotesCard, SectionCard, WarningLine, WarningsCard } from './parts';
+import { ActionLine, CaseLine, CaseList, DeleteButton, DecisionLine, GroupLine, NotesCard, SectionCard, WarningLine, WarningsCard } from './parts';
+import { SuggestionCard } from './Suggestion';
 
 /** The history lines shown before "show all". */
 const FIRST_LINES = 25;
@@ -73,6 +74,8 @@ export function FileView({ uid }: { uid: string }) {
         </div>
       )}
 
+      <SuggestionCard file={file} />
+
       <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
           <SectionCard title={t('pages.moderation.cases')} count={file.cases.length}>
@@ -94,7 +97,8 @@ export function FileView({ uid }: { uid: string }) {
                 e.type === 'action' ? <ActionLine key={e.key} action={e.action} withCase />
                   : e.type === 'warning' ? <WarningLine key={e.key} warning={e.warning} />
                     : e.type === 'group' ? <GroupLine key={e.key} group={e.group} />
-                      : <CaseLine key={e.key} entry={e.entry} />
+                      : e.type === 'decision' ? <DecisionLine key={e.key} decision={e.decision} />
+                        : <CaseLine key={e.key} entry={e.entry} />
               ))}
             </ul>
           )}

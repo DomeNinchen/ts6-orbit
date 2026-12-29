@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import type { ModerationNoticeLanguage } from '@ts6/common';
 import { toast } from 'sonner';
 import i18n from '@/lib/i18n';
 import { moderationApi, type CaseQuery } from '@/api/moderation.api';
@@ -16,6 +17,9 @@ export function moderationErrorText(err: any, t: TFunction): string {
   const code = err?.response?.data?.code;
   return typeof code === 'string' && i18n.exists(`pages.moderation.errors.${code}`) ? t(`pages.moderation.errors.${code}`) : tempGroupErrorMessage(err, t);
 }
+
+/** The default text a warned client gets is there in these two. */
+export const noticeLanguage = (language: string): ModerationNoticeLanguage => (language.startsWith('de') ? 'de' : 'en');
 
 /** Writing takes the right to read as well, as in the backend. */
 export const useCanModerate = () => useAuthStore((s) => s.can('moderation.view') && s.can('moderation.manage'));
@@ -44,6 +48,7 @@ export const useModerationFile = (uid: string, enabled = true) => useScoped(['fi
 export const useKnownClients = (q: string) => useScoped(['known', q], (c, s) => moderationApi.knownClients(c, s, q));
 export const useModerationAssignees = () => useScoped(['assignees'], moderationApi.assignees, { enabled: useCanModerate() });
 export const usePunishmentGroups = () => useScoped(['punishment-groups'], moderationApi.punishmentGroups, { enabled: useCanModerate(), refetchInterval: REFRESH_MS });
+export const useWarningNotice = () => useScoped(['notice'], moderationApi.notice);
 export const useModerationSettings = () => useScoped(['settings'], moderationApi.settings);
 
 /** A server group's name for whoever may see it, else its id. */

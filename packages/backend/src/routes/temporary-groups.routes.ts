@@ -14,7 +14,7 @@ import { getNoticeSettings, setNoticeSettings } from '../utils/temporary-group-n
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError } from '../middleware/error-handler.js';
 import { targetIds } from '../utils/protected-groups.js';
-import { applyRevokeResult, grantTemporaryGroup, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
+import { applyRevokeResult, grantTemporaryGroup, moveDeadline, removeMembership, toTempGroupEntry } from '../utils/temporary-groups.js';
 import { withAvatars } from '../utils/user-avatar.js';
 
 // Temporary server group memberships (R13): the same right as giving a group for good.
@@ -127,13 +127,7 @@ temporaryGroupRoutes.put('/:id', requirePermission('groups.members'), async (req
     } else {
       expiry = expiryFrom(req.body, now);
     }
-    const expiresAt = new Date(expiry);
-    const { count } = await prisma.temporaryServerGroup.updateMany({
-      where: { id: row.id, state: { in: OPEN } },
-      // A new deadline starts the warnings over; one still waiting for the client was about the old one.
-      data: { expiresAt, nextAttemptAt: expiresAt, state: 'active', error: null, attempts: 0, deadlineSetAt: new Date(), warnedBeforeMin: null, pendingNotice: null },
-    });
-    if (count === 0) throw new AppError(409, 'This membership has already ended', undefined, 'TEMP_GROUP_ENDED');
+    if (!await moveDeadline(prisma, row.id, new Date(expiry))) throw new AppError(409, 'This membership has already ended', undefined, 'TEMP_GROUP_ENDED');
     res.json(toTempGroupEntry((await prisma.temporaryServerGroup.findUniqueOrThrow({ where: { id: row.id } }))));
   } catch (err) { next(err); }
 });

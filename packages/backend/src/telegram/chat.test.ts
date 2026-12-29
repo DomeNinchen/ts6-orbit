@@ -75,7 +75,7 @@ const MOD: ActingUser = { id: 5, username: 'mod', role: 'moderator' };
 const VIEWER: ActingUser = { id: 2, username: 'watcher', role: 'viewer' };
 
 // The moderator gets telegram.use from the admin (as in the role editor), nothing else changes.
-const MOD_WITH_TELEGRAM = ['server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban', 'bans.view', 'complaints.manage', 'telegram.use'];
+const MOD_WITH_TELEGRAM = ['server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban', 'bans.view', 'telegram.use'];
 
 async function setup(opts: Parameters<typeof fakeDb>[0] = {}) {
   await flushChangeLog(fakeDb().prisma); // the change-log buffer is per process: drop earlier tests' rows

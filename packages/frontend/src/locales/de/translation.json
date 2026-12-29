@@ -2489,6 +2489,7 @@
       "noMatch": "Kein Fall passt zu den Filtern",
       "emptyHint": "Ein neuer Fall wird aus der Akte des betroffenen Clients eröffnet.",
       "cut": "{{shown}} von {{total}} Fällen sind zu sehen. Grenze die Suche ein, um die übrigen zu finden.",
+      "complaintsError": "Die Beschwerden von TeamSpeak lassen sich gerade nicht bearbeiten: {{reason}}",
       "openFile": "Client-Akte öffnen",
       "openFileHint": "Wähle einen Client, der online ist oder hier schon einen Eintrag hat, oder füge eine eindeutige ID ein.",
       "openFileSearch": "Nickname oder eindeutige ID",
@@ -2509,6 +2510,7 @@
       "close": "Fall abschließen",
       "closeTitle": "Fall #{{id}} abschließen",
       "closeHint": "Verwarnungen und Strafgruppen bleiben, wie sie sind. Der Fall lässt sich wieder öffnen.",
+      "closeComplaints": "Werden Beschwerden als Fälle übernommen, werden die dieses Falls dann auf TeamSpeak gelöscht.",
       "closingNote": "Abschlussnotiz",
       "closingNoteOptional": "Abschlussnotiz (optional)",
       "reopen": "Wieder öffnen",
@@ -2557,6 +2559,38 @@
       },
       "banLifted": "Aufgehoben",
       "banLiftedBy": "aufgehoben von {{name}} am {{date}}",
+      "suggestion": {
+        "title": "Vorschlag",
+        "because_one": "{{count}} gültige Verwarnung, gezählt über die letzten {{days}} Tage.",
+        "because_other": "{{count}} gültige Verwarnungen, gezählt über die letzten {{days}} Tage.",
+        "actions": {
+          "kick": "vom Server kicken",
+          "group": "Servergruppe {{name}} für {{duration}}",
+          "ban": "Sperre für {{duration}}",
+          "banForever": "dauerhafte Sperre"
+        },
+        "apply": "Ausführen",
+        "dismiss": "Verwerfen",
+        "dismissed": "Vorschlag verworfen: {{action}}",
+        "applied": "Vorschlag ausgeführt: {{action}}",
+        "unconfirmed": "Vorschlag ohne Antwort von TeamSpeak, vielleicht ausgeführt, vielleicht nicht: {{action}}",
+        "dismissTitle": "Vorschlag verwerfen",
+        "dismissHint": "Er kommt wieder, wenn der Client eine weitere Verwarnung bekommt. Der Grund bleibt im Verlauf.",
+        "effect": {
+          "kick": "Der Client wird sofort vom Server genommen und darf wiederkommen. Er sieht den Grund, von dem TeamSpeak höchstens 80 Zeichen anzeigt.",
+          "group": "Der Client bekommt die Servergruppe jetzt, nach Ablauf wird sie von selbst entzogen. Hat er sie schon auf Zeit, zählt das spätere Ende. Den Grund sieht er nicht.",
+          "ban": "Der Client wird jetzt gesperrt, auch wenn er offline ist. Er sieht den Grund."
+        },
+        "reason_one": "{{count}} gültige Verwarnung",
+        "reason_other": "{{count}} gültige Verwarnungen",
+        "blocked": {
+          "unknown": "TeamSpeak kennt diesen Client nicht mehr oder hat ihn nie gekannt, der Vorschlag lässt sich also nicht ausführen.",
+          "unreachable": "TeamSpeak antwortet gerade nicht.",
+          "protected": "Dieser Client ist in einer geschützten Servergruppe. Nur ein Admin kann das ausführen.",
+          "noRight": "Deiner Rolle fehlt das Recht für diese Maßnahme.",
+          "offline": "Der Client ist offline, es gibt also niemanden zu kicken."
+        }
+      },
       "warnings": {
         "title": "Verwarnungen",
         "one": "Verwarnung",
@@ -2578,6 +2612,11 @@
           "expired": "Abgelaufen",
           "lifted": "Aufgehoben"
         },
+        "told": "Benachrichtigt am {{date}}: {{ways}}",
+        "notTold": "Der Client wurde nicht benachrichtigt.",
+        "noticeError": "fehlgeschlagen: {{reason}}",
+        "notify": "Client benachrichtigen",
+        "notifyHint": "Wer online ist, bekommt eine Privatnachricht. Wer offline ist, bekommt sofort eine Offline-Nachricht und eine Privatnachricht, sobald er zurück ist.",
         "deleteTitle": "Diese Verwarnung löschen?",
         "deleteDescription": "Sie verschwindet endgültig aus der Akte. Um sie zurückzunehmen und lesbar zu lassen, hebe sie stattdessen auf."
       },
@@ -2609,6 +2648,34 @@
           "default": "Standardgruppe",
           "protected": "geschützte Gruppe"
         },
+        "complaintsTitle": "Beschwerden von TeamSpeak",
+        "complaints": "Beschwerden als Fälle übernehmen",
+        "complaintsHint": "Der Manager sieht einmal pro Minute nach neuen Beschwerden. Mehrere über denselben Client kommen in einen offenen Fall. Ist der Fall erledigt, werden seine Beschwerden auf TeamSpeak gelöscht.",
+        "noticeTitle": "Nachricht an verwarnte Clients",
+        "noticeHint": "Wer verwarnt, entscheidet jedes Mal, ob der Client benachrichtigt wird. Die Nachricht geht im Namen der Serververbindung hinaus.",
+        "ownTexts": "Eigene Texte verwenden (sonst der Standardtext: Deutsch, wenn der Verwarnende die Oberfläche auf Deutsch hat, sonst Englisch)",
+        "texts": {
+          "expiring": "Für eine Verwarnung, die abläuft",
+          "permanent": "Für eine Verwarnung, die nicht abläuft"
+        },
+        "timeZone": "Zeitzone für das Datum",
+        "sampleReason": "Werbung in der Lobby",
+        "rulesTitle": "Vorschläge nach mehreren Verwarnungen",
+        "rulesHint": "Hat ein Client genug gültige Verwarnungen, schlagen seine Akte und seine Fälle eine Maßnahme vor. Nichts geschieht von selbst: Ein Moderator führt sie aus oder verwirft sie. Passen mehrere Regeln, zählt die strengste.",
+        "noRules": "Noch keine Regel, deshalb wird nichts vorgeschlagen.",
+        "rule": "Regel {{number}}",
+        "ruleWarnings": "Min. Verwarnungen",
+        "ruleDays": "Innerhalb (Tage)",
+        "ruleAction": "Vorschlagen",
+        "ruleDuration": "Dauer",
+        "ruleActions": {
+          "kick": "Kick",
+          "group": "Strafgruppe",
+          "ban": "Sperre"
+        },
+        "addRule": "Regel hinzufügen",
+        "removeRule": "Diese Regel entfernen",
+        "ruleInvalid": "Nötig sind 1 bis {{warnings}} Verwarnungen innerhalb von 1 bis {{days}} Tagen, eine Dauer zwischen einer Minute und fünf Jahren und bei einer Gruppe eine der Strafgruppen.",
         "historyTitle": "Verlauf",
         "historyHint": "Kicks, Sperren und Verschiebungen, die zu keinem Fall gehören, werden nach dieser Zeit gelöscht. Fälle, Verwarnungen und Notizen bleiben, bis ein Admin sie löscht. Das gilt für alle Server.",
         "retention": "Verlauf aufbewahren (Tage)"
@@ -2619,7 +2686,14 @@
         "created": "Fall #{{id}} ist eröffnet",
         "closed": "Fall #{{id}} ist erledigt",
         "reopened": "Fall #{{id}} ist wieder offen",
-        "warned": "Die Verwarnung steht in der Akte von {{name}}. Der Client wurde nicht benachrichtigt.",
+        "warned": "Die Verwarnung steht in der Akte von {{name}}.",
+        "warnedMessage": "{{name}} ist verwarnt und hat eine Privatnachricht bekommen.",
+        "warnedOffline": "{{name}} ist verwarnt und hat eine Offline-Nachricht bekommen. Eine Privatnachricht folgt bei der Rückkehr.",
+        "warnedOfflineOnly": "{{name}} ist verwarnt und hat eine Offline-Nachricht bekommen, aber keine Privatnachricht: {{reason}}",
+        "warnedWaiting": "Die Verwarnung steht in der Akte von {{name}}. Die Offline-Nachricht ging nicht hinaus ({{reason}}); eine Privatnachricht folgt, sobald der Client online ist.",
+        "warnedNotTold": "Die Verwarnung steht in der Akte von {{name}}, der Client ließ sich aber nicht benachrichtigen: {{reason}}",
+        "applied": "Der Vorschlag wurde ausgeführt",
+        "dismissed": "Der Vorschlag ist verworfen",
         "lifted": "Die Verwarnung ist aufgehoben",
         "noteAdded": "Notiz hinzugefügt"
       },
@@ -2629,15 +2703,13 @@
         "ASSIGNEE_NOT_ALLOWED": "Dieser Benutzer kann den Fall nicht übernehmen: Das Konto ist deaktiviert oder hat das Recht für die Moderation oder den Zugriff auf diesen virtuellen Server nicht.",
         "NOT_A_PUNISHMENT_GROUP": "Diese Servergruppe ist keine Strafgruppe dieses virtuellen Servers (mehr).",
         "CLIENT_NOT_FOUND": "TeamSpeak kennt auf diesem virtuellen Server keinen Client mit dieser eindeutigen ID.",
+        "SUGGESTION_UNCONFIRMED": "TeamSpeak hat nicht geantwortet, deshalb ist nicht bekannt, ob das ausgeführt wurde. Sieh auf TeamSpeak nach dem Client; der Vorschlag ist im Verlauf markiert.",
+        "SUGGESTION_CHANGED": "Dieser Vorschlag gilt nicht mehr: Eine Verwarnung oder Regel hat sich geändert, oder jemand anders war schneller.",
+        "CLIENT_OFFLINE": "Der Client ist offline, es gibt also niemanden zu kicken.",
+        "RULE_GROUP_NOT_ALLOWED": "Eine Regel vergibt noch eine Gruppe, die nicht mehr zu den Strafgruppen gehört. Ändere zuerst diese Regel.",
         "WARNING_LIFTED": "Jemand anders hat diese Verwarnung schon aufgehoben.",
         "ENTRY_GONE": "Dieser Eintrag wurde schon gelöscht."
       }
-    },
-    "complaints": {
-      "from": "Von",
-      "about": "Über",
-      "when": "Wann",
-      "searchPlaceholder": "Beschwerden durchsuchen..."
     },
     "widgetPage": {
       "title": "TS-Server-Widget",
@@ -3022,7 +3094,6 @@
             "clients_database": "Client-Datenbank",
             "bans_view": "Sperrliste ansehen",
             "bans_manage": "Sperren anlegen und aufheben",
-            "complaints_manage": "Beschwerden bearbeiten",
             "moderation_view": "Moderationsfälle und Client-Akten ansehen",
             "moderation_manage": "Moderationsfälle bearbeiten, verwarnen, Strafgruppen vergeben",
             "channels_edit": "Channels anlegen, bearbeiten und verschieben",

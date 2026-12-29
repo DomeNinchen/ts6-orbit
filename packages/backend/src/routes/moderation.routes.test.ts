@@ -6,13 +6,15 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import jwt from 'jsonwebtoken';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import { RAID_DEFAULTS } from '@ts6/common';
+import { formatNoticeDate, MODERATION_SETTINGS_DEFAULTS, moderationSuggestion, RAID_DEFAULTS, renderWarningNotice, type ModerationRule } from '@ts6/common';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { config } from '../config.js';
 import { TSApiError } from '../middleware/error-handler.js';
 import { TelegramActions } from '../telegram/actions.js';
 import { createReportCase } from '../utils/moderation.js';
+import { complaintsProblem, syncComplaints } from '../utils/moderation-complaints.js';
 import { pruneModerationHistory } from '../utils/moderation-history.js';
+import { moderationPass } from '../utils/moderation-job.js';
 import { carryOut } from '../utils/raid-actions.js';
 import { loadRoleTable } from '../utils/role-table.js';
 import { pruneTempGroups } from '../utils/temporary-groups.js';
@@ -47,19 +49,45 @@ let liveBans: number[] = [];
 let add: '' | 'unreached' | 'lost' | 'silent' = '';
 /** Clients TeamSpeak does not let into this channel. */
 let closed: Record<string, string> = {};
+/** TeamSpeak's complaints, who is offline, what was sent and carried out, and commands TeamSpeak refuses. */
+let complaints: Array<Record<string, string>> = [];
+let offline: string[] = [];
+let sent: Array<[string, any]> = [];
+let refuse: Record<string, number> = {};
+/** Commands TeamSpeak carries out without its answer arriving, and virtual servers that must not be asked anything. */
+let lost: string[] = [];
+let asked: number[] = [];
+let serverStatus = 'online';
 const ts = {
-  async execute(_sid: number, cmd: string, p: any = {}): Promise<any> {
+  async execute(sid: number, cmd: string, p: any = {}): Promise<any> {
+    asked.push(sid);
+    if (refuse[cmd]) throw new TSApiError(refuse[cmd], 'refused', 'i_needed_power');
+    if (['sendtextmessage', 'messageadd', 'clientkick', 'banclient', 'banadd'].includes(cmd)) sent.push([cmd, p]);
+    if (lost.includes(cmd)) throw new TSApiError(-1, 'no answer', undefined, 'ECONNABORTED');
     switch (cmd) {
+      case 'serverlist': return [{ virtualserver_id: '1', virtualserver_status: serverStatus }, { virtualserver_id: '2', virtualserver_status: 'offline' }];
+      case 'complainlist': return complaints;
+      case 'complaindel': {
+        const left = complaints.filter((c) => c.tcldbid !== String(p.tcldbid) || c.fcldbid !== String(p.fcldbid));
+        if (left.length === complaints.length) throw new TSApiError(512, 'invalid clientID');
+        complaints = left; return [];
+      }
+      case 'clientgetnamefromdbid': return p.cldbid.map((id: string) => {
+        const x = byDb(id); if (!x) throw new TSApiError(512, 'invalid clientID');
+        return { cldbid: id, cluid: x[0], name: x[1].nickname };
+      });
+      case 'sendtextmessage': case 'messageadd': return [];
       case 'clientgetdbidfromuid': { const x = people[p.cluid]; if (!x) throw new TSApiError(512, 'invalid clientID'); return [{ cluid: p.cluid, cldbid: x.cldbid }]; }
       case 'clientdbinfo': { const [uid, x] = byDb(p.cldbid)!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_lastconnected: '1700000000', client_database_id: x.cldbid }]; }
       case 'clientinfo': { const [uid, x] = Object.entries(people).find(([, y]) => y.clid === String(p.clid))!; return [{ client_unique_identifier: uid, client_nickname: x.nickname, client_type: '0' }]; }
-      case 'clientlist': return Object.entries(people).map(([uid, x]) => ({ clid: x.clid, cid: x.cid ?? '1', client_type: '0', client_unique_identifier: uid, client_nickname: x.nickname, client_database_id: x.cldbid, client_servergroups: x.groups.join(',') || '9' }));
+      case 'clientlist': return Object.entries(people).filter(([uid]) => !offline.includes(uid)).map(([uid, x]) => ({ clid: x.clid, cid: x.cid ?? '1', client_type: '0', client_unique_identifier: uid, client_nickname: x.nickname, client_database_id: x.cldbid, client_servergroups: x.groups.join(',') || '9' }));
       case 'servergroupsbyclientid': {
         if (add === 'silent' && byDb(p.cldbid)![1].groups.includes('8')) throw new TSApiError(-1, 'no answer', undefined, 'ECONNABORTED');
         const g = byDb(p.cldbid)![1].groups; return (g.length ? g : ['9']).map((sgid) => ({ sgid })); }
       case 'servergrouplist': return [['6', 'Admins'], ['8', 'Muted'], ['9', 'Guest']].map(([sgid, name]) => ({ sgid, name, type: '1' }));
       case 'serverinfo': return [{ virtualserver_default_server_group: '9' }];
       case 'servergroupaddclient':
+        if (!add && byDb(p.cldbid)![1].groups.includes(String(p.sgid))) throw new TSApiError(2561, 'duplicate entry');
         if (add !== 'unreached') byDb(p.cldbid)![1].groups.push(String(p.sgid));
         if (add) throw new TSApiError(-1, 'no answer', undefined, add === 'unreached' ? 'ECONNREFUSED' : 'ECONNABORTED');
         return [];
@@ -78,6 +106,7 @@ const ts = {
     throw new Error(`unexpected ${cmd}`);
   },
   executePost: (sid: number, cmd: string, p?: any): Promise<any> => ts.execute(sid, cmd, p),
+  executeJsonBody: (sid: number, cmd: string, p?: any): Promise<any> => ts.execute(sid, cmd, p),
 };
 let connected = true;
 const pool: any = {
@@ -208,7 +237,7 @@ test('punishment groups: only those an admin named, for a time, kept with the ca
   assert.deepEqual((await call('GET', '/moderation/punishment-groups', MOD)).json, [{ sgid: 8, name: 'Muted' }], 'not the protected one, the default one or one that is gone');
   const settings = async () => (await call('GET', '/moderation/settings', ADMIN)).json;
   assert.deepEqual(await settings(), {
-    settings: { punishmentGroupIds: [6, 8, 9, 77] },
+    settings: { ...MODERATION_SETTINGS_DEFAULTS, punishmentGroupIds: [6, 8, 9, 77] },
     groups: [{ sgid: 6, name: 'Admins', blocked: 'protected' }, { sgid: 8, name: 'Muted', blocked: null }, { sgid: 9, name: 'Guest', blocked: 'default' }],
   });
   connected = false;
@@ -402,4 +431,271 @@ test('reports: one open case per client, each report taken in once', async () =>
   await call('POST', `/moderation/cases/${c.id}/close`, MOD);
   assert.equal((await report(complaint)).created, false, 'a complaint that is known does not come back after the case is done');
   assert.notEqual((await report()).caseId, first.caseId, 'a new report after that opens a new case');
+});
+
+const rule = (over: Partial<ModerationRule>): ModerationRule => ({ warnings: 3, days: 30, action: 'ban', durationMs: 86_400_000, sgid: null, ...over });
+const wipe = async () => {
+  await prisma.moderationCase.deleteMany();
+  await prisma.moderationAction.deleteMany();
+  await prisma.moderationSuggestion.deleteMany();
+  await prisma.moderationDroppedComplaint.deleteMany();
+  await prisma.temporaryServerGroup.deleteMany();
+  for (const p of Object.values(people)) p.groups = p.groups.filter((g) => g === '6');
+  sent = [];
+};
+
+test('which rule fits: only active warnings inside the days, the strictest first, back only after a new one', () => {
+  const now = Date.now();
+  const w = (id: number, days: number, over: object = {}) => ({ id, createdAt: new Date(now - days * 86_400_000), expiresAt: null, liftedAt: null, ...over });
+  const three = [w(1, 20), w(2, 10), w(3, 1)];
+  const fit = (rules: ModerationRule[], ws: any[], handled = 0) => moderationSuggestion(rules, ws, handled, now);
+  assert.deepEqual(fit([rule({})], three)!.warningIds, [3, 2, 1]);
+  assert.equal(fit([rule({})], three.slice(1)), null, 'two are not enough');
+  assert.equal(fit([rule({})], [w(1, 20, { expiresAt: new Date(now - 1) }), ...three.slice(1)]), null, 'an expired one does not count');
+  assert.equal(fit([rule({})], [w(1, 20, { liftedAt: new Date(now) }), ...three.slice(1)]), null, 'nor a lifted one');
+  assert.equal(fit([rule({})], [w(1, 31), ...three.slice(1)]), null, 'nor one from before');
+  const rules = [rule({ action: 'kick', durationMs: 0, warnings: 1 }), rule({ action: 'group', sgid: 8, warnings: 2 }), rule({}), rule({ durationMs: 0, warnings: 4 }), rule({ durationMs: 3_600_000, warnings: 2 })];
+  assert.equal(fit(rules, three)!.rule, rules[2], 'the longer ban');
+  assert.equal(fit(rules, [...three, w(4, 0)])!.rule, rules[3], 'a permanent ban is the longest');
+  assert.equal(fit(rules, three.slice(2))!.rule, rules[0]);
+  assert.equal(fit([rule({})], three, 3), null, 'handled');
+  assert.deepEqual(fit([rule({})], [...three, w(4, 0)], 3)!.warningIds, [4, 3, 2, 1], 'back with a new warning');
+});
+
+test('settings: each part on its own, and only what makes sense', async () => {
+  const put = async (body: object) => { const r = await call('PUT', '/moderation/settings', ADMIN, body); return r.status === 200 ? r.json.settings : r.json.code ?? r.status; };
+  assert.deepEqual((await put({ punishmentGroupIds: [8] })).rules, []);
+  const rules = [rule({}), rule({ action: 'group', sgid: 8, durationMs: HOUR, warnings: 2 }), rule({ action: 'kick', durationMs: 0, warnings: 1 })];
+  assert.deepEqual((await put({ rules })).punishmentGroupIds, [8], 'the rest stays');
+  assert.deepEqual((await put({ complaints: false })).rules, rules);
+  assert.equal(await put({ punishmentGroupIds: [] }), 'RULE_GROUP_NOT_ALLOWED');
+  for (const bad of [{}, { complaints: 1 }, { rules: 'x' }, { rules: [null] }, { rules: [rule({ warnings: 0 })] }, { rules: [rule({ days: 1.5 })] }, { rules: [rule({ durationMs: 1500 })] }, { rules: [rule({ action: 'kick' })] },
+    { rules: [rule({ action: 'group', sgid: 8, durationMs: 0 })] }, { rules: [rule({ sgid: 8 })] }, { rules: [rule({ action: 'move' as any })] }, { rules: Array(11).fill(rule({})) },
+    { notice: null }, { notice: { texts: null, timeZone: 'Moon' } }, { notice: { texts: { expiring: 'x' }, timeZone: 'UTC' } }, { notice: { texts: { expiring: 'x', permanent: ' ' }, timeZone: 'UTC' } }]) {
+    assert.equal(await put(bad), 400, JSON.stringify(bad));
+  }
+  assert.equal(await put({ rules: [rule({ action: 'group', sgid: 9 })] }), 'RULE_GROUP_NOT_ALLOWED');
+  await put({ complaints: true, rules: [] });
+});
+
+test('a warned client is told: at once, offline by both ways, and never too late', async () => {
+  await wipe();
+  const warn = async (body: object = {}) => (await call('POST', '/moderation/warnings', MOD, { uid: 'joe=', reason: 'Ad "x" $&', notify: true, language: 'de', ...body })).json;
+  await call('PUT', '/moderation/settings', ADMIN, { notice: { texts: null, timeZone: 'Europe/Berlin' } });
+  assert.equal((await warn({ notify: undefined })).notice, null, 'only when asked for');
+  assert.equal(sent.length, 0);
+  const online = await warn({ durationMs: HOUR });
+  assert.deepEqual(online.notice.sent, ['message']);
+  assert.deepEqual([sent[0][0], sent[0][1].target], ['sendtextmessage', 5]);
+  assert.equal(sent[0][1].msg, `Hallo Joe, du wurdest verwarnt: "Ad "x" $&". Die Verwarnung gilt bis ${formatNoticeDate(Date.parse(online.expiresAt), 'Europe/Berlin')}.`);
+
+  sent = []; offline = ['joe='];
+  await call('PUT', '/moderation/settings', ADMIN, { notice: { texts: { expiring: 'E {reason}', permanent: 'P {reason} {expires}|{nope}' }, timeZone: 'UTC' } });
+  assert.deepEqual((await call('GET', '/moderation/notice', MOD)).json.texts.expiring, 'E {reason}');
+  const off = await warn({ reason: 'one' });
+  assert.deepEqual([off.notice.sent, off.notice.waiting, sent.map(([c]) => c), sent[0][1].message], [['offline'], true, ['messageadd'], 'P one |{nope}']);
+  const lifted = await warn({ reason: 'two' });
+  await call('POST', `/moderation/warnings/${lifted.id}/lift`, MOD, { reason: 'mistake' });
+  sent = [];
+  await moderationPass(prisma, pool);
+  assert.equal(sent.length, 0, 'still offline');
+  offline = [];
+  await moderationPass(prisma, pool);
+  await moderationPass(prisma, pool);
+  assert.deepEqual(sent.map(([c, p]) => [c, p.msg]), [['sendtextmessage', 'P one |{nope}']], 'once, and not about the lifted one');
+  const notices = new Map((await fileOf('joe=')).warnings.map((w: any) => [w.id, w.notice]));
+  const arrived = notices.get(off.id) as any;
+  assert.ok(arrived.messageAt > arrived.at, 'the private message has a time of its own');
+  assert.deepEqual([(notices.get(off.id) as any).sent, (notices.get(off.id) as any).waiting, (notices.get(lifted.id) as any).waiting], [['offline', 'message'], undefined, undefined]);
+
+  refuse = { sendtextmessage: 2568, messageadd: 2568 };
+  const refused = await warn();
+  assert.deepEqual([refused.notice.sent, refused.notice.waiting], [[], undefined]);
+  assert.match(refused.notice.error, /i_needed_power/);
+
+  // Gone between the list and the message, or the flood protection: the private message waits, and only while the server runs.
+  for (const code of [1540, 524]) {
+    refuse = { sendtextmessage: code };
+    const w = await warn({ reason: `late ${code}` });
+    assert.deepEqual([w.notice.sent, w.notice.waiting], [['offline'], true], String(code));
+    await moderationPass(prisma, pool);
+    refuse = {}; serverStatus = 'virtual online'; asked = []; sent = [];
+    await moderationPass(prisma, pool);
+    assert.deepEqual(asked, [0], 'a stopped server is asked nothing');
+    serverStatus = 'online';
+    await moderationPass(prisma, pool);
+    assert.deepEqual(sent.map(([, p]) => p.msg), [`P late ${code} |{nope}`]);
+  }
+  refuse = { clientlist: 2568 };
+  assert.deepEqual((await warn()).notice.sent, ['offline'], 'nobody knows whether they are online');
+  refuse = {};
+  await call('PUT', '/moderation/settings', ADMIN, { notice: MODERATION_SETTINGS_DEFAULTS.notice });
+  assert.match(renderWarningNotice(MODERATION_SETTINGS_DEFAULTS.notice, 'en', { client: '{reason}', reason: 'r', expiresAt: null }), /^Hello \{reason\}, .*"r".*does not expire/, 'a name is no placeholder');
+});
+
+test('a suggestion: carried out with the right for it, dismissed with a reason, never twice', async () => {
+  await wipe();
+  await call('PUT', '/moderation/settings', ADMIN, { punishmentGroupIds: [8], rules: [rule({})] });
+  await prisma.customRole.update({ where: { id: 1 }, data: { permissions: JSON.stringify(['moderation.view', 'moderation.manage']) } });
+  await loadRoleTable(prisma);
+  const warn = async (body: object = {}) => (await call('POST', '/moderation/warnings', MOD, { uid: 'joe=', reason: 'w', ...body })).json;
+  const suggestion = async () => (await fileOf('joe=')).suggestion;
+  const send = async (what: string, who: string, body: object) => { const r = await call('POST', `/moderation/suggestion/${what}`, who, { uid: 'joe=', reason: 'Three warnings', ...body }); return r.json?.code ?? r.status; };
+  await warn(); const second = await warn();
+  assert.equal(await suggestion(), null);
+  const last = await warn();
+  const s = await suggestion();
+  assert.equal(s.warningIds.length, 3);
+  assert.equal(await send('apply', VIEWER, { key: s.key }), 'ROLE_FORBIDDEN');
+  assert.equal(await send('apply', READER, { key: s.key }), 'ROLE_FORBIDDEN', 'a ban takes the right to ban');
+  assert.equal(await send('apply', MOD, { key: 'old' }), 'SUGGESTION_CHANGED');
+  assert.equal(await send('apply', MOD, { key: s.key, reason: '' }), 400);
+  refuse = { banclient: 2568 };
+  assert.equal(await send('apply', MOD, { key: s.key }), 2568);
+  refuse = {};
+  assert.equal((await suggestion()).key, s.key, 'nothing was done, so it stands');
+  sent = [];
+  assert.deepEqual((await Promise.all([1, 2].map(() => send('apply', MOD, { key: s.key })))).sort(), [204, 'SUGGESTION_CHANGED'], 'two at once: one ban');
+  assert.deepEqual(sent.map(([c, p]) => [c, p.clid, p.time, p.banreason]), [['banclient', 5, 86400, 'Three warnings']]);
+  let file = await fileOf('joe=');
+  assert.deepEqual([file.suggestion, file.decisions, file.actions.map((a: any) => [a.kind, a.durationSeconds, a.caseId])], [null, [], [['ban', 86400, last.caseId]]]);
+
+  await call('POST', `/moderation/warnings/${second.id}/lift`, MOD, { reason: 'mistake' });
+  assert.equal(await suggestion(), null);
+  await warn();
+  offline = ['joe=']; sent = [];
+  assert.equal(await send('apply', MOD, { key: (await suggestion()).key }), 204);
+  assert.deepEqual([sent[0][0], sent[0][1].uid], ['banadd', 'joe='], 'offline');
+
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({ action: 'kick', durationMs: 0 })] });
+  await warn();
+  const kick = (await suggestion()).key;
+  assert.equal(await send('apply', MOD, { key: kick }), 'CLIENT_OFFLINE');
+  offline = [];
+  assert.equal(await send('apply', MOD, { key: kick, reason: 'x'.repeat(81) }), 400, 'the client would not see all of it');
+  assert.equal(await send('dismiss', READER, { key: kick, reason: 'They said sorry' }), 204);
+  file = await fileOf('joe=');
+  assert.deepEqual([file.suggestion, file.decisions.map((d: any) => [d.reason, d.createdBy, d.rule.action])], [null, [['They said sorry', 'testreader', 'kick']]]);
+
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({ action: 'group', sgid: 8, durationMs: HOUR })] });
+  const newest = await warn();
+  assert.equal(await send('apply', READER, { key: (await suggestion()).key }), 204, 'a punishment group takes no more than writing');
+  file = await fileOf('joe=');
+  assert.deepEqual(file.temporaryGroups.map((g: any) => [g.sgid, g.state]), [[8, 'active']]);
+  assert.equal((await prisma.temporaryServerGroup.findFirst())!.caseId, newest.caseId);
+  assert.deepEqual(file.decisions.map((d: any) => [d.outcome, d.rule.action]), [['applied', 'group'], ['dismissed', 'kick']], 'the reason for a group stands nowhere else');
+
+  // Another warning while the group still runs: it runs on instead of being refused.
+  const before = (await prisma.temporaryServerGroup.findFirst())!;
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({ action: 'group', sgid: 8, durationMs: 2 * HOUR })] });
+  await warn();
+  people['joe='].groups = [];
+  assert.equal(await send('apply', READER, { key: (await suggestion()).key }), 204);
+  const longer = await prisma.temporaryServerGroup.findMany();
+  assert.deepEqual([longer.length, longer[0].id, longer[0].expiresAt > before.expiresAt, people['joe='].groups], [1, before.id, true, ['8']], 'and is given again when somebody took it away');
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({ action: 'group', sgid: 8, durationMs: HOUR })] });
+  await warn();
+  assert.equal(await send('apply', READER, { key: (await suggestion()).key }), 204);
+  assert.deepEqual((await prisma.temporaryServerGroup.findFirst())!.expiresAt, longer[0].expiresAt, 'never shorter');
+  // Taken away again, and this time TeamSpeak's answer gets lost: the deadline is the new one all the same.
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({ action: 'group', sgid: 8, durationMs: 5 * HOUR })] });
+  await warn();
+  people['joe='].groups = []; lost = ['servergroupaddclient'];
+  assert.equal(await send('apply', READER, { key: (await suggestion()).key }), 'SUGGESTION_UNCONFIRMED');
+  lost = [];
+  assert.ok((await prisma.temporaryServerGroup.findFirst())!.expiresAt > longer[0].expiresAt);
+
+  // The answer to the ban gets lost: it may have been carried out, so it is not offered again, and the file says so.
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [rule({})] });
+  await warn();
+  lost = ['banclient'];
+  assert.equal(await send('apply', MOD, { key: (await suggestion()).key }), 'SUGGESTION_UNCONFIRMED');
+  lost = [];
+  file = await fileOf('joe=');
+  assert.deepEqual([file.suggestion, file.decisions[0].outcome, file.decisions[0].rule.action], [null, 'unconfirmed', 'ban']);
+  // The case is deleted while TeamSpeak is busy: the ban was carried out all the same, and the history has it.
+  const doomed = await warn();
+  const key = (await suggestion()).key;
+  const execute = ts.execute;
+  ts.execute = async (sid, cmd, p) => { if (cmd === 'banclient') await prisma.moderationCase.delete({ where: { id: doomed.caseId } }); return execute(sid, cmd, p); };
+  assert.equal(await send('apply', MOD, { key }), 204);
+  ts.execute = execute;
+  file = await fileOf('joe=');
+  assert.deepEqual([file.actions[0].kind, file.actions[0].caseId, file.decisions[0].outcome], ['ban', null, 'unconfirmed'], 'the decision before it is the last one shown');
+
+  await call('DELETE', '/moderation/file', ADMIN, { uid: 'joe=' });
+  assert.equal(await prisma.moderationSuggestion.count(), 0);
+  people['joe='].groups = [];
+  for (let i = 0; i < 3; i++) await call('POST', '/moderation/warnings', ADMIN, { uid: 'vip=', reason: 'w' });
+  const vip = (await fileOf('vip=')).suggestion.key;
+  assert.equal((await call('POST', '/moderation/suggestion/apply', MOD, { uid: 'vip=', key: vip, reason: 'x' })).status, 403, 'protected');
+  await call('PUT', '/moderation/settings', ADMIN, { rules: [] });
+});
+
+test('complaints become cases, and leave TeamSpeak when the case is done or deleted', async () => {
+  await wipe();
+  const vs = { serverConfigId: 1, sid: 1 };
+  const sync = () => syncComplaints(prisma, ts as any, vs);
+  const about = (tcldbid: string, fcldbid: string, message = 'Spam', timestamp = '1700000000') => ({ tcldbid, fcldbid, message, timestamp, tname: byDb(tcldbid)?.[1].nickname ?? 'Gone', fname: 'F' + fcldbid });
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: false });
+  complaints = [about('20', '21')];
+  await sync();
+  assert.equal(await prisma.moderationCase.count(), 0, 'switched off');
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: true });
+  // A second one about Joe from a deleted profile, one without a text, one about a deleted profile, one about oneself.
+  complaints = [about('20', '21'), about('20', '55', ''), about('55', '20'), about('21', '21')];
+  await sync();
+  await sync();
+  const list = (await call('GET', '/moderation/cases', MOD)).json;
+  assert.deepEqual(list.items.map((c: any) => [c.clientUid, c.source, c.status, c.title]), [['joe=', 'complaint', 'open', 'Spam']]);
+  assert.equal(list.complaintsError, undefined);
+  const c = (await call('GET', `/moderation/cases/${list.items[0].id}`, MOD)).json;
+  assert.deepEqual(c.reports.map((r: any) => [r.reporterName, r.text, r.reportedAt]).sort(), [['F21', 'Spam', '2023-11-14T22:13:20.000Z'], ['F55', '–', '2023-11-14T22:13:20.000Z']]);
+  assert.equal((await fileOf('joe=')).cases.length, 1);
+  assert.equal(complaints.length, 4, 'an open case leaves them in TeamSpeak');
+
+  refuse = { complaindel: 2568 };
+  await call('POST', `/moderation/cases/${c.id}/close`, MOD, {});
+  await sync();
+  assert.match((await call('GET', '/moderation/cases', MOD)).json.complaintsError, /i_needed_power/);
+  refuse = {};
+  await sync();
+  assert.equal(complaintsProblem(vs), undefined);
+  assert.deepEqual(complaints.map((x) => x.tcldbid), ['55', '21'], 'both of the done case are gone');
+
+  // The same two again later: a new case, which an admin deletes while TeamSpeak cannot be reached.
+  complaints = [about('20', '21', 'Again', '1700009999')];
+  await sync();
+  const again = (await call('GET', '/moderation/cases?status=open', MOD)).json.items[0];
+  assert.notEqual(again.id, c.id);
+  connected = false;
+  assert.equal((await call('DELETE', `/moderation/cases/${again.id}`, ADMIN)).status, 204);
+  connected = true;
+  assert.equal(complaints.length, 1);
+  await sync();
+  assert.deepEqual([complaints.length, await prisma.moderationCase.count()], [0, 1], 'taken off TeamSpeak, and no new case');
+  await sync();
+  assert.equal(await prisma.moderationDroppedComplaint.count(), 0, 'nothing left to remember');
+  // Deleted while they are not taken in: it does not come back once they are again, and is forgotten with TeamSpeak.
+  complaints = [about('20', '21', 'Off', '1700009998')];
+  await sync();
+  const off = (await call('GET', '/moderation/cases?status=open', MOD)).json.items[0];
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: false });
+  await call('DELETE', `/moderation/cases/${off.id}`, ADMIN);
+  await sync();
+  assert.deepEqual([complaints.length, await prisma.moderationDroppedComplaint.count()], [1, 1], 'switched off, TeamSpeak is left alone');
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: true });
+  await sync();
+  assert.deepEqual([complaints.length, await prisma.moderationCase.count()], [0, 1]);
+  await prisma.moderationDroppedComplaint.create({ data: { ...vs, externalKey: 'x' } });
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: false });
+  await sync();
+  assert.equal(await prisma.moderationDroppedComplaint.count(), 0);
+  await call('PUT', '/moderation/settings', ADMIN, { complaints: true });
+
+  // The job does the same for the running virtual servers.
+  complaints = [about('20', '21', 'Job', '1700010000')];
+  await moderationPass(prisma, pool);
+  assert.equal((await call('GET', '/moderation/cases?status=open', MOD)).json.items[0].title, 'Job');
+  complaints = [];
 });

@@ -33,7 +33,6 @@ import { tokenRoutes } from './routes/tokens.routes.js';
 import { fileRoutes } from './routes/files.routes.js';
 import { fileDownloadRoutes } from './routes/file-downloads.routes.js';
 import { iconRoutes } from './routes/icons.routes.js';
-import { complaintRoutes } from './routes/complaints.routes.js';
 import { messageRoutes } from './routes/messages.routes.js';
 import { logRoutes } from './routes/logs.routes.js';
 import { consoleRoutes } from './routes/console.routes.js';
@@ -311,7 +310,6 @@ export function createApp(): Express {
     { method: 'POST', path: '/bulk/delete', permission: 'icons.manage' },
     { method: 'DELETE', path: '/:iconId', permission: 'icons.manage' },
   ]);
-  serverScoped('vs/:sid/complaints', complaintRoutes, [{ method: '*', path: '/*', permission: 'complaints.manage' }]);
   // Moderation (#703). Deleting anything and the settings (which groups are punishments) stay admin-only.
   serverScoped('vs/:sid/moderation', moderationRoutes, [
     { method: 'GET', path: '/cases', permission: 'moderation.view' },
@@ -320,6 +318,9 @@ export function createApp(): Express {
     { method: 'GET', path: '/clients', permission: 'moderation.view' },
     { method: 'GET', path: '/assignees', permission: 'moderation.manage' },
     { method: 'GET', path: '/punishment-groups', permission: 'moderation.manage' },
+    { method: 'GET', path: '/notice', permission: 'moderation.manage' },
+    { method: 'POST', path: '/suggestion/apply', permission: 'moderation.manage' },
+    { method: 'POST', path: '/suggestion/dismiss', permission: 'moderation.manage' },
     { method: 'POST', path: '/cases', permission: 'moderation.manage' },
     { method: 'PUT', path: '/cases/:id', permission: 'moderation.manage' },
     { method: 'POST', path: '/cases/:id/close', permission: 'moderation.manage' },
