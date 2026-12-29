@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { channelBannerFile, channelBannerPath, channelBannerUrl } from './channel-banner.js';
+import { channelBannerFile, channelBannerPath, channelBannerUrl } from '@ts6/common';
 
 test('the address has the form the TS6 client shows', () => {
   assert.equal(channelBannerUrl('ts.example.com', '9987', 7, '/a.png'), 'ts3image://ts.example.com?port=9987&channel=7&path=/&filename=a.png');

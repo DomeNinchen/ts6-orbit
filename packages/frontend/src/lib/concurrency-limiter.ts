@@ -6,7 +6,7 @@
 // controls it). An icon grid can easily have more thumbnails than that on
 // screen at once, so fetches are queued through a limiter instead of firing
 // unbounded in parallel.
-export function createConcurrencyLimiter(maxConcurrent: number) {
+function createConcurrencyLimiter(maxConcurrent: number) {
   let active = 0;
   const queue: (() => void)[] = [];
 
@@ -30,3 +30,6 @@ export function createConcurrencyLimiter(maxConcurrent: number) {
     }
   };
 }
+
+/** One limit for every picture read from a TeamSpeak server, wherever it is shown: they share its slots. */
+export const limitImageFetch = createConcurrencyLimiter(4);

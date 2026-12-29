@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { normalizeIconId } from '@ts6/common';
+import { CHANNEL_DESCRIPTION_MAX_BYTES, CHANNEL_TOPIC_MAX_BYTES, normalizeIconId, utf8Length } from '@ts6/common';
 import { channelsApi } from '@/api/channels.api';
 import { permissionsApi } from '@/api/permissions.api';
 import { useEditChannel } from '@/hooks/use-channels';
@@ -17,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { TeamSpeakTextField } from '@/components/teamspeak-text/TeamSpeakTextField';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -235,6 +235,10 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cid, selectedConfigId, selectedSid]);
 
+  const topicBytes = utf8Length(form.channel_topic);
+  const topicTooLong = topicBytes > CHANNEL_TOPIC_MAX_BYTES;
+  const textsTooLong = topicTooLong || utf8Length(form.channel_description) > CHANNEL_DESCRIPTION_MAX_BYTES;
+
   const handleSave = async () => {
     if (cid === null || !selectedConfigId || !selectedSid || !form.channel_name.trim() || !channelPermsValid(perms)) return;
     const data = buildPayload(form);
@@ -318,7 +322,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
         )}
 
         <Tabs defaultValue="general" className="flex-1 overflow-hidden flex flex-col">
-          <TabsList className="grid grid-cols-4 w-full">
+          <TabsList className="shrink-0 grid grid-cols-4 w-full">
             <TabsTrigger value="general">{t('components.editChannelDialog.tabs.general')}</TabsTrigger>
             <TabsTrigger value="voice">{t('components.editChannelDialog.tabs.voice')}</TabsTrigger>
             <TabsTrigger value="limits">{t('components.editChannelDialog.tabs.limits')}</TabsTrigger>
@@ -367,10 +371,12 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
               <div>
                 <Label className="text-xs">{t('components.editChannelDialog.topic')}</Label>
                 <Input value={form.channel_topic} onChange={(e) => setForm({ ...form, channel_topic: e.target.value })} placeholder={t('common.optional')} />
+                {topicTooLong && <p className="text-[11px] text-destructive mt-1">{t('common.tooLongBytes', { bytes: topicBytes, max: CHANNEL_TOPIC_MAX_BYTES })}</p>}
               </div>
               <div>
                 <Label className="text-xs">{t('common.description')}</Label>
-                <Textarea value={form.channel_description} onChange={(e) => setForm({ ...form, channel_description: e.target.value })} placeholder={t('common.optional')} rows={3} />
+                <TeamSpeakTextField label={t('common.description')} value={form.channel_description} onChange={(v) => setForm({ ...form, channel_description: v })}
+                  maxBytes={CHANNEL_DESCRIPTION_MAX_BYTES} placeholder={t('common.optional')} rows={5} cid={cid ?? undefined} />
               </div>
               <div>
                 <Label className="text-xs">{t('common.password')}</Label>
@@ -508,7 +514,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button onClick={handleSave} disabled={!form.channel_name.trim() || !loaded || editChannel.isPending || savingIcon || savingPerms || !channelPermsValid(perms)}>
+          <Button onClick={handleSave} disabled={!form.channel_name.trim() || !loaded || textsTooLong || editChannel.isPending || savingIcon || savingPerms || !channelPermsValid(perms)}>
             {editChannel.isPending || savingIcon || savingPerms ? t('common.saving') : t('common.save')}
           </Button>
         </DialogFooter>

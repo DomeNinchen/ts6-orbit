@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { normalizeIconId } from '@ts6/common';
+import { HOST_MESSAGE_MAX_LENGTH, WELCOME_MESSAGE_MAX_BYTES, normalizeIconId, utf8Length } from '@ts6/common';
 import { IconImage } from '@/components/icons/IconImage';
 import { useServerStore } from '@/stores/server.store';
 import { useVirtualServerInfo, useEditVirtualServer } from '@/hooks/use-servers';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { TeamSpeakTextField } from '@/components/teamspeak-text/TeamSpeakTextField';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -105,11 +105,19 @@ export default function AdvancedServerSettings() {
             <CardContent className="space-y-3">
               <div>
                 <Label className="text-xs">{as('welcomeMessage')}</Label>
-                <Textarea value={form.virtualserver_welcomemessage ?? ''} onChange={(e) => set('virtualserver_welcomemessage', e.target.value)} rows={2} className="text-sm mt-1" placeholder={as('welcomeMessagePlaceholder')} />
+                <TeamSpeakTextField label={as('welcomeMessage')} value={form.virtualserver_welcomemessage ?? ''} onChange={(v) => set('virtualserver_welcomemessage', v)}
+                  maxBytes={WELCOME_MESSAGE_MAX_BYTES} rows={4} placeholder={as('welcomeMessagePlaceholder')} />
               </div>
               <div>
                 <Label className="text-xs">{as('hostMessage')}</Label>
-                <Input value={form.virtualserver_hostmessage ?? ''} onChange={(e) => set('virtualserver_hostmessage', e.target.value)} className="h-8 text-sm mt-1" />
+                <Input value={form.virtualserver_hostmessage ?? ''} onChange={(e) => set('virtualserver_hostmessage', e.target.value)} maxLength={HOST_MESSAGE_MAX_LENGTH} aria-label={as('hostMessage')} aria-describedby="host-message-hint" className="h-8 text-sm mt-1" />
+                <p id="host-message-hint" className="text-[11px] text-muted-foreground mt-1">{as('hostMessageHint')}</p>
+                {form.virtualserver_hostmessage && (
+                  <>
+                    <p className="text-[11px] text-muted-foreground mt-2">{t('components.teamSpeakText.preview')}</p>
+                    <p className="mt-1 rounded-md border border-border bg-muted/30 p-3 text-sm wrap-anywhere">{form.virtualserver_hostmessage}</p>
+                  </>
+                )}
               </div>
               <div>
                 <Label className="text-xs">{as('hostMessageMode')}</Label>
@@ -123,7 +131,7 @@ export default function AdvancedServerSettings() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="sm" onClick={() => save(['virtualserver_welcomemessage', 'virtualserver_hostmessage', 'virtualserver_hostmessage_mode'])} disabled={editServer.isPending}>{t('common.save')}</Button>
+              <Button size="sm" onClick={() => save(['virtualserver_welcomemessage', 'virtualserver_hostmessage', 'virtualserver_hostmessage_mode'])} disabled={editServer.isPending || utf8Length(form.virtualserver_welcomemessage ?? '') > WELCOME_MESSAGE_MAX_BYTES}>{t('common.save')}</Button>
             </CardContent>
           </Card>
 
