@@ -507,6 +507,8 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
       const where = { serverConfigId, sid, cldbid: { in: result.deleted } };
       await prisma.$transaction([
         prisma.rankMember.deleteMany({ where }), prisma.rankAdjustment.deleteMany({ where }),
+        // Whose own channel (#706) it was; the channel itself stays in TeamSpeak.
+        prisma.portalChannel.deleteMany({ where }),
         prisma.musicFavorite.deleteMany({ where: { serverConfigId, uid: { in: uids } } }),
       ]);
     }

@@ -182,11 +182,15 @@
       "favorites": {
         "name": "Favoriten",
         "description": "Nutzer sehen die Titel, die sie im Chat mit !fav gespeichert haben, und spielen sie auf einem Musik-Bot dieses Servers ab."
+      },
+      "channel": {
+        "name": "Eigener Channel",
+        "description": "Nutzer legen einen eigenen Channel an, ändern Name, Thema und Passwort und löschen ihn wieder. Einer pro Identität."
       }
     },
     "privacy": {
       "title": "Datenschutz",
-      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
+      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Legst du im Portal einen eigenen Channel an, bleiben deine eindeutige ID, dein Nickname und wann der Channel zuletzt benutzt wurde gespeichert, solange es ihn gibt. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
     },
     "footer": {
       "label": "Angaben des Betreibers",
@@ -279,6 +283,45 @@
         "gone": "Dieser Titel ist nicht mehr in deiner Liste.",
         "botGone": "Dieser Musik-Bot ist nicht mehr verbunden. Wähle einen anderen."
       }
+    },
+    "channel": {
+      "introNone": "Hier kannst du dir einen eigenen Channel anlegen. Du bekommst darin eine eigene Channel-Gruppe mit den Rechten, die der Admin dafür vorgesehen hat.",
+      "introOwn": "Das ist dein eigener Channel, so wie er gerade in TeamSpeak steht.",
+      "parent": "Dein Channel wird unter „{{name}}“ angelegt.",
+      "autoDelete_one": "Ist {{count}} Tag lang niemand darin, wird der Channel automatisch gelöscht.",
+      "autoDelete_other": "Ist {{count}} Tage lang niemand darin, wird der Channel automatisch gelöscht.",
+      "autoDeleteAt": "Bleibt er leer, passiert das ab dem {{date}}.",
+      "people_zero": "Gerade ist niemand darin.",
+      "people_one": "Gerade ist {{count}} Person darin.",
+      "people_other": "Gerade sind {{count}} Personen darin.",
+      "name": "Name",
+      "topic": "Thema (optional)",
+      "password": "Passwort (optional)",
+      "newPassword": "Neues Passwort (leer = bleibt, wie es ist)",
+      "hasPassword": "Der Channel hat ein Passwort.",
+      "noPassword": "Der Channel hat kein Passwort.",
+      "removePassword": "Passwort entfernen",
+      "nameInvalid": "Der Name braucht 1 bis {{max}} Zeichen.",
+      "topicInvalid": "Das Thema ist zu lang: höchstens {{max}} Zeichen, Umlaute zählen doppelt und Emojis vierfach.",
+      "passwordInvalid": "Das Passwort ist zu lang: höchstens {{max}} Zeichen.",
+      "create": "Channel anlegen",
+      "created": "„{{name}}“ ist angelegt.",
+      "saved": "Gespeichert. TeamSpeak zeigt die Änderung sofort.",
+      "delete": "Channel löschen",
+      "deleted": "„{{name}}“ ist gelöscht.",
+      "deleteTitle": "Eigenen Channel löschen?",
+      "deleteText": "„{{name}}“ wird mit allen Channels darunter und allen Dateien darin gelöscht. Das lässt sich nicht rückgängig machen.",
+      "deletePeople_one": "Gerade ist {{count}} Person darin; sie landet im Standard-Channel des Servers.",
+      "deletePeople_other": "Gerade sind {{count}} Personen darin; sie landen im Standard-Channel des Servers.",
+      "errors": {
+        "exists": "Du hast schon einen eigenen Channel.",
+        "gone": "Deinen eigenen Channel gibt es nicht mehr; er wurde in TeamSpeak gelöscht.",
+        "occupied": "Inzwischen sind mehr Personen im Channel. Bitte bestätige das Löschen noch einmal.",
+        "nameTaken": "Einen Channel mit diesem Namen gibt es dort schon. Wähle einen anderen.",
+        "invalid": "TeamSpeak nimmt diesen Namen, dieses Thema oder dieses Passwort nicht an.",
+        "notSetUp": "Den Channel oder die Channel-Gruppe, die der Admin für eigene Channels ausgewählt hat, gibt es nicht mehr. Bitte wende dich an einen Admin.",
+        "power": "Dem TeamSpeak-Zugang dieses Portals fehlt ein Recht dafür. Bitte wende dich an einen Admin."
+      }
     }
   },
   "pages": {
@@ -347,6 +390,17 @@
       "rank": {
         "leaderboard": "Top 10 anzeigen",
         "leaderboardHint": "Alle, die diese Funktion öffnen dürfen, sehen dann Nicknames, Stunden und Plätze der 10 Clients mit der meisten Zeit. Erwähne das in deiner Datenschutzerklärung."
+      },
+      "channel": {
+        "parent": "Anlegen unter",
+        "parentHint": "Eigene Channels entstehen unter diesem Channel. Änderst du ihn, bleiben die schon angelegten, wo sie sind.",
+        "group": "Channel-Gruppe des Besitzers",
+        "groupHint": "Diese Gruppe bekommt der Nutzer in seinem eigenen Channel, zum Beispiel Channel Admin. Was er dort in TeamSpeak darf, bestimmen ihre Rechte.",
+        "choose": "Bitte wählen",
+        "required": "Ohne diese Auswahl lässt sich die Funktion nicht einschalten.",
+        "gone": "#{{id}} (nicht mehr auf dem Server)",
+        "days": "Leere Channels löschen nach (Tage)",
+        "daysHint": "Gezählt ab dem letzten Besuch. 0 = nie. Ein Channel, der schon länger leer ist, wird kurz nach dem Speichern gelöscht. Schaltest du die Funktion aus, bleiben alle Channels."
       }
     },
     "noServerSelected": "Kein Server ausgewählt",
@@ -1932,7 +1986,8 @@
           "portal": "Self-Service-Portal",
           "online-count": "Online-Zählung, nicht mitgezählte Gruppen",
           "dashboard-tile": "Dashboard-Kachel „Online nach Gruppe“ von",
-          "widget": "Widget / Server-Seite"
+          "widget": "Widget / Server-Seite",
+          "portal-channel": "Eigener Channel im Portal von"
         },
         "backupTaken": "Vorher angelegtes Backup: {{name}}",
         "noBackup": "Ohne Backup wiederhergestellt.",

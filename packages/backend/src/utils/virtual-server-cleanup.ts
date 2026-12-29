@@ -49,7 +49,7 @@ export async function cleanUpDeletedVirtualServer({ prisma, botEngine, raid, ran
   const flows = await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid, enabled: true }, select: { id: true, name: true } });
   const queues = await prisma.supportQueue.findMany({ where: { ...vs, enabled: true }, select: { id: true } });
 
-  const [access, protectedGroups, temporaryGroups, , , , , , supportQueues, raidProtection, , rankSystem] = await prisma.$transaction([
+  const [access, protectedGroups, temporaryGroups, , , , , , , supportQueues, raidProtection, , rankSystem] = await prisma.$transaction([
     prisma.userVirtualServerAccess.deleteMany({ where: { sid, access: { serverConfigId: configId } } }),
     prisma.protectedServerGroup.deleteMany({ where: vs }),
     // The group went with the server: an open deadline ends here, the row stays as history.
@@ -63,6 +63,7 @@ export async function cleanUpDeletedVirtualServer({ prisma, botEngine, raid, ran
     prisma.moderationSettings.deleteMany({ where: vs }),
     prisma.moderationDroppedComplaint.deleteMany({ where: vs }),
     prisma.moderationWarning.updateMany({ where: vs, data: { pendingNotice: null } }),
+    prisma.portalChannel.deleteMany({ where: vs }),
     // Switched off, not deleted: deleting a queue would take its cases (history) with it.
     prisma.supportQueue.updateMany({ where: { ...vs, enabled: true }, data: { enabled: false } }),
     prisma.raidProtection.deleteMany({ where: vs }),

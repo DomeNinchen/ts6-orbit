@@ -182,11 +182,15 @@
       "favorites": {
         "name": "Favorites",
         "description": "Users see the titles they saved in chat with !fav, and play them on a music bot of this server."
+      },
+      "channel": {
+        "name": "Own channel",
+        "description": "Users create an own channel, change its name, topic and password, and delete it again. One per identity."
       }
     },
     "privacy": {
       "title": "Privacy",
-      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
+      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. If you create an own channel in the portal, your unique ID, your nickname and when the channel was last used are kept as long as it exists. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
     },
     "footer": {
       "label": "Operator information",
@@ -279,6 +283,45 @@
         "gone": "This title is no longer in your list.",
         "botGone": "This music bot is not connected any more. Choose another one."
       }
+    },
+    "channel": {
+      "introNone": "Here you can create a channel of your own. You get a channel group in it with the rights the admin set up for this.",
+      "introOwn": "This is your own channel, as it is in TeamSpeak right now.",
+      "parent": "Your channel is created below \"{{name}}\".",
+      "autoDelete_one": "If nobody is in it for {{count}} day, the channel is deleted automatically.",
+      "autoDelete_other": "If nobody is in it for {{count}} days, the channel is deleted automatically.",
+      "autoDeleteAt": "If it stays empty, that happens from {{date}}.",
+      "people_zero": "Nobody is in it right now.",
+      "people_one": "{{count}} person is in it right now.",
+      "people_other": "{{count}} people are in it right now.",
+      "name": "Name",
+      "topic": "Topic (optional)",
+      "password": "Password (optional)",
+      "newPassword": "New password (empty = stays as it is)",
+      "hasPassword": "The channel has a password.",
+      "noPassword": "The channel has no password.",
+      "removePassword": "Remove the password",
+      "nameInvalid": "The name needs 1 to {{max}} characters.",
+      "topicInvalid": "The topic is too long: at most {{max}} characters; accented letters count twice and emojis four times.",
+      "passwordInvalid": "The password is too long: at most {{max}} characters.",
+      "create": "Create channel",
+      "created": "\"{{name}}\" is created.",
+      "saved": "Saved. TeamSpeak shows the change right away.",
+      "delete": "Delete channel",
+      "deleted": "\"{{name}}\" is deleted.",
+      "deleteTitle": "Delete your own channel?",
+      "deleteText": "\"{{name}}\" is deleted with every channel below it and all files in it. This cannot be undone.",
+      "deletePeople_one": "{{count}} person is in it right now and lands in the server's default channel.",
+      "deletePeople_other": "{{count}} people are in it right now and land in the server's default channel.",
+      "errors": {
+        "exists": "You already have an own channel.",
+        "gone": "Your own channel does not exist any more; it was deleted in TeamSpeak.",
+        "occupied": "More people are in the channel now. Please confirm deleting it once more.",
+        "nameTaken": "A channel with this name exists there already. Choose another one.",
+        "invalid": "TeamSpeak does not accept this name, topic or password.",
+        "notSetUp": "The channel or the channel group the admin chose for own channels does not exist any more. Please ask an admin.",
+        "power": "This portal's TeamSpeak login lacks a permission for this. Please ask an admin."
+      }
     }
   },
   "pages": {
@@ -347,6 +390,17 @@
       "rank": {
         "leaderboard": "Show the top 10",
         "leaderboardHint": "Everyone who may open this function then sees the nicknames, hours and places of the 10 clients with the most time. Mention it in your privacy policy."
+      },
+      "channel": {
+        "parent": "Create below",
+        "parentHint": "Own channels are created below this channel. If you change it, those already created stay where they are.",
+        "group": "The owner's channel group",
+        "groupHint": "The user gets this group in the own channel, for example Channel Admin. Its permissions decide what they may do there in TeamSpeak.",
+        "choose": "Please choose",
+        "required": "The function cannot be switched on without this choice.",
+        "gone": "#{{id}} (no longer on the server)",
+        "days": "Delete empty channels after (days)",
+        "daysHint": "Counted from the last visit. 0 = never. A channel that has been empty for longer already is deleted shortly after saving. If you switch the function off, all channels stay."
       }
     },
     "noServerSelected": "No server selected",
@@ -1932,7 +1986,8 @@
           "portal": "Self-service portal",
           "online-count": "Online count, groups left out",
           "dashboard-tile": "Dashboard tile \"Online by group\" of",
-          "widget": "Widget / server page"
+          "widget": "Widget / server page",
+          "portal-channel": "Own channel in the portal of"
         },
         "backupTaken": "Backup taken first: {{name}}",
         "noBackup": "Restored without a backup.",

@@ -289,6 +289,27 @@ model PortalUser {
   @@unique([serverConfigId, sid, uid])
 }
 
+// The own channel of a TeamSpeak identity, created in the portal (#706). By unique ID, not PortalUser:
+// an admin can unlink the identity while its channel stays.
+model PortalChannel {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  uid            String
+  cldbid         Int
+  nickname       String
+  cid            Int
+  // channel_unique_identifier: tells whether the channel with this id is still the same one. '' = not known yet.
+  channelUid     String         @default("")
+  createdAt      DateTime       @default(now())
+  // Somebody was in it last (or its creation), and when the job last looked.
+  lastUsedAt     DateTime       @default(now())
+  checkedAt      DateTime       @default(now())
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid, uid])
+}
+
 // Same rotation and reuse detection as RefreshToken; the token is stored as its SHA-256 only.
 model PortalRefreshToken {
   id           Int        @id @default(autoincrement())
@@ -389,6 +410,7 @@ model TsServerConfig {
   temporaryGroupNotices TemporaryGroupNoticeSettings[]
   portalSettings PortalSettings[]
   portalUsers    PortalUser[]
+  portalChannels PortalChannel[]
   supportQueues SupportQueue[]
   raidProtections RaidProtection[]
   raidIncidents   RaidIncident[]

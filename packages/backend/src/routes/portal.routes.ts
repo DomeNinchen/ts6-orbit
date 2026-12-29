@@ -6,6 +6,7 @@ import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { portalAuth, requirePortalFeature } from '../middleware/portal-auth.js';
 import { portalGroupRoutes } from './portal-groups.routes.js';
 import { portalRankRoutes } from './portal-rank.routes.js';
+import { portalChannelRoutes } from './portal-channel.routes.js';
 import { portalFavoriteRoutes } from './portal-favorites.routes.js';
 import { PortalCodes } from '../utils/portal-codes.js';
 import { endPortalSignIn, issuePortalTokens, refreshPortalTokens } from '../utils/portal-auth.js';
@@ -40,6 +41,8 @@ portalRoutes.use('/groups', portalAuth, requirePortalFeature('groups'), portalGr
 portalRoutes.use('/rank', portalAuth, requirePortalFeature('rank'), portalRankRoutes);
 // Issue #704: the own music favorites, and playing one on a music bot of this virtual server.
 portalRoutes.use('/favorites', portalAuth, requirePortalFeature('favorites'), portalFavoriteRoutes);
+// Issue #706: one own channel per identity, below the channel the admin chose.
+portalRoutes.use('/channel', portalAuth, requirePortalFeature('channel'), portalChannelRoutes);
 
 const IDENTITY_MAX = 128;
 

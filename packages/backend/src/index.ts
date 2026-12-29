@@ -29,6 +29,7 @@ import { flushChangeLog, startChangeLogPruner } from './utils/change-log.js';
 import { startBotLogPruner } from './utils/bot-log-retention.js';
 import { startBulkUndoPruner } from './utils/bulk-undo.js';
 import { startModerationPruner } from './utils/moderation-history.js';
+import { startPortalChannelJob } from './utils/portal-channels.js';
 import { startModerationJob } from './utils/moderation-job.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
@@ -197,6 +198,8 @@ async function main() {
   const temporaryGroups = startTemporaryGroupJob(prisma, connectionPool);
   // Moderation: TeamSpeak's complaints become cases, and warned clients who were offline get their message.
   const moderation = startModerationJob(prisma, connectionPool);
+  // Self-service portal: when somebody was last in an own channel, and deleting empty ones where the admin wants that.
+  const portalChannels = startPortalChannelJob(prisma, connectionPool);
   // Support queues: reads the client list every few seconds and moves each case along.
   const supportQueues = startSupportQueueJob(prisma, connectionPool);
   // The query console's live events: one shared SSH listener per virtual server, opened when an admin starts listening.
@@ -310,6 +313,7 @@ async function main() {
     await temporaryGroups.stop();
     await supportQueues.stop();
     await moderation.stop();
+    await portalChannels.stop();
     // Change-log rows still waiting for their batch.
     await flushChangeLog(prisma);
     connectionPool.destroy();

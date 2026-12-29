@@ -85,7 +85,7 @@ export type SnapshotSwitchBlock = 'taken' | 'several-servers' | 'by-hand' | 'not
 
 /** A place in the manager that names the old id of a group or channel of this virtual server. */
 export interface SnapshotGroupReference {
-  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'rank-system' | 'portal' | 'moderation' | 'online-count' | 'dashboard-tile'
+  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'rank-system' | 'portal' | 'portal-channel' | 'moderation' | 'online-count' | 'dashboard-tile'
     | 'command-permission' | 'command-admin-group' | 'flow' | 'music-bot' | 'widget';
   /** Which one: a flow's name and node, a support queue's name, a user. '' when there is only one. */
   detail: string;

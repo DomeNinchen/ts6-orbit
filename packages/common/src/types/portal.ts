@@ -16,6 +16,7 @@ export const PORTAL_FEATURES = [
   { id: 'groups', alwaysOn: false },
   { id: 'rank', alwaysOn: false },
   { id: 'favorites', alwaysOn: false },
+  { id: 'channel', alwaysOn: false },
 ] as const satisfies readonly PortalFeatureDefinition[];
 
 export interface PortalFeatureDefinition {
@@ -37,6 +38,12 @@ export interface PortalFeatureRights {
   maxSelected?: number;
   /** Function 'rank' only: show the top 10 with nicknames to everyone who may open the function. */
   leaderboard?: boolean;
+  /** Function 'channel' only: own channels are created below this channel; 0 = not chosen yet. */
+  parentChannelId?: number;
+  /** Function 'channel' only: the channel group the owner gets in the own channel; 0 = not chosen yet. */
+  channelGroupId?: number;
+  /** Function 'channel' only: an own channel nobody was in for this many days is deleted; 0 = never. */
+  deleteEmptyDays?: number;
 }
 
 /** The own settings of the function 'groups' (roadmap #30), filled in with their defaults. */
@@ -58,6 +65,46 @@ export function portalGroupSelection(s: PortalSettings): PortalGroupSelection {
 export function portalRankOptions(s: PortalSettings): { leaderboard: boolean } {
   return { leaderboard: s.features.rank?.leaderboard === true };
 }
+
+/** The own settings of the function 'channel' (#706). */
+export interface PortalChannelOptions {
+  parentChannelId: number;
+  channelGroupId: number;
+  deleteEmptyDays: number;
+}
+
+export const PORTAL_CHANNEL_EMPTY_DAYS_MAX = 365;
+/** Changes per identity and minute: every change notifies every client on the virtual server. */
+export const PORTAL_CHANNEL_CHANGES_PER_MINUTE = 10;
+/** Measured on TeamSpeak 6.0.0-beta15: 40 characters (an emoji is one), the topic 255 bytes. */
+export const PORTAL_CHANNEL_NAME_MAX = 40;
+export const PORTAL_CHANNEL_TOPIC_BYTES = 255;
+export const PORTAL_CHANNEL_PASSWORD_MAX = 100;
+
+export function portalChannelOptions(s: PortalSettings): PortalChannelOptions {
+  const { parentChannelId = 0, channelGroupId = 0, deleteEmptyDays = 0 } = s.features.channel ?? {};
+  return { parentChannelId, channelGroupId, deleteEmptyDays };
+}
+
+/** Creating or changing the own channel. When changing, a missing field stays as it is; password '' = none. */
+export interface PortalChannelBody {
+  name?: string;
+  topic?: string;
+  password?: string;
+}
+
+const oneLine = (v: unknown): v is string => typeof v === 'string' && !/[\u0000-\u001f\u007f]/.test(v);
+
+/** Which field TeamSpeak would refuse, or null. `create`: the name must be there. */
+export function portalChannelProblem(b: PortalChannelBody, create: boolean): 'name' | 'topic' | 'password' | null {
+  const { name, topic, password } = b;
+  if (name === undefined ? create : !oneLine(name) || !name.trim() || [...name.trim()].length > PORTAL_CHANNEL_NAME_MAX) return 'name';
+  if (topic !== undefined && (!oneLine(topic) || utf8Length(topic) > PORTAL_CHANNEL_TOPIC_BYTES)) return 'topic';
+  if (password !== undefined && (!oneLine(password) || password.length > PORTAL_CHANNEL_PASSWORD_MAX)) return 'password';
+  return null;
+}
+// This package has no DOM or Node types, so no TextEncoder.
+const utf8Length = (text: string) => [...text].reduce((n, ch) => n + (ch < '\u0080' ? 1 : ch < '\u0800' ? 2 : ch.length === 1 ? 3 : 4), 0);
 
 export type PortalGroupChangeProblem = 'notSelectable' | 'limit';
 
@@ -131,6 +178,13 @@ const PORTAL_URL_PATTERN = /^https?:\/\/[^\u0000- \u007f/?#\\]+(?:[/?#][^\u0000-
 /** The own settings of one function's entry: what is wrong with them (missing = defaults), or null. */
 function featureExtrasProblem(id: string, rights: PortalFeatureRights): string | null {
   if (id === 'rank') return rights.leaderboard === undefined || typeof rights.leaderboard === 'boolean' ? null : 'leaderboard must be true or false';
+  if (id === 'channel') {
+    const { parentChannelId = 0, channelGroupId = 0, deleteEmptyDays = 0 } = rights;
+    const min = rights.enabled ? 1 : 0;
+    if (!(Number.isInteger(parentChannelId) && parentChannelId >= min)) return 'parentChannelId must be the id of a channel';
+    if (!(Number.isInteger(channelGroupId) && channelGroupId >= min)) return 'channelGroupId must be the id of a channel group';
+    return Number.isInteger(deleteEmptyDays) && deleteEmptyDays >= 0 && deleteEmptyDays <= PORTAL_CHANNEL_EMPTY_DAYS_MAX ? null : `deleteEmptyDays must be a whole number from 0 to ${PORTAL_CHANNEL_EMPTY_DAYS_MAX}`;
+  }
   if (id !== 'groups') return null;
   if (rights.selectable !== undefined && !isGroupList(rights.selectable)) return 'selectable must be a list of server group ids';
   const max = rights.maxSelected;
@@ -141,6 +195,7 @@ function featureExtrasProblem(id: string, rights: PortalFeatureRights): string |
 /** The own settings of one function's entry, with defaults and without duplicates; {} for a function without any. */
 function featureExtras(id: string, rights: PortalFeatureRights): Partial<PortalFeatureRights> {
   if (id === 'rank') return { leaderboard: rights.leaderboard ?? false };
+  if (id === 'channel') return { parentChannelId: rights.parentChannelId ?? 0, channelGroupId: rights.channelGroupId ?? 0, deleteEmptyDays: rights.deleteEmptyDays ?? 0 };
   if (id !== 'groups') return {};
   return { selectable: [...new Set(rights.selectable ?? [])], maxSelected: rights.maxSelected ?? 0 };
 }
@@ -239,6 +294,24 @@ export interface PortalFavoritesView {
 export interface PortalFavoritePlayed {
   queued: boolean;
   position: number;
+}
+
+/** The page "Own channel" (#706), read live from TeamSpeak. */
+export interface PortalChannelView {
+  /** null: this identity has none (or somebody deleted it in TeamSpeak). */
+  channel: {
+    name: string;
+    topic: string;
+    hasPassword: boolean;
+    /** People in it and in the channels below it right now. */
+    people: number;
+    /** When it is deleted if nobody joins until then; null = never, or somebody is in it. */
+    deletedAt: string | null;
+  } | null;
+  /** The channel it is created below; null = the admin's choice is gone, so no new one can be created. */
+  parentName: string | null;
+  /** 0 = empty channels stay. */
+  deleteEmptyDays: number;
 }
 
 /** A virtual server the portal is open on, for the sign-in page. */

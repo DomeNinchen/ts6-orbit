@@ -147,7 +147,7 @@ export function oneAtATime<T>(key: number, fn: () => Promise<T>): Promise<T> {
 export async function recordPortalChange(
   req: Request,
   user: PortalUser,
-  change: { method: UiChangeMethod; sgid: number; groupName: string; httpStatus: number; error: string | null; startedAt: number },
+  change: { method: UiChangeMethod; route: string; targetId: string | null; body: Record<string, unknown>; httpStatus: number; error: string | null; startedAt: number },
 ): Promise<void> {
   const prisma = req.app.locals.prisma as PrismaClient;
   try {
@@ -162,11 +162,11 @@ export async function recordPortalChange(
       ip: settings.recordIp ? clientIpOf(req) : null,
       method: change.method,
       area: 'portal',
-      routePattern: '/portal/groups/:sgid',
+      routePattern: change.route,
       serverConfigId: user.serverConfigId,
       virtualServerId: user.sid,
-      targetId: String(change.sgid),
-      body: JSON.stringify({ group: change.groupName }),
+      targetId: change.targetId,
+      body: JSON.stringify(change.body),
       status: ok ? 'ok' : change.httpStatus === 403 ? 'denied' : 'error',
       httpStatus: change.httpStatus,
       errorMessage: ok ? null : change.error,
