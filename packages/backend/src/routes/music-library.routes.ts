@@ -3,13 +3,15 @@ import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { downloadYouTube, searchYouTube, getYouTubeUrlInfo } from '../voice/audio/youtube.js';
 import { scanMusicLibrary, getAudioDuration } from '../voice/audio/music-library-scan.js';
-import { MUSIC_DIR, AUDIO_DIR, VIDEO_DIR, AUDIO_EXTENSIONS, VIDEO_EXTENSIONS } from '../voice/audio/media-dirs.js';
+import { createMediaDirs, MUSIC_DIR, AUDIO_DIR, VIDEO_DIR, AUDIO_EXTENSIONS, VIDEO_EXTENSIONS } from '../voice/audio/media-dirs.js';
 import multer from 'multer';
 import { MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import { allowSlowBody } from '../middleware/request-timeout.js';
 import path from 'path';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
+
+createMediaDirs();
 
 const ALL_EXTENSIONS = Array.from(new Set([...AUDIO_EXTENSIONS, ...VIDEO_EXTENSIONS]));
 const MAX_FILE_SIZE = MUSIC_UPLOAD_MAX_MB * 1024 * 1024;
