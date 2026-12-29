@@ -7,10 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ServerMessageCard } from '@/components/misc/ServerMessageCard';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -24,16 +23,6 @@ export default function Miscellaneous() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const qc = useQueryClient();
-
-  // Global Message
-  const [msgTarget, setMsgTarget] = useState<'all' | 'this'>('all');
-  const [msgText, setMsgText] = useState('');
-  const sendGlobal = useMutation({
-    mutationFn: (msg: string) => serversApi.sendGlobalMessage(selectedConfigId!, msg),
-  });
-  const sendToServer = useMutation({
-    mutationFn: (msg: string) => serversApi.sendServerMessage(selectedConfigId!, selectedSid!, msg),
-  });
 
   // Identity
   const { data: identity, error: identityError } = useQuery({
@@ -109,15 +98,6 @@ export default function Miscellaneous() {
     return <EmptyState icon={MessageSquare} title={t('pages.noServerSelected')} description={t('pages.serverStats.selectServerFirst')} />;
   }
 
-  const handleSend = () => {
-    if (!msgText.trim()) return;
-    const mutation = msgTarget === 'all' ? sendGlobal : sendToServer;
-    mutation.mutate(msgText, {
-      onSuccess: () => { toast.success(t('pages.misc.messageSent')); setMsgText(''); },
-      onError: (err: any) => toast.error(t('pages.misc.messageSendFailed'), { description: errorReason(err, t) }),
-    });
-  };
-
   const handleRestoreFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) { setRestoreFile(file); setShowRestoreConfirm(true); }
@@ -141,38 +121,7 @@ export default function Miscellaneous() {
       <h1 className="text-xl font-semibold">{t('nav.items.miscellaneous')}</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="card-hero">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /> {t('pages.misc.globalMessage')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea
-              value={msgText}
-              onChange={(e) => setMsgText(e.target.value)}
-              placeholder={t('pages.misc.announcementPlaceholder')}
-              rows={3}
-              className="text-sm"
-            />
-            <div className="flex items-center gap-2">
-              <Select value={msgTarget} onValueChange={(v) => setMsgTarget(v as 'all' | 'this')}>
-                <SelectTrigger className="w-48 h-8 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('pages.misc.allServers')}</SelectItem>
-                  <SelectItem value="this" disabled={!selectedSid}>{t('pages.misc.thisServerOnly')}</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="flex-1" />
-              <Button size="sm" onClick={handleSend} disabled={!msgText.trim() || sendGlobal.isPending || sendToServer.isPending}>
-                {t('pages.messages.send')}
-              </Button>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {msgTarget === 'all'
-                ? t('pages.misc.sentAnonymously')
-                : t('pages.misc.sentUnderIdentity')}
-            </p>
-          </CardContent>
-        </Card>
+        <ServerMessageCard />
 
         <Card className="card-hero">
           <CardHeader className="pb-2">

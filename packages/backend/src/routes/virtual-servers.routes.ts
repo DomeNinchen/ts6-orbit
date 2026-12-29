@@ -411,19 +411,6 @@ virtualServerRoutes.get('/:sid/connection-info', requirePermission('vserver.edit
   } catch (err) { next(err); }
 });
 
-// Sends a text message to every client on this ONE virtual server, under the
-// connection's own current query nickname - unlike `gm` (instance-wide,
-// always shown anonymously as "server"), this is not anonymous.
-virtualServerRoutes.post('/:sid/message', requirePermission('vserver.edit'), async (req: Request, res: Response, next) => {
-  try {
-    const sid = parseInt(String(req.params.sid));
-    const { msg } = req.body;
-    if (!msg) throw new AppError(400, 'A message is required');
-    const result = await getClient(req).execute(sid, 'sendtextmessage', { targetmode: 3, msg });
-    res.json(result);
-  } catch (err) { next(err); }
-});
-
 // Wipes every group/client/channel permission on this server and recreates
 // the default template groups - genuinely destructive, matches this app's
 // existing Danger Zone confirmation pattern on the frontend.

@@ -179,7 +179,7 @@ export class TelegramActions {
     return String(c.client_nickname);
   }
 
-  /** To everyone on the virtual server (targetmode 3) - needs vserver.edit like the web's server message. */
+  /** To everyone on the virtual server (targetmode 3) - needs vserver.edit. */
   async messageServer(user: ActingUser, configId: number, sid: number, text: string): Promise<void> {
     const client = await this.client(user, configId, sid, 'vserver.edit');
     const msg = text.slice(0, MESSAGE_MAX);

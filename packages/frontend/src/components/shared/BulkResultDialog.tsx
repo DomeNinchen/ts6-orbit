@@ -43,7 +43,8 @@ export function settledOutcomes(
   });
 }
 
-function why(o: BulkOutcome, t: TFunction): string {
+/** Why a target did not (or would not) go through. */
+export function outcomeReason(o: BulkOutcome, t: TFunction): string {
   return o.reason ? t(`components.bulkResult.reason.${o.reason}`) : o.message || t('components.bulkResult.unknownError');
 }
 
@@ -60,7 +61,7 @@ function OutcomeList({ outcomes, preview = false }: { outcomes: BulkOutcome[]; p
             <Badge variant={o.status === 'failed' ? 'destructive' : 'warning'}>{t(preview ? 'components.bulkResult.preview.skip' : `components.bulkResult.status.${o.status}`)}</Badge>
             <span className="break-all font-medium">{o.name}</span>
           </div>
-          <span className="break-words text-muted-foreground">{why(o, t)}</span>
+          <span className="break-words text-muted-foreground">{outcomeReason(o, t)}</span>
         </li>
       ))}
     </ul>

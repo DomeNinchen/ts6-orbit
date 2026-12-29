@@ -6,6 +6,8 @@
 // command. A real TS6 server answers `..` with error 2054 ("invalid file
 // path"), verified live, but nothing here relies on the server catching it.
 
+import { utf8Length } from './text-bytes.js';
+
 /** A file or folder name may be at most this long. A real TS6 server accepted
  * a 255-character name and rejected 256 with error 2048 ("invalid file
  * name"); the limit is counted in UTF-8 bytes, the stricter reading. */
@@ -64,15 +66,6 @@ function hasForbiddenCharacter(value: string): boolean {
     if (isForbiddenCharacter(value.charCodeAt(index))) return true;
   }
   return false;
-}
-
-function utf8Length(value: string): number {
-  let bytes = 0;
-  for (const char of value) {
-    const code = char.codePointAt(0)!;
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-  }
-  return bytes;
 }
 
 /** Check a single new file or folder name (one about to be created). Returns
