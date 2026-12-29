@@ -194,11 +194,19 @@
       "tickets": {
         "name": "Tickets",
         "description": "Users write to your team and read the answers here. Answering takes the right \"Read, answer and close support tickets\"."
+      },
+      "reports": {
+        "name": "Report",
+        "description": "Users report somebody to your team, at most 5 times in 24 hours, and see whether the team is done with it."
+      },
+      "warnings": {
+        "name": "Own warnings",
+        "description": "Users see the warnings your team gave them, with the reason and how long each one counts."
       }
     },
     "privacy": {
       "title": "Privacy",
-      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. If you create an own channel in the portal, your unique ID, your nickname and when the channel was last used are kept as long as it exists. If you write a ticket, it is kept with your unique ID, your nickname, all messages and their times; some time after it was closed it is deleted. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
+      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. If you create an own channel in the portal, your unique ID, your nickname and when the channel was last used are kept as long as it exists. If you report somebody, the report is kept with your unique ID and your nickname in the team's case until the team deletes it. If you write a ticket, it is kept with your unique ID, your nickname, all messages and their times; some time after it was closed it is deleted. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
     },
     "footer": {
       "label": "Operator information",
@@ -359,6 +367,39 @@
         "limit": "You have {{detail}} tickets that are not closed; more are not possible at the same time. Close one first.",
         "tooFast": "You have written a lot in the last hour. Please try again later."
       }
+    },
+    "reports": {
+      "intro": "Tell the team of this server about somebody who breaks the rules. The team sees that the report is from you; the person you report is not told.",
+      "person": "Who is it about?",
+      "choose": "Please choose",
+      "byUid": "Not online: by unique ID",
+      "uid": "Unique ID",
+      "uidHint": "The unique ID of somebody who has been on this server before.",
+      "text": "What happened?",
+      "send": "Send report",
+      "sent": "Your report has reached the team.",
+      "left": "Still possible: {{count}} of {{max}} reports in 24 hours.",
+      "own": "Your reports",
+      "received": "Received",
+      "done": "Done",
+      "errors": {
+        "invalid": "The text is empty or too long.",
+        "noClient": "This server knows nobody with this unique ID. Please check it.",
+        "known": "You have already reported this person, and the team is still on it.",
+        "limit": "You have sent {{detail}} reports in the last 24 hours; more are not possible right now. If it is urgent, write to the team in TeamSpeak.",
+        "self": "You cannot report yourself."
+      }
+    },
+    "warnings": {
+      "none": "You have no warnings.",
+      "given": "Given on {{date}}",
+      "activeAt": "Counts until {{date}}",
+      "expiredAt": "Counted until {{date}}",
+      "liftedAt": "Lifted on {{date}}",
+      "permanent": "Does not expire",
+      "active": "Active",
+      "expired": "Expired",
+      "lifted": "Lifted"
     }
   },
   "pages": {
@@ -445,6 +486,12 @@
         "days": "Delete closed tickets after (days)",
         "daysHint": "Counted from closing. This also applies while the function is off.",
         "daysInvalid": "A whole number from 1 to {{max}}."
+      },
+      "reports": {
+        "hint": "Reports arrive as cases under Moderation in the menu; several about the same client go into one open case. To choose a person, users see the names of everyone who is online."
+      },
+      "warnings": {
+        "hint": "Users see every warning, also one that was given without telling them. Who gave it, internal notes and why one was lifted stay hidden."
       }
     },
     "noServerSelected": "No server selected",
@@ -2883,6 +2930,7 @@
         "noticeError": "failed: {{reason}}",
         "notify": "Tell the client",
         "notifyHint": "Online clients get a private message. Offline clients get an offline message at once, and a private message when they are back.",
+        "notTellingHint": "The client gets no message. If the function \"Own warnings\" is on in the self-service portal, the client still sees the warning there.",
         "deleteTitle": "Delete this warning?",
         "deleteDescription": "It disappears from the file for good. To take it back and keep it readable, lift it instead."
       },

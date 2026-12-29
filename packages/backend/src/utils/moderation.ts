@@ -269,7 +269,7 @@ export async function createReportCase(prisma: PrismaClient, report: NewReport):
     if (open && !externalKey && reporter.uid !== null && await tx.moderationReport.findFirst({ where: { caseId: open.id, reporterUid: reporter.uid } })) {
       return { caseId: open.id, created: false };
     }
-    const reports = { create: { source, reporterUid: reporter.uid, reporterName: reporter.name, text, reportedAt: report.reportedAt, externalKey } };
+    const reports = { create: { source, reporterUid: reporter.uid, reporterName: reporter.name, targetName: target.nickname, text, reportedAt: report.reportedAt, externalKey } };
     const row = open
       ? await tx.moderationCase.update({ where: { id: open.id }, data: { reports, updatedAt: new Date() } })
       : await tx.moderationCase.create({

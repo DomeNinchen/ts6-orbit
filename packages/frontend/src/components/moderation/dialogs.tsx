@@ -114,7 +114,7 @@ export function WarnDialog({ uid, name, caseId, onClose }: { uid: string; name: 
           <Checkbox id="moderation-warn-notify" checked={notify} onCheckedChange={(v) => setNotify(v === true)} />
           <Label htmlFor="moderation-warn-notify">{t('pages.moderation.warnings.notify')}</Label>
         </div>
-        {notify && <p className="text-xs text-muted-foreground">{t('pages.moderation.warnings.notifyHint')}</p>}
+        <p className="text-xs text-muted-foreground">{t(notify ? 'pages.moderation.warnings.notifyHint' : 'pages.moderation.warnings.notTellingHint')}</p>
         {notify && notice && !(expires && 'problem' in until) && (
           <p className="whitespace-pre-wrap break-words rounded-md bg-muted px-3 py-2 text-xs">
             {renderWarningNotice(notice, language, { client: name, reason: reason.trim() || '…', expiresAt: expires && 'expiresAt' in until ? until.expiresAt : null })}

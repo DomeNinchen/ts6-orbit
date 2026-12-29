@@ -239,6 +239,22 @@ export interface ModerationReportEntry {
   reportedAt: string;
 }
 
+/** Reports one identity may send through the self-service portal (#706) in 24 hours. */
+export const PORTAL_REPORTS_PER_DAY = 5;
+
+/** GET /portal/reports */
+export interface PortalReportsView {
+  /** Who is online and can be reported. */
+  people: Array<{ uid: string; nickname: string }>;
+  /** The own reports, newest first. */
+  reports: Array<{ id: number; targetName: string; text: string; reportedAt: string; done: boolean }>;
+  /** How many more are possible right now. */
+  left: number;
+}
+
+/** GET /portal/warnings: the own ones, newest first. */
+export type PortalWarningEntry = Pick<ModerationWarningEntry, 'id' | 'reason' | 'createdAt' | 'expiresAt' | 'liftedAt'>;
+
 export interface ModerationActionEntry {
   id: number;
   caseId: number | null;

@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Award, Hash, LifeBuoy, Music, Tags, UserRound, type LucideIcon } from 'lucide-react';
+import { Award, Flag, Hash, LifeBuoy, Music, Tags, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 import type { PortalFeatureId } from '@ts6/common';
 
 // The page of every portal function (common PORTAL_FEATURES lists them; TypeScript refuses a function
@@ -19,6 +19,8 @@ export const PORTAL_FEATURE_VIEWS: Record<PortalFeatureId, PortalFeatureView> = 
   favorites: { path: 'favorites', icon: Music, Page: lazy(() => import('./pages/FavoritesPage')) },
   channel: { path: 'channel', icon: Hash, Page: lazy(() => import('./pages/ChannelPage')) },
   tickets: { path: 'tickets', icon: LifeBuoy, Page: lazy(() => import('./pages/TicketsPage')) },
+  reports: { path: 'reports', icon: Flag, Page: lazy(() => import('./pages/ReportsPage')) },
+  warnings: { path: 'warnings', icon: TriangleAlert, Page: lazy(() => import('./pages/WarningsPage')) },
 };
 
 export function portalPath(id: PortalFeatureId): string {

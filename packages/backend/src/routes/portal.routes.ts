@@ -8,6 +8,7 @@ import { portalGroupRoutes } from './portal-groups.routes.js';
 import { portalRankRoutes } from './portal-rank.routes.js';
 import { portalChannelRoutes } from './portal-channel.routes.js';
 import { portalFavoriteRoutes } from './portal-favorites.routes.js';
+import { portalReportRoutes, portalWarningRoutes } from './portal-moderation.routes.js';
 import { portalTicketRoutes } from './portal-tickets.routes.js';
 import { PortalCodes } from '../utils/portal-codes.js';
 import { endPortalSignIn, issuePortalTokens, refreshPortalTokens } from '../utils/portal-auth.js';
@@ -46,6 +47,9 @@ portalRoutes.use('/favorites', portalAuth, requirePortalFeature('favorites'), po
 portalRoutes.use('/channel', portalAuth, requirePortalFeature('channel'), portalChannelRoutes);
 // Issue #706: the own support tickets, answered by the team in the web interface.
 portalRoutes.use('/tickets', portalAuth, requirePortalFeature('tickets'), portalTicketRoutes);
+// Issue #706: reporting somebody to the team, and the own warnings.
+portalRoutes.use('/reports', portalAuth, requirePortalFeature('reports'), portalReportRoutes);
+portalRoutes.use('/warnings', portalAuth, requirePortalFeature('warnings'), portalWarningRoutes);
 
 const IDENTITY_MAX = 128;
 
