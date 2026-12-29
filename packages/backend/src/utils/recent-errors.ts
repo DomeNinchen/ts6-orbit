@@ -46,11 +46,11 @@ export function captureConsole(): void {
 /** Credentials by their shape, for those that never pass through crypto.ts. */
 const SHAPES: [RegExp, string][] = [
   [/\/\/[^\s/@]+@/g, `//${MASKED_VALUE}@`], // https://user:password@host
-  [/\?[^\s"'<>]*=[^\s"'<>]*/g, `?${MASKED_VALUE}`], // the query of an address
+  [/\?[^\s"'<>]+/g, `?${MASKED_VALUE}`], // the query of an address
   [/\b(Bearer|Basic)\s+\S+/gi, `$1 ${MASKED_VALUE}`],
   [/((?:api[-_ ]?key|passwor[dt]|passwd|secret|token|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, `$1${MASKED_VALUE}`],
-  [/\d{6,}:[\w-]{20,}/g, MASKED_VALUE], // a Telegram bot token, also behind the "bot" of its address
-  [/[A-Za-z0-9+/]{20,}={1,2}/g, MASKED_VALUE], // base64: keys, client UIDs
+  [/(?<!\d)\d{6,20}:[\w-]{20,}/g, MASKED_VALUE], // a Telegram bot token, also behind the "bot" of its address
+  [/(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{20,}={1,2}/g, MASKED_VALUE], // base64: keys, client UIDs
   [/(?<![\w-])(?=[\w-]*\d)[\w-]{28,}/g, MASKED_VALUE], // any other long random string; no "/", so that file paths stay readable
 ];
 
