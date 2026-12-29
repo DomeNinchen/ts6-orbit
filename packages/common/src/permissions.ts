@@ -20,6 +20,7 @@ export const USER_PERMISSIONS = [
   'clients.ban',
   'clients.manage',     // client details (incl. IP address), their groups, set descriptions
   'clients.database',   // the client database: list, search, details, ban, delete
+  'clients.avatars',    // delete a client's TeamSpeak avatar
   'bans.view',
   'bans.manage',        // add ban rules, delete bans
   'moderation.view',    // moderation cases and the client files: warnings, internal notes, history
@@ -33,7 +34,7 @@ export const USER_PERMISSIONS = [
   'files.manage',       // the file browser
   'icons.manage',
   'messages.manage',    // offline messages of the query login
-  'vserver.edit',       // virtual server settings, server-wide message, log entries
+  'vserver.edit',       // virtual server settings, log entries
   'music.manage',       // music bots, library, playlists, radio stations, chat-command permissions
   'bots.manage',        // bot flows
   'bots.approve',       // decide on what a flow's Approval node asks before a critical action (#49)
@@ -82,7 +83,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly UserPermission[]> = {
   // Secrets and the public pages (#555) are admin-only by default; the admin may still give them to a fixed role.
   'server-admin': USER_PERMISSIONS.filter((p) => p !== 'bots.manage' && p !== 'secrets.manage' && p !== 'widgets.manage'),
   moderator: [
-    'server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban',
+    'server.view', 'groups.view', 'clients.message', 'clients.move', 'clients.kick', 'clients.ban', 'clients.avatars',
     'bans.view', 'moderation.view', 'moderation.manage', 'bots.approve',
   ],
   'bot-operator': ['server.view', 'groups.view', 'music.manage', 'bots.manage'],

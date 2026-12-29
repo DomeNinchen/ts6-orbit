@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Image as ImageIcon } from 'lucide-react';
 import { parseTsText, type TsBlock, type TsInline, type TsTextWrap } from '@ts6/common';
 import { filesApi } from '@/api/files.api';
 import { limitImageFetch } from '@/lib/concurrency-limiter';
+import { useObjectUrl } from '@/hooks/use-object-url';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
@@ -42,13 +43,7 @@ function ChannelImage({ image }: { image: Extract<TsInline, { type: 'image' }> }
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!blob) return setUrl(null);
-    const objectUrl = URL.createObjectURL(blob);
-    setUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [blob]);
+  const url = useObjectUrl(blob);
 
   const name = image.path.slice(image.path.lastIndexOf('/') + 1);
   if (url) return <img src={url} alt={name} width={image.width} height={image.height} className={cn('inline-block max-w-full', !image.height && 'max-h-[300px]')} />;

@@ -8,7 +8,7 @@ import {
   buildBanIndex, findBanMatches,
   type BanIndex, type ClientDbAssignableGroup, type ClientDbProfile, type ClientDbSearchParams, type ClientDbSearchResult,
 } from '@ts6/common';
-import { Ban as BanIcon, Clock, Database, Download, Eye, FolderOpen, Loader2, MoreHorizontal, RefreshCw, Trash2, X } from 'lucide-react';
+import { Ban as BanIcon, Clock, Database, Download, Eye, FolderOpen, ImageOff, Loader2, MoreHorizontal, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useServerStore } from '@/stores/server.store';
 import { useClientDatabaseViewStore, type ClientDbColumnId } from '@/stores/client-database.store';
@@ -24,6 +24,9 @@ import { useAuthStore } from '@/stores/auth.store';
 import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { ClientAvatar } from '@/components/clients/ClientAvatar';
+import { DeleteAvatarDialog, type AvatarOwner } from '@/components/clients/DeleteAvatarDialog';
+import { useAvatars } from '@/hooks/use-avatars';
 import { ClientDbSearchBar } from '@/components/client-database/ClientDbSearchBar';
 import { ClientDbDetailDialog } from '@/components/client-database/ClientDbDetailDialog';
 import { ClientDbBanDialog } from '@/components/client-database/ClientDbBanDialog';
@@ -151,10 +154,13 @@ interface RowActionsProps {
   onDetails: (profile: ClientDbProfile) => void;
   onBan: (profile: ClientDbProfile) => void;
   onDelete: (profile: ClientDbProfile) => void;
+  onDeleteAvatar: (profile: ClientDbProfile) => void;
 }
 
-function RowActions({ profile, onDetails, onBan, onDelete }: RowActionsProps) {
+function RowActions({ profile, onDetails, onBan, onDelete, onDeleteAvatar }: RowActionsProps) {
   const { t } = useTranslation();
+  const hasAvatar = useAvatars()?.has(profile.uid);
+  const canAvatars = useAuthStore((s) => s.can('clients.avatars'));
   const { onlineIds } = useContext(ViewStateContext);
   const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
   return (
@@ -171,6 +177,11 @@ function RowActions({ profile, onDetails, onBan, onDelete }: RowActionsProps) {
         {canSeeFile && profile.uid && (
           <DropdownMenuItem asChild>
             <Link to={`/moderation?uid=${encodeURIComponent(profile.uid)}`}><FolderOpen className="mr-2 h-4 w-4" /> {t('pages.moderation.file')}</Link>
+          </DropdownMenuItem>
+        )}
+        {canAvatars && hasAvatar && (
+          <DropdownMenuItem onClick={() => onDeleteAvatar(profile)}>
+            <ImageOff className="mr-2 h-4 w-4" /> {t('components.clientAvatar.delete')}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onBan(profile)}>
@@ -209,6 +220,7 @@ export default function ClientDatabase() {
   const [selectionKey, setSelectionKey] = useState(0);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [banTargets, setBanTargets] = useState<ClientDbProfile[] | null>(null);
+  const [avatarOwner, setAvatarOwner] = useState<AvatarOwner | null>(null);
   const [deleteTargets, setDeleteTargets] = useState<ClientDbProfile[] | null>(null);
   const [showExport, setShowExport] = useState(false);
   /** Every row the table shows, across its pages, after filter and sort (what "current view" exports). */
@@ -362,7 +374,12 @@ export default function ClientDatabase() {
       nickname: {
         accessorKey: 'nickname',
         header: label('nickname'),
-        cell: ({ row }) => <span className="font-medium">{row.original.nickname || '-'}</span>,
+        cell: ({ row }) => (
+          <span className="flex items-center gap-2 font-medium">
+            <ClientAvatar uid={row.original.uid} name={row.original.nickname} />
+            {row.original.nickname || '-'}
+          </span>
+        ),
       },
       cldbid: {
         accessorKey: 'cldbid',
@@ -440,6 +457,7 @@ export default function ClientDatabase() {
           onDetails={(p) => setDetailId(p.cldbid)}
           onBan={(p) => setBanTargets([p])}
           onDelete={(p) => setDeleteTargets([p])}
+          onDeleteAvatar={(p) => setAvatarOwner({ cldbid: p.cldbid, uid: p.uid, name: p.nickname || `#${p.cldbid}` })}
         />
       ),
     });
@@ -624,6 +642,7 @@ export default function ClientDatabase() {
           onDelete={(profile) => { setDetailId(null); setDeleteTargets([profile]); }}
         />
         {banTargets && <ClientDbBanDialog profiles={banTargets} onClose={() => setBanTargets(null)} onDone={clearSelection} />}
+        <DeleteAvatarDialog owner={avatarOwner} onClose={() => setAvatarOwner(null)} />
         {deleteTargets && (
           <ClientDbDeleteDialog profiles={deleteTargets} onlineIds={onlineIds} onClose={() => setDeleteTargets(null)} onDone={clearSelection} />
         )}

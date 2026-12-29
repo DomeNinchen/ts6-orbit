@@ -2406,7 +2406,7 @@
         "banned": "Banned",
         "identity": "Profile",
         "firstSeen": "First seen",
-        "avatar": "Has an avatar",
+        "avatar": "Avatar",
         "clientSeenAt": "Version and operating system last seen on {{date}}.",
         "clientNotRecorded": "Not recorded",
         "clientNotRecordedHint": "Only known while the client is connected, or when the connection journal watched this server during one of its visits.",
@@ -3231,6 +3231,7 @@
             "clients_ban": "Ban clients",
             "clients_manage": "Client details incl. IP address, groups and description",
             "clients_database": "Client database",
+            "clients_avatars": "Delete TeamSpeak avatars",
             "bans_view": "View the ban list",
             "bans_manage": "Add and remove bans",
             "moderation_view": "View moderation cases and client files",
@@ -3244,7 +3245,7 @@
             "files_manage": "Files",
             "icons_manage": "Upload and delete icons",
             "messages_manage": "Offline messages",
-            "vserver_edit": "Virtual server settings, server message",
+            "vserver_edit": "Virtual server settings",
             "music_manage": "Music bots",
             "bots_manage": "Bot flows",
             "secrets_manage": "Secrets for bot flows",
@@ -7252,6 +7253,14 @@
       "filledCount_one": "{{count}} set",
       "filledCount_other": "{{count}} set"
     },
+    "clientAvatar": {
+      "alt": "Avatar of {{name}}",
+      "delete": "Delete avatar",
+      "deleteTitle": "Delete avatar?",
+      "deleteDescription": "The TeamSpeak avatar of {{name}} is deleted from the server. This cannot be undone, but {{name}} can upload a new one at any time.",
+      "deleted": "Avatar of {{name}} deleted",
+      "deleteFailed": "The avatar could not be deleted"
+    },
     "teamSpeakText": {
       "toolbar": "Formatting: {{field}}",
       "sample": "text",
@@ -8236,6 +8245,7 @@
       "tsRefused": "TeamSpeak refused it: {{message}} (error {{code}})",
       "connectionUnavailable": "The query connection to this server is not active: the server connection is disabled, or it has no WebQuery API key.",
       "roleForbidden": "Your role in this app does not allow this.",
+      "avatarGone": "This client has no avatar (any more).",
       "entryGone": "This entry no longer exists. Reload the page.",
       "entryExists": "An entry with these values already exists.",
       "systemError": "The manager's operating system reported an error: {{detail}}",
