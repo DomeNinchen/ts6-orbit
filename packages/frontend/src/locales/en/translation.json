@@ -4676,6 +4676,7 @@
       "opusVoice": "Opus Voice",
       "opusMusic": "Opus Music",
       "emptyClears": "Empty = will be cleared",
+      "notPermanentWarning": "A channel that is no longer permanent becomes temporary, and TeamSpeak deletes temporary channels as soon as nobody is in them. Of the selected channels, the empty ones are deleted when you save.",
       "invalidMaxClients": "Please enter a whole number of 0 or more.",
       "codecQuality": "Codec Quality",
       "neededTalkPower": "Needed Talk Power",
