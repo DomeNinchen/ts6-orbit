@@ -6241,7 +6241,8 @@
           "flow-import": "taken over from flows",
           "decay": "rank loss",
           "identity-changed": "other identity on this ID",
-          "bonus": "bonus"
+          "bonus": "bonus",
+          "file-import": "imported from a file"
         }
       },
       "bonus": {
@@ -6263,7 +6264,55 @@
         "flowNote": "For any other bonus - joining an event, a webhook from your website, a penalty - use the bot-flow node Give Rank Time."
       },
       "members_one": "{{count}} client with counted time",
-      "members_other": "{{count}} clients with counted time"
+      "members_other": "{{count}} clients with counted time",
+      "file": {
+        "export": "Export",
+        "import": "Import",
+        "csv": "CSV (spreadsheet)",
+        "json": "JSON",
+        "exported_one": "{{count}} client exported",
+        "exported_other": "{{count}} clients exported",
+        "withoutUid_one": "{{count}} client is missing: TeamSpeak no longer knows its unique ID.",
+        "withoutUid_other": "{{count}} clients are missing: TeamSpeak no longer knows their unique ID.",
+        "title": "Import rank data",
+        "description": "From {{file}}. Clients are matched by their unique ID; those not in the file stay as they are.",
+        "mode": "Times already stored",
+        "replace": "Replace with the time from the file",
+        "add": "Add the time from the file",
+        "replaceHint": "The time becomes exactly the one in the file, also when it is lower.",
+        "addHint": "Importing the same file twice counts twice.",
+        "checking": "Checking the file against TeamSpeak...",
+        "preview": "Preview",
+        "status": {
+          "new": "new",
+          "changed": "changed",
+          "unchanged": "unchanged",
+          "unknown": "unknown"
+        },
+        "duplicates": "duplicate",
+        "unknownHint": "Unknown: this virtual server has no client with this unique ID. These entries are left out.",
+        "duplicatesHint": "Duplicate: the unique ID is in the file more than once, the highest time counts.",
+        "times": "{{count}} times in the file",
+        "result": "Result",
+        "inFile": "File",
+        "now": "Now",
+        "after": "After",
+        "confirm": "Import",
+        "imported_one": "{{count}} client imported",
+        "imported_other": "{{count}} clients imported",
+        "leftOut_one": "{{count}} unknown client left out.",
+        "leftOut_other": "{{count}} unknown clients left out.",
+        "groupsFollow_one": "The rank group of {{count}} client is being updated.",
+        "groupsFollow_other": "The rank groups of {{count}} clients are being updated.",
+        "problems": {
+          "unknown": "The file holds no rank data: an export of this page or a CSV file is needed.",
+          "version": "The file comes from a newer version of the manager and cannot be read.",
+          "columns": "The first line lacks the columns uid and hours.",
+          "row": "Entry or line {{line}} cannot be read: it needs a unique ID and a number of hours from 0, without a thousands separator.",
+          "empty": "The file holds no entries.",
+          "tooMany": "The file has more than {{max}} entries. Split it up."
+        }
+      }
     },
     "flowApprovals": {
       "title": "Approvals",

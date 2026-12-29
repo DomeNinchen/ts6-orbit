@@ -262,6 +262,19 @@ export class RankSystemService {
     return { added: ch.add, removed: ch.remove };
   }
 
+  /** After an import (#706): the tier groups of many clients, one after the other. Never throws; without TeamSpeak the rest waits for the next tick. */
+  async syncMembers(configId: number, sid: number, cldbids: number[]): Promise<void> {
+    for (const [i, cldbid] of cldbids.entries()) {
+      try { await this.syncMember(configId, sid, cldbid); } catch (err) {
+        console.warn(`[RankSystem] ${configId}/${sid}: groups after an import for cldbid ${cldbid} not changed: ${err instanceof Error ? err.message : err}`);
+        if (err instanceof ConnectionUnavailableError || (err instanceof TSApiError && err.code === -1)) {
+          console.warn(`[RankSystem] ${configId}/${sid}: TeamSpeak does not answer, ${cldbids.length - i - 1} more clients of the import keep their groups for now`);
+          return;
+        }
+      }
+    }
+  }
+
   /** Bonus seconds a client was given today (daily, streak and flow bonuses; take-aways do not count back). */
   private async bonusUsedToday(configId: number, sid: number, cldbid: number, nowMs: number): Promise<number> {
     const r = await this.deps.prisma.rankAdjustment.aggregate({

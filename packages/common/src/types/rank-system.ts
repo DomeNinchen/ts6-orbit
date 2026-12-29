@@ -299,7 +299,7 @@ export interface RankAdjustResult {
   groupError: string | null;
 }
 
-export type RankAdjustmentSource = 'manual' | 'flow-import' | 'decay' | 'identity-changed' | 'bonus';
+export type RankAdjustmentSource = 'manual' | 'flow-import' | 'file-import' | 'decay' | 'identity-changed' | 'bonus';
 
 /** One recorded change to a client's time that was not counted. */
 export interface RankAdjustmentEntry {
@@ -330,3 +330,69 @@ export interface PortalRankView {
 }
 
 export const RANK_LEADERBOARD_SIZE = 10;
+
+// --- Rank data as a file (#706): export, and import with a preview -----------------------------
+
+/** One client in a rank data file; `hours` = the time the tiers use. */
+export interface RankDataRow {
+  uid: string;
+  nickname: string;
+  hours: number;
+}
+
+export interface RankDataExport {
+  rows: RankDataRow[];
+  /** Clients left out because TeamSpeak no longer knows their unique ID (times taken over from an old flow). */
+  withoutUid: number;
+}
+
+/** add: on top of the time a client has; replace: the time becomes the file's. Clients not in the file stay as they are. */
+export type RankDataImportMode = 'add' | 'replace';
+
+export interface RankDataImportBody {
+  mode: RankDataImportMode;
+  fileName: string;
+  rows: RankDataRow[];
+}
+
+/** unknown: this virtual server has no client with that unique ID, so the row is left out. */
+export type RankDataImportStatus = 'new' | 'changed' | 'unchanged' | 'unknown';
+
+export interface RankDataImportRow {
+  uid: string;
+  nickname: string;
+  status: RankDataImportStatus;
+  /** How often the unique ID is in the file; above 1 its highest time counts. */
+  times: number;
+  /** The time that counts from the file. */
+  fileHours: number;
+  /** The time in the rank system today (null = none). */
+  currentHours: number | null;
+  /** The time after the import (null = left out). */
+  afterHours: number | null;
+}
+
+export interface RankDataImportPreview {
+  counts: Record<RankDataImportStatus, number> & { duplicates: number };
+  /** At most RANK_IMPORT_PREVIEW_MAX per status: duplicates first, then the highest time. */
+  rows: RankDataImportRow[];
+}
+
+export interface RankDataImportResult {
+  counts: RankDataImportPreview['counts'];
+  /** Clients whose tier groups are being changed now; TeamSpeak takes a moment for many of them. */
+  groupsFollow: number;
+}
+
+export const RANK_DATA_ROWS_MAX = 20_000;
+export const RANK_DATA_FILE_NAME_MAX = 200;
+
+/** What is wrong with an import, as a short English sentence; null when it can be read. */
+export function rankDataImportProblem(b: RankDataImportBody): string | null {
+  if (!b || typeof b !== 'object') return 'body missing';
+  if (b.mode !== 'add' && b.mode !== 'replace') return 'mode must be add or replace';
+  if (typeof b.fileName !== 'string' || b.fileName.length > RANK_DATA_FILE_NAME_MAX) return `fileName: at most ${RANK_DATA_FILE_NAME_MAX} characters`;
+  if (!Array.isArray(b.rows) || !b.rows.length || b.rows.length > RANK_DATA_ROWS_MAX) return `rows: 1-${RANK_DATA_ROWS_MAX}`;
+  const bad = b.rows.findIndex((r) => !r || typeof r.uid !== 'string' || !r.uid || r.uid.length > 128 || typeof r.nickname !== 'string' || !numIn(r.hours, RANK_LIMITS.hours));
+  return bad >= 0 ? `rows: entry ${bad + 1} needs a unique ID, a nickname and hours from ${RANK_LIMITS.hours[0]} to ${RANK_LIMITS.hours[1]}` : null;
+}

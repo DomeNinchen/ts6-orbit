@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import {
-  RANK_ERROR_CODES, RANK_IMPORT_PREVIEW_MAX, RANK_MEMBERS_PAGE_MAX, cleanRankSettings, rankAdjustProblem, rankAdjustedSeconds, rankProgress, rankSettingsProblem,
-  type RankAdjustBody, type RankAdjustResult, type RankAdjustmentEntry, type RankAdjustmentSource, type RankFlowImportPreview, type RankFlowImportResult,
+  RANK_ERROR_CODES, RANK_IMPORT_PREVIEW_MAX, RANK_MEMBERS_PAGE_MAX, cleanRankSettings, rankAdjustProblem, rankAdjustedSeconds, rankDataImportProblem, rankProgress, rankSettingsProblem,
+  type RankAdjustBody, type RankAdjustResult, type RankAdjustmentEntry, type RankAdjustmentSource, type RankDataImportBody, type RankDataImportResult, type RankFlowImportPreview, type RankFlowImportResult,
   type RankMemberEntry, type RankMembersPage, type RankOldFlow, type RankSettings, type RankSystemView, type RankTier,
 } from '@ts6/common';
 import type { RankMember } from '../generated/prisma/client.js';
@@ -11,6 +11,7 @@ import type { BotEngine } from '../bot-engine/engine.js';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { groupBlocked, readServerGroupFacts, type ServerGroupFacts } from '../utils/portal-groups.js';
+import { exportRankData, rankImportPreview, readRankImport, writeRankImport } from '../utils/rank-data.js';
 import { importMax, rankCheckModes } from '../utils/rank-logic.js';
 import { parseRankSettings, type RankSystemService } from '../utils/rank-system.js';
 import { withAvatars } from '../utils/user-avatar.js';
@@ -257,5 +258,40 @@ rankSystemRoutes.post('/members/:cldbid/adjust', requirePermission('ranks.manage
     try { groups = await ranks.syncMember(serverConfigId, sid, cldbid); } catch (err) { groupError = err instanceof Error ? err.message : String(err); }
     const settings = parseRankSettings((await prisma.rankSystem.findUnique({ where: { serverConfigId_sid: { serverConfigId, sid } } }))?.settings);
     res.json({ member: toMemberEntry(updated, await rankPlace(prisma, serverConfigId, sid, updated.seconds), settings.tiers), groups, groupError } satisfies RankAdjustResult);
+  } catch (err) { next(err); }
+});
+
+// --- Rank data as a file (#706) ----------------------------------------------------------------
+
+rankSystemRoutes.get('/export', requirePermission('ranks.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, pool, serverConfigId, sid } = scope(req);
+    res.json(await exportRankData(prisma, () => pool.getClient(serverConfigId), serverConfigId, sid));
+  } catch (err) { next(err); }
+});
+
+async function filePlan(req: Request) {
+  const { prisma, pool, serverConfigId, sid } = scope(req);
+  const body = req.body as RankDataImportBody;
+  const problem = rankDataImportProblem(body);
+  if (problem) throw new AppError(400, `Invalid rank data: ${problem}`);
+  return { body, vs: { serverConfigId, sid }, plan: await readRankImport(prisma, pool.getClient(serverConfigId), { serverConfigId, sid }, body) };
+}
+
+// Changes nothing; POST because it carries the file's rows.
+rankSystemRoutes.post('/import/preview', requirePermission('ranks.manage'), async (req: Request, res: Response, next) => {
+  try { res.json(rankImportPreview((await filePlan(req)).plan)); } catch (err) { next(err); }
+});
+
+rankSystemRoutes.post('/import', requirePermission('ranks.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { prisma, ranks } = scope(req);
+    const { body, vs, plan } = await filePlan(req);
+    const row = await prisma.rankSystem.findUnique({ where: { serverConfigId_sid: vs } });
+    const by = { id: req.user?.id ?? null, username: req.user?.username ?? 'unknown' };
+    const moved = await writeRankImport(prisma, vs, plan, body, by, row?.enabled ? parseRankSettings(row.settings).tiers : []);
+    // In the background: a few commands per client are too long for one answer when there are many.
+    void ranks.syncMembers(vs.serverConfigId, vs.sid, moved);
+    res.json({ counts: rankImportPreview(plan).counts, groupsFollow: moved.length } satisfies RankDataImportResult);
   } catch (err) { next(err); }
 });

@@ -1,5 +1,5 @@
 import type {
-  RankAdjustBody, RankAdjustResult, RankAdjustmentEntry, RankFlowImportPreview, RankFlowImportResult, RankMembersPage, RankSettings, RankSystemView,
+  RankAdjustBody, RankAdjustResult, RankAdjustmentEntry, RankDataExport, RankDataImportBody, RankDataImportPreview, RankDataImportResult, RankFlowImportPreview, RankFlowImportResult, RankMembersPage, RankSettings, RankSystemView,
 } from '@ts6/common';
 import api from './client';
 
@@ -17,4 +17,9 @@ export const rankSystemApi = {
     api.get(`${base(configId, sid)}/members/${cldbid}/history`).then((r) => r.data as RankAdjustmentEntry[]),
   adjust: (configId: number, sid: number, cldbid: number, body: RankAdjustBody) =>
     api.post(`${base(configId, sid)}/members/${cldbid}/adjust`, body).then((r) => r.data as RankAdjustResult),
+  exportData: (configId: number, sid: number) => api.get(`${base(configId, sid)}/export`, { timeout: 60_000 }).then((r) => r.data as RankDataExport),
+  importDataPreview: (configId: number, sid: number, body: RankDataImportBody) =>
+    api.post(`${base(configId, sid)}/import/preview`, body, { timeout: 60_000 }).then((r) => r.data as RankDataImportPreview),
+  importData: (configId: number, sid: number, body: RankDataImportBody) =>
+    api.post(`${base(configId, sid)}/import`, body, { timeout: 60_000 }).then((r) => r.data as RankDataImportResult),
 };

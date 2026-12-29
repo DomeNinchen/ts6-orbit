@@ -6241,7 +6241,8 @@
           "flow-import": "aus Flows übernommen",
           "decay": "Rangverlust",
           "identity-changed": "andere Identität auf dieser ID",
-          "bonus": "Bonus"
+          "bonus": "Bonus",
+          "file-import": "aus Datei importiert"
         }
       },
       "bonus": {
@@ -6263,7 +6264,55 @@
         "flowNote": "Für jeden anderen Bonus - Teilnahme an einem Event, ein Webhook von deiner Website, eine Strafe - nimm den Bot-Flow-Knoten Rangzeit vergeben."
       },
       "members_one": "{{count}} Client mit gezählter Zeit",
-      "members_other": "{{count}} Clients mit gezählter Zeit"
+      "members_other": "{{count}} Clients mit gezählter Zeit",
+      "file": {
+        "export": "Exportieren",
+        "import": "Importieren",
+        "csv": "CSV (Tabellenkalkulation)",
+        "json": "JSON",
+        "exported_one": "{{count}} Client exportiert",
+        "exported_other": "{{count}} Clients exportiert",
+        "withoutUid_one": "{{count}} Client fehlt: TeamSpeak kennt seine eindeutige ID nicht mehr.",
+        "withoutUid_other": "{{count}} Clients fehlen: TeamSpeak kennt ihre eindeutige ID nicht mehr.",
+        "title": "Rangdaten importieren",
+        "description": "Aus {{file}}. Verglichen wird über die eindeutige ID; Clients, die nicht in der Datei stehen, bleiben unverändert.",
+        "mode": "Vorhandene Zeiten",
+        "replace": "Durch die Zeit aus der Datei ersetzen",
+        "add": "Zeit aus der Datei addieren",
+        "replaceHint": "Die Zeit wird genau die aus der Datei, auch wenn sie kleiner ist.",
+        "addHint": "Dieselbe Datei zweimal importiert zählt doppelt.",
+        "checking": "Die Datei wird mit TeamSpeak abgeglichen...",
+        "preview": "Vorschau",
+        "status": {
+          "new": "neu",
+          "changed": "geändert",
+          "unchanged": "unverändert",
+          "unknown": "unbekannt"
+        },
+        "duplicates": "doppelt",
+        "unknownHint": "Unbekannt: Auf diesem virtuellen Server gibt es keinen Client mit dieser eindeutigen ID. Diese Einträge werden ausgelassen.",
+        "duplicatesHint": "Doppelt: Die eindeutige ID steht mehrmals in der Datei, es zählt die höchste Zeit.",
+        "times": "{{count}}-mal in der Datei",
+        "result": "Ergebnis",
+        "inFile": "Datei",
+        "now": "Jetzt",
+        "after": "Danach",
+        "confirm": "Importieren",
+        "imported_one": "{{count}} Client importiert",
+        "imported_other": "{{count}} Clients importiert",
+        "leftOut_one": "{{count}} unbekannter Client ausgelassen.",
+        "leftOut_other": "{{count}} unbekannte Clients ausgelassen.",
+        "groupsFollow_one": "Die Ranggruppe von {{count}} Client wird gerade angepasst.",
+        "groupsFollow_other": "Die Ranggruppen von {{count}} Clients werden gerade angepasst.",
+        "problems": {
+          "unknown": "Die Datei enthält keine Rangdaten: Erwartet wird ein Export dieser Seite oder eine CSV-Datei.",
+          "version": "Die Datei stammt aus einer neueren Version des Managers und kann nicht gelesen werden.",
+          "columns": "In der ersten Zeile fehlen die Spalten uid und hours.",
+          "row": "Eintrag oder Zeile {{line}} ist nicht lesbar: Nötig sind eine eindeutige ID und eine Stundenzahl ab 0 ohne Tausendertrennzeichen.",
+          "empty": "Die Datei enthält keine Einträge.",
+          "tooMany": "Die Datei hat mehr als {{max}} Einträge. Teile sie auf."
+        }
+      }
     },
     "flowApprovals": {
       "title": "Freigaben",

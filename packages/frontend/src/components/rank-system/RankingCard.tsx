@@ -15,6 +15,7 @@ import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { RankDataFile } from './RankDataFile';
 import { UserName } from '@/components/shared/UserAvatar';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 
@@ -38,7 +39,10 @@ export function RankingCard({ configId, sid, view }: { configId: number; sid: nu
 
   return (
     <Card>
-      <CardHeader className="pb-3"><CardTitle className="text-base">{t('pages.ranks.ranking.title')}</CardTitle></CardHeader>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
+        <CardTitle className="text-base">{t('pages.ranks.ranking.title')}</CardTitle>
+        <RankDataFile configId={configId} sid={sid} />
+      </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
@@ -48,7 +52,7 @@ export function RankingCard({ configId, sid, view }: { configId: number; sid: nu
         {q.isError && <p className="text-destructive">{errorReason(q.error, t)}</p>}
         {q.data && q.data.rows.length === 0 && <p className="text-muted-foreground">{t(search ? 'pages.ranks.ranking.noMatch' : 'pages.ranks.ranking.empty')}</p>}
         {q.data && q.data.rows.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">{t('pages.ranks.ranking.title')}</caption>
               <thead>
