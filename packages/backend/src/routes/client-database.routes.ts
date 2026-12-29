@@ -485,7 +485,7 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
 
     const result: ClientDbDeleteResult = { deleted: [], online: [], failed: [] };
     const prisma = req.app.locals.prisma as PrismaClient;
-    const serverConfigId = parseInt(String(req.params.configId));
+    const serverConfigId = Number.parseInt(String(req.params.configId));
     // Favorites (#704) are kept per unique ID, which only a profile that still exists can tell.
     // shortcut: they count for the whole connection, so they also go when the client still exists on another of its virtual servers
     const hasFavorites = await prisma.musicFavorite.count({ where: { serverConfigId } }) > 0;

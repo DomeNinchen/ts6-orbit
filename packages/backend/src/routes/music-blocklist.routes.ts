@@ -9,7 +9,7 @@ import { normalizeBlockValue } from '../voice/music-blocklist.js';
 // music bots sees it, only an admin changes it.
 export const musicBlocklistRoutes: Router = Router({ mergeParams: true });
 
-const scope = (req: Request) => ({ prisma: req.app.locals.prisma as PrismaClient, serverConfigId: parseInt(String(req.params.configId)) });
+const scope = (req: Request) => ({ prisma: req.app.locals.prisma as PrismaClient, serverConfigId: Number.parseInt(String(req.params.configId)) });
 const SHOWN = { id: true, kind: true, value: true, createdAt: true } as const;
 
 musicBlocklistRoutes.get('/', requirePermission('music.manage'), async (req: Request, res: Response, next) => {
@@ -39,7 +39,7 @@ musicBlocklistRoutes.post('/', requireRole('admin'), async (req: Request, res: R
 musicBlocklistRoutes.delete('/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, serverConfigId } = scope(req);
-    const { count } = await prisma.musicBlockEntry.deleteMany({ where: { id: parseInt(String(req.params.id)), serverConfigId } });
+    const { count } = await prisma.musicBlockEntry.deleteMany({ where: { id: Number.parseInt(String(req.params.id)), serverConfigId } });
     if (!count) throw new AppError(404, 'Entry not found');
     res.status(204).end();
   } catch (err) { next(err); }

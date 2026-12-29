@@ -22,6 +22,8 @@ export interface BlockEntry {
 
 const WILDCARDS_MAX = 3;
 const VALUE_MAX = 300;
+/** Only the start of a longer title is searched: a page can name itself anything, and wildcards get slow on long texts. */
+const TEXT_MAX = 200;
 const YOUTUBE_HOST = /^(?:(?:www|m|music)\.)?(?:youtube\.com|youtube-nocookie\.com)$/;
 
 const fold = (s: string) => s.normalize('NFKC').toLowerCase();
@@ -49,7 +51,9 @@ export function linkKey(raw: string): string | null {
   if (!url) return null;
   const id = youTubeId(url);
   if (id) return `https://www.youtube.com/watch?v=${id}`;
-  return `https://${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/+$/, '')}${url.search}`;
+  let { pathname } = url;
+  while (pathname.endsWith('/')) pathname = pathname.slice(0, -1);
+  return `https://${url.host.replace(/^www\./, '')}${pathname}${url.search}`;
 }
 
 function siteOf(url: URL): string {
@@ -122,7 +126,7 @@ export class Blocklist {
   find(facts: TrackFacts): BlockEntry | null {
     if (!this.active) return null;
     const known = (list: TrackFacts['texts']) => (list ?? []).filter((s): s is string => !!s);
-    const texts = known(facts.texts).map(fold);
+    const texts = known(facts.texts).map((s) => fold(s.slice(0, TEXT_MAX)));
     const urls = known(facts.urls);
     const keys = new Set(urls.map(linkKey));
     const sites = urls.map(parseUrl).filter((u) => u !== null).map(siteOf);

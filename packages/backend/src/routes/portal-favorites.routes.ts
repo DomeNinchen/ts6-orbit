@@ -52,7 +52,7 @@ portalFavoriteRoutes.get('/', async (req: Request, res: Response, next: NextFunc
 
 const ownFavorite = (req: Request) => {
   const { serverConfigId, uid } = req.portalUser!;
-  return { id: parseInt(String(req.params.id)) || 0, serverConfigId, uid };
+  return { id: Number.parseInt(String(req.params.id)) || 0, serverConfigId, uid };
 };
 
 portalFavoriteRoutes.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {

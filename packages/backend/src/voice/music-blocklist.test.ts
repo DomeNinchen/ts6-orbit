@@ -26,7 +26,8 @@ test('blocked words: whole words in any case, * for the rest of a word', () => {
 
 test('a word with wildcards cannot stall the check', () => {
   const started = Date.now();
-  hits(word('*a*b*'), 'a'.repeat(5000));
+  hits(word('*a*a*b'), 'a'.repeat(50_000));
+  linkKey(`https://example.com/${'/'.repeat(100_000)}x`);
   assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
 });
 

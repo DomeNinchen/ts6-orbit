@@ -404,7 +404,7 @@ export class MusicCommandHandler {
       return;
     }
     const pages = Math.ceil(favorites.length / FAVORITES_PAGE);
-    const page = Math.min(Math.max(parseInt(args) || 1, 1), pages);
+    const page = Math.min(Math.max(Number.parseInt(args) || 1, 1), pages);
     const start = (page - 1) * FAVORITES_PAGE;
     const lines = favorites.slice(start, start + FAVORITES_PAGE).map((f, i) => {
       const title = [...(f.artist ? `${f.artist} - ${f.title}` : f.title)];
