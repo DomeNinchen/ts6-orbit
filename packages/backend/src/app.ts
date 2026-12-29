@@ -34,6 +34,7 @@ import { tokenRoutes } from './routes/tokens.routes.js';
 import { fileRoutes } from './routes/files.routes.js';
 import { fileDownloadRoutes } from './routes/file-downloads.routes.js';
 import { iconRoutes } from './routes/icons.routes.js';
+import { avatarRoutes } from './routes/avatars.routes.js';
 import { messageRoutes } from './routes/messages.routes.js';
 import { logRoutes } from './routes/logs.routes.js';
 import { consoleRoutes } from './routes/console.routes.js';
@@ -195,7 +196,6 @@ export function createApp(): Express {
     { method: 'GET', path: '/:sid/info', permission: 'vserver.edit' },
     { method: 'PUT', path: '/:sid', permission: 'vserver.edit' },
     { method: 'GET', path: '/:sid/connection-info', permission: 'vserver.edit' },
-    { method: 'POST', path: '/:sid/message', permission: 'vserver.edit' },
   ]);
   serverScoped('vs/:sid/channels', channelRoutes, [
     { method: 'GET', path: '/', permission: 'server.view' },
@@ -316,6 +316,11 @@ export function createApp(): Express {
   ]);
   serverScoped('vs/:sid/tokens', tokenRoutes, [{ method: '*', path: '/*', permission: 'tokens.manage' }]);
   serverScoped('vs/:sid/files', fileRoutes, [{ method: '*', path: '/*', permission: 'files.manage' }]);
+  serverScoped('vs/:sid/avatars', avatarRoutes, [
+    { method: 'GET', path: '/', permission: 'server.view' },
+    { method: 'GET', path: '/:hash/image', permission: 'server.view' },
+    { method: 'DELETE', path: '/:cldbid', permission: 'clients.avatars' },
+  ]);
   serverScoped('vs/:sid/icons', iconRoutes, [
     { method: 'GET', path: '/', permission: 'server.view' },
     { method: 'GET', path: '/usage', permission: 'server.view' },

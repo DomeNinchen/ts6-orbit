@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
 import {
   PREVIEW_MAX_BYTES,
+  channelBannerPath,
+  channelBannerUrl,
   checkFileName,
   checkRepositoryPath,
   isPreviewableImageName,
@@ -13,10 +15,9 @@ import { requirePermission } from '../middleware/rbac.js';
 import { allowSlowBody } from '../middleware/request-timeout.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { sshExecute, sshExecuteFor, toSshAppError } from '../utils/ssh-query.js';
-import { ftDownloadBytes, ftUploadStream } from '../ts-client/file-transfer.js';
-import { MAX_PREVIEW_PIXELS, sniffImage } from '../utils/image-sniff.js';
+import { ftUploadStream } from '../ts-client/file-transfer.js';
+import { pictureTooLarge, sendPicture } from '../utils/picture.js';
 import { planFolderArchive } from '../utils/folder-archive.js';
-import { channelBannerPath, channelBannerUrl } from '../utils/channel-banner.js';
 import {
   TICKET_FRESH_MS,
   UPLOAD_SESSION_TTL_MS,
@@ -24,7 +25,6 @@ import {
   cancelUpload,
   completeUpload,
   downloadLinks,
-  initDownload,
   initUpload,
   listDirectory,
   statPath,
@@ -512,38 +512,14 @@ fileRoutes.get('/:cid/preview', async (req: Request, res: Response, next) => {
     if (stat.kind === null) throw fileGone();
     if (stat.kind === 'directory') throw new AppError(400, 'A folder cannot be previewed');
     if (stat.size === 0) throw new AppError(415, 'The file is empty');
-    const tooLarge = (bytes: number) =>
-      new AppError(413, 'The file is too large to preview', `${bytes} bytes, the limit is ${PREVIEW_MAX_BYTES} bytes`);
-    if (stat.size > PREVIEW_MAX_BYTES) throw tooLarge(stat.size);
+    if (stat.size > PREVIEW_MAX_BYTES) throw pictureTooLarge(stat.size);
 
     // Whatever was refused above never took a slot
     if (previewsRunning >= MAX_CONCURRENT_PREVIEWS) throw new AppError(429, 'Too many previews at once, try again in a moment');
     previewsRunning++;
     holdsSlot = true;
 
-    const { ticket, host } = await initDownload(scope, path);
-    // The size above was read a moment ago; the file may have been replaced since
-    if (ticket.size === 0 || ticket.size > PREVIEW_MAX_BYTES) throw tooLarge(ticket.size);
-    const data = await ftDownloadBytes(host, ticket.port, ticket.ftkey, ticket.size);
-
-    const image = sniffImage(data);
-    if (!image) throw new AppError(415, 'This file is not an image the preview can show');
-    if (image.width * image.height > MAX_PREVIEW_PIXELS) {
-      throw new AppError(
-        413,
-        'The picture is too large to preview',
-        `${image.width} x ${image.height} pixels, the limit is ${MAX_PREVIEW_PIXELS / 1_000_000} megapixels`,
-      );
-    }
-
-    res.setHeader('Content-Type', image.type);
-    res.setHeader('Content-Length', String(data.length));
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Even a picture is somebody else's file: should a browser ever be pointed at
-    // this URL itself, nothing in it may run or load anything
-    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.end(data);
+    await sendPicture(res, scope, path, 'no-store');
   } catch (err) {
     next(asTransferError(err));
   } finally {

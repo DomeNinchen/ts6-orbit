@@ -11,9 +11,10 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex h-9 max-w-full items-center justify-start overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground',
+      // min-h: a horizontal scrollbar on a narrow screen makes the bar higher instead of adding a vertical one.
+      'inline-flex min-h-9 max-w-full items-center justify-start overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground',
       // Lounge: tabs are underlined words, like its second navigation row.
-      'lounge:h-10 lounge:items-end lounge:gap-5 lounge:rounded-none lounge:border-b lounge:border-border lounge:bg-transparent lounge:p-0',
+      'lounge:min-h-10 lounge:items-end lounge:gap-5 lounge:rounded-none lounge:border-b lounge:border-border lounge:bg-transparent lounge:p-0',
       className,
     )}
     {...props}

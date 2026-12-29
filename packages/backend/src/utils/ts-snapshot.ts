@@ -43,7 +43,7 @@ const CHANNEL_FIELDS = [
  * The server settings shown with their value. Every other virtualserver_ field - keys, the password
  * hash, tokens, and whatever a later beta adds - is only reported as changed.
  */
-const SERVER_FIELDS = [
+export const SERVER_FIELDS = [
   'name', 'name_phonetic', 'nickname', 'welcomemessage', 'maxclients', 'reserved_slots', 'flag_password',
   'hostmessage', 'hostmessage_mode', 'hostbanner_url', 'hostbanner_gfx_url', 'hostbanner_gfx_interval', 'hostbanner_mode',
   'hostbutton_tooltip', 'hostbutton_url', 'hostbutton_gfx_url', 'icon_id',

@@ -17,7 +17,7 @@ const NAME_TAKEN = 771;
 const ALREADY_THERE = 770;
 
 /** The snapshot fields a channel is created with; empty ones are left to TeamSpeak's default. */
-const CHANNEL_CREATE_FIELDS = [
+export const CHANNEL_CREATE_FIELDS = [
   'channel_topic', 'channel_description', 'channel_name_phonetic', 'channel_codec', 'channel_codec_quality',
   'channel_codec_latency_factor', 'channel_codec_is_unencrypted', 'channel_maxclients', 'channel_maxfamilyclients',
   'channel_flag_maxclients_unlimited', 'channel_flag_maxfamilyclients_unlimited', 'channel_flag_maxfamilyclients_inherited',
@@ -25,7 +25,7 @@ const CHANNEL_CREATE_FIELDS = [
 ] as const;
 
 /** Naming these asks for a right of its own even when it says what a new channel is anyway (measured on 6.0.0-beta15). */
-const atDefault = (f: Record<string, string>, field: string) =>
+export const atDefault = (f: Record<string, string>, field: string) =>
   (field === 'channel_maxclients' && f.channel_flag_maxclients_unlimited === '1')
   || (field === 'channel_maxfamilyclients' && (f.channel_flag_maxfamilyclients_unlimited === '1' || f.channel_flag_maxfamilyclients_inherited === '1'))
   || (field === 'channel_banner_mode' && f.channel_banner_mode === '0' && !f.channel_banner_gfx_url);
@@ -45,7 +45,7 @@ function depth(snap: ParsedSnapshot, id: number): number {
 }
 
 /** Siblings in their snapshot order: a channel's `order` is the id of the one above it. */
-function snapshotOrder(snap: ParsedSnapshot, ids: number[]): number[] {
+export function snapshotOrder(snap: ParsedSnapshot, ids: number[]): number[] {
   const left = new Set(ids);
   const out: number[] = [];
   while (left.size) {

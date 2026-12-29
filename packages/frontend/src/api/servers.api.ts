@@ -1,6 +1,6 @@
 import api from './client';
 import type { StreamDefaults, StreamDefaultsResponse } from './settings.api';
-import type { ConnectionDiagnosis, DiagnosisRequest, RestoredIdEntry, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotMigrateRequest, SnapshotMigrateResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
+import type { ConnectionDiagnosis, DiagnosisRequest, RestoredIdEntry, ServerMessageResult, ServerMessageTarget, ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateExport, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotMigrateRequest, SnapshotMigrateResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
 
 export const serversApi = {
   list: () => api.get('/servers').then((r) => r.data),
@@ -18,7 +18,9 @@ export const serversApi = {
   createBotIdentity: (id: number, name: string) => api.post(`/servers/${id}/bot-identity`, { name }).then((r) => r.data),
   getIdentity: (id: number, sid?: number | null) => api.get(`/servers/${id}/identity`, { params: sid ? { sid } : {} }).then((r) => r.data),
   setIdentity: (id: number, nickname: string, sid?: number | null) => api.put(`/servers/${id}/identity`, { nickname, sid }).then((r) => r.data),
-  sendGlobalMessage: (id: number, msg: string) => api.post(`/servers/${id}/global-message`, { msg }).then((r) => r.data),
+  /** One message to the named virtual servers; with `dryRun` only what would happen. */
+  sendMessage: (msg: string, targets: ServerMessageTarget[], dryRun: boolean): Promise<ServerMessageResult> =>
+    api.post('/servers/message', { msg, targets, dryRun }, { timeout: 120_000 }).then((r) => r.data),
 
   // Virtual servers
   listVirtual: (configId: number) =>
@@ -51,14 +53,16 @@ export const serversApi = {
   /** Everything from another server onto this one; with `dryRun` only the check. */
   migrateSnapshot: (configId: number, sid: number, body: SnapshotMigrateRequest): Promise<SnapshotMigrateResult> =>
     api.post(`/servers/${configId}/virtual-servers/${sid}/snapshot/migrate`, body, { timeout: body.dryRun ? 120_000 : 600_000 }).then((r) => r.data),
+  exportTemplate: (configId: number, sid: number, server: boolean): Promise<ServerTemplateExport> =>
+    api.get(`/servers/${configId}/virtual-servers/${sid}/template`, { params: server ? { server: 1 } : {}, timeout: 120_000 }).then((r) => r.data),
+  applyTemplate: (configId: number, sid: number, body: ServerTemplateApplyRequest): Promise<ServerTemplateApplyResult> =>
+    api.post(`/servers/${configId}/virtual-servers/${sid}/template/apply`, body, { timeout: body.dryRun ? 120_000 : 600_000 }).then((r) => r.data),
   restoredIds: (configId: number, sid: number): Promise<RestoredIdEntry[]> =>
     api.get(`/servers/${configId}/virtual-servers/${sid}/snapshot/restored-ids`).then((r) => r.data),
   deleteRestoredIds: (configId: number, sid: number, ids: number[]): Promise<{ deleted: number }> =>
     api.delete(`/servers/${configId}/virtual-servers/${sid}/snapshot/restored-ids`, { data: { ids } }).then((r) => r.data),
   getConnectionInfo: (configId: number, sid: number) =>
     api.get(`/servers/${configId}/virtual-servers/${sid}/connection-info`).then((r) => r.data),
-  sendServerMessage: (configId: number, sid: number, msg: string) =>
-    api.post(`/servers/${configId}/virtual-servers/${sid}/message`, { msg }).then((r) => r.data),
   resetPermissions: (configId: number, sid: number) =>
     api.post(`/servers/${configId}/virtual-servers/${sid}/permission-reset`).then((r) => r.data),
 

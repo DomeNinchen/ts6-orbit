@@ -63,6 +63,10 @@ export function tsApiErrorFrom(status: { code: number; message: string; failed_p
   return new TSApiError(status.code, status.extra_message ? `${status.message} - ${status.extra_message}` : status.message, failedPermission);
 }
 
+/** TeamSpeak hangs up on a long request line (measured on 6.0.0-beta15: 4000 characters pass, 6000 do not). */
+const URL_PARAMS_MAX = 2000;
+const tooLongForUrl = (params: Record<string, any> | undefined) => new URLSearchParams(params).toString().length > URL_PARAMS_MAX;
+
 export class WebQueryClient {
   private http: AxiosInstance;
   private agent: http.Agent | https.Agent;
@@ -94,6 +98,7 @@ export class WebQueryClient {
     });
   }
 
+  /** Parameters too long for a URL (a channel description, a message) go in a JSON body by themselves. */
   async execute(sid: number, command: string, params?: Record<string, any>): Promise<any> {
     const cleaned = this.cleanParams(params);
     const debug = isDebugEnabled('query');
@@ -106,7 +111,7 @@ export class WebQueryClient {
       const path = sid > 0 ? `/${sid}/${command}` : `/${command}`;
 
       // A large virtual server needs longer than the usual 15 s to write its snapshot.
-      const response = await this.http.get(path, { params: cleaned, ...(command === 'serversnapshotcreate' ? { timeout: SNAPSHOT_QUERY_TIMEOUT_MS } : {}) });
+      const response = tooLongForUrl(cleaned) ? await this.http.post(path, cleaned) : await this.http.get(path, { params: cleaned, ...(command === 'serversnapshotcreate' ? { timeout: SNAPSHOT_QUERY_TIMEOUT_MS } : {}) });
 
       const data = response.data;
 
@@ -151,7 +156,7 @@ export class WebQueryClient {
       // A large snapshot: no 10 MB body cap (follow-redirects' default), and time for the server to rebuild itself.
       const response = inBody
         ? await this.http.post(path, cleaned ?? {}, { maxBodyLength: Infinity, timeout: SNAPSHOT_QUERY_TIMEOUT_MS })
-        : await this.http.post(path, null, { params: cleaned });
+        : tooLongForUrl(cleaned) ? await this.http.post(path, cleaned) : await this.http.post(path, null, { params: cleaned });
 
       const data = response.data;
       if (data.status && data.status.code !== 0) {

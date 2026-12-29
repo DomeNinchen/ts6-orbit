@@ -7,7 +7,7 @@ import { useChannels, useCreateChannel, useDeleteChannel, useEditChannel, useMov
 import { useClients } from '@/hooks/use-clients';
 import { useServerGroups } from '@/hooks/use-groups';
 import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
-import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, parseSpacerInfo, type WidgetChannelNode } from '@ts6/common';
+import { CHANNEL_DESCRIPTION_MAX_BYTES, CHANNEL_TOPIC_MAX_BYTES, CHANNEL_TREE_IDLE_MINUTES_DEFAULT, parseSpacerInfo, utf8Length, type WidgetChannelNode } from '@ts6/common';
 import { ClientTreeEntry, toTreeClient, toTreeGroups, type TreeClient, type TreeGroup } from '@/components/channels/ClientTreeEntry';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ClientTreeContext, type ClientTreeContextValue, type TreeActionKind } from '@/components/channels/ClientTreeCard';
@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { TeamSpeakTextField } from '@/components/teamspeak-text/TeamSpeakTextField';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -46,6 +47,17 @@ import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Vol
 import { toast } from 'sonner';
 import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
+
+/** The bulk edit dialog starts with nothing ticked, whatever the last one was used for. */
+const BULK_EDIT_START = {
+  topic: { apply: false, value: '' },
+  description: { apply: false, value: '' },
+  maxClients: { apply: false, limited: true, value: '10' },
+  codec: { apply: false, value: '4' },
+  codecQuality: { apply: false, value: '7' },
+  talkPower: { apply: false, value: '0' },
+  permanent: { apply: false, value: true },
+};
 
 interface ChannelNode {
   cid: number;
@@ -331,12 +343,11 @@ export default function Channels() {
   });
 
   const [showBulkEdit, setShowBulkEdit] = useState(false);
-  const [bulkEdit, setBulkEdit] = useState({
-    codec: { apply: false, value: '4' },
-    codecQuality: { apply: false, value: '7' },
-    talkPower: { apply: false, value: '0' },
-    permanent: { apply: false, value: true },
-  });
+  const [bulkEdit, setBulkEdit] = useState(BULK_EDIT_START);
+  const topicBytes = utf8Length(bulkEdit.topic.value);
+  const topicTooLong = bulkEdit.topic.apply && topicBytes > CHANNEL_TOPIC_MAX_BYTES;
+  const descriptionTooLong = bulkEdit.description.apply && utf8Length(bulkEdit.description.value) > CHANNEL_DESCRIPTION_MAX_BYTES;
+  const maxClientsInvalid = bulkEdit.maxClients.apply && bulkEdit.maxClients.limited && !/^\d{1,9}$/.test(bulkEdit.maxClients.value);
   const [bulkEditPending, setBulkEditPending] = useState(false);
   // Extra channel permissions for the selected channels (#526): filled fields are written to each
   const [bulkPerms, setBulkPerms] = useState<ChannelPermValues>({});
@@ -418,6 +429,13 @@ export default function Channels() {
 
   const handleBulkEditSave = async () => {
     const data: any = {};
+    if (bulkEdit.topic.apply) data.channel_topic = bulkEdit.topic.value;
+    if (bulkEdit.description.apply) data.channel_description = bulkEdit.description.value;
+    if (bulkEdit.maxClients.apply) {
+      // TeamSpeak ignores the number as long as the channel is flagged as unlimited.
+      data.channel_flag_maxclients_unlimited = bulkEdit.maxClients.limited ? 0 : 1;
+      if (bulkEdit.maxClients.limited) data.channel_maxclients = Number(bulkEdit.maxClients.value);
+    }
     if (bulkEdit.codec.apply) data.channel_codec = Number(bulkEdit.codec.value);
     if (bulkEdit.codecQuality.apply) data.channel_codec_quality = Number(bulkEdit.codecQuality.value);
     if (bulkEdit.talkPower.apply) data.channel_needed_talk_power = Number(bulkEdit.talkPower.value);
@@ -520,7 +538,7 @@ export default function Channels() {
 
   // A single ticked channel gets the full dialog with its current values, the bulk one starts empty (#598)
   const handleEditSelected = () => {
-    if (selected.size !== 1) { setShowBulkEdit(true); return; }
+    if (selected.size !== 1) { setBulkEdit(BULK_EDIT_START); setBulkPerms({}); setShowBulkEdit(true); return; }
     const [cid] = selected;
     const channel = (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid);
     setEditTarget({ cid, channel_name: channel?.channel_name ?? `#${cid}` });
@@ -660,6 +678,43 @@ export default function Channels() {
           </DialogHeader>
           <p className="text-[11px] text-muted-foreground">{t('pages.channels.bulkEditHint')}</p>
           <div className="space-y-3">
+            <div className="flex items-start gap-2">
+              <Checkbox className="mt-2" aria-label={t('components.editChannelDialog.topic')} checked={bulkEdit.topic.apply} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, topic: { ...bulkEdit.topic, apply: !!v } })} />
+              <Label className="text-xs w-28 mt-2.5">{t('components.editChannelDialog.topic')}</Label>
+              <div className="flex-1 min-w-0">
+                <Input className="h-8 text-xs" placeholder={t('pages.channels.emptyClears')} disabled={!bulkEdit.topic.apply} aria-label={t('components.editChannelDialog.topic')}
+                  value={bulkEdit.topic.value} onChange={(e) => setBulkEdit({ ...bulkEdit, topic: { ...bulkEdit.topic, value: e.target.value } })} />
+                {topicTooLong && <p className="text-[11px] text-destructive mt-1">{t('common.tooLongBytes', { bytes: topicBytes, max: CHANNEL_TOPIC_MAX_BYTES })}</p>}
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <Checkbox className="mt-2" aria-label={t('common.description')} checked={bulkEdit.description.apply} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, description: { ...bulkEdit.description, apply: !!v } })} />
+              <Label className="text-xs w-28 mt-2.5">{t('common.description')}</Label>
+              <div className="flex-1 min-w-0">
+                <TeamSpeakTextField label={t('common.description')} value={bulkEdit.description.value} onChange={(value) => setBulkEdit({ ...bulkEdit, description: { ...bulkEdit.description, value } })}
+                  maxBytes={CHANNEL_DESCRIPTION_MAX_BYTES} rows={3} placeholder={t('pages.channels.emptyClears')} disabled={!bulkEdit.description.apply} />
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <Checkbox className="mt-2" aria-label={t('components.editChannelDialog.maxClients')} checked={bulkEdit.maxClients.apply} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, maxClients: { ...bulkEdit.maxClients, apply: !!v } })} />
+              <Label className="text-xs w-28 mt-2.5">{t('components.editChannelDialog.maxClients')}</Label>
+              <div className="flex-1 min-w-0">
+                <div className="flex gap-2">
+                  <Select value={bulkEdit.maxClients.limited ? 'limited' : 'unlimited'} onValueChange={(v) => setBulkEdit({ ...bulkEdit, maxClients: { ...bulkEdit.maxClients, limited: v === 'limited' } })} disabled={!bulkEdit.maxClients.apply}>
+                    <SelectTrigger className="h-8 text-xs flex-1" aria-label={t('components.editChannelDialog.maxClients')}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="limited">{t('components.editChannelDialog.limited')}</SelectItem>
+                      <SelectItem value="unlimited">{t('components.editChannelDialog.unlimited')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {bulkEdit.maxClients.limited && (
+                    <Input type="number" min={0} className="h-8 text-xs flex-1" disabled={!bulkEdit.maxClients.apply} aria-label={t('components.editChannelDialog.maxClients')}
+                      value={bulkEdit.maxClients.value} onChange={(e) => setBulkEdit({ ...bulkEdit, maxClients: { ...bulkEdit.maxClients, value: e.target.value } })} />
+                  )}
+                </div>
+                {maxClientsInvalid && <p className="text-[11px] text-destructive mt-1">{t('pages.channels.invalidMaxClients')}</p>}
+              </div>
+            </div>
             <div className="flex items-center gap-2">
               <Checkbox checked={bulkEdit.codec.apply} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, codec: { ...bulkEdit.codec, apply: !!v } })} />
               <Label className="text-xs w-28">{t('pages.channels.codec')}</Label>
@@ -688,6 +743,7 @@ export default function Channels() {
               <Label className="text-xs w-28">{t('pages.channels.permanent')}</Label>
               <Switch checked={bulkEdit.permanent.value} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, permanent: { ...bulkEdit.permanent, value: v } })} disabled={!bulkEdit.permanent.apply} />
             </div>
+            {bulkEdit.permanent.apply && !bulkEdit.permanent.value && <p className="text-xs text-destructive" role="alert">{t('pages.channels.notPermanentWarning')}</p>}
             {canPerms && (
               <ChannelPermsSection values={bulkPerms} onChange={setBulkPerms} disabled={bulkEditPending}
                 hint={t('components.channelPerms.bulkHint')} />
@@ -697,7 +753,7 @@ export default function Channels() {
             <Button variant="outline" onClick={() => setShowBulkEdit(false)}>{t('common.cancel')}</Button>
             <Button
               onClick={handleBulkEditSave}
-              disabled={bulkEditPending || !channelPermsValid(bulkPerms) || !(bulkEdit.codec.apply || bulkEdit.codecQuality.apply || bulkEdit.talkPower.apply || bulkEdit.permanent.apply
+              disabled={bulkEditPending || !channelPermsValid(bulkPerms) || topicTooLong || descriptionTooLong || maxClientsInvalid || !(Object.values(bulkEdit).some((f) => f.apply)
                 || (canPerms && CHANNEL_EXTRA_PERMS.some((p) => bulkPerms[p]?.trim())))}
             >
               {t('common.save')}

@@ -201,7 +201,8 @@ function References({ refs }: { refs: SnapshotGroupReference[] }) {
   );
 }
 
-export function ResultView({ result }: { result: SnapshotRestoreResult }) {
+/** `fromFile`: out of a server template, whose numbers are no ids of a server. */
+export function ResultView({ result, fromFile = false }: { result: SnapshotRestoreResult; fromFile?: boolean }) {
   const { t } = useTranslation();
   const created = result.outcomes.filter((o) => o.status === 'created');
   const skipped = result.outcomes.filter((o) => o.status === 'skipped');
@@ -215,14 +216,14 @@ export function ResultView({ result }: { result: SnapshotRestoreResult }) {
           <h3 className="font-medium">{t('pages.snapshotCompare.restore.createdHeading', { count: created.length })}</h3>
           {created.map((o) => (
             <div key={`${o.kind}:${o.oldId}`} className="rounded-md border border-border p-3 space-y-1" data-testid="restore-created">
-              <p><span className="font-medium">{o.createdAs ?? o.name}</span> <span className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.idMap', { oldId: o.oldId, newId: o.newId })}</span></p>
+              <p><span className="font-medium">{o.createdAs ?? o.name}</span> <span className="text-xs text-muted-foreground">{fromFile ? `#${o.newId}` : t('pages.snapshotCompare.restore.idMap', { oldId: o.oldId, newId: o.newId })}</span></p>
               <p className="text-xs text-muted-foreground">
                 {t('pages.snapshotCompare.restore.permsSet', { count: o.permissions - (o.permFailures?.filter((f) => f.perm !== '*').length ?? 0), total: o.permissions })}
                 {o.members?.added !== undefined && o.members.inSnapshot > 0 && ` ·${t('pages.snapshotCompare.restore.membersResult', { added: o.members.added, missing: o.members.missing, failed: o.members.failed })}`}
               </p>
               {o.password === 'none' && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.passwordNone')}</p>}
               {o.password === 'set' && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.passwordSet')}</p>}
-              {o.defaultDropped && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
+              {o.defaultDropped && !fromFile && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
               {o.permFailures && (
                 <ul className="text-xs text-destructive list-disc pl-5">
                   {o.permFailures.map((f) => <li key={f.perm}><span className="font-mono">{f.perm}</span>: {f.message}</li>)}
@@ -236,7 +237,7 @@ export function ResultView({ result }: { result: SnapshotRestoreResult }) {
         <section className="space-y-1" data-testid="restore-skipped">
           <h3 className="font-medium">{t('pages.snapshotCompare.restore.skippedHeading', { count: skipped.length })}</h3>
           <ul className="list-disc pl-5">
-            {skipped.map((o) => <li key={`${o.kind}:${o.oldId}`}>{o.createdAs ?? o.name} (#{o.oldId}): {t(`pages.snapshotCompare.restore.status.skipped-${o.reason}`)}</li>)}
+            {skipped.map((o) => <li key={`${o.kind}:${o.oldId}`}>{o.createdAs ?? o.name}{!fromFile && ` (#${o.oldId})`}: {t(`pages.snapshotCompare.restore.status.skipped-${o.reason}`)}</li>)}
           </ul>
         </section>
       )}
@@ -244,7 +245,7 @@ export function ResultView({ result }: { result: SnapshotRestoreResult }) {
         <section className="space-y-1">
           <h3 className="font-medium text-destructive">{t('pages.snapshotCompare.restore.failedHeading', { count: failed.length })}</h3>
           <ul className="list-disc pl-5">
-            {failed.map((o) => <li key={`${o.kind}:${o.oldId}`}>{o.name} (#{o.oldId}): {o.message}</li>)}
+            {failed.map((o) => <li key={`${o.kind}:${o.oldId}`}>{o.name}{!fromFile && ` (#${o.oldId})`}: {o.message}</li>)}
           </ul>
         </section>
       )}

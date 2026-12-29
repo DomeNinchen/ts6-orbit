@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -9,7 +8,6 @@ import { ArrowLeft, ArrowRight, ArrowRightLeft, SearchCheck } from 'lucide-react
 import { serversApi } from '@/api/servers.api';
 import { useServerStore } from '@/stores/server.store';
 import { useServers, useVirtualServers } from '@/hooks/use-servers';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -21,19 +19,17 @@ import { COMPARE_VIEW, CompareResult } from '@/components/snapshot/CompareResult
 import { ResultView } from '@/components/snapshot/RestoreGroupsDialog';
 import { OtherServerPicker, serverLabel, SnapshotFileButton, type OtherServer, type SnapshotFile } from '@/components/snapshot/SnapshotSource';
 import { StoredIds, storedIdsKey } from '@/components/snapshot/StoredIds';
+import { NameList, Passwords, RightsView, Section, type PasswordChoices } from '@/components/snapshot/TransferParts';
+import { keyOf, pathOf } from '@/lib/transfer-outcomes';
 import { errorReason } from '@/lib/ts-errors';
 
 const KINDS: SnapshotObjectKind[] = ['serverGroup', 'channelGroup', 'channel'];
 const nameMax = (k: SnapshotObjectKind) => (k === 'channel' ? CHANNEL_NAME_MAX : GROUP_NAME_MAX);
-const keyOf = (o: SnapshotRestoreOutcome) => `${o.kind}:${o.oldId}`;
 
 /** What was decided for the objects of the source, by keyOf(). */
-interface Choices {
+interface Choices extends PasswordChoices {
   /** Taken names: create it under this one as well. */
   names: Record<string, string>;
-  passwords: Record<string, string>;
-  /** Channels that deliberately come over without the password they had. */
-  open: Record<string, boolean>;
 }
 const NO_CHOICES: Choices = { names: {}, passwords: {}, open: {} };
 
@@ -224,21 +220,6 @@ function MigrationPage({ configId, sid }: { configId: number; sid: number }) {
   );
 }
 
-function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm font-medium break-words">{title}</CardTitle></CardHeader>
-      <CardContent className="space-y-3">{children}</CardContent>
-    </Card>
-  );
-}
-
-/** "Lobby / Team": where a channel sits in the source; a group's name as it is. */
-function pathOf(all: SnapshotRestoreOutcome[], o: SnapshotRestoreOutcome, name = o.createdAs ?? o.name): string {
-  const parent = o.kind === 'channel' && o.parentOldId ? all.find((p) => p.kind === 'channel' && p.oldId === o.parentOldId) : undefined;
-  return parent ? `${pathOf(all, parent)} / ${name}` : name;
-}
-
 /** What the connection may not do, and what stays behind. */
 function CheckView({ check, coming }: { check: SnapshotMigrateCheck; coming: SnapshotRestoreOutcome[] }) {
   const { t } = useTranslation();
@@ -252,27 +233,7 @@ function CheckView({ check, coming }: { check: SnapshotMigrateCheck; coming: Sna
   ] as const;
   return (
     <>
-      <div className="space-y-1 text-sm" data-testid="migrate-rights">
-        <h3 className="font-medium">{t('pages.serverMigration.rights.title')}</h3>
-        {check.missingRights.length > 0 && (
-          <>
-            <p className="text-amber-800 dark:text-amber-500">{t('pages.serverMigration.rights.missing')}</p>
-            <ul className="list-disc pl-5 text-xs">
-              {check.missingRights.map((r) => (
-                <li key={r.perm}><span className="font-mono break-all">{r.perm}</span>{r.perm.startsWith('i_') && ` (${t('pages.serverMigration.rights.value', { need: r.need, has: r.has })})`}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {check.rightsUnknown && <p className="text-amber-800 dark:text-amber-500">{t('pages.serverMigration.rights.unknown')}</p>}
-        {check.cannotGive.length > 0 && (
-          <details data-testid="migrate-cannot-give">
-            <summary className="cursor-pointer text-amber-800 dark:text-amber-500">{t('pages.serverMigration.rights.cannotGive', { count: check.cannotGive.length })}</summary>
-            <p className="mt-1 text-xs font-mono break-words text-muted-foreground">{check.cannotGive.join(', ')}</p>
-          </details>
-        )}
-        {!check.rightsUnknown && check.missingRights.length + check.cannotGive.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.rights.ok')}</p>}
-      </div>
+      <RightsView check={check} />
       <div className="space-y-1 text-sm" data-testid="migrate-left-out">
         <h3 className="font-medium">{t('pages.serverMigration.leftOut.title')}</h3>
         <ul className="list-disc pl-5 text-xs text-muted-foreground">
@@ -281,20 +242,6 @@ function CheckView({ check, coming }: { check: SnapshotMigrateCheck; coming: Sna
         </ul>
       </div>
     </>
-  );
-}
-
-function NameList({ kind, items, all }: { kind: SnapshotObjectKind; items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[] }) {
-  const { t } = useTranslation();
-  const title = t(`pages.serverMigration.create.${kind}`, { count: items.length });
-  if (items.length === 0) return <p className="text-sm text-muted-foreground">{title}</p>;
-  return (
-    <details>
-      <summary className="cursor-pointer text-sm">{title}</summary>
-      <ul className="list-disc pl-5 mt-1 text-xs text-muted-foreground">
-        {items.map((o) => <li key={keyOf(o)} className="break-words">{pathOf(all, o)}</li>)}
-      </ul>
-    </details>
   );
 }
 
@@ -333,46 +280,5 @@ function NameTaken({ items, all, names, checked, onChange, disabled }: {
         })}
       </ul>
     </details>
-  );
-}
-
-/** TeamSpeak keeps only a hash of a channel password: each channel needs a new one, or comes over deliberately without. */
-function Passwords({ items, all, choices, onChange, disabled }: {
-  items: SnapshotRestoreOutcome[]; all: SnapshotRestoreOutcome[]; choices: Choices; onChange: (f: (c: Choices) => Choices) => void; disabled: boolean;
-}) {
-  const { t } = useTranslation();
-  const [common, setCommon] = useState('');
-  return (
-    <Section title={t('pages.serverMigration.passwords.title')}>
-      <p className="text-xs text-muted-foreground">{t('pages.serverMigration.passwords.description')}</p>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="space-y-1 w-full sm:w-64">
-          <Label htmlFor="migrate-pw-all" className="text-xs">{t('pages.serverMigration.passwords.common')}</Label>
-          <Input id="migrate-pw-all" type="password" autoComplete="new-password" value={common} disabled={disabled} onChange={(e) => setCommon(e.target.value)} />
-        </div>
-        <Button variant="outline" disabled={disabled || common === ''} data-testid="migrate-pw-apply"
-          onClick={() => onChange((c) => ({ ...c, passwords: { ...c.passwords, ...Object.fromEntries(items.filter((o) => !c.open[keyOf(o)]).map((o) => [keyOf(o), common])) } }))}>
-          {t('pages.serverMigration.passwords.apply')}
-        </Button>
-      </div>
-      <ul className="space-y-3">
-        {items.map((o) => {
-          const key = keyOf(o);
-          return (
-            <li key={key} className="space-y-1" data-testid="migrate-password">
-              <Label htmlFor={`pw-${key}`} className="text-xs break-words">{pathOf(all, o)}</Label>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Input id={`pw-${key}`} className="w-full sm:w-64" type="password" autoComplete="new-password" disabled={disabled || choices.open[key]} value={choices.open[key] ? '' : choices.passwords[key] ?? ''}
-                  onChange={(e) => onChange((c) => ({ ...c, passwords: { ...c.passwords, [key]: e.target.value } }))} />
-                <span className="flex items-center gap-2">
-                  <Checkbox id={`open-${key}`} aria-label={`${t('pages.serverMigration.passwords.without')}: ${pathOf(all, o)}`} checked={!!choices.open[key]} disabled={disabled} onCheckedChange={(v) => onChange((c) => ({ ...c, open: { ...c.open, [key]: v === true } }))} />
-                  <Label htmlFor={`open-${key}`} className="text-xs font-normal">{t('pages.serverMigration.passwords.without')}</Label>
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
   );
 }

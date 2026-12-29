@@ -15,6 +15,15 @@ export const fieldValue = (t: TFunction, field: string, v: string): string => (
   /_flag_|_log_|_enabled$|_only$/.test(field) && /^[01]$/.test(v) ? t(v === '1' ? 'common.on' : 'common.off')
     : v !== '' ? v : t(field === 'parent' ? 'pages.snapshotCompare.topLevel' : field === 'below' ? 'pages.snapshotCompare.first' : 'pages.snapshotCompare.empty'));
 
+/** What a permission or field is set to. */
+export function changeValue(t: TFunction, o: Pick<SnapshotResetOutcome, 'key' | 'to'>): string {
+  if (o.to === null) return t('pages.snapshotCompare.reset.remove');
+  if (typeof o.to === 'string') return fieldValue(t, o.key, o.to);
+  const p = o.to as SnapshotPermValue;
+  const flags = [p.negated && t('pages.snapshotCompare.negated'), p.skip && t('pages.snapshotCompare.skip')].filter(Boolean);
+  return flags.length ? `${p.value} (${flags.join(', ')})` : String(p.value);
+}
+
 /**
  * Sets the ticked permissions and fields of groups and channels that still exist back to the snapshot
  * of the "before" side: preview first, a backup before, then the result per item.
@@ -51,13 +60,6 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
   };
 
   const fieldLabel = (f: string) => t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f });
-  const valueOf = (o: SnapshotResetOutcome) => {
-    if (o.to === null) return t('pages.snapshotCompare.reset.remove');
-    if (typeof o.to === 'string') return fieldValue(t, o.key, o.to);
-    const p = o.to as SnapshotPermValue;
-    const flags = [p.negated && t('pages.snapshotCompare.negated'), p.skip && t('pages.snapshotCompare.skip')].filter(Boolean);
-    return flags.length ? `${p.value} (${flags.join(', ')})` : String(p.value);
-  };
   const lines = phase === 'done' ? result?.resets ?? [] : preview ?? [];
   const variant = (s: SnapshotResetOutcome['status']) => (s === 'ok' || s === 'ready' ? 'success' : s === 'failed' ? 'destructive' : 'warning');
 
@@ -78,7 +80,7 @@ export function ResetDialog({ configId, sid, source, items, onClose }: {
               <Badge variant={variant(o.status)}>{t(`pages.snapshotCompare.reset.status.${o.status === 'skipped' ? `skipped-${o.reason}` : o.status}`)}</Badge>
               <span className="text-xs text-muted-foreground">{t(`pages.snapshotCompare.kinds.${o.kind}`)} {o.name} #{o.id}</span>
               <span className={o.item === 'perm' ? 'font-mono text-xs' : 'text-xs'}>{o.item === 'perm' ? o.key : fieldLabel(o.key)}</span>
-              {o.status !== 'skipped' && <span className="text-xs">→ {valueOf(o)}</span>}
+              {o.status !== 'skipped' && <span className="text-xs">→ {changeValue(t, o)}</span>}
               {o.message && <span className="w-full text-xs text-destructive">{o.message}</span>}
             </li>
           ))}

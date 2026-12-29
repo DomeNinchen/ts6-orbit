@@ -9,11 +9,12 @@ export const BULK_MAX = 500;
  * already-there) or a skip TeamSpeak reports for the client database (online = connected profile,
  * no-value = nothing to ban by), or a target that does not exist (not-found: an icon not in the pool, an unknown profile).
  * changed: only when a bulk action is taken back - the target is no longer how that action left it.
+ * server-stopped: a message to a virtual server that is not running.
  * The second line: bringing objects back from a snapshot and switching places to their new id
  * (SnapshotRestoreOutcome, SnapshotSwitchOutcome).
  */
 export const BULK_SKIP_REASONS = [
-  'protected', 'not-connected', 'already-there', 'online', 'no-value', 'not-found', 'changed',
+  'protected', 'not-connected', 'already-there', 'online', 'no-value', 'not-found', 'changed', 'server-stopped',
   'name-taken', 'still-exists', 'already-restored', 'ambiguous', 'invalid-name', 'parent-missing', 'password-undecided', 'no-new-id', 'gone', 'taken', 'several-servers', 'by-hand', 'not-allowed',
 ] as const;
 export type BulkSkipReason = (typeof BULK_SKIP_REASONS)[number];

@@ -53,29 +53,34 @@ export function OtherServerPicker({ id, value, onChange }: { id: string; value: 
   );
 }
 
-
-/** Chooses a snapshot file and reads it in the browser; `onFile` gets it, or null and what is wrong with it. */
-export function SnapshotFileButton({ id, file, onFile }: { id: string; file: SnapshotFile | null; onFile: (file: SnapshotFile | null, error: string | null) => void }) {
-  const { t } = useTranslation();
+/** Chooses a JSON file and reads it in the browser; `onFile` gets what is in it, or null when it is no JSON. */
+export function JsonFileButton({ id, label, onFile, disabled }: { id: string; label: string; onFile: (name: string, json: any) => void; disabled?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    try {
-      const json = JSON.parse(await f.text());
-      if (typeof json?.data !== 'string' || json.version === undefined) throw new Error();
-      onFile({ name: f.name, snapshot: { version: json.version, data: json.data } }, null);
-    } catch {
-      onFile(null, t('pages.misc.notValidSnapshot'));
-    }
+    let json: unknown = null;
+    try { json = JSON.parse(await f.text()); } catch { /* the caller says what it wants */ }
+    onFile(f.name, json);
   };
   return (
     <div className="space-y-1">
-      <Button variant="outline" onClick={() => input.current?.click()} data-testid={`${id}-file`}>
-        <Upload className="h-4 w-4 mr-1" /> {file ? file.name : t('pages.snapshotCompare.pickFile')}
+      <Button variant="outline" onClick={() => input.current?.click()} disabled={disabled} className="max-w-full" data-testid={`${id}-file`}>
+        <Upload className="h-4 w-4 mr-1" /> <span className="truncate">{label}</span>
       </Button>
       <input ref={input} type="file" accept="application/json,.json" hidden onChange={pick} />
     </div>
+  );
+}
+
+/** The same for a snapshot; `onFile` gets it, or null and what is wrong with it. */
+export function SnapshotFileButton({ id, file, onFile }: { id: string; file: SnapshotFile | null; onFile: (file: SnapshotFile | null, error: string | null) => void }) {
+  const { t } = useTranslation();
+  return (
+    <JsonFileButton id={id} label={file ? file.name : t('pages.snapshotCompare.pickFile')} onFile={(name, json) => {
+      if (typeof json?.data !== 'string' || json.version === undefined) onFile(null, t('pages.misc.notValidSnapshot'));
+      else onFile({ name, snapshot: { version: json.version, data: json.data } }, null);
+    }} />
   );
 }
