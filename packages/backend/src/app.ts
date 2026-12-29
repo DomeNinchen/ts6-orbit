@@ -53,6 +53,7 @@ import { radioStationRoutes } from './routes/radio-stations.routes.js';
 import { radioLibraryRoutes } from './routes/radio-library.routes.js';
 import { musicRequestRoutes } from './routes/music-requests.routes.js';
 import { commandPermissionRoutes } from './routes/command-permissions.routes.js';
+import { musicBlocklistRoutes } from './routes/music-blocklist.routes.js';
 import { widgetPublicRoutes } from './routes/widget-public.routes.js';
 import { widgetRoutes } from './routes/widget.routes.js';
 import { setupRoutes } from './routes/setup.routes.js';
@@ -338,6 +339,7 @@ export function createApp(): Express {
   serverScoped('console', consoleRoutes);
   serverScoped('instance', instanceRoutes);
   serverScoped('command-permissions', commandPermissionRoutes, [{ method: 'GET', path: '/', permission: 'music.manage' }]);
+  serverScoped('music-blocklist', musicBlocklistRoutes, [{ method: 'GET', path: '/', permission: 'music.manage' }]);
   serverScoped('dashboard-overview', dashboardOverviewRoutes, [{ method: 'GET', path: '/', permission: 'server.view' }]);
   serverScoped('vs/:sid/dashboard', dashboardRoutes, [
     { method: 'GET', path: '/', permission: 'server.view' },

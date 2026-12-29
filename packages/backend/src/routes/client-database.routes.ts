@@ -484,10 +484,18 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
     await backupBeforeDeleting(req, cldbids.length);
 
     const result: ClientDbDeleteResult = { deleted: [], online: [], failed: [] };
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const serverConfigId = parseInt(String(req.params.configId));
+    // Favorites (#704) are kept per unique ID, which only a profile that still exists can tell.
+    // shortcut: they count for the whole connection, so they also go when the client still exists on another of its virtual servers
+    const hasFavorites = await prisma.musicFavorite.count({ where: { serverConfigId } }) > 0;
+    const uids: string[] = [];
     for (const cldbid of cldbids) {
       try {
+        const [profile] = hasFavorites ? rows(await client.execute(sid, 'clientdbinfo', { cldbid })) : [];
         await client.executePost(sid, 'clientdbdelete', { cldbid });
         result.deleted.push(cldbid);
+        if (profile?.client_unique_identifier) uids.push(String(profile.client_unique_identifier));
       } catch (err) {
         if (isTsError(err, ERR_CLIENT_ONLINE)) result.online.push(cldbid);
         else if (isTsRefusal(err)) result.failed.push({ cldbid, message: err.message, code: err.code });
@@ -496,9 +504,11 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
     }
     // The rank system keeps nothing of a deleted profile (his decision 11).
     if (result.deleted.length) {
-      const where = { serverConfigId: parseInt(String(req.params.configId)), sid, cldbid: { in: result.deleted } };
-      const prisma = req.app.locals.prisma as PrismaClient;
-      await prisma.$transaction([prisma.rankMember.deleteMany({ where }), prisma.rankAdjustment.deleteMany({ where })]);
+      const where = { serverConfigId, sid, cldbid: { in: result.deleted } };
+      await prisma.$transaction([
+        prisma.rankMember.deleteMany({ where }), prisma.rankAdjustment.deleteMany({ where }),
+        prisma.musicFavorite.deleteMany({ where: { serverConfigId, uid: { in: uids } } }),
+      ]);
     }
     res.locals.bulkOutcomes = clientDbDeleteToBulk(result); // one change-log entry with the result list
     res.json(result);

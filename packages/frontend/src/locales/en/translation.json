@@ -177,11 +177,15 @@
       "rank": {
         "name": "Rank",
         "description": "Users see their own active time, their tier and how far it is to the next one; optionally the top 10."
+      },
+      "favorites": {
+        "name": "Favorites",
+        "description": "Users see the titles they saved in chat with !fav, and play them on a music bot of this server."
       }
     },
     "privacy": {
       "title": "Privacy",
-      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
+      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
     },
     "footer": {
       "label": "Operator information",
@@ -254,6 +258,26 @@
       "leaderboard": "Top 10",
       "leaderboardEmpty": "Nobody has counted time yet.",
       "you": "you"
+    },
+    "favorites": {
+      "intro": "The titles you saved in chat with !fav while a music bot was playing them. !playfav and the number plays one from the chat.",
+      "none": "You have no favorites yet. Write !fav to a music bot while it plays something you like.",
+      "bot": "Play on",
+      "nowPlaying": "Playing now: {{title}}. Your title is put in the queue.",
+      "idle": "Nothing is playing. Your title starts right away.",
+      "noBots": "No music bot is connected right now.",
+      "mayNotPlay": "Your server groups may not request music. You can still look at your list and delete titles.",
+      "play": "Play {{title}}",
+      "delete": "Delete {{title}}",
+      "deleteTitle": "Delete this favorite?",
+      "deleteText": "{{title}} is removed from your list. To get it back, save it again with !fav while it plays.",
+      "playing": "Now playing: {{title}}",
+      "queued": "In the queue at position {{position}}: {{title}}",
+      "deleted": "Deleted: {{title}}",
+      "errors": {
+        "gone": "This title is no longer in your list.",
+        "botGone": "This music bot is not connected any more. Choose another one."
+      }
     }
   },
   "pages": {
@@ -5805,6 +5829,8 @@
         "addedToQueue": "Added to queue",
         "enqueueFailed": "Failed to enqueue",
         "playlistLoaded": "Playlist loaded",
+        "playlistBlocked_one": "{{count}} blocked title was left out.",
+        "playlistBlocked_other": "{{count}} blocked titles were left out.",
         "loadPlaylistFailed": "Failed to load playlist",
         "namePlaceholder": "My Music Bot",
         "botsCount_one": "{{count}} music bot",
@@ -5963,7 +5989,7 @@
         "adminBypassGroups": "Admin Bypass Groups",
         "adminBypassHint": "Members of any group checked here can use every chat command below, regardless of its individual restriction.",
         "noWebQueryTitle": "No WebQuery access on this connection",
-        "noWebQueryHint": "Without a WebQuery API key the bot cannot look up a sender's server groups, so groups cannot be assigned here. The commands open to everyone (!play, !stream, !np) work for all users; every other command stays refused.",
+        "noWebQueryHint": "Without a WebQuery API key the bot cannot look up a sender's server groups, so groups cannot be assigned here. The commands open to everyone (!play, !stream, !np, !voteskip, !fav) work for all users; every other command stays refused.",
         "chatCommandPermissions": "Chat Command Permissions",
         "everyone": "Everyone",
         "noGroupAssigned": "No group assigned - unusable",
@@ -7982,7 +8008,13 @@
       "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
       "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
       "hiddenBots_one": "a music bot on another virtual server",
-      "hiddenBots_other": "{{count}} music bots on other virtual servers"
+      "hiddenBots_other": "{{count}} music bots on other virtual servers",
+      "musicBlockedWord": "This title is blocked on this server: it contains the blocked word \"{{detail}}\".",
+      "musicBlockedDomain": "This title is blocked on this server: it comes from the blocked site {{detail}}.",
+      "musicBlockedChannel": "This title is blocked on this server: it comes from the blocked channel \"{{detail}}\".",
+      "musicBlockedUrl": "This link is blocked on this server.",
+      "requestLimit": "You have reached the request limit of this bot. Next one possible in {{detail}} min.",
+      "queueLimit": "At most {{detail}} of your titles may wait in this bot's queue. Wait until one has played."
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

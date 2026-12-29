@@ -3,6 +3,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import type { QueueItem } from '../voice/playlist/queue.js';
+import { loadBlocklist, NO_BLOCKLIST, songFacts, stationFacts } from '../voice/music-blocklist.js';
 import type { RankSystemService } from '../utils/rank-system.js';
 import { ExecutionContext, MissingVariableError, VariableTypeError, storedList, type RunHandle } from './context.js';
 import type { WebSocketServer } from 'ws';
@@ -1877,12 +1878,15 @@ export class FlowRunner {
       }
     };
 
+    const blocklist = bot ? await loadBlocklist(this.prisma, bot.currentConfig.serverConfigId) : NO_BLOCKLIST;
+
     const stationId = await idOf(data.radioStationId);
     if (stationId) {
       if (!bot) return;
       // Only a station of the bot's own server, like the autoplay picker
       const station = await this.prisma.radioStation.findFirst({ where: { id: stationId, serverConfigId: bot.currentConfig.serverConfigId } });
       if (!station) throw new Error(`Voice Play: radio station ${stationId} not found on the bot's server`);
+      blocklist.check(stationFacts(station));
       const item: QueueItem = { id: `radio_${station.id}`, title: station.name, artist: station.genre ?? 'Radio', filePath: '', source: 'radio', streamUrl: station.url };
       if (switchMode) bot.switchSchedule({ station: item });
       else await bot.playStream(item);
@@ -1896,7 +1900,11 @@ export class FlowRunner {
         include: { songs: { include: { song: true }, orderBy: { position: 'asc' } } },
       });
       if (playlist && bot) {
-        const tracks = playlist.songs.map((ps) => songItem(ps.song));
+        const allowed = playlist.songs.filter((ps) => !blocklist.find(songFacts(ps.song)));
+        const blocked = playlist.songs.length - allowed.length;
+        if (allowed.length === 0 && blocked > 0) blocklist.check(songFacts(playlist.songs[0].song));
+        if (blocked > 0) await this.log(ctx, ctx.run.node ?? null, 'warn', `Voice Play: ${blocked} of ${playlist.songs.length} titles of "${playlist.name}" are blocked on this server and were left out`);
+        const tracks = allowed.map((ps) => songItem(ps.song));
         if (switchMode) bot.switchSchedule({ tracks });
         else { bot.queue.addMany(tracks); startIfIdle(); }
       }
@@ -1907,6 +1915,7 @@ export class FlowRunner {
     if (songId) {
       const song = await this.prisma.song.findUnique({ where: { id: songId } });
       if (song && bot) {
+        blocklist.check(songFacts(song));
         if (switchMode) bot.switchSchedule({ tracks: [songItem(song)] });
         else { bot.queue.add(songItem(song)); startIfIdle(); }
       }

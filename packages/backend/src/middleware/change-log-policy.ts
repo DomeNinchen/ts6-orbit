@@ -48,7 +48,7 @@ export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   // taking a bulk action back (R9 stage 4)
   'bulk-undo',
   // under /servers/:configId/
-  'virtual-servers', 'console', 'instance', 'command-permissions', 'music-library', 'radio-stations', 'music-requests',
+  'virtual-servers', 'console', 'instance', 'command-permissions', 'music-blocklist', 'music-library', 'radio-stations', 'music-requests',
   // the connection itself (add, edit, delete, identity, bot-identity, global message)
   'servers',
   // top-level mounts
@@ -68,7 +68,7 @@ const AUTH_SESSION_ROUTES: ReadonlySet<string> = new Set(['login', 'login/verify
 
 /** The segment right after /servers/:configId that is its own area rather than a sub-resource of the connection. */
 const SERVER_SCOPED: ReadonlySet<string> = new Set([
-  'virtual-servers', 'console', 'instance', 'command-permissions', 'music-library', 'radio-stations', 'music-requests',
+  'virtual-servers', 'console', 'instance', 'command-permissions', 'music-blocklist', 'music-library', 'radio-stations', 'music-requests',
 ]);
 
 const MUTATING = new Set<string>(UI_CHANGE_METHODS);

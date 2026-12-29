@@ -6,6 +6,7 @@ import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { portalAuth, requirePortalFeature } from '../middleware/portal-auth.js';
 import { portalGroupRoutes } from './portal-groups.routes.js';
 import { portalRankRoutes } from './portal-rank.routes.js';
+import { portalFavoriteRoutes } from './portal-favorites.routes.js';
 import { PortalCodes } from '../utils/portal-codes.js';
 import { endPortalSignIn, issuePortalTokens, refreshPortalTokens } from '../utils/portal-auth.js';
 import {
@@ -37,6 +38,8 @@ export const portalCodes = new PortalCodes();
 portalRoutes.use('/groups', portalAuth, requirePortalFeature('groups'), portalGroupRoutes);
 // Roadmap #39: the own rank progress, and the top 10 when the admin allows it.
 portalRoutes.use('/rank', portalAuth, requirePortalFeature('rank'), portalRankRoutes);
+// Issue #704: the own music favorites, and playing one on a music bot of this virtual server.
+portalRoutes.use('/favorites', portalAuth, requirePortalFeature('favorites'), portalFavoriteRoutes);
 
 const IDENTITY_MAX = 128;
 

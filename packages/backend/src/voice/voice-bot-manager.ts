@@ -16,6 +16,8 @@ import { SidecarClient } from './streaming/sidecar-client.js';
 import { LoudnessBackfill, LoudnessStore } from './audio/loudness.js';
 import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
 import { AppError } from '../middleware/error-handler.js';
+import { virtualServerOfPort } from '../utils/vs-access.js';
+import { loadBlocklist, songFacts, stationFacts } from './music-blocklist.js';
 import { IDENTITY_RAISE_MAX_LEVEL, type BotConnectionInfo, type ClientPlatform, type IdentityRaiseStatus } from '@ts6/common';
 
 /** H8: a bot identity is stored encrypted, bigints as strings. */
@@ -223,6 +225,7 @@ export class VoiceBotManager extends EventEmitter {
   }
 
   private createBotInstance(config: VoiceBotConfig): VoiceBot {
+    config.getVirtualServerId = () => virtualServerOfPort(this.pool, config.serverConfigId, config.serverPort);
     config.getOtherBotClientIds = () => this.otherBotClientIds(config.id);
     config.getLoudnessFilter = (item, targetLufs) => this.loudness.filterFor(item, targetLufs);
     config.getVideoStreamLimits = async () => ({
@@ -371,6 +374,10 @@ export class VoiceBotManager extends EventEmitter {
     normalizeLoudness?: boolean;
     loudnessTargetLufs?: number;
     clientPlatform?: ClientPlatform;
+    requestLimitCount?: number;
+    requestLimitMinutes?: number;
+    requestQueueMax?: number;
+    requestExemptGroups?: string;
     /** Imported identity (#552); without it one is generated. */
     /** Avatar of the bot it was duplicated from (#545). */
     avatar?: { data: Uint8Array<ArrayBuffer>; mimeType: string };
@@ -418,6 +425,10 @@ export class VoiceBotManager extends EventEmitter {
         normalizeLoudness: data.normalizeLoudness,
         loudnessTargetLufs: data.loudnessTargetLufs,
         clientPlatform: data.clientPlatform,
+        requestLimitCount: data.requestLimitCount,
+        requestLimitMinutes: data.requestLimitMinutes,
+        requestQueueMax: data.requestQueueMax,
+        requestExemptGroups: data.requestExemptGroups,
         avatarData: data.avatar?.data,
         avatarMimeType: data.avatar?.mimeType,
       },
@@ -817,11 +828,13 @@ export class VoiceBotManager extends EventEmitter {
 
     const dbBot = await this.prisma.musicBot.findUnique({ where: { id: botId } });
     if (!dbBot || dbBot.autoplayMode === 'none') return;
+    const blocklist = await loadBlocklist(this.prisma, dbBot.serverConfigId);
 
     if (dbBot.autoplayMode === 'song' && dbBot.autoplaySongId) {
       // Only the bot's own server's media (what the autoplay picker offers), whatever id was stored
       const song = await this.prisma.song.findFirst({ where: { id: dbBot.autoplaySongId, serverConfigId: dbBot.serverConfigId } });
       if (!song) return;
+      blocklist.check(songFacts(song));
       const queueItem: QueueItem = {
         id: String(song.id),
         title: song.title,
@@ -836,6 +849,7 @@ export class VoiceBotManager extends EventEmitter {
     } else if (dbBot.autoplayMode === 'radio' && dbBot.autoplayRadioStationId) {
       const station = await this.prisma.radioStation.findFirst({ where: { id: dbBot.autoplayRadioStationId, serverConfigId: dbBot.serverConfigId } });
       if (!station) return;
+      blocklist.check(stationFacts(station));
       const queueItem: QueueItem = {
         id: `radio_${station.id}`,
         title: station.name,
