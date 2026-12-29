@@ -404,6 +404,8 @@ model TsServerConfig {
   radioStations RadioStation[]
   widgets       Widget[]
   musicRequests MusicRequest[]
+  musicBlockEntries MusicBlockEntry[]
+  musicFavorites MusicFavorite[]
   commandPermissions  BotCommandPermission[]
   commandAdminGroups  BotCommandAdminGroup[]
   metricSamples       ServerMetricSample[]
@@ -691,6 +693,13 @@ model MusicBot {
   loudnessTargetLufs     Float         @default(-16)
   // Operating system the bot reports to the server ("Linux" | "Windows"), each with its own signed client version
   clientPlatform         String        @default("Linux")
+  // Music requests per TeamSpeak client (#704), 0 = no limit: at most requestLimitCount in requestLimitMinutes,
+  // and at most requestQueueMax waiting in the queue at once. Web users are not limited.
+  requestLimitCount      Int           @default(0)
+  requestLimitMinutes    Int           @default(10)
+  requestQueueMax        Int           @default(0)
+  // Comma-separated sgids whose members are free of the limits and of the connection's blocklist
+  requestExemptGroups    String        @default("")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -705,6 +714,9 @@ model Song {
   filePath        String
   source          String    @default("local")
   sourceUrl       String?
+  // YouTube channel ("UC...") and its handle ("@..."), for the blocklist; songs from before #704 have neither
+  channelId       String?
+  channelHandle   String?
   fileSize        Int?
   mediaType       String    @default("audio")
   serverConfigId  Int
@@ -713,6 +725,7 @@ model Song {
 
   playlistSongs PlaylistSong[]
   autoplayingBots MusicBot[]
+  favorites     MusicFavorite[]
 }
 
 model Playlist {
@@ -811,6 +824,36 @@ model MusicRequest {
   isLive         Boolean        @default(false)
 
   @@unique([serverConfigId, url])
+}
+
+// Titles and sources that no music bot of the connection plays (#704). Values are stored normalized (voice/music-blocklist.ts).
+model MusicBlockEntry {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  kind           String         // "word" | "domain" | "channel" | "url"
+  value          String
+  createdAt      DateTime       @default(now())
+
+  @@unique([serverConfigId, kind, value])
+}
+
+// A TeamSpeak client's own favorites (#704): either a link or a song of the library.
+model MusicFavorite {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  uid            String
+  // The normalized link or "song:<id>": the same title is saved once
+  key            String
+  title          String
+  artist         String?
+  url            String?
+  songId         Int?
+  song           Song?          @relation(fields: [songId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+
+  @@unique([serverConfigId, uid, key])
 }
 
 model StreamSession {

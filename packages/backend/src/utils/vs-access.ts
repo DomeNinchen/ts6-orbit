@@ -54,6 +54,15 @@ export async function virtualServerPorts(pool: ConnectionPool, serverConfigId: n
 export const cachedSidOfPort = (serverConfigId: number, voicePort: number): number | undefined =>
   portMaps.get(serverConfigId)?.bySidPort.get(voicePort);
 
+/**
+ * The virtual server behind a voice port; undefined when it cannot be told. With a single virtual server it
+ * is that one whatever the port says: a mapped port (Docker, NAT) is not the one TeamSpeak knows.
+ */
+export async function virtualServerOfPort(pool: ConnectionPool, serverConfigId: number, voicePort: number): Promise<number | undefined> {
+  const ports = await virtualServerPorts(pool, serverConfigId).catch(() => null);
+  return ports?.get(voicePort) ?? (ports?.size === 1 ? [...ports.values()][0] : undefined);
+}
+
 /** Whether a non-admin may use a music bot: their grant must cover the virtual server of its voice port. */
 export async function mayUseMusicBot(
   prisma: PrismaClient, pool: ConnectionPool, userId: number, bot: { serverConfigId: number; voicePort: number },

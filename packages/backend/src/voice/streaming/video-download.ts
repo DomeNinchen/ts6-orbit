@@ -137,7 +137,7 @@ function getVideoDurationSec(filePath: string): Promise<number | null> {
   });
 }
 
-function isYtDlpStreamHost(url: string): boolean {
+export function isYtDlpStreamHost(url: string): boolean {
   let hostname: string;
   try {
     hostname = new URL(url).hostname.toLowerCase();

@@ -2,18 +2,20 @@ import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
-import { botNotConnected, VideoStreamLimitError } from '../voice/voice-bot.js';
+import { botNotConnected, VideoStreamLimitError, type VoiceBot } from '../voice/voice-bot.js';
 import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
 import { playerWidgetToken } from './widget-public.routes.js';
 import { MUSIC_DIR } from '../voice/audio/media-dirs.js';
+import { loadBlocklist, songFacts, stationFacts } from '../voice/music-blocklist.js';
+import { allowedVideoSource } from '../voice/music-requests.js';
 import { saveMusicRequest } from '../voice/music-request-history.js';
 import { DESCRIPTION_PLACEHOLDERS } from '../voice/description-template.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LOUDNESS_TARGET_MIN, LOUDNESS_TARGET_MAX } from '../voice/audio/loudness.js';
 import { mayUseMusicBot } from '../utils/vs-access.js';
-import { CLIENT_PLATFORMS, type ClientPlatform } from '@ts6/common';
+import { CLIENT_PLATFORMS, REQUEST_LIMIT_COUNT_MAX, REQUEST_LIMIT_MINUTES_MAX, type ClientPlatform } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
@@ -117,6 +119,10 @@ musicBotRoutes.get('/', async (req: Request, res: Response, next) => {
         normalizeLoudness: b.normalizeLoudness,
         loudnessTargetLufs: b.loudnessTargetLufs,
         clientPlatform: b.clientPlatform,
+        requestLimitCount: b.requestLimitCount,
+        requestLimitMinutes: b.requestLimitMinutes,
+        requestQueueMax: b.requestQueueMax,
+        requestExemptGroups: b.requestExemptGroups,
         hasAvatar: b.avatarData != null,
         uid: manager.getIdentityUid(b.id),
         securityLevel: manager.getIdentityLevel(b.id),
@@ -140,9 +146,11 @@ musicBotRoutes.get('/loudness-status', async (req: Request, res: Response) => {
   res.json(manager.loudnessBackfill.getStatus());
 });
 
-/** The settings a copy (#545) or a template (#556) takes from a bot: no identity, passwords, default channel, playlists or station id. */
+/** The settings a copy (#545) or a template (#556) takes from a bot: no identity, passwords, default channel, exempt groups (they belong to one
+ * virtual server), playlists or station id. */
 const SETTING_KEYS = ['nickname', 'volume', 'descriptionTemplate', 'autoplayMode', 'autoplaySongId', 'idlePauseMinutes', 'voteSkipEnabled', 'voteSkipPercent',
-  'voteSkipMinVotes', 'voteSkipHint', 'fairQueue', 'normalizeLoudness', 'loudnessTargetLufs', 'clientPlatform'] as const;
+  'voteSkipMinVotes', 'voteSkipHint', 'fairQueue', 'normalizeLoudness', 'loudnessTargetLufs', 'clientPlatform',
+  'requestLimitCount', 'requestLimitMinutes', 'requestQueueMax'] as const;
 type BotSettings = Record<(typeof SETTING_KEYS)[number], any>;
 const settingsOf = (bot: any): BotSettings => Object.fromEntries(SETTING_KEYS.map((k) => [k, bot[k] ?? null])) as BotSettings;
 const avatarOf = (bot: any) => (bot.avatarData ? { data: new Uint8Array(bot.avatarData), mimeType: bot.avatarMimeType || 'image/png' } : undefined);
@@ -158,6 +166,7 @@ async function stationOnTarget(prisma: any, station: { name: string; url: string
 /** A new bot (new identity, autoStart off) from copied or template settings. */
 async function createFromSettings(req: Request, settings: BotSettings, avatar: ReturnType<typeof avatarOf>, target: {
   name: string; serverConfigId: number; voicePort: number; autoplayRadioStationId?: number; serverPassword?: string; channelPassword?: string; defaultChannel?: string;
+  requestExemptGroups?: string;
 }) {
   const manager: VoiceBotManager = req.app.locals.voiceBotManager;
   // A song deleted since then: no autoplay song (the bot then starts idle, like after SetNull).
@@ -179,6 +188,10 @@ async function createFromSettings(req: Request, settings: BotSettings, avatar: R
     normalizeLoudness: settings.normalizeLoudness,
     loudnessTargetLufs: settings.loudnessTargetLufs,
     clientPlatform: settings.clientPlatform as ClientPlatform,
+    // Undefined in a template saved before these existed: the defaults
+    requestLimitCount: settings.requestLimitCount,
+    requestLimitMinutes: settings.requestLimitMinutes,
+    requestQueueMax: settings.requestQueueMax,
     avatar,
   });
   if (settings.normalizeLoudness) manager.loudnessBackfill.start();
@@ -304,7 +317,7 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, identity } = req.body;
+    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups, identity } = req.body;
     if (!name || !serverConfigId) throw new AppError(400, 'name and serverConfigId are required');
     // #552: an imported identity, checked before anything is created; without one the bot gets a new identity
     const importedIdentity = identity != null && identity !== '' ? readIdentity(identity) : undefined;
@@ -313,6 +326,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
     requireLoudness(normalizeLoudness, loudnessTargetLufs);
+    requireRequestLimits(requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups);
     if (clientPlatform != null && !CLIENT_PLATFORMS.includes(clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(", ")}`);
     // The ':id' check above cannot cover a bot that does not exist yet
     if (req.user!.role !== 'admin') {
@@ -345,6 +359,10 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
       normalizeLoudness: normalizeLoudness ?? undefined,
       loudnessTargetLufs: loudnessTargetLufs ?? undefined,
       clientPlatform: clientPlatform ?? undefined,
+      requestLimitCount: requestLimitCount ?? undefined,
+      requestLimitMinutes: requestLimitMinutes ?? undefined,
+      requestQueueMax: requestQueueMax ?? undefined,
+      requestExemptGroups: requestExemptGroups ?? undefined,
       identity: importedIdentity,
     });
     if (normalizeLoudness) manager.loudnessBackfill.start();
@@ -378,6 +396,7 @@ musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) 
       channelPassword: sameConnection ? src.channelPassword ?? undefined : undefined,
       // Elsewhere empty: the bot joins the server's default channel
       defaultChannel: sameVirtualServer ? src.defaultChannel ?? undefined : undefined,
+      requestExemptGroups: sameVirtualServer ? src.requestExemptGroups : undefined,
     });
 
     res.status(201).json({
@@ -395,13 +414,14 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
     const id = parseInt(req.params.id as string);
-    const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform } = req.body;
+    const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups } = req.body;
     // The dialog always sends it: an old name it did not change must not block the other settings
     if (nickname != null && nickname !== manager.getBot(id)?.currentConfig.nickname) requireNickname(nickname);
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
     requireLoudness(normalizeLoudness, loudnessTargetLufs);
+    requireRequestLimits(requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups);
     if (clientPlatform != null && !CLIENT_PLATFORMS.includes(clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(", ")}`);
     if (voicePort != null && req.user!.role !== 'admin') {
       // A new port can put the bot on another virtual server; the grant must cover that one too.
@@ -431,6 +451,10 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
         ...(normalizeLoudness != null && { normalizeLoudness }),
         ...(loudnessTargetLufs != null && { loudnessTargetLufs }),
         ...(clientPlatform != null && { clientPlatform }),
+        ...(requestLimitCount != null && { requestLimitCount }),
+        ...(requestLimitMinutes != null && { requestLimitMinutes }),
+        ...(requestQueueMax != null && { requestQueueMax }),
+        ...(requestExemptGroups != null && { requestExemptGroups }),
         ...(descriptionTemplate !== undefined && { descriptionTemplate: descriptionTemplate || null }),
         // The two ID fields are only ever meaningful together with the mode
         // that names them, so clear both whenever the mode changes away from
@@ -640,6 +664,17 @@ function requireVoteSkip(enabled: unknown, percent: unknown, minVotes: unknown, 
   }
 }
 
+/** Request limits (#704), each optional: 0 = no limit; the exempt groups as comma-separated server group IDs. */
+function requireRequestLimits(count: unknown, minutes: unknown, queueMax: unknown, exemptGroups: unknown): void {
+  const inRange = (v: unknown, min: number, max: number) => v == null || (Number.isInteger(v) && (v as number) >= min && (v as number) <= max);
+  if (!inRange(count, 0, REQUEST_LIMIT_COUNT_MAX)) throw new AppError(400, `requestLimitCount must be a whole number between 0 (no limit) and ${REQUEST_LIMIT_COUNT_MAX}`);
+  if (!inRange(minutes, 1, REQUEST_LIMIT_MINUTES_MAX)) throw new AppError(400, `requestLimitMinutes must be a whole number between 1 and ${REQUEST_LIMIT_MINUTES_MAX}`);
+  if (!inRange(queueMax, 0, REQUEST_LIMIT_COUNT_MAX)) throw new AppError(400, `requestQueueMax must be a whole number between 0 (no limit) and ${REQUEST_LIMIT_COUNT_MAX}`);
+  if (exemptGroups != null && (typeof exemptGroups !== 'string' || !/^(?:\d+(?:,\d+)*)?$/.test(exemptGroups))) {
+    throw new AppError(400, 'requestExemptGroups must be a comma-separated list of server group IDs');
+  }
+}
+
 /** Loudness settings, each optional: an on/off switch and the target in LUFS. */
 function requireLoudness(enabled: unknown, target: unknown): void {
   if (enabled != null && typeof enabled !== 'boolean') throw new AppError(400, 'normalizeLoudness must be true or false');
@@ -698,6 +733,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
 
     const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
     if (!song) throw new AppError(404, 'Song not found');
+    (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(songFacts(song));
 
     const queueItem = {
       id: String(song.id),
@@ -741,7 +777,8 @@ musicBotRoutes.post('/:id/play-url', async (req: Request, res: Response, next) =
       throw botNotConnected();
     }
 
-    const { filePath, info } = await downloadYouTube(url, MUSIC_DIR, { allowLive: true });
+    const blocklist = await loadBlocklist(req.app.locals.prisma, bot.currentConfig.serverConfigId);
+    const { filePath, info } = await downloadYouTube(url, MUSIC_DIR, { allowLive: true, blocklist });
     // History replays exactly what was asked for, so sourceUrl stays the given url
     const queueItem = { ...liveOrDownloadedItem(filePath, info), sourceUrl: url, requestedBy: webRequester(req) };
 
@@ -792,6 +829,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
 
     const station = await prisma.radioStation.findFirst({ where: { id: parseInt(stationId), ...onCallersServers(req) } });
     if (!station) throw new AppError(404, 'Radio station not found');
+    (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(stationFacts(station));
 
     const queueItem = {
       id: `radio_${station.id}`,
@@ -977,6 +1015,7 @@ musicBotRoutes.post('/:id/queue', async (req: Request, res: Response, next) => {
     const { songId } = req.body;
     const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
     if (!song) throw new AppError(404, 'Song not found');
+    (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(songFacts(song));
 
     const queueItem = {
       id: String(song.id),
@@ -1019,9 +1058,14 @@ musicBotRoutes.post('/:id/queue/playlist', async (req: Request, res: Response, n
     });
     if (!playlist) throw new AppError(404, 'Playlist not found');
 
+    // Blocked titles are left out, the rest plays; nothing but blocked titles is refused with the reason of the first
+    const blocklist = await loadBlocklist(prisma, bot.currentConfig.serverConfigId);
+    const allowed = playlist.songs.filter((ps: any) => !blocklist.find(songFacts(ps.song)));
+    if (allowed.length === 0 && playlist.songs.length > 0) blocklist.check(songFacts(playlist.songs[0].song));
+
     if (clearFirst) bot.queue.clear();
 
-    const items = playlist.songs.map((ps: any) => ({
+    const items = allowed.map((ps: any) => ({
       id: String(ps.song.id),
       title: ps.song.title,
       artist: ps.song.artist ?? undefined,
@@ -1040,7 +1084,7 @@ musicBotRoutes.post('/:id/queue/playlist', async (req: Request, res: Response, n
       const first = bot.queue.next();
       if (first) await (first.streamUrl ? bot.playStream(first) : bot.play(first));
     }
-    res.json({ success: true, queueLength: bot.queue.length });
+    res.json({ success: true, queueLength: bot.queue.length, blocked: playlist.songs.length - allowed.length });
   } catch (err) { next(err); }
 });
 
@@ -1131,6 +1175,9 @@ musicBotRoutes.put('/:id/queue/move', async (req: Request, res: Response, next) 
 
 // === Video Streaming ===
 
+const allowedVideo = async (req: Request, bot: VoiceBot, source: unknown) =>
+  allowedVideoSource(await loadBlocklist(req.app.locals.prisma, bot.currentConfig.serverConfigId), String(source));
+
 // POST /:id/stream/start — Start video stream
 musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, next) => {
   try {
@@ -1143,7 +1190,7 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
     // frame rate and bitrate, as with !stream; the volume has no control in the interface.
     const defaults = await getStreamDefaults(req.app.locals.prisma, bot.currentConfig.serverConfigId);
     await bot.startVideoStream(
-      source,
+      await allowedVideo(req, bot, source),
       preset ?? defaults.preset,
       framerate ?? (preset ? undefined : defaults.framerate),
       bitrate ?? (preset ? undefined : defaults.bitrate),
@@ -1178,7 +1225,7 @@ musicBotRoutes.post('/:id/stream/source', async (req: Request, res: Response, ne
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { source } = req.body;
     if (!source) throw new AppError(400, 'source is required');
-    await bot.setVideoSource(source);
+    await bot.setVideoSource(await allowedVideo(req, bot, source));
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -1202,7 +1249,7 @@ musicBotRoutes.post('/:id/stream/queue', async (req: Request, res: Response, nex
     if (!bot.videoStreaming) throw new AppError(409, 'No active video stream to queue behind');
     const { source, title } = req.body;
     if (!source) throw new AppError(400, 'source is required');
-    const queued = bot.enqueueVideo(source, title || source, req.body.requestedBy);
+    const queued = bot.enqueueVideo(await allowedVideo(req, bot, source), title || source, req.body.requestedBy);
     res.json({ success: true, item: queued, queue: bot.videoQueue });
   } catch (err) { next(err); }
 });

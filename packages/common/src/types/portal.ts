@@ -15,6 +15,7 @@ export const PORTAL_FEATURES = [
   { id: 'profile', alwaysOn: true },
   { id: 'groups', alwaysOn: false },
   { id: 'rank', alwaysOn: false },
+  { id: 'favorites', alwaysOn: false },
 ] as const satisfies readonly PortalFeatureDefinition[];
 
 export interface PortalFeatureDefinition {
@@ -224,6 +225,20 @@ export interface PortalGroupCheck {
   tooPowerful: boolean;
   /** Permissions the group grants beyond its look and its own protection (warning, not a block). */
   rights: string[];
+}
+
+/** The page "Favorites" (#704): the own list and the music bots it can be played on. */
+export interface PortalFavoritesView {
+  favorites: { id: number; title: string; artist: string | null; url: string | null }[];
+  bots: { id: number; name: string; nowPlaying: string | null }[];
+  /** Whether the right of the chat command !play covers this identity. */
+  mayPlay: boolean;
+}
+
+/** A favorite was requested: playing right away, or waiting at `position` (1 = plays next) in the bot's queue. */
+export interface PortalFavoritePlayed {
+  queued: boolean;
+  position: number;
 }
 
 /** A virtual server the portal is open on, for the sign-in page. */

@@ -105,6 +105,8 @@ export interface VoiceBotConfig {
   // when there is none), so an edited API key, host or port reaches a running
   // bot without a restart, and the bot does not open a query connection of its own.
   getWebQuery?: () => WebQueryClient | null;
+  /** The virtual server this bot's voice port belongs to, for its WebQuery calls; undefined when it cannot be told. */
+  getVirtualServerId?: () => Promise<number | undefined>;
   /** Operating system reported to the server on connect; Linux when unset. */
   clientPlatform?: ClientPlatform;
   /**
@@ -525,15 +527,18 @@ export class VoiceBot extends EventEmitter {
    * WebQuery connection configured, since there's then no way to look this
    * up at all (the voice connection's own protocol has no equivalent query).
    */
-  async getClientServerGroups(clid: number): Promise<string | null> {
+  async getClientServerGroups(clid: number, uid?: string): Promise<string | null> {
     const webQuery = this.config.getWebQuery?.();
     if (!webQuery) return null;
-    // sid=1: see the comment on pushDescription() below for why music bots
-    // hardcode this.
-    const list = await webQuery.execute(1, 'clientlist', { '-groups': '' });
+    const list = await webQuery.execute(await this.virtualServerId(), 'clientlist', { '-groups': '', '-uid': '' });
     const clients = Array.isArray(list) ? list : [list];
-    const match = clients.find((c: any) => Number(c.clid) === clid);
+    // The UID as well: the same clid can be somebody else on another virtual server
+    const match = clients.find((c: any) => Number(c.clid) === clid && (!uid || c.client_unique_identifier === uid));
     return match?.client_servergroups ?? '';
+  }
+
+  private async virtualServerId(): Promise<number> {
+    return (await this.config.getVirtualServerId?.()) ?? 1;
   }
 
   /**
@@ -545,7 +550,7 @@ export class VoiceBot extends EventEmitter {
   async getServerGroupNames(): Promise<Record<string, string> | null> {
     const webQuery = this.config.getWebQuery?.();
     if (!webQuery) return null;
-    const list = await webQuery.execute(1, 'servergrouplist');
+    const list = await webQuery.execute(await this.virtualServerId(), 'servergrouplist');
     const groups = Array.isArray(list) ? list : [list];
     const map: Record<string, string> = {};
     for (const g of groups) map[String(g.sgid)] = String(g.name ?? g.sgid);
@@ -613,11 +618,7 @@ export class VoiceBot extends EventEmitter {
       // (self, over the voice connection) - see the comment on
       // VoiceBotConfig.getWebQuery for why.
       const clid = this.client.getClientId();
-      // sid=1: music bots have no stored virtual-server id (only a voicePort),
-      // and every other part of this app that defaults one also uses 1 - fine
-      // as long as a physical server hosts a single virtual server, which is
-      // the only setup this app's music bot feature otherwise assumes anyway.
-      webQuery.execute(1, 'clientedit', { clid, client_description: rendered })
+      this.virtualServerId().then((sid) => webQuery.execute(sid, 'clientedit', { clid, client_description: rendered }))
         .catch((err: any) => console.error(`[VoiceBot ${this.config.id}] clientedit client_description failed: ${err.message}`));
       return;
     }

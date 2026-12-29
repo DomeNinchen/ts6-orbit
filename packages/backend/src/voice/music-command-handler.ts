@@ -1,15 +1,18 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { VoiceBotManager } from './voice-bot-manager.js';
 import type { VoiceBot } from './voice-bot.js';
-import type { QueueItem, Requester } from './playlist/queue.js';
-import { downloadYouTube, liveOrDownloadedItem } from './audio/youtube.js';
-import { saveMusicRequest } from './music-request-history.js';
+import type { QueueItem } from './playlist/queue.js';
+import { fromFavorite, listFavorites, saveFavorite } from './music-favorites.js';
+import { allowedVideoSource, fromLink, lookUpItem, placeRequest, rulesFor, type PlacedRequest, type TsRequester } from './music-requests.js';
+import { stationFacts } from './music-blocklist.js';
 import { STREAM_PRESETS } from './streaming/types.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { canRunCommand } from '../utils/command-permissions.js';
 import { tallyVotes, type VoteSkipRule } from './vote-skip.js';
 
-const MUSIC_DIR = process.env.MUSIC_DIR || '/data/music';
+/** Favorites per !favs page; long titles are cut, so a page stays within one chat message. */
+const FAVORITES_PAGE = 10;
+const FAVORITE_TITLE_MAX = 80;
 
 /** Radio stations and live streams are never voted away; only tracks are. */
 function isStreamEntry(item: QueueItem): boolean {
@@ -30,6 +33,7 @@ const MUSIC_COMMANDS = new Set([
   'radio', 'play', 'stop', 'pause', 'skip', 'next', 'prev',
   'vol', 'volume', 'np', 'nowplaying', 'queue', 'add',
   'stream', 'stopstream', 'viewers', 'streamqueue', 'streamskip', 'voteskip', 'veto',
+  'fav', 'favs', 'playfav',
   // 'streamnow' is implemented below but deliberately left out: !stream's new
   // queueing behaviour should settle in practice before a second way to
   // switch the source lands in chat. Adding it to this set enables it; the
@@ -46,6 +50,8 @@ const COMMAND_ALIASES: Record<string, string> = {
   volume: 'vol',
   nowplaying: 'np',
   add: 'queue',
+  favs: 'fav',
+  playfav: 'play',
 };
 
 // Spotify doesn't allow playback through its API for third-party apps like
@@ -182,12 +188,13 @@ export class MusicCommandHandler {
 
     const serverConfigId = bot.currentConfig.serverConfigId;
     const permissionCommand = COMMAND_ALIASES[command] ?? command;
-    const allowed = await canRunCommand(this.prisma, serverConfigId, permissionCommand, () =>
-      bot.getClientServerGroups(userClid).catch((err: any) => {
-        console.error(`[MusicCmd] Failed to look up server groups for clid=${userClid}: ${err.message}`);
-        return null;
-      }),
-    );
+    // Asked for at most once per command, by the permission check or by the exempt groups
+    let lookup: Promise<string | null> | null = null;
+    const groups = () => (lookup ??= bot.getClientServerGroups(userClid, data.invokeruid).catch((err: any) => {
+      console.error(`[MusicCmd] Failed to look up server groups for clid=${userClid}: ${err.message}`);
+      return null;
+    }));
+    const allowed = await canRunCommand(this.prisma, serverConfigId, permissionCommand, groups);
     if (!allowed) {
       await this.denyCommand(bot, userClid, serverConfigId, permissionCommand);
       return;
@@ -195,12 +202,12 @@ export class MusicCommandHandler {
 
     console.log(`[MusicCmd] Bot ${botId}: !${command} ${args} (from clid=${userClid})`);
     // uid is unique; the clid is only a fallback should the server ever leave it out
-    const requester: Requester = { key: `ts:${data.invokeruid || `clid${userClid}`}`, name: data.invokername || `clid ${userClid}` };
+    const requester: TsRequester = { key: `ts:${data.invokeruid || `clid${userClid}`}`, name: data.invokername || `clid ${userClid}`, groups };
 
     try {
       switch (command) {
         case 'radio':
-          await this.handleRadio(botId, bot, userClid, args);
+          await this.handleRadio(botId, bot, userClid, args, requester);
           break;
         case 'play':
           await this.handlePlay(bot, userClid, args, requester);
@@ -236,11 +243,20 @@ export class MusicCommandHandler {
         case 'add':
           await this.handleQueue(bot, userClid, args, requester);
           break;
+        case 'fav':
+          await this.handleFav(bot, userClid, args, data.invokeruid, requester);
+          break;
+        case 'favs':
+          await this.handleFavs(bot, userClid, args, data.invokeruid);
+          break;
+        case 'playfav':
+          await this.handlePlayFav(bot, userClid, args, data.invokeruid, requester);
+          break;
         case 'stream':
-          await this.handleStream(bot, userClid, args, data.invokername);
+          await this.handleStream(bot, userClid, args, requester);
           break;
         case 'streamnow':
-          await this.handleStreamNow(bot, userClid, args);
+          await this.handleStreamNow(bot, userClid, args, requester);
           break;
         case 'streamqueue':
           this.handleStreamQueue(bot, userClid);
@@ -295,7 +311,7 @@ export class MusicCommandHandler {
 
   // ─── Command Handlers ───────────────────────────────────────
 
-  private async handleRadio(botId: number, bot: VoiceBot, userClid: number, args: string): Promise<void> {
+  private async handleRadio(botId: number, bot: VoiceBot, userClid: number, args: string, requester: TsRequester): Promise<void> {
     // Get serverConfigId for this bot from DB
     const dbBot = await this.prisma.musicBot.findUnique({ where: { id: botId }, select: { serverConfigId: true } });
     if (!dbBot) {
@@ -333,6 +349,7 @@ export class MusicCommandHandler {
       return;
     }
 
+    (await rulesFor(this.prisma, bot, requester)).blocklist.check(stationFacts(station));
     const queueItem: QueueItem = {
       id: `radio_${station.id}`,
       title: station.name,
@@ -346,7 +363,7 @@ export class MusicCommandHandler {
     this.reply(bot, userClid, `Now playing: ${station.name}`);
   }
 
-  private async handlePlay(bot: VoiceBot, userClid: number, args: string, requester: Requester): Promise<void> {
+  private async handlePlay(bot: VoiceBot, userClid: number, args: string, requester: TsRequester): Promise<void> {
     if (!args) {
       if (bot.status === 'paused') {
         bot.resume();
@@ -360,23 +377,65 @@ export class MusicCommandHandler {
     this.reply(bot, userClid, 'Loading...');
 
     try {
-      const { filePath, info } = await downloadYouTube(await toYtDlpSource(args), MUSIC_DIR, { allowLive: true });
-      const queueItem: QueueItem = { ...liveOrDownloadedItem(filePath, info), requestedBy: requester };
+      this.confirmRequest(bot, userClid, await placeRequest(this.prisma, bot, requester, fromLink(this.prisma, bot, await toYtDlpSource(args))));
+    } catch (err: any) {
+      this.reply(bot, userClid, `Failed to play: ${err.message}`);
+    }
+  }
 
-      // Save to MusicRequest history
-      this.saveMusicRequest(bot, queueItem);
+  private confirmRequest(bot: VoiceBot, userClid: number, { item, queued, position }: PlacedRequest): void {
+    const title = item.artist ? `${item.artist} - ${item.title}` : item.title;
+    this.reply(bot, userClid, queued ? `Queued: ${title} (position #${position})` : `Now playing: ${title}`);
+  }
 
-      // If something is already playing, queue it instead of interrupting
-      if (bot.status === 'playing' || bot.status === 'paused') {
-        bot.queue.add(queueItem);
-        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.getAll().indexOf(queueItem) + 1})`);
-      } else {
-        // insertNext(), not add()+playAt(length-1) - the latter would strand
-        // anything already queued behind the new current index.
-        bot.queue.insertNext(queueItem);
-        await bot.playItem(queueItem);
-        this.reply(bot, userClid, `Now playing: ${info.artist} - ${info.title}`);
-      }
+  // ─── Favorites (#704) ───────────────────────────────────────
+
+  /** !fav saves the playing title, !fav <link or search terms> that one */
+  private async handleFav(bot: VoiceBot, userClid: number, args: string, uid: string, requester: TsRequester): Promise<void> {
+    if (!uid) throw new Error('TeamSpeak did not send your unique ID, so there is no list to use.');
+    let item: QueueItem | undefined;
+    if (args) {
+      this.reply(bot, userClid, 'Loading...');
+      const { blocklist } = await rulesFor(this.prisma, bot, requester);
+      item = await lookUpItem(blocklist, await toYtDlpSource(args));
+    }
+    const { title, number, added } = await saveFavorite(this.prisma, bot, uid, item);
+    this.reply(bot, userClid, added ? `Saved as favorite #${number}: ${title}` : `Already your favorite #${number}: ${title}`);
+  }
+
+  private async handleFavs(bot: VoiceBot, userClid: number, args: string, uid: string): Promise<void> {
+    if (!uid) throw new Error('TeamSpeak did not send your unique ID, so there is no list to use.');
+    const favorites = await listFavorites(this.prisma, bot.currentConfig.serverConfigId, uid);
+    if (favorites.length === 0) {
+      this.reply(bot, userClid, 'You have no favorites yet. !fav saves the title that is playing, !fav <link> another one.');
+      return;
+    }
+    const pages = Math.ceil(favorites.length / FAVORITES_PAGE);
+    const page = Math.min(Math.max(Number.parseInt(args) || 1, 1), pages);
+    const start = (page - 1) * FAVORITES_PAGE;
+    const lines = favorites.slice(start, start + FAVORITES_PAGE).map((f, i) => {
+      const title = [...(f.artist ? `${f.artist} - ${f.title}` : f.title)];
+      return `${start + i + 1}. ${title.length > FAVORITE_TITLE_MAX ? `${title.slice(0, FAVORITE_TITLE_MAX - 1).join('')}…` : title.join('')}`;
+    });
+    if (pages > 1) lines.push(`Page ${page} of ${pages}, !favs <page> shows another one`);
+    this.reply(bot, userClid, `Your favorites (${favorites.length}), !playfav <number> plays one:\n${lines.join('\n')}`);
+  }
+
+  private async handlePlayFav(bot: VoiceBot, userClid: number, args: string, uid: string, requester: TsRequester): Promise<void> {
+    if (!uid) throw new Error('TeamSpeak did not send your unique ID, so there is no list to use.');
+    if (!/^\d+$/.test(args)) {
+      this.reply(bot, userClid, 'Usage: !playfav <number>  — !favs lists your favorites with their numbers.');
+      return;
+    }
+    const favorites = await listFavorites(this.prisma, bot.currentConfig.serverConfigId, uid);
+    const favorite = favorites[Number(args) - 1];
+    if (!favorite) {
+      this.reply(bot, userClid, favorites.length ? `There is no favorite #${args}, you have ${favorites.length}.` : 'You have no favorites yet. !fav saves the title that is playing, !fav <link> another one.');
+      return;
+    }
+    this.reply(bot, userClid, 'Loading...');
+    try {
+      this.confirmRequest(bot, userClid, await placeRequest(this.prisma, bot, requester, fromFavorite(this.prisma, bot, favorite)));
     } catch (err: any) {
       this.reply(bot, userClid, `Failed to play: ${err.message}`);
     }
@@ -401,7 +460,7 @@ export class MusicCommandHandler {
     this.reply(bot, userClid, `Queue (${items.length} tracks${bot.queue.fair ? ', fair order' : ''}):\n${lines.join('\n')}`);
   }
 
-  private async handleQueue(bot: VoiceBot, userClid: number, args: string, requester: Requester): Promise<void> {
+  private async handleQueue(bot: VoiceBot, userClid: number, args: string, requester: TsRequester): Promise<void> {
     // No args or "show" — display current queue
     if (!args || args.toLowerCase() === 'show') {
       this.showQueue(bot, userClid);
@@ -448,23 +507,7 @@ export class MusicCommandHandler {
     this.reply(bot, userClid, 'Loading...');
 
     try {
-      const { filePath, info } = await downloadYouTube(await toYtDlpSource(args), MUSIC_DIR, { allowLive: true });
-      const queueItem: QueueItem = { ...liveOrDownloadedItem(filePath, info), requestedBy: requester };
-
-      // Save to MusicRequest history
-      this.saveMusicRequest(bot, queueItem);
-
-      // If nothing is playing, start playing the queued item
-      if (bot.status !== 'playing' && bot.status !== 'paused') {
-        // insertNext(), not add()+playAt(length-1) - the latter would strand
-        // anything already queued behind the new current index.
-        bot.queue.insertNext(queueItem);
-        await bot.playItem(queueItem);
-        this.reply(bot, userClid, `Now playing: ${info.artist} - ${info.title}`);
-      } else {
-        bot.queue.add(queueItem);
-        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.getAll().indexOf(queueItem) + 1})`);
-      }
+      this.confirmRequest(bot, userClid, await placeRequest(this.prisma, bot, requester, fromLink(this.prisma, bot, await toYtDlpSource(args))));
     } catch (err: any) {
       this.reply(bot, userClid, `Failed to queue: ${err.message}`);
     }
@@ -682,7 +725,7 @@ export class MusicCommandHandler {
 
   // ─── Video Streaming Commands ─────────────────────────────
 
-  private async handleStream(bot: VoiceBot, userClid: number, args: string, requestedBy?: string): Promise<void> {
+  private async handleStream(bot: VoiceBot, userClid: number, args: string, requester: TsRequester): Promise<void> {
     if (!args) {
       const presets = Object.keys(STREAM_PRESETS).join(', ');
       this.reply(
@@ -704,14 +747,15 @@ export class MusicCommandHandler {
     const hasPreset = words.length > 1 && lastWord in STREAM_PRESETS;
     const preset = hasPreset ? lastWord : undefined;
     const query = hasPreset ? words.slice(0, -1).join(' ') : args;
-    const source = await toYtDlpSource(query);
+    const { blocklist } = await rulesFor(this.prisma, bot, requester);
+    const source = await allowedVideoSource(blocklist, await toYtDlpSource(query));
 
     // Mirrors !play: if something is already running, !stream lines the new
     // video up behind it instead of cutting the current one off for everyone
     // watching. Switching immediately is the web interface's job (and
     // !streamnow's, once that is enabled).
     if (bot.videoStreaming) {
-      const queued = bot.enqueueVideo(source, query, requestedBy);
+      const queued = bot.enqueueVideo(source, query, requester.name);
       this.reply(bot, userClid, `Added to the stream queue (#${queued.position}): ${query}`);
       return;
     }
@@ -742,7 +786,7 @@ export class MusicCommandHandler {
    * Reachable only once 'streamnow' is added to MUSIC_COMMANDS above - see the
    * note there. The web interface exposes the same action already.
    */
-  private async handleStreamNow(bot: VoiceBot, userClid: number, args: string): Promise<void> {
+  private async handleStreamNow(bot: VoiceBot, userClid: number, args: string, requester: TsRequester): Promise<void> {
     if (!args) {
       this.reply(bot, userClid, 'Usage: !streamnow <url or search terms>  — switches the running stream immediately');
       return;
@@ -751,8 +795,8 @@ export class MusicCommandHandler {
       this.reply(bot, userClid, 'No active video stream. Use !stream to start one.');
       return;
     }
-    const source = await toYtDlpSource(args);
-    await bot.setVideoSource(source);
+    const { blocklist } = await rulesFor(this.prisma, bot, requester);
+    await bot.setVideoSource(await allowedVideoSource(blocklist, await toYtDlpSource(args)));
     this.reply(bot, userClid, `Stream source changed to: ${args}`);
   }
 
@@ -812,12 +856,5 @@ export class MusicCommandHandler {
       return `  clid=${v.clid} (${duration}s)`;
     });
     this.reply(bot, userClid, `Viewers (${status.viewerCount}):\n${lines.join('\n')}`);
-  }
-
-  private saveMusicRequest(bot: VoiceBot, item: QueueItem): void {
-    if (!item.sourceUrl || !bot.currentConfig.serverConfigId) return;
-    saveMusicRequest(this.prisma, bot.currentConfig.serverConfigId, item.sourceUrl, item.title, item.source === 'live').catch((err) => {
-      console.error('[MusicCmd] Failed to save music request history:', err.message);
-    });
   }
 }

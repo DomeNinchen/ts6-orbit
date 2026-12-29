@@ -1374,7 +1374,10 @@ function BotsTab() {
         onLoadPlaylist={(playlistId) => {
           if (showPlayDialog) {
             loadPlaylist.mutate({ botId: showPlayDialog, playlistId, clearFirst: true }, {
-              onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playlistLoaded')); setShowPlayDialog(null); },
+              onSuccess: ({ blocked }) => {
+                toast.success(t('pages.musicBots.botsTab.playlistLoaded'), blocked ? { description: t('pages.musicBots.botsTab.playlistBlocked', { count: blocked }) } : undefined);
+                setShowPlayDialog(null);
+              },
               onError: (err) => toast.error(t('pages.musicBots.botsTab.loadPlaylistFailed'), { description: errorReason(err, t) }),
             });
           }

@@ -5,6 +5,7 @@ import { validateUrl, refusedUrlError } from "../../utils/url-validator.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { classifyYtDlpError, liveDisplayInfo, ytDlpFailure, ytDlpMissing } from "./live-source.js";
 import type { QueueItem } from "../playlist/queue.js";
+import type { Blocklist, TrackFacts } from "../music-blocklist.js";
 
 export interface YouTubeInfo {
   id: string;
@@ -13,6 +14,9 @@ export interface YouTubeInfo {
   duration: number; // seconds
   thumbnail: string;
   url: string;
+  /** YouTube's channel id ("UC...") and handle ("@..."), when it names them. */
+  channelId?: string;
+  channelHandle?: string;
   /** Broadcasting right now: nothing was downloaded, it plays as a stream (see liveOrDownloadedItem). */
   isLive?: boolean;
 }
@@ -109,15 +113,17 @@ async function assertPublicSource(url: string): Promise<void> {
   if (!check.valid) throw refusedUrlError(check.error);
 }
 
-/**
- * Download audio from a YouTube URL using yt-dlp
- */
-export async function downloadYouTube(url: string, outputDir: string, opts: { allowLive?: boolean } = {}): Promise<{ filePath: string; info: YouTubeInfo }> {
+/** What the blocklist needs to know about a looked-up title. */
+export const infoFacts = (info: YouTubeInfo): TrackFacts => ({
+  texts: [info.title, info.artist],
+  urls: [info.url],
+  channels: [info.channelId, info.channelHandle, info.artist],
+});
+
+/** Asks yt-dlp what a link or search is, without downloading it. A live stream comes with its own title and channel. */
+export async function lookUpTrack(url: string): Promise<{ info: YouTubeInfo }> {
   await assertPublicSource(url);
   return new Promise((resolve, reject) => {
-    const outputTemplate = path.join(outputDir, "%(id)s.%(ext)s");
-
-    // First get info
     const infoProc = spawn("yt-dlp", [
         ...getCookieArgs(),
         "--dump-json",
@@ -160,60 +166,73 @@ export async function downloadYouTube(url: string, outputDir: string, opts: { al
         // the input only if yt-dlp somehow didn't report it. Matters when
         // `url` was a ytsearch:... query rather than an actual link.
         url: parsed.webpage_url || url,
+        channelId: parsed.channel_id || undefined,
+        channelHandle: typeof parsed.uploader_id === "string" && parsed.uploader_id.startsWith("@") ? parsed.uploader_id : undefined,
       };
-
-      // A live download never ends (yt-dlp records until the broadcast stops), so it is never started
-      if (parsed.is_live === true) {
-        if (!opts.allowLive) return reject(new AppError(400, 'This is a live stream - it can be played, but not saved to the library', undefined, 'SOURCE_IS_LIVE'));
-        // The stream's own title and channel (Twitch keeps it in the description), see liveDisplayInfo
-        return resolve({ filePath: '', info: { ...info, ...liveDisplayInfo(parsed), isLive: true } });
-      }
-
-      const expectedPath = path.join(outputDir, `${info.id}.opus`);
-
-      // Check if already downloaded
-      if (fs.existsSync(expectedPath)) {
-        return resolve({ filePath: expectedPath, info });
-      }
-
-      // Download audio only
-      const dlProc = spawn("yt-dlp", [
-        ...getCookieArgs(),
-        "-x",                       // extract audio
-        "--audio-format", "opus",   // opus format (native for TS3)
-        "--audio-quality", "0",     // best quality
-        "--no-playlist",
-        "-o", outputTemplate,
-        "--", // stop option parsing, see the info-step spawn above
-        url,
-      ], { shell: false });
-
-      let dlErr = "";
-      dlProc.stderr.on("data", (chunk: Buffer) => {
-        dlErr += chunk.toString();
-      });
-
-      dlProc.on("close", (dlCode) => {
-        if (dlCode !== 0) {
-          return reject(ytDlpFailure(dlErr, dlCode));
-        }
-
-        // yt-dlp may use different extensions, find the actual file
-        const files = fs.readdirSync(outputDir).filter((f) => f.startsWith(info.id));
-        if (files.length === 0) {
-          return reject(new AppError(502, "yt-dlp finished without an audio file"));
-        }
-
-        const filePath = path.join(outputDir, files[files.length - 1]);
-        resolve({ filePath, info });
-      });
-
-      dlProc.on("error", (err) => {
-        reject(ytDlpMissing(err));
-      });
+      // The stream's own title and channel (Twitch keeps it in the description), see liveDisplayInfo
+      resolve({ info: parsed.is_live === true ? { ...info, ...liveDisplayInfo(parsed), isLive: true } : info });
     });
 
     infoProc.on("error", (err) => {
+      reject(ytDlpMissing(err));
+    });
+  });
+}
+
+/**
+ * Download audio from a YouTube URL using yt-dlp. A blocked title is refused before anything is downloaded.
+ */
+export async function downloadYouTube(url: string, outputDir: string, opts: { allowLive?: boolean; blocklist?: Blocklist } = {}): Promise<{ filePath: string; info: YouTubeInfo }> {
+  opts.blocklist?.check({ urls: [url] });
+  const { info } = await lookUpTrack(url);
+  opts.blocklist?.check(infoFacts(info));
+
+  // A live download never ends (yt-dlp records until the broadcast stops), so it is never started
+  if (info.isLive) {
+    if (!opts.allowLive) throw new AppError(400, 'This is a live stream - it can be played, but not saved to the library', undefined, 'SOURCE_IS_LIVE');
+    return { filePath: '', info };
+  }
+
+  const expectedPath = path.join(outputDir, `${info.id}.opus`);
+  // Check if already downloaded
+  if (fs.existsSync(expectedPath)) return { filePath: expectedPath, info };
+
+  const outputTemplate = path.join(outputDir, "%(id)s.%(ext)s");
+  return new Promise((resolve, reject) => {
+    // Download audio only
+    const dlProc = spawn("yt-dlp", [
+      ...getCookieArgs(),
+      "-x",                       // extract audio
+      "--audio-format", "opus",   // opus format (native for TS3)
+      "--audio-quality", "0",     // best quality
+      "--no-playlist",
+      "-o", outputTemplate,
+      "--", // stop option parsing, see lookUpTrack
+      // A search runs once: a second one could find another video than the one that was checked
+      url.startsWith("ytsearch") ? info.url : url,
+    ], { shell: false });
+
+    let dlErr = "";
+    dlProc.stderr.on("data", (chunk: Buffer) => {
+      dlErr += chunk.toString();
+    });
+
+    dlProc.on("close", (dlCode) => {
+      if (dlCode !== 0) {
+        return reject(ytDlpFailure(dlErr, dlCode));
+      }
+
+      // yt-dlp may use different extensions, find the actual file
+      const files = fs.readdirSync(outputDir).filter((f) => f.startsWith(info.id));
+      if (files.length === 0) {
+        return reject(new AppError(502, "yt-dlp finished without an audio file"));
+      }
+
+      const filePath = path.join(outputDir, files[files.length - 1]);
+      resolve({ filePath, info });
+    });
+
+    dlProc.on("error", (err) => {
       reject(ytDlpMissing(err));
     });
   });
@@ -231,7 +250,7 @@ export async function getYouTubeUrlInfo(url: string): Promise<{ type: 'video' | 
         "--dump-json",
       "--flat-playlist",
       "--no-download",
-      "--", // stop option parsing, see downloadYouTube
+      "--", // stop option parsing, see lookUpTrack
       url,
     ], { shell: false });
 

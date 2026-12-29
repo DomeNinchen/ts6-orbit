@@ -177,11 +177,15 @@
       "rank": {
         "name": "Rang",
         "description": "Nutzer sehen ihre eigene aktive Zeit, ihre Stufe und wie weit es bis zur nächsten ist; auf Wunsch die Top 10."
+      },
+      "favorites": {
+        "name": "Favoriten",
+        "description": "Nutzer sehen die Titel, die sie im Chat mit !fav gespeichert haben, und spielen sie auf einem Musik-Bot dieses Servers ab."
       }
     },
     "privacy": {
       "title": "Datenschutz",
-      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
+      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
     },
     "footer": {
       "label": "Angaben des Betreibers",
@@ -254,6 +258,26 @@
       "leaderboard": "Top 10",
       "leaderboardEmpty": "Noch niemand hat gezählte Zeit.",
       "you": "du"
+    },
+    "favorites": {
+      "intro": "Die Titel, die du im Chat gespeichert hast: !fav speichert, was ein Musik-Bot gerade spielt, !fav mit einem Link einen anderen Titel. Mit !playfav und der Nummer spielst du einen aus dem Chat heraus.",
+      "none": "Du hast noch keine Favoriten. Schreib einem Musik-Bot !fav, während er etwas spielt, das dir gefällt, oder !fav mit einem Link.",
+      "bot": "Abspielen auf",
+      "nowPlaying": "Läuft gerade: {{title}}. Dein Titel kommt in die Warteschlange.",
+      "idle": "Es läuft nichts. Dein Titel startet sofort.",
+      "noBots": "Gerade ist kein Musik-Bot verbunden.",
+      "mayNotPlay": "Deine Servergruppen dürfen keine Musik wünschen. Deine Liste ansehen und Titel löschen kannst du trotzdem.",
+      "play": "{{title}} abspielen",
+      "delete": "{{title}} löschen",
+      "deleteTitle": "Diesen Favoriten löschen?",
+      "deleteText": "{{title}} wird aus deiner Liste entfernt. Um ihn zurückzuholen, speichere ihn mit !fav, wenn er wieder läuft, oder mit !fav und seinem Link.",
+      "playing": "Läuft jetzt: {{title}}",
+      "queued": "In der Warteschlange auf Platz {{position}}: {{title}}",
+      "deleted": "Gelöscht: {{title}}",
+      "errors": {
+        "gone": "Dieser Titel ist nicht mehr in deiner Liste.",
+        "botGone": "Dieser Musik-Bot ist nicht mehr verbunden. Wähle einen anderen."
+      }
     }
   },
   "pages": {
@@ -5805,6 +5829,8 @@
         "addedToQueue": "Zur Warteschlange hinzugefügt",
         "enqueueFailed": "Einreihen fehlgeschlagen",
         "playlistLoaded": "Playlist geladen",
+        "playlistBlocked_one": "{{count}} gesperrter Titel wurde ausgelassen.",
+        "playlistBlocked_other": "{{count}} gesperrte Titel wurden ausgelassen.",
         "loadPlaylistFailed": "Playlist konnte nicht geladen werden",
         "namePlaceholder": "Mein Musik-Bot",
         "botsCount_one": "{{count}} Musik-Bot",
@@ -5963,7 +5989,7 @@
         "adminBypassGroups": "Admin-Umgehungsgruppen",
         "adminBypassHint": "Mitglieder jeder hier angehakten Gruppe können jeden Chatbefehl unten unabhängig von seiner individuellen Einschränkung nutzen.",
         "noWebQueryTitle": "Kein WebQuery-Zugang auf dieser Verbindung",
-        "noWebQueryHint": "Ohne WebQuery-API-Schlüssel kann der Bot die Servergruppen eines Absenders nicht nachschlagen, deshalb lassen sich hier keine Gruppen zuweisen. Die Befehle, die für alle offen sind (!play, !stream, !np), funktionieren für jeden; jeder andere Befehl bleibt gesperrt.",
+        "noWebQueryHint": "Ohne WebQuery-API-Schlüssel kann der Bot die Servergruppen eines Absenders nicht nachschlagen, deshalb lassen sich hier keine Gruppen zuweisen. Die Befehle, die für alle offen sind (!play, !stream, !np, !voteskip, !fav), funktionieren für jeden; jeder andere Befehl bleibt gesperrt.",
         "chatCommandPermissions": "Chatbefehl-Berechtigungen",
         "everyone": "Jeder",
         "noGroupAssigned": "Keine Gruppe zugewiesen - unbenutzbar",
@@ -7982,7 +8008,13 @@
       "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
       "videoStreamServerLimit_other": "Auf dieser Serververbindung dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
       "hiddenBots_one": "ein Musikbot auf einem anderen virtuellen Server",
-      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern"
+      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern",
+      "musicBlockedWord": "Dieser Titel ist auf diesem Server gesperrt: Er enthält das gesperrte Wort „{{detail}}“.",
+      "musicBlockedDomain": "Dieser Titel ist auf diesem Server gesperrt: Er kommt von der gesperrten Seite {{detail}}.",
+      "musicBlockedChannel": "Dieser Titel ist auf diesem Server gesperrt: Er kommt vom gesperrten Kanal „{{detail}}“.",
+      "musicBlockedUrl": "Dieser Link ist auf diesem Server gesperrt.",
+      "requestLimit": "Du hast das Wunschlimit dieses Bots erreicht. Der nächste Wunsch ist in {{detail}} Min. möglich.",
+      "queueLimit": "Höchstens {{detail}} deiner Titel dürfen in der Warteschlange dieses Bots stehen. Warte, bis einer gelaufen ist."
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",

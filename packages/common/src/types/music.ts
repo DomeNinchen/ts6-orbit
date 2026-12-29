@@ -96,6 +96,13 @@ export interface MusicBotSummary {
   loudnessTargetLufs: number;
   /** Operating system the bot reports to the server (client info). */
   clientPlatform: ClientPlatform;
+  /** Requests per TeamSpeak client (#704): at most requestLimitCount in requestLimitMinutes; 0 = no limit. */
+  requestLimitCount: number;
+  requestLimitMinutes: number;
+  /** Titles one TeamSpeak client may have waiting in the queue at once; 0 = no limit. */
+  requestQueueMax: number;
+  /** Comma-separated server group IDs that are free of the limits and of the blocklist. */
+  requestExemptGroups: string;
   hasAvatar: boolean;
   /** The bot's TeamSpeak unique ID (client_unique_identifier); null when it has no stored identity. */
   uid: string | null;
@@ -135,6 +142,10 @@ export interface CreateMusicBotRequest {
   normalizeLoudness?: boolean;
   loudnessTargetLufs?: number;
   clientPlatform?: ClientPlatform;
+  requestLimitCount?: number;
+  requestLimitMinutes?: number;
+  requestQueueMax?: number;
+  requestExemptGroups?: string;
 }
 
 export interface UpdateMusicBotRequest {
@@ -159,6 +170,10 @@ export interface UpdateMusicBotRequest {
   normalizeLoudness?: boolean;
   loudnessTargetLufs?: number;
   clientPlatform?: ClientPlatform;
+  requestLimitCount?: number;
+  requestLimitMinutes?: number;
+  requestQueueMax?: number;
+  requestExemptGroups?: string;
 }
 
 // === Song Types ===
@@ -304,6 +319,25 @@ export interface SetVideoSourceRequest {
   source: string;
 }
 
+// === Music requests: blocklist and favorites (#704) ===
+
+/** word: in title or artist; domain: a site with its subdomains; channel: a YouTube channel; url: one exact link. */
+export const MUSIC_BLOCK_KINDS = ['word', 'domain', 'channel', 'url'] as const;
+export type MusicBlockKind = (typeof MUSIC_BLOCK_KINDS)[number];
+
+export interface MusicBlockEntryInfo {
+  id: number;
+  kind: MusicBlockKind;
+  value: string;
+  createdAt: string;
+}
+
+export const MUSIC_BLOCKLIST_MAX = 500;
+/** Favorites one TeamSpeak client may keep per server connection. */
+export const MUSIC_FAVORITES_MAX = 200;
+export const REQUEST_LIMIT_COUNT_MAX = 1000;
+export const REQUEST_LIMIT_MINUTES_MAX = 1440;
+
 // === Chat Command Permissions (DomeNinchen/ts6-orbit#184) ===
 
 /**
@@ -315,7 +349,7 @@ export interface SetVideoSourceRequest {
  * sync with MUSIC_COMMANDS there when a command is added or removed.
  */
 export const RESTRICTABLE_COMMANDS: { command: string; label: string }[] = [
-  { command: 'play', label: '!play' },
+  { command: 'play', label: '!play / !playfav' },
   { command: 'stop', label: '!stop' },
   { command: 'pause', label: '!pause' },
   { command: 'skip', label: '!skip / !next' },
@@ -325,6 +359,7 @@ export const RESTRICTABLE_COMMANDS: { command: string; label: string }[] = [
   { command: 'vol', label: '!vol / !volume' },
   { command: 'np', label: '!np / !nowplaying' },
   { command: 'queue', label: '!queue / !add' },
+  { command: 'fav', label: '!fav / !favs' },
   { command: 'radio', label: '!radio' },
   { command: 'stream', label: '!stream' },
   { command: 'streamqueue', label: '!streamqueue' },
@@ -341,7 +376,7 @@ export const RESTRICTABLE_COMMANDS: { command: string; label: string }[] = [
  * up privileged commands (!stop, !skip, !queue, ...) before an admin has
  * had a chance to configure this feature at all.
  */
-export const OPEN_BY_DEFAULT_COMMANDS: ReadonlySet<string> = new Set(['play', 'stream', 'np', 'voteskip']);
+export const OPEN_BY_DEFAULT_COMMANDS: ReadonlySet<string> = new Set(['play', 'stream', 'np', 'voteskip', 'fav']);
 
 export interface BotCommandPermissionInfo {
   id: number;
