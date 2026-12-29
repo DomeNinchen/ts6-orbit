@@ -113,6 +113,11 @@ export class ChangeLimiter {
   private hits = new Map<number, number[]>();
   constructor(private max: number, private windowMs: number) {}
 
+  /** How many changes of `key` count right now. */
+  count(key: number, now = Date.now()): number {
+    return (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs).length;
+  }
+
   /** Counts one change for `key`; false when the limit is reached (nothing counted then). */
   take(key: number, now = Date.now()): boolean {
     const recent = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);

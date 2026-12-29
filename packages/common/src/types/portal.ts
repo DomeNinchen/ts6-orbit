@@ -20,6 +20,8 @@ export const PORTAL_FEATURES = [
   { id: 'favorites', alwaysOn: false },
   { id: 'channel', alwaysOn: false },
   { id: 'tickets', alwaysOn: false },
+  { id: 'reports', alwaysOn: false },
+  { id: 'warnings', alwaysOn: false },
 ] as const satisfies readonly PortalFeatureDefinition[];
 
 export interface PortalFeatureDefinition {

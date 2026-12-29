@@ -1550,6 +1550,8 @@ model ModerationReport {
   source       String
   reporterUid  String?
   reporterName String
+  // What the client was called then: the case may have been opened under another name.
+  targetName   String?
   text         String
   reportedAt   DateTime       @default(now())
   // Names the same report again (a TeamSpeak complaint is read once a minute), so it is taken in only once.

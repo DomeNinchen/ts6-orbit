@@ -194,11 +194,19 @@
       "tickets": {
         "name": "Tickets",
         "description": "Nutzer schreiben deinem Team und lesen die Antworten hier. Zum Antworten braucht es das Recht „Support-Tickets lesen, beantworten und schließen“."
+      },
+      "reports": {
+        "name": "Melden",
+        "description": "Nutzer melden jemanden bei deinem Team, höchstens 5-mal in 24 Stunden, und sehen, ob das Team damit fertig ist."
+      },
+      "warnings": {
+        "name": "Eigene Verwarnungen",
+        "description": "Nutzer sehen die Verwarnungen, die dein Team ihnen gegeben hat, mit Grund und Gültigkeit."
       }
     },
     "privacy": {
       "title": "Datenschutz",
-      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Legst du im Portal einen eigenen Channel an, bleiben deine eindeutige ID, dein Nickname und wann der Channel zuletzt benutzt wurde gespeichert, solange es ihn gibt. Schreibst du ein Ticket, wird es mit deiner eindeutigen ID, deinem Nickname, allen Nachrichten und ihren Zeiten gespeichert; einige Zeit nach dem Schließen wird es gelöscht. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
+      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Legst du im Portal einen eigenen Channel an, bleiben deine eindeutige ID, dein Nickname und wann der Channel zuletzt benutzt wurde gespeichert, solange es ihn gibt. Meldest du jemanden, bleibt die Meldung mit deiner eindeutigen ID und deinem Nickname im Fall des Teams gespeichert, bis das Team ihn löscht. Schreibst du ein Ticket, wird es mit deiner eindeutigen ID, deinem Nickname, allen Nachrichten und ihren Zeiten gespeichert; einige Zeit nach dem Schließen wird es gelöscht. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
     },
     "footer": {
       "label": "Angaben des Betreibers",
@@ -359,6 +367,39 @@
         "limit": "Du hast {{detail}} Tickets, die nicht geschlossen sind; mehr gehen nicht gleichzeitig. Schließe zuerst eines.",
         "tooFast": "Du hast in der letzten Stunde sehr viel geschrieben. Bitte versuche es später wieder."
       }
+    },
+    "reports": {
+      "intro": "Sag dem Team dieses Servers Bescheid, wenn jemand gegen die Regeln verstößt. Das Team sieht, dass die Meldung von dir kommt; die gemeldete Person erfährt nichts davon.",
+      "person": "Um wen geht es?",
+      "choose": "Bitte wählen",
+      "byUid": "Nicht online: über die eindeutige ID",
+      "uid": "Eindeutige ID",
+      "uidHint": "Die eindeutige ID von jemandem, der schon einmal auf diesem Server war.",
+      "text": "Was ist passiert?",
+      "send": "Meldung senden",
+      "sent": "Deine Meldung ist beim Team angekommen.",
+      "left": "Noch möglich: {{count}} von {{max}} Meldungen in 24 Stunden.",
+      "own": "Deine Meldungen",
+      "received": "Eingegangen",
+      "done": "Erledigt",
+      "errors": {
+        "invalid": "Der Text ist leer oder zu lang.",
+        "noClient": "Dieser Server kennt niemanden mit dieser eindeutigen ID. Bitte prüfe sie.",
+        "known": "Du hast diese Person schon gemeldet, und das Team ist noch dran.",
+        "limit": "Du hast in den letzten 24 Stunden {{detail}} Meldungen gesendet; mehr sind gerade nicht möglich. Ist es dringend, schreib dem Team in TeamSpeak.",
+        "self": "Du kannst dich nicht selbst melden."
+      }
+    },
+    "warnings": {
+      "none": "Du hast keine Verwarnungen.",
+      "given": "Erhalten am {{date}}",
+      "activeAt": "Gilt bis {{date}}",
+      "expiredAt": "Galt bis {{date}}",
+      "liftedAt": "Aufgehoben am {{date}}",
+      "permanent": "Läuft nicht ab",
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "lifted": "Aufgehoben"
     }
   },
   "pages": {
@@ -445,6 +486,12 @@
         "days": "Geschlossene Tickets löschen nach (Tage)",
         "daysHint": "Gezählt ab dem Schließen. Gilt auch, während die Funktion aus ist.",
         "daysInvalid": "Eine ganze Zahl von 1 bis {{max}}."
+      },
+      "reports": {
+        "hint": "Meldungen kommen als Fälle unter Moderation im Menü an; mehrere über denselben Client landen in einem offenen Fall. Zum Auswählen sehen die Nutzer die Namen aller, die gerade online sind."
+      },
+      "warnings": {
+        "hint": "Nutzer sehen jede Verwarnung, auch eine, von der sie keine Nachricht bekommen haben. Wer sie gegeben hat, interne Notizen und warum eine aufgehoben wurde, bleiben verborgen."
       }
     },
     "noServerSelected": "Kein Server ausgewählt",
@@ -2883,6 +2930,7 @@
         "noticeError": "fehlgeschlagen: {{reason}}",
         "notify": "Client benachrichtigen",
         "notifyHint": "Wer online ist, bekommt eine Privatnachricht. Wer offline ist, bekommt sofort eine Offline-Nachricht und eine Privatnachricht, sobald er zurück ist.",
+        "notTellingHint": "Der Client bekommt keine Nachricht. Ist im Self-Service-Portal die Funktion „Eigene Verwarnungen“ an, sieht er die Verwarnung dort trotzdem.",
         "deleteTitle": "Diese Verwarnung löschen?",
         "deleteDescription": "Sie verschwindet endgültig aus der Akte. Um sie zurückzunehmen und lesbar zu lassen, hebe sie stattdessen auf."
       },

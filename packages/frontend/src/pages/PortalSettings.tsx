@@ -377,6 +377,9 @@ export default function PortalSettings() {
                         {!validTicketDays(rights.deleteClosedDays) && <p role="alert" className="text-destructive">{t('pages.portalSettings.tickets.daysInvalid', { max: PORTAL_TICKETS_CLOSED_DAYS_MAX })}</p>}
                       </div>
                     )}
+                    {(feature.id === 'reports' || feature.id === 'warnings') && rights.enabled && (
+                      <p className="border-t border-border pt-3 text-muted-foreground">{t(`pages.portalSettings.${feature.id}.hint`)}</p>
+                    )}
                     {feature.id === 'rank' && rights.enabled && (
                       // His decision 8: off by default; switching it on shows nicknames to everyone who may open the function.
                       <div className="flex items-start gap-3">
