@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { CheckCircle2, XCircle, MinusCircle, RefreshCw, Copy, Loader2 } from 'lucide-react';
@@ -6,6 +6,7 @@ import type { ConnectionDiagnosis, DiagnosisStep } from '@ts6/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/lib/copy';
+import i18n from '@/lib/i18n';
 import { errorReason } from '@/lib/ts-errors';
 
 const P = 'pages.settings.connections.diagnosis';
@@ -22,14 +23,28 @@ function remedy(s: DiagnosisStep, t: TFunction): string {
   return t(`${P}.remedies.${s.id}.${s.cause}`, { defaultValue: t(`pages.settings.connections.causes.${s.cause}`) });
 }
 
-/** The report as plain text, for a support request: host and ports, never the API key, a password or a user name. */
+/** Which version each part runs; the backend answers for all but the frontend. */
+function versionRows(d: ConnectionDiagnosis, t: TFunction): [string, string][] {
+  const unknown = t(`${P}.versionUnknown`);
+  return [
+    ['Backend', d.versions.backend ?? unknown],
+    ['Frontend', __APP_VERSION__],
+    ['Sidecar', d.versions.sidecar ?? unknown],
+    ['TeamSpeak', d.versions.teamspeak ?? unknown],
+  ];
+}
+
+const times = (count: number) => (count > 1 ? ` (${count}×)` : '');
+
+/** The report as plain text, for a support request: host and ports, never the API key or a password. The backend cleans its log lines before it sends them. */
 export function diagnosisReport(name: string, d: ConnectionDiagnosis, t: TFunction): string {
   const mark = { ok: '[OK]', failed: '[FAIL]', skipped: '[--]' } as const;
   const lines = [
     `${t(`${P}.reportTitle`)}: ${name}`,
     `${t(`${P}.reportTime`)}: ${new Date().toISOString()}`,
     `${t('pages.settings.connections.host')}: ${d.host} (${d.useHttps ? 'HTTPS' : 'HTTP'})`,
-    `${t(`${P}.reportVersion`)}: ${__APP_VERSION__}`,
+    '',
+    ...versionRows(d, t).map(([part, version]) => `${part}: ${version}`),
     '',
   ];
   for (const s of d.steps) {
@@ -37,6 +52,9 @@ export function diagnosisReport(name: string, d: ConnectionDiagnosis, t: TFuncti
     lines.push(`${mark[s.status]} ${stepName(s, t)}${where ? ` (${where})` : ''}: ${remedy(s, t)}`);
     if (s.detail) lines.push(`      ${s.detail}`);
   }
+  lines.push('', `${t(`${P}.recentErrors`)}:`);
+  if (d.recentErrors.length === 0) lines.push(t(`${P}.noRecentErrors`));
+  for (const e of d.recentErrors) lines.push(`${e.at} ${e.level.toUpperCase()} ${e.text}${times(e.count)}`);
   return lines.join('\n');
 }
 
@@ -97,22 +115,41 @@ export function ConnectionDiagnosisDialog({ name, run, onClose }: { name: string
           )}
           {!running && error && <p className="text-sm text-destructive">{error}</p>}
           {!running && result && (
-            <ul className="max-h-[60vh] space-y-2 overflow-auto">
-              {result.steps.map((s, i) => (
-                <li key={`${s.id}-${s.port ?? i}`} className="rounded border border-border p-2">
-                  <div className="flex items-center gap-2">
-                    {ICON[s.status]}
-                    <span className="text-sm font-medium">{stepName(s, t)}</span>
-                    <span className="sr-only">{t(`${P}.status.${s.status}`)}</span>
-                    <span className="ml-auto font-mono-data text-[11px] text-muted-foreground">
-                      {[s.port ? `${t(`${P}.port`)} ${s.port}` : '', s.durationMs !== undefined ? `${s.durationMs} ms` : ''].filter(Boolean).join(' · ')}
-                    </span>
-                  </div>
-                  <p className={`mt-1 text-xs ${s.status === 'failed' ? '' : 'text-muted-foreground'}`}>{remedy(s, t)}</p>
-                  {s.detail && <p className="mt-1 break-words font-mono-data text-[11px] text-muted-foreground">{s.detail}</p>}
-                </li>
-              ))}
-            </ul>
+            <div className="max-h-[60vh] space-y-3 overflow-auto">
+              <ul className="space-y-2">
+                {result.steps.map((s, i) => (
+                  <li key={`${s.id}-${s.port ?? i}`} className="rounded border border-border p-2">
+                    <div className="flex items-center gap-2">
+                      {ICON[s.status]}
+                      <span className="text-sm font-medium">{stepName(s, t)}</span>
+                      <span className="sr-only">{t(`${P}.status.${s.status}`)}</span>
+                      <span className="ml-auto font-mono-data text-[11px] text-muted-foreground">
+                        {[s.port ? `${t(`${P}.port`)} ${s.port}` : '', s.durationMs !== undefined ? `${s.durationMs} ms` : ''].filter(Boolean).join(' · ')}
+                      </span>
+                    </div>
+                    <p className={`mt-1 text-xs ${s.status === 'failed' ? '' : 'text-muted-foreground'}`}>{remedy(s, t)}</p>
+                    {s.detail && <p className="mt-1 break-words font-mono-data text-[11px] text-muted-foreground">{s.detail}</p>}
+                  </li>
+                ))}
+              </ul>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                {versionRows(result, t).map(([part, version]) => (
+                  <Fragment key={part}><dt className="text-muted-foreground">{part}</dt><dd className="break-words font-mono-data text-[11px]">{version}</dd></Fragment>
+                ))}
+              </dl>
+              <details className="text-xs">
+                <summary className="cursor-pointer font-medium">{t(`${P}.recentErrors`)} ({result.recentErrors.length})</summary>
+                <p className="mt-1 text-muted-foreground">{t(`${P}.recentErrorsHint`)}</p>
+                {result.recentErrors.length === 0 && <p className="mt-2">{t(`${P}.noRecentErrors`)}</p>}
+                <ul className="mt-2 space-y-1.5">
+                  {result.recentErrors.map((e) => (
+                    <li key={`${e.at}-${e.text}`} className="break-words font-mono-data text-[11px]">
+                      <span className="text-muted-foreground">{new Date(e.at).toLocaleString(i18n.language)}{times(e.count)}</span> {e.text}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
           )}
           {reportText !== null && (
             <div className="mt-3">

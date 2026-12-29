@@ -41,6 +41,8 @@ export interface ConnectionTestResult {
   cause: ConnectionCause;
   /** The technical detail behind `cause` (error code, TeamSpeak's message); never a secret. */
   detail?: string;
+  /** TeamSpeak's version and platform, when it answered. */
+  version?: string;
   durationMs: number;
 }
 
@@ -73,8 +75,22 @@ export interface DiagnosisRequest {
   sshPassword: string;
 }
 
+/** A warning or error the backend logged, without secrets and without foreign IP addresses. */
+export interface RecentError {
+  /** When it was logged last. */
+  at: string;
+  level: 'warn' | 'error';
+  text: string;
+  /** How often the same line was logged. */
+  count: number;
+}
+
 export interface ConnectionDiagnosis {
   host: string;
   useHttps: boolean;
   steps: DiagnosisStep[];
+  /** null: not known (nothing answered, or there is no such part). */
+  versions: { backend: string | null; sidecar: string | null; teamspeak: string | null };
+  /** Newest first; of the whole backend, not only of this connection. */
+  recentErrors: RecentError[];
 }

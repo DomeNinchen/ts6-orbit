@@ -380,6 +380,7 @@ export function createApp(): Express {
     { method: 'POST', path: '/:botId/enable', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/disable', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/executions', permission: 'bots.manage' },
+    { method: 'GET', path: '/:botId/metrics', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/executions/:execId/logs', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/executions/:execId/cancel', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/executions/:execId/rerun', permission: 'bots.manage' },

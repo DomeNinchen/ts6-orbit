@@ -3012,7 +3012,10 @@
           "virtualServer": "virtual server {{sid}}",
           "reportTitle": "TS6 Orbit connection diagnosis",
           "reportTime": "Time",
-          "reportVersion": "Frontend version",
+          "versionUnknown": "not known",
+          "recentErrors": "Recent warnings and errors of the backend",
+          "recentErrorsHint": "Up to 20 lines since the last start, from all connections. Passwords, keys and foreign IP addresses are removed. Names can still appear: read it through once before you pass it on.",
+          "noRecentErrors": "None since the last start.",
           "status": {
             "ok": "passed",
             "failed": "failed",
@@ -4635,6 +4638,21 @@
       "executions": {
         "button": "Executions",
         "title": "Last 50 executions",
+        "metrics": {
+          "title": "Executions by period",
+          "period": "Period",
+          "day": "24 h",
+          "days_one": "{{count}} day",
+          "days_other": "{{count}} days",
+          "runs": "Runs",
+          "completed": "Done",
+          "failed": "Failed",
+          "stopped": "Stopped",
+          "dropped": "Dropped",
+          "avg": "Ø time",
+          "hint": "Ø time: runs that are done or failed, waits included.",
+          "partial": "The stored history only reaches back to {{since}}."
+        },
         "empty": "This flow has not run yet.",
         "pickOne": "Click an execution to see its log.",
         "logTitle": "Log of #{{id}}",

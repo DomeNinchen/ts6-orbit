@@ -574,6 +574,9 @@ model BotExecution {
 
   logs     BotExecutionLog[]
   approval FlowApproval?
+
+  // The executions list and the metrics of one flow.
+  @@index([flowId, startedAt])
 }
 
 // A signature a webhook trigger has accepted, until its timestamp is out of date: the same call sent

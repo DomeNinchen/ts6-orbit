@@ -282,7 +282,7 @@ export class WebQueryClient {
       if (!Array.isArray(body) || !body[0]?.version) {
         return { success: false, error: 'Unexpected response from WebQuery', cause: 'unexpected-response', detail: 'no TeamSpeak version in the answer', durationMs: Date.now() - started };
       }
-      return { success: true, cause: 'ok', detail: `TeamSpeak ${body[0].version}`, durationMs: Date.now() - started };
+      return { success: true, cause: 'ok', detail: `TeamSpeak ${body[0].version}`, version: [body[0].version, body[0].platform && `(${body[0].platform})`].filter(Boolean).join(' '), durationMs: Date.now() - started };
     } catch (error: any) {
       return { success: false, error: error.message || 'Connection failed', ...classifyWebQueryError(error), durationMs: Date.now() - started };
     }
