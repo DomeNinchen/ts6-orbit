@@ -3,7 +3,7 @@ import { VoiceBotManager } from './voice-bot-manager.js';
 import type { VoiceBot } from './voice-bot.js';
 import type { QueueItem } from './playlist/queue.js';
 import { fromFavorite, listFavorites, saveFavorite } from './music-favorites.js';
-import { allowedVideoSource, fromLink, placeRequest, rulesFor, type PlacedRequest, type TsRequester } from './music-requests.js';
+import { allowedVideoSource, fromLink, lookUpItem, placeRequest, rulesFor, type PlacedRequest, type TsRequester } from './music-requests.js';
 import { stationFacts } from './music-blocklist.js';
 import { STREAM_PRESETS } from './streaming/types.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
@@ -244,7 +244,7 @@ export class MusicCommandHandler {
           await this.handleQueue(bot, userClid, args, requester);
           break;
         case 'fav':
-          await this.handleFav(bot, userClid, data.invokeruid);
+          await this.handleFav(bot, userClid, args, data.invokeruid, requester);
           break;
         case 'favs':
           await this.handleFavs(bot, userClid, args, data.invokeruid);
@@ -390,9 +390,16 @@ export class MusicCommandHandler {
 
   // ─── Favorites (#704) ───────────────────────────────────────
 
-  private async handleFav(bot: VoiceBot, userClid: number, uid: string): Promise<void> {
+  /** !fav saves the playing title, !fav <link or search terms> that one */
+  private async handleFav(bot: VoiceBot, userClid: number, args: string, uid: string, requester: TsRequester): Promise<void> {
     if (!uid) throw new Error('TeamSpeak did not send your unique ID, so there is no list to use.');
-    const { title, number, added } = await saveFavorite(this.prisma, bot, uid);
+    let item: QueueItem | undefined;
+    if (args) {
+      this.reply(bot, userClid, 'Loading...');
+      const { blocklist } = await rulesFor(this.prisma, bot, requester);
+      item = await lookUpItem(blocklist, await toYtDlpSource(args));
+    }
+    const { title, number, added } = await saveFavorite(this.prisma, bot, uid, item);
     this.reply(bot, userClid, added ? `Saved as favorite #${number}: ${title}` : `Already your favorite #${number}: ${title}`);
   }
 
@@ -400,7 +407,7 @@ export class MusicCommandHandler {
     if (!uid) throw new Error('TeamSpeak did not send your unique ID, so there is no list to use.');
     const favorites = await listFavorites(this.prisma, bot.currentConfig.serverConfigId, uid);
     if (favorites.length === 0) {
-      this.reply(bot, userClid, 'You have no favorites yet. !fav saves the title that is playing.');
+      this.reply(bot, userClid, 'You have no favorites yet. !fav saves the title that is playing, !fav <link> another one.');
       return;
     }
     const pages = Math.ceil(favorites.length / FAVORITES_PAGE);
@@ -423,7 +430,7 @@ export class MusicCommandHandler {
     const favorites = await listFavorites(this.prisma, bot.currentConfig.serverConfigId, uid);
     const favorite = favorites[Number(args) - 1];
     if (!favorite) {
-      this.reply(bot, userClid, favorites.length ? `There is no favorite #${args}, you have ${favorites.length}.` : 'You have no favorites yet. !fav saves the title that is playing.');
+      this.reply(bot, userClid, favorites.length ? `There is no favorite #${args}, you have ${favorites.length}.` : 'You have no favorites yet. !fav saves the title that is playing, !fav <link> another one.');
       return;
     }
     this.reply(bot, userClid, 'Loading...');

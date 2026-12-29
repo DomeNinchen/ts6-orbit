@@ -101,6 +101,14 @@ export const fromLink = (prisma: PrismaClient, bot: VoiceBot, source: string) =>
   return item;
 };
 
+/** The title behind a link or a yt-dlp search, to save it as a favorite: nothing is downloaded or played. */
+export async function lookUpItem(blocklist: Blocklist, source: string): Promise<QueueItem> {
+  blocklist.check({ urls: [source] });
+  const { info } = await lookUpTrack(source);
+  blocklist.check(infoFacts(info));
+  return liveOrDownloadedItem('', info);
+}
+
 /**
  * Refuses a blocked source of a video stream and returns the one to play: a search becomes the video that was
  * checked, so a second search cannot find another one. Asks yt-dlp only when the connection has a blocklist.

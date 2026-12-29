@@ -12,10 +12,9 @@ export function listFavorites(prisma: PrismaClient, serverConfigId: number, uid:
   return prisma.musicFavorite.findMany({ where: { serverConfigId, uid }, orderBy: { id: 'asc' } });
 }
 
-/** Saves the title a bot is playing; `added` is false when the client had it already. */
-export async function saveFavorite(prisma: PrismaClient, bot: VoiceBot, uid: string): Promise<{ title: string; number: number; added: boolean }> {
-  const item = bot.nowPlaying;
-  if (!item) throw new AppError(400, 'Nothing is playing.');
+/** Saves a title, by default the one the bot is playing; `added` is false when the client had it already. */
+export async function saveFavorite(prisma: PrismaClient, bot: VoiceBot, uid: string, item = bot.nowPlaying): Promise<{ title: string; number: number; added: boolean }> {
+  if (!item) throw new AppError(400, 'Nothing is playing. !fav <link> saves a title without playing it.');
   if (item.source === 'radio') throw new AppError(400, 'Radio stations cannot be saved as a favorite. Use !radio to list and play them.');
   const { serverConfigId } = bot.currentConfig;
   const { title, artist = null } = item;

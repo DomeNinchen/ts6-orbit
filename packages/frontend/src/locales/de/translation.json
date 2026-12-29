@@ -260,8 +260,8 @@
       "you": "du"
     },
     "favorites": {
-      "intro": "Die Titel, die du im Chat mit !fav gespeichert hast, während ein Musik-Bot sie gespielt hat. Mit !playfav und der Nummer spielst du einen aus dem Chat heraus.",
-      "none": "Du hast noch keine Favoriten. Schreib einem Musik-Bot !fav, während er etwas spielt, das dir gefällt.",
+      "intro": "Die Titel, die du im Chat gespeichert hast: !fav speichert, was ein Musik-Bot gerade spielt, !fav mit einem Link einen anderen Titel. Mit !playfav und der Nummer spielst du einen aus dem Chat heraus.",
+      "none": "Du hast noch keine Favoriten. Schreib einem Musik-Bot !fav, während er etwas spielt, das dir gefällt, oder !fav mit einem Link.",
       "bot": "Abspielen auf",
       "nowPlaying": "Läuft gerade: {{title}}. Dein Titel kommt in die Warteschlange.",
       "idle": "Es läuft nichts. Dein Titel startet sofort.",
@@ -270,7 +270,7 @@
       "play": "{{title}} abspielen",
       "delete": "{{title}} löschen",
       "deleteTitle": "Diesen Favoriten löschen?",
-      "deleteText": "{{title}} wird aus deiner Liste entfernt. Um ihn zurückzuholen, speichere ihn mit !fav, wenn er wieder läuft.",
+      "deleteText": "{{title}} wird aus deiner Liste entfernt. Um ihn zurückzuholen, speichere ihn mit !fav, wenn er wieder läuft, oder mit !fav und seinem Link.",
       "playing": "Läuft jetzt: {{title}}",
       "queued": "In der Warteschlange auf Platz {{position}}: {{title}}",
       "deleted": "Gelöscht: {{title}}",

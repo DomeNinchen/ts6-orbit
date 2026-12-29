@@ -20,7 +20,9 @@ const { Router } = await import('express');
 const { musicBotRoutes } = await import('./music-bots.routes.js');
 const { musicBlocklistRoutes } = await import('./music-blocklist.routes.js');
 const { portalErrors, portalRoutes } = await import('./portal.routes.js');
-const { placeRequest, requestLimiter } = await import('../voice/music-requests.js');
+const { lookUpItem, placeRequest, requestLimiter } = await import('../voice/music-requests.js');
+const { saveFavorite } = await import('../voice/music-favorites.js');
+const { Blocklist } = await import('../voice/music-blocklist.js');
 const { PlayQueue } = await import('../voice/playlist/queue.js');
 
 function standInBot(id: number, port = 9987) {
@@ -95,6 +97,19 @@ test('requests: limit at N+1, queue maximum without the playing title, exempt gr
     for (let i = 0; i < 5; i++) await ask('a', '7,6', 'bad');
     bot.status = 'stopped';
     await assert.rejects(ask('c', '6'), (e: any) => e.code === 'BOT_NOT_CONNECTED');
+  });
+});
+
+test('!fav: the playing title, or another one while it plays; a blocked link is refused before it is looked up', async () => {
+  const bot = standInBot(1);
+  const track = (id: string) => ({ id: `yt_${id}`, title: id, filePath: '', source: 'youtube' as const, sourceUrl: `https://www.youtube.com/watch?v=${id}` });
+  await withBotRoutes(async ({ prisma }) => {
+    await assert.rejects(saveFavorite(prisma, bot, 'U='), /Nothing is playing/);
+    bot.nowPlaying = track('playing0000');
+    assert.deepEqual(await saveFavorite(prisma, bot, 'U=', track('linked00000')), { title: 'linked00000', number: 1, added: true });
+    assert.deepEqual(await saveFavorite(prisma, bot, 'U='), { title: 'playing0000', number: 2, added: true });
+    assert.deepEqual(await saveFavorite(prisma, bot, 'U=', track('linked00000')), { title: 'linked00000', number: 1, added: false });
+    await assert.rejects(lookUpItem(new Blocklist([{ kind: 'domain', value: 'example.com' }]), 'https://example.com/x'), { code: 'MUSIC_BLOCKED_DOMAIN' });
   });
 });
 
