@@ -1,6 +1,7 @@
 name: Feature Request
 description: Suggest something this fork doesn't do yet
 labels: ["enhancement"]
+type: Feature
 body:
   - type: markdown
     attributes:
