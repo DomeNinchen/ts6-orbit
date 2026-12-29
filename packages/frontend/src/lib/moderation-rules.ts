@@ -23,8 +23,8 @@ export function draftOf(r: ModerationRule): RuleDraft {
 
 /** Whole seconds, as TeamSpeak counts them; what cannot be read becomes NaN and is refused by moderationRuleProblem. */
 export function ruleOf(d: RuleDraft): ModerationRule {
-  const number = (text: string) => (text.trim() ? Number(text.replace(',', '.')) : NaN);
+  const number = (text: string) => (text.trim() ? Number(text.replace(',', '.')) : Number.NaN);
   const durationMs = d.action === 'kick' || (d.action === 'ban' && d.unit === 'permanent') ? 0
-    : d.unit === 'permanent' ? NaN : Math.round((number(d.amount) * UNIT_MS[d.unit]) / 1000) * 1000 || NaN;
+    : d.unit === 'permanent' ? Number.NaN : Math.round((number(d.amount) * UNIT_MS[d.unit]) / 1000) * 1000 || Number.NaN;
   return { warnings: number(d.warnings), days: number(d.days), action: d.action, durationMs, sgid: d.action === 'group' ? d.sgid : null };
 }
