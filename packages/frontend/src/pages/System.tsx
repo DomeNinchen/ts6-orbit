@@ -74,7 +74,7 @@ export default function System() {
 
         <Section title={t('pages.system.flowEngine')} badge={<StateBadge state={engineState(flowEngine)} />}>
           <Fact label={t('pages.system.activeFlows')}>{number(flowEngine.flows)}</Fact>
-          <Fact label={t('pages.system.dropped24h')}>{number(flowEngine.dropped24h)}</Fact>
+          <Fact label={t('pages.system.dropped24h')}>{database.reachable ? number(flowEngine.dropped24h) : t('pages.system.unknown')}</Fact>
           <p className="text-xs text-muted-foreground">{t('pages.system.droppedHint')}</p>
         </Section>
 
@@ -93,7 +93,8 @@ export default function System() {
       </div>
 
       <Section title={t('pages.system.ssh')} hint={t('pages.system.sshHint')}>
-        {ssh.length === 0 && <p className="text-sm text-muted-foreground">{t('pages.system.noConnections')}</p>}
+        {/* Without the database it is not known which connections there are. */}
+        {ssh.length === 0 && <p className="text-sm text-muted-foreground">{t(database.reachable ? 'pages.system.noConnections' : 'pages.system.unknown')}</p>}
         <ul className="divide-y divide-border">
           {ssh.map((row) => (
             <li key={`${row.configId}:${row.sid}`} className="grid gap-3 py-3 sm:grid-cols-3">
