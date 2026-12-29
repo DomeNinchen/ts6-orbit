@@ -202,9 +202,10 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
         }
         // The runner also reads parameters from the command text: "clientmove clid=5 cid=7 cpw=...".
         if (!prefix && key === 'command' && node.type === 'action_webquery' && typeof value === 'string') {
-          const cleaned = value.replace(/(\s)([^\s=]+)=((?:\{\{[^}]*\}\}|\S)+)/g, (pair, sep: string, param: string, v: string) =>
+          const text = value.replace(SECRET_REF_PATTERN, '{{secret.$1}}'); // without spaces it is one word
+          const cleaned = text.replace(/(\s)([^\s=]+)=(\S+)/g, (pair, sep: string, param: string, v: string) =>
             isSecretConfigKey(param) && !onlySecretRefs(v) ? `${sep}${param}=` : pair);
-          if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
+          if (cleaned !== text) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
           continue;
         }
         if (!prefix && key === 'body' && typeof value === 'string') {

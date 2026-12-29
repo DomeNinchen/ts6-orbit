@@ -438,6 +438,6 @@ test('subflows: check refuses a missing ref, a circle and Start nodes where they
 test('a password typed into the text of a WebQuery command is emptied, a vault reference stays', () => {
   const command = 'clientmove clid={{event.clid}} cid=5 cpw=geheim channel_password={{ secret.pw }} channel_flag_password=1 channel_name=a=b';
   const { template } = flowToTemplate({ nodes: [{ id: 'a', type: 'action_webquery', config: { command }, x: 0, y: 0 }], edges: [] }, { name: 'X' });
-  assert.equal(template.flow.nodes[0].config.command, command.replace('geheim', ''));
+  assert.equal(template.flow.nodes[0].config.command, command.replace('geheim', '').replace('{{ secret.pw }}', '{{secret.pw}}'));
   assert.deepEqual(template.secrets, [{ node: 'a', field: 'command' }]);
 });
