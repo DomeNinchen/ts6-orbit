@@ -155,6 +155,7 @@ Versions at the end of the month: **backend 4.38.0 · frontend 4.47.0 · sidecar
 ### Bug Fixes
 
 - Fixed channel descriptions and messages of more than about 4,000 characters: they failed with "socket hang up"; TeamSpeak's full 8,192 bytes now work, in the web interface and in bot flows. *backend 4.38.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
+- Fixed a missing warning in the dialog **Edit selected** under **Channels**: it now says that switching off **Permanent** makes channels temporary and that TeamSpeak deletes the empty ones right away. *frontend 4.47.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
 - Fixed several faults of own channels in the portal: a refusal by TeamSpeak was shown as "server cannot be reached"; one channel TeamSpeak refused to delete held up the check of the others on that connection; the owner of a channel an admin brought back from a snapshot had no channel group in it; saving the form could undo a new name given in TeamSpeak meanwhile. *backend 4.37.0, frontend 4.46.0* [#734](https://github.com/DomeNinchen/ts6-orbit/pull/734)
 - Fixed the page **Rank System** being wider than the screen on phones, which pushed its dialogs partly out of view. *frontend 4.44.0* [#729](https://github.com/DomeNinchen/ts6-orbit/pull/729)
 - Fixed **Music Bots → Permissions** offering the server groups of the first virtual server only; it shows those of the virtual server chosen at the top. *frontend 4.40.0* [#725](https://github.com/DomeNinchen/ts6-orbit/pull/725)

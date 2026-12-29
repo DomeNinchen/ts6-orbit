@@ -744,6 +744,7 @@ export default function Channels() {
               <Label className="text-xs w-28">{t('pages.channels.permanent')}</Label>
               <Switch checked={bulkEdit.permanent.value} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, permanent: { ...bulkEdit.permanent, value: v } })} disabled={!bulkEdit.permanent.apply} />
             </div>
+            {bulkEdit.permanent.apply && !bulkEdit.permanent.value && <p className="text-xs text-destructive" role="alert">{t('pages.channels.notPermanentWarning')}</p>}
             {canPerms && (
               <ChannelPermsSection values={bulkPerms} onChange={setBulkPerms} disabled={bulkEditPending}
                 hint={t('components.channelPerms.bulkHint')} />
