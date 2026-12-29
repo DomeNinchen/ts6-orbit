@@ -116,6 +116,7 @@ musicBotRoutes.get('/', async (req: Request, res: Response, next) => {
         voteSkipMinVotes: b.voteSkipMinVotes,
         voteSkipHint: b.voteSkipHint,
         fairQueue: b.fairQueue,
+        keepReconnecting: b.keepReconnecting,
         normalizeLoudness: b.normalizeLoudness,
         loudnessTargetLufs: b.loudnessTargetLufs,
         clientPlatform: b.clientPlatform,
@@ -149,7 +150,7 @@ musicBotRoutes.get('/loudness-status', async (req: Request, res: Response) => {
 /** The settings a copy (#545) or a template (#556) takes from a bot: no identity, passwords, default channel, exempt groups (they belong to one
  * virtual server), playlists or station id. */
 const SETTING_KEYS = ['nickname', 'volume', 'descriptionTemplate', 'autoplayMode', 'autoplaySongId', 'idlePauseMinutes', 'voteSkipEnabled', 'voteSkipPercent',
-  'voteSkipMinVotes', 'voteSkipHint', 'fairQueue', 'normalizeLoudness', 'loudnessTargetLufs', 'clientPlatform',
+  'voteSkipMinVotes', 'voteSkipHint', 'fairQueue', 'keepReconnecting', 'normalizeLoudness', 'loudnessTargetLufs', 'clientPlatform',
   'requestLimitCount', 'requestLimitMinutes', 'requestQueueMax'] as const;
 type BotSettings = Record<(typeof SETTING_KEYS)[number], any>;
 const settingsOf = (bot: any): BotSettings => Object.fromEntries(SETTING_KEYS.map((k) => [k, bot[k] ?? null])) as BotSettings;
@@ -185,6 +186,7 @@ async function createFromSettings(req: Request, settings: BotSettings, avatar: R
     voteSkipMinVotes: settings.voteSkipMinVotes,
     voteSkipHint: settings.voteSkipHint,
     fairQueue: settings.fairQueue,
+    keepReconnecting: settings.keepReconnecting,
     normalizeLoudness: settings.normalizeLoudness,
     loudnessTargetLufs: settings.loudnessTargetLufs,
     clientPlatform: settings.clientPlatform as ClientPlatform,
@@ -317,7 +319,7 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups, identity } = req.body;
+    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, keepReconnecting, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups, identity } = req.body;
     if (!name || !serverConfigId) throw new AppError(400, 'name and serverConfigId are required');
     // #552: an imported identity, checked before anything is created; without one the bot gets a new identity
     const importedIdentity = identity != null && identity !== '' ? readIdentity(identity) : undefined;
@@ -325,6 +327,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
+    if (keepReconnecting != null && typeof keepReconnecting !== 'boolean') throw new AppError(400, 'keepReconnecting must be true or false');
     requireLoudness(normalizeLoudness, loudnessTargetLufs);
     requireRequestLimits(requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups);
     if (clientPlatform != null && !CLIENT_PLATFORMS.includes(clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(", ")}`);
@@ -356,6 +359,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
       voteSkipMinVotes: voteSkipMinVotes ?? undefined,
       voteSkipHint: voteSkipHint ?? undefined,
       fairQueue: fairQueue ?? undefined,
+      keepReconnecting: keepReconnecting ?? undefined,
       normalizeLoudness: normalizeLoudness ?? undefined,
       loudnessTargetLufs: loudnessTargetLufs ?? undefined,
       clientPlatform: clientPlatform ?? undefined,
@@ -414,12 +418,13 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
     const id = parseInt(req.params.id as string);
-    const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups } = req.body;
+    const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, keepReconnecting, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups } = req.body;
     // The dialog always sends it: an old name it did not change must not block the other settings
     if (nickname != null && nickname !== manager.getBot(id)?.currentConfig.nickname) requireNickname(nickname);
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
+    if (keepReconnecting != null && typeof keepReconnecting !== 'boolean') throw new AppError(400, 'keepReconnecting must be true or false');
     requireLoudness(normalizeLoudness, loudnessTargetLufs);
     requireRequestLimits(requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups);
     if (clientPlatform != null && !CLIENT_PLATFORMS.includes(clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(", ")}`);
@@ -448,6 +453,7 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
         ...(voteSkipMinVotes != null && { voteSkipMinVotes }),
         ...(voteSkipHint != null && { voteSkipHint }),
         ...(fairQueue != null && { fairQueue }),
+        ...(keepReconnecting != null && { keepReconnecting }),
         ...(normalizeLoudness != null && { normalizeLoudness }),
         ...(loudnessTargetLufs != null && { loudnessTargetLufs }),
         ...(clientPlatform != null && { clientPlatform }),
@@ -491,6 +497,7 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
       // apply live, the same way avatar changes already do.
       if (descriptionTemplate !== undefined) bot.refreshDescriptionNow();
       if (fairQueue != null) bot.queue.setFair(fairQueue);
+      if (keepReconnecting != null) manager.setKeepReconnecting(id, keepReconnecting);
     }
     if (normalizeLoudness) manager.loudnessBackfill.start();
 

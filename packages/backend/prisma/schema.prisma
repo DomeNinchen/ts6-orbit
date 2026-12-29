@@ -690,6 +690,8 @@ model MusicBot {
   voteSkipHint           Boolean       @default(false)
   // Fair queue: requests are dealt out round by round per requester instead of first come, first served
   fairQueue              Boolean       @default(false)
+  // After the ten automatic attempts to reconnect, go on every five minutes instead of giving up (#705)
+  keepReconnecting       Boolean       @default(false)
   // Loudness normalization: songs and radio stations play at about targetLufs (one gain per track from a stored
   // measurement, a limiter catches the peaks). Off by default for every bot. Live streams are never changed.
   normalizeLoudness      Boolean       @default(false)

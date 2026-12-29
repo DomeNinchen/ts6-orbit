@@ -820,7 +820,7 @@ function BotsTab() {
   const [form, setForm] = useState({
     name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
     autoplayMode: 'none' as 'none' | 'song' | 'radio', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
-    voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
+    voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false, keepReconnecting: false,
     requestLimitCount: '0', requestLimitMinutes: '10', requestQueueMax: '0', requestExemptGroups: '',
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform, identity: '',
   });
@@ -853,6 +853,7 @@ function BotsTab() {
     voteSkipMinVotes: Number(form.voteSkipMinVotes),
     voteSkipHint: form.voteSkipHint,
     fairQueue: form.fairQueue,
+    keepReconnecting: form.keepReconnecting,
     requestLimitCount: Number(form.requestLimitCount),
     requestLimitMinutes: Number(form.requestLimitMinutes),
     requestQueueMax: Number(form.requestQueueMax),
@@ -895,6 +896,7 @@ function BotsTab() {
       voteSkipMinVotes: String(bot.voteSkipMinVotes),
       voteSkipHint: bot.voteSkipHint,
       fairQueue: bot.fairQueue ?? false,
+      keepReconnecting: bot.keepReconnecting ?? false,
       requestLimitCount: String(bot.requestLimitCount ?? 0),
       requestLimitMinutes: String(bot.requestLimitMinutes ?? 10),
       requestQueueMax: String(bot.requestQueueMax ?? 0),
@@ -963,7 +965,7 @@ function BotsTab() {
     setForm({
       name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
       autoplayMode: 'none', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
-      voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
+      voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false, keepReconnecting: false,
     requestLimitCount: '0', requestLimitMinutes: '10', requestQueueMax: '0', requestExemptGroups: '',
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux', identity: '',
     });
@@ -1135,6 +1137,13 @@ function BotsTab() {
             <div className="flex items-center gap-2">
               <Switch checked={form.autoStart} onCheckedChange={(v) => setForm({ ...form, autoStart: v })} />
               <Label className="text-xs">{t('pages.musicBots.botsTab.autoStartLabel')}</Label>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <Switch id="bot-keep-reconnecting" checked={form.keepReconnecting} onCheckedChange={(v) => setForm({ ...form, keepReconnecting: v })} />
+                <Label className="text-xs" htmlFor="bot-keep-reconnecting">{t('pages.musicBots.botsTab.keepReconnectingLabel')}</Label>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.keepReconnectingHint')}</p>
             </div>
             <div>
               <Label className="text-xs">{t('pages.musicBots.botsTab.autoplayLabel')}</Label>
