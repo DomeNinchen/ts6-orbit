@@ -57,6 +57,7 @@ const ChannelGroups = lazy(() => import('@/pages/ChannelGroups'));
 const Permissions = lazy(() => import('@/pages/Permissions'));
 const Bans = lazy(() => import('@/pages/Bans'));
 const Moderation = lazy(() => import('@/pages/Moderation'));
+const Tickets = lazy(() => import('@/pages/Tickets'));
 const Tokens = lazy(() => import('@/pages/Tokens'));
 const Files = lazy(() => import('@/pages/Files'));
 const Icons = lazy(() => import('@/pages/Icons'));
@@ -114,6 +115,7 @@ export function App() {
               <Route path="/permissions" element={<PermissionRoute permission="permissions.edit"><WebQueryRoute><Permissions /></WebQueryRoute></PermissionRoute>} />
               <Route path="/bans" element={<PermissionRoute permission="bans.view"><WebQueryRoute><Bans /></WebQueryRoute></PermissionRoute>} />
               <Route path="/moderation" element={<PermissionRoute permission="moderation.view"><WebQueryRoute><Moderation /></WebQueryRoute></PermissionRoute>} />
+              <Route path="/tickets" element={<PermissionRoute permission="tickets.manage"><WebQueryRoute><Tickets /></WebQueryRoute></PermissionRoute>} />
               <Route path="/tokens" element={<PermissionRoute permission="tokens.manage"><WebQueryRoute><Tokens /></WebQueryRoute></PermissionRoute>} />
               <Route path="/connection-journal" element={<AdminRoute><ConnectionJournal /></AdminRoute>} />
               <Route path="/change-log" element={<AdminRoute><ChangeLog /></AdminRoute>} />

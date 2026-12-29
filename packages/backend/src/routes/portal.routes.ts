@@ -8,6 +8,7 @@ import { portalGroupRoutes } from './portal-groups.routes.js';
 import { portalRankRoutes } from './portal-rank.routes.js';
 import { portalChannelRoutes } from './portal-channel.routes.js';
 import { portalFavoriteRoutes } from './portal-favorites.routes.js';
+import { portalTicketRoutes } from './portal-tickets.routes.js';
 import { PortalCodes } from '../utils/portal-codes.js';
 import { endPortalSignIn, issuePortalTokens, refreshPortalTokens } from '../utils/portal-auth.js';
 import {
@@ -43,6 +44,8 @@ portalRoutes.use('/rank', portalAuth, requirePortalFeature('rank'), portalRankRo
 portalRoutes.use('/favorites', portalAuth, requirePortalFeature('favorites'), portalFavoriteRoutes);
 // Issue #706: one own channel per identity, below the channel the admin chose.
 portalRoutes.use('/channel', portalAuth, requirePortalFeature('channel'), portalChannelRoutes);
+// Issue #706: the own support tickets, answered by the team in the web interface.
+portalRoutes.use('/tickets', portalAuth, requirePortalFeature('tickets'), portalTicketRoutes);
 
 const IDENTITY_MAX = 128;
 
