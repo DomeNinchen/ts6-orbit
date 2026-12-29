@@ -28,7 +28,7 @@ function MessageReport({ outcomes, preview }: { outcomes: ServerMessageOutcome[]
   return (
     <ul className="max-h-60 space-y-2 overflow-y-auto text-sm" data-testid="message-report" aria-live="polite">
       {outcomes.map((o) => (
-        <li key={o.id} className="flex flex-col gap-0.5 rounded border border-border p-2">
+        <li key={keyOf(o.configId, o.sid)} className="flex flex-col gap-0.5 rounded border border-border p-2">
           <div className="flex items-center gap-2">
             <Badge variant={BADGE[o.status]} className="shrink-0">{t((preview ? PREVIEW_LABEL : RESULT_LABEL)[o.status])}</Badge>
             <span className="min-w-0 break-words font-medium">{o.name}</span>
@@ -65,21 +65,22 @@ export function ServerMessageCard() {
   const bytes = utf8Length(text);
   const tooLong = bytes > TEXT_MESSAGE_MAX_BYTES;
 
+  const ready = report?.dryRun ? report.outcomes.filter((o) => o.status === 'ok') : [];
   const send = useMutation({
-    // Sent to exactly what was previewed: a server that stopped since then is reported, not dropped.
-    mutationFn: (dryRun: boolean) => serversApi.sendMessage(text, dryRun ? targets : report!.outcomes.map(({ configId, sid }) => ({ configId, sid })), dryRun),
+    // Sent to exactly the servers the preview called ready: one that stopped since then is reported, not dropped.
+    mutationFn: (dryRun: boolean) => serversApi.sendMessage(text, dryRun ? targets : ready.map(({ configId, sid }) => ({ configId, sid })), dryRun),
     onSuccess: (result) => {
-      setReport(result);
-      if (result.dryRun) return;
+      if (result.dryRun) return setReport(result);
+      const outcomes = [...result.outcomes, ...report!.outcomes.filter((o) => o.status !== 'ok')];
+      setReport({ outcomes });
       // Trying again must not reach the others twice.
-      const missed = result.outcomes.filter((o) => o.status !== 'ok');
+      const missed = outcomes.filter((o) => o.status !== 'ok');
       if (missed.length > 0) return setPicked(new Set(missed.map((o) => keyOf(o.configId, o.sid))));
-      toast.success(t('pages.misc.messageSentTo', { count: result.outcomes.length }));
+      toast.success(t('pages.misc.messageSentTo', { count: outcomes.length }));
       setText('');
     },
     onError: (err) => toast.error(t('pages.misc.messageSendFailed'), { description: errorReason(err, t) }),
   });
-  const reachable = report?.dryRun ? report.outcomes.filter((o) => o.status === 'ok').length : 0;
 
   // What was previewed must be what is sent, so any change asks for a new preview.
   const pick = (keys: string[], on: boolean) => {
@@ -144,8 +145,8 @@ export function ServerMessageCard() {
         {report && <MessageReport outcomes={report.outcomes} preview={!!report.dryRun} />}
 
         <div className="flex justify-end">
-          {report?.dryRun
-            ? <Button size="sm" onClick={() => send.mutate(false)} disabled={send.isPending || reachable === 0}>{t('pages.misc.messageSendTo', { count: reachable })}</Button>
+          {ready.length > 0
+            ? <Button size="sm" onClick={() => send.mutate(false)} disabled={send.isPending}>{t('pages.misc.messageSendTo', { count: ready.length })}</Button>
             : <Button size="sm" onClick={() => send.mutate(true)} disabled={send.isPending || !text.trim() || tooLong || targets.length === 0}>{t('pages.misc.messagePreview')}</Button>}
         </div>
       </CardContent>

@@ -538,7 +538,7 @@ export default function Channels() {
 
   // A single ticked channel gets the full dialog with its current values, the bulk one starts empty (#598)
   const handleEditSelected = () => {
-    if (selected.size !== 1) { setBulkEdit(BULK_EDIT_START); setShowBulkEdit(true); return; }
+    if (selected.size !== 1) { setBulkEdit(BULK_EDIT_START); setBulkPerms({}); setShowBulkEdit(true); return; }
     const [cid] = selected;
     const channel = (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid);
     setEditTarget({ cid, channel_name: channel?.channel_name ?? `#${cid}` });
@@ -702,7 +702,7 @@ export default function Channels() {
               <div className="flex-1 min-w-0">
                 <div className="flex gap-2">
                   <Select value={bulkEdit.maxClients.limited ? 'limited' : 'unlimited'} onValueChange={(v) => setBulkEdit({ ...bulkEdit, maxClients: { ...bulkEdit.maxClients, limited: v === 'limited' } })} disabled={!bulkEdit.maxClients.apply}>
-                    <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 text-xs flex-1" aria-label={t('components.editChannelDialog.maxClients')}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="limited">{t('components.editChannelDialog.limited')}</SelectItem>
                       <SelectItem value="unlimited">{t('components.editChannelDialog.unlimited')}</SelectItem>
