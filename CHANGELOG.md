@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.40.0 · frontend 4.50.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.40.0 · frontend 4.50.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -159,6 +159,7 @@ Versions at the end of the month: **backend 4.40.0 · frontend 4.50.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed the hint when deleting client profiles: it said a backup cannot bring their support tickets back, but a backup of the manager contains them. *frontend 4.50.1* [#737](https://github.com/DomeNinchen/ts6-orbit/pull/737)
 - Fixed empty channels being deleted by TeamSpeak when the **Snapshot comparison** set the type of a channel back from permanent to semi-permanent; the channel now stays and only changes its type. *backend 4.40.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - Fixed the tab bars on narrow screens: a bar with more tabs than fit also showed a small vertical scrollbar and cut the tabs off at the bottom. *frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
 - Fixed channel descriptions and messages of more than about 4,000 characters: they failed with "socket hang up"; TeamSpeak's full 8,192 bytes now work, in the web interface and in bot flows. *backend 4.38.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
