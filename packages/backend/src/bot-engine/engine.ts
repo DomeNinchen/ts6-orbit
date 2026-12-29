@@ -8,7 +8,7 @@ import cron, { type ScheduledTask } from 'node-cron';
 import type {
   FlowDefinition, FlowNode,
   EventTriggerData, CronTriggerData, WebhookTriggerData, CommandTriggerData,
-  AnimatedChannelActionData, TriggerNodeData, FlowTestReport, SubflowStartNodeData, ApprovalOutcome,
+  AnimatedChannelActionData, TriggerNodeData, FlowTestReport, SubflowStartNodeData, ApprovalOutcome, SystemSshRow,
 } from '@ts6/common';
 import { asVariableType, FLOW_TEST_MAX_FRAMES, normalizeVariableValue } from '@ts6/common';
 import { AnimationManager } from './animation-manager.js';
@@ -216,6 +216,32 @@ export class BotEngine {
     console.log(`[BotEngine] Started with ${this.flows.size} flow(s), ${sshCount} SSH connection(s), ${this.cronJobs.length} cron job(s), ${this.webhookEntries.length} webhook(s)`);
 
     this.broadcast('bot:engine:started', { flowCount: this.flows.size });
+  }
+
+  get isRunning(): boolean {
+    return this.running;
+  }
+
+  get flowCount(): number {
+    return this.flows.size;
+  }
+
+  /** The SSH event sessions of every virtual server that has a loaded flow, for the system page. */
+  sshStatus(): { configId: number; sid: number; flows: SystemSshRow['flows'] }[] {
+    const rows = new Map<string, { configId: number; sid: number; flows: SystemSshRow['flows'] }>();
+    for (const { serverConfigId: configId, virtualServerId: sid } of this.flows.values()) {
+      if (rows.has(`${configId}:${sid}`)) continue;
+      const { total, connected } = this.eventBridge.commandListenerCount(configId, sid);
+      const session = this.needsSsh(configId, sid) || this.eventBridge.isConnected(configId, sid) ? this.eventBridge.sessionStatus(configId, sid) : { state: 'unused' as const };
+      rows.set(`${configId}:${sid}`, { configId, sid, flows: { ...session, commandListeners: total, commandListenersConnected: connected } });
+    }
+    return [...rows.values()];
+  }
+
+  /** Whether a loaded flow of this virtual server waits for an event or a chat command. */
+  private needsSsh(configId: number, sid: number): boolean {
+    return [...this.flows.values()].some((f) => f.serverConfigId === configId && f.virtualServerId === sid
+      && f.triggerNodes.some((n) => ['event', 'command'].includes((n.data as TriggerNodeData).triggerType)));
   }
 
   async stop(): Promise<void> {

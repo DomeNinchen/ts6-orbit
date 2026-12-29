@@ -53,7 +53,7 @@ async function fetchWithTimeout(url: string, timeoutMs: number, extraHeaders: Re
   }
 }
 
-function readOwnVersion(): string | null {
+export function readOwnVersion(): string | null {
   try {
     const raw = fs.readFileSync(path.resolve('package.json'), 'utf-8');
     const parsed = JSON.parse(raw);
@@ -88,7 +88,7 @@ export async function fetchLatestVersion(repoPath: string, pattern: RegExp, toke
 }
 
 /** Asks the sidecar what it's actually running right now, rather than assuming it matches whatever backend/frontend were last rebuilt with. */
-async function fetchRunningSidecarVersion(): Promise<string | null> {
+export async function fetchRunningSidecarVersion(): Promise<string | null> {
   const sidecarUrl = process.env.SIDECAR_URL;
   if (!sidecarUrl) return null;
   try {

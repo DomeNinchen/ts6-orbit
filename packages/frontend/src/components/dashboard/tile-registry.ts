@@ -9,6 +9,7 @@ import { MusicBotsTile } from './MusicBotsTile';
 import { SupportQueueTile } from './SupportQueueTile';
 import { OnlineGroupsTile } from './OnlineGroupsTile';
 import { ServerMonitoringTile } from './ServerMonitoringTile';
+import { SystemTile } from './SystemTile';
 import type { TileProps } from './tile-types';
 
 interface TileDef {
@@ -19,6 +20,8 @@ interface TileDef {
   hintKey?: string;
   /** Without it the tile is neither shown nor offered in the customise mode. */
   permission?: UserPermission;
+  /** Only for admins: about the manager itself, which no permission covers. */
+  adminOnly?: boolean;
 }
 
 /** The dashboard's building blocks, by their stable id - the id is what a user's stored layout refers to. */
@@ -35,6 +38,7 @@ const DASHBOARD_TILES: Record<string, TileDef> = {
   musicBots: { component: MusicBotsTile, labelKey: 'nav.items.musicBots', hintKey: 'pages.dashboard.tiles.musicBotsHint', permission: 'music.manage' },
   supportQueue: { component: SupportQueueTile, labelKey: 'pages.dashboard.supportQueue.title', hintKey: 'pages.dashboard.tiles.supportQueueHint', permission: 'server.view' },
   onlineGroups: { component: OnlineGroupsTile, labelKey: 'pages.dashboard.onlineGroups.title', hintKey: 'pages.dashboard.tiles.onlineGroupsHint', permission: 'groups.view' },
+  system: { component: SystemTile, labelKey: 'pages.system.title', hintKey: 'pages.dashboard.tiles.systemHint', adminOnly: true },
 };
 
 /**
@@ -74,6 +78,7 @@ export const defaultLayout = (lounge: boolean): DashboardTileSetting[] => [
   { id: 'musicBots', width: 3 },
   { id: 'supportQueue', width: 2 },
   { id: 'onlineGroups', width: 1 },
+  { id: 'system', width: 1 },
 ];
 
 /**
@@ -95,7 +100,7 @@ export function isDefaultLayout(layout: DashboardTileSetting[], base: DashboardT
   return plain(layout) === plain(base);
 }
 
-/** The tiles of a layout this user may see (a tile with a permission they lack is left out). */
-export function tilesFor(layout: DashboardTileSetting[], can: (p: UserPermission) => boolean): DashboardTileSetting[] {
-  return layout.filter((t) => { const p = tileDef(t.id)?.permission; return !p || can(p); });
+/** The tiles of a layout this user may see (a tile with a permission they lack, or for admins only, is left out). */
+export function tilesFor(layout: DashboardTileSetting[], can: (p: UserPermission) => boolean, isAdmin: boolean): DashboardTileSetting[] {
+  return layout.filter((t) => { const def = tileDef(t.id); return (!def?.adminOnly || isAdmin) && (!def?.permission || can(def.permission)); });
 }

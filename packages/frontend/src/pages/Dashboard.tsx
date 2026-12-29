@@ -111,8 +111,8 @@ function ServerDashboard({ widgetsButton }: { widgetsButton: ReactNode }) {
   const { data: settings, isFetched: settingsFetched, error: settingsError } = useUserSettings();
   const saveLayout = useSaveUserSetting('dashboardLayout');
   const can = useAuthStore((s) => s.can);
-  const defaults = tilesFor(defaultLayout(lounge), can);
-  const layout = tilesFor(resolveLayout(settings?.dashboardLayout, defaultLayout(lounge)), can);
+  const defaults = tilesFor(defaultLayout(lounge), can, isAdmin);
+  const layout = tilesFor(resolveLayout(settings?.dashboardLayout, defaultLayout(lounge)), can, isAdmin);
   /** The layout being edited; null outside the customise mode. */
   const [draft, setDraft] = useState<DashboardTileSetting[] | null>(null);
 

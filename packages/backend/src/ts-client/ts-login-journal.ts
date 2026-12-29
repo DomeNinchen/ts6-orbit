@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 import { JOURNAL_LEAVE_RECORDING_STOPPED, JOURNAL_LEAVE_UNKNOWN, parseQueryResponse } from '@ts6/common';
-import type { ConnectionJournalTsStatus } from '@ts6/common';
+import type { ConnectionJournalTsStatus, SshSessionStatus } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { SshQueryClient } from '../bot-engine/ssh-query-client.js';
-import { decrypt } from '../utils/crypto.js';
+import { UNDECRYPTABLE_HINT, decrypt } from '../utils/crypto.js';
 import type { GeoIpService } from '../utils/geoip.js';
 import {
   getConnectionJournalSettings,
@@ -114,6 +114,8 @@ interface ConnectionSetup {
   useHttps: boolean;
   hasWebQuery: boolean;
   ssh: { port: number; username: string; password: string } | null;
+  /** Why a stored SSH login cannot be used (another ENCRYPTION_KEY). */
+  sshProblem?: string;
   /** Changes whenever one of the above does. */
   fingerprint: string;
 }
@@ -159,7 +161,7 @@ export class TsLoginJournal {
   /** The list of virtual servers of connections that have no WebQuery, so that it is not a login every pass. */
   private sshServerLists = new Map<number, { at: number; sids: number[] }>();
   /** Connections whose SSH login was refused: when to try again, and with which credentials it happened. */
-  private sshBlocked = new Map<number, { until: number; fingerprint: string }>();
+  private sshBlocked = new Map<number, { until: number; fingerprint: string; message: string }>();
   private lastStatus = new Map<string, string>();
   /** How many SSH sessions each connection has open for the journal. */
   private sshSessions = new Map<number, number>();
@@ -250,10 +252,12 @@ export class TsLoginJournal {
       const setup = this.setupOf(config);
       if (!setup.hasWebQuery && !setup.ssh) {
         // No API key and no SSH login (a connection that only runs music bots): nothing to ask.
-        unwatchable.push({ configId: config.id, connectionName: config.name, virtualServerId: 0, mode: 'idle', problem: 'no-access', openSessions: 0, lastSyncAt: null });
+        unwatchable.push({ configId: config.id, connectionName: config.name, virtualServerId: 0, mode: 'idle', problem: 'no-access', openSessions: 0, lastSyncAt: null, ssh: { state: 'noLogin' } });
         continue;
       }
-      for (const sid of await this.listVirtualServers(setup)) wanted.set(`${config.id}:${sid}`, { setup, sid });
+      const sids = await this.listVirtualServers(setup);
+      if (!sids) unwatchable.push({ configId: config.id, connectionName: config.name, virtualServerId: 0, mode: 'idle', problem: 'unreachable', openSessions: 0, lastSyncAt: null, ssh: this.sshStateOf(setup) });
+      for (const sid of sids ?? []) wanted.set(`${config.id}:${sid}`, { setup, sid });
     }
     this.unwatchable = unwatchable;
 
@@ -290,10 +294,12 @@ export class TsLoginJournal {
     sshPort: number; sshUsername: string | null; sshPassword: string | null;
   }): ConnectionSetup {
     let ssh: ConnectionSetup['ssh'] = null;
+    let sshProblem: string | undefined;
     if (config.sshUsername && config.sshPassword && config.sshPort) {
       try {
         ssh = { port: config.sshPort, username: config.sshUsername, password: decrypt(config.sshPassword) };
       } catch (err) {
+        sshProblem = `The SSH password ${UNDECRYPTABLE_HINT}`;
         console.warn(`[TsLoginJournal] Connection ${config.id}: the SSH password cannot be decrypted: ${describeError(err)}`);
       }
     }
@@ -310,11 +316,21 @@ export class TsLoginJournal {
       useHttps: config.useHttps,
       hasWebQuery: !!config.apiKey && this.deps.pool.tryGetClient(config.id) !== null,
       ssh,
+      sshProblem,
       fingerprint,
     };
   }
 
-  private async listVirtualServers(setup: ConnectionSetup): Promise<number[]> {
+  /** The SSH state of a connection whose virtual servers are not known yet, so nothing is connected for them. */
+  private sshStateOf(setup: ConnectionSetup): SshSessionStatus {
+    if (setup.sshProblem) return { state: 'refused', detail: setup.sshProblem };
+    if (!setup.ssh) return { state: 'noLogin' };
+    if (this.isSshBlocked(setup)) return { state: 'refused', detail: this.sshRefusal(setup.configId) };
+    return { state: 'reconnecting' };
+  }
+
+  /** The virtual servers that are online, or the last known ones; null when the server did not answer and none are known. */
+  private async listVirtualServers(setup: ConnectionSetup): Promise<number[] | null> {
     const client = setup.hasWebQuery ? this.deps.pool.tryGetClient(setup.configId) : null;
     if (client) {
       try {
@@ -328,18 +344,19 @@ export class TsLoginJournal {
         return sids;
       } catch (err) {
         // The server is down or refuses: keep watching what was watched, change nothing.
-        return this.knownServers(setup.configId);
+        const known = this.knownServers(setup.configId);
+        return known.length > 0 ? known : null;
       }
     }
     if (!setup.ssh) return [];
     const cached = this.sshServerLists.get(setup.configId);
     if (cached && Date.now() - cached.at < SSH_SERVER_LIST_TTL_MS) return cached.sids;
-    if (this.isSshBlocked(setup)) return cached?.sids ?? [];
+    if (this.isSshBlocked(setup)) return cached?.sids ?? null;
     const sids = await this.listVirtualServersOverSsh(setup).catch((err) => {
       this.noteSshFailure(setup, err);
       return null;
     });
-    if (sids === null) return cached?.sids ?? [];
+    if (sids === null) return cached?.sids ?? null;
     this.sshServerLists.set(setup.configId, { at: Date.now(), sids });
     return sids;
   }
@@ -378,10 +395,15 @@ export class TsLoginJournal {
     return true;
   }
 
+  /** What the server said when it refused the login of a blocked connection. */
+  sshRefusal(configId: number): string | undefined {
+    return this.sshBlocked.get(configId)?.message;
+  }
+
   noteSshFailure(setup: ConnectionSetup, err: unknown): void {
     const message = describeError(err);
     if (/authentication|Auth/i.test(message)) {
-      this.sshBlocked.set(setup.configId, { until: Date.now() + SSH_AUTH_RETRY_MS, fingerprint: setup.fingerprint });
+      this.sshBlocked.set(setup.configId, { until: Date.now() + SSH_AUTH_RETRY_MS, fingerprint: setup.fingerprint, message });
     }
     this.logOnce(`ssh:${setup.configId}`, `[TsLoginJournal] Connection "${setup.name}": SSH is not available (${message}) - polling instead`);
   }
@@ -423,6 +445,8 @@ class VirtualServerTracker {
   /** Sessions that are open in the database, by client id. */
   private sessions = new Map<number, OpenSession>();
   private ssh: SshQueryClient | null = null;
+  /** Why there are no live events, for the system page. */
+  private sshError: string | undefined;
   private holdsSshSlot = false;
   private live = false;
   private stopped = false;
@@ -474,7 +498,16 @@ class VirtualServerTracker {
       problem: this.failure,
       openSessions: this.sessions.size,
       lastSyncAt: this.lastSyncAt ? new Date(this.lastSyncAt).toISOString() : null,
+      ssh: this.sshStatus(),
     };
+  }
+
+  private sshStatus(): SshSessionStatus {
+    if (this.live) return { state: 'connected' };
+    if (!this.setup.ssh) return this.setup.sshProblem ? { state: 'refused', detail: this.setup.sshProblem } : { state: 'noLogin' };
+    if (this.ssh && !this.ssh.hasFatalError) return { state: 'reconnecting', detail: this.sshError };
+    // Without an error: a virtual server beyond the first few of its connection, which is polled on purpose.
+    return this.sshError ? { state: 'refused', detail: this.sshError } : { state: 'unused' };
   }
 
   // --- Life ----------------------------------------------------------------------------------
@@ -526,7 +559,10 @@ class VirtualServerTracker {
   private async connectSsh(): Promise<void> {
     const { ssh: creds } = this.setup;
     if (!creds || this.stopped) return;
-    if (this.owner.isSshBlocked(this.setup)) return;
+    if (this.owner.isSshBlocked(this.setup)) {
+      this.sshError = this.owner.sshRefusal(this.configId);
+      return;
+    }
     // The virtual servers of a connection beyond the first few are polled.
     if (!this.owner.claimSshSlot(this.configId)) return;
     this.holdsSshSlot = true;
@@ -543,10 +579,12 @@ class VirtualServerTracker {
           await client.executeCommand('servernotifyregister event=server');
         } catch (err) {
           this.live = false;
+          this.sshError = describeError(err);
           this.owner.logOnce(`reg:${this.configId}:${this.sid}`, `[TsLoginJournal] ${this.setup.name} (virtual server ${this.sid}): cannot register for events (${describeError(err)}) - polling instead`);
           return;
         }
         this.live = true;
+        this.sshError = undefined;
         // A new SSH session usually means TeamSpeak (or the line) was gone a moment ago.
         this.watchGap = true;
         this.owner.clearLog(`reg:${this.configId}:${this.sid}`);
@@ -560,6 +598,7 @@ class VirtualServerTracker {
     });
     client.on('error', (err) => {
       this.live = false;
+      this.sshError = describeError(err);
       if (client.hasFatalError) this.owner.noteSshFailure(this.setup, err);
     });
 
@@ -567,6 +606,7 @@ class VirtualServerTracker {
       await client.connect();
     } catch (err) {
       this.live = false;
+      this.sshError = describeError(err);
       this.owner.noteSshFailure(this.setup, err);
       if (client.hasFatalError || this.stopped) {
         this.ssh = null;

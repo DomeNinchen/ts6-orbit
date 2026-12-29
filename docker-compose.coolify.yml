@@ -86,8 +86,10 @@ services:
       dockerfile: Dockerfile.frontend
     container_name: ts6-frontend
     restart: unless-stopped
+    # Starts once the backend's healthcheck (Dockerfile.backend) passes.
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - ts6-network
 

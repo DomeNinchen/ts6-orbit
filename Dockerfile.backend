@@ -149,11 +149,11 @@ RUN mkdir -p data /data/music && \
 
 USER node
 EXPOSE 3001
-# GET /api/health with node itself: the image has no curl. The start period
-# covers the yt-dlp update check and the database sync that run before the
-# server listens.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+# GET /api/ready (database and flow engine) with node itself: the image has no
+# curl. docker-compose.yml starts the frontend once this passes, so the start
+# period leaves a large database time to migrate; a quick start does not wait for it.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5m --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/api/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 ENV SIDECAR_URL=http://ts6-sidecar:9800
 # yt-dlp is baked in at build time (above) and would otherwise only ever get
 # newer on a rebuild - YouTube extraction breaks on its own schedule as sites

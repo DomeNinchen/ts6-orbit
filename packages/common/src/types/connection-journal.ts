@@ -1,6 +1,7 @@
 // Shapes exchanged between the backend's connection-journal routes and the Connection journal page.
 
 import type { UserAvatarRef } from './auth.js';
+import type { SshSessionStatus } from './system.js';
 
 /** Where a journal row comes from: `web` is the sign-in of this app, `ts` a client on a TeamSpeak virtual server. */
 export const JOURNAL_SOURCES = ['web', 'ts'] as const;
@@ -105,6 +106,8 @@ export type JournalTsProblem =
 
 /** How one watched virtual server is covered right now; `virtualServerId` 0 is a whole connection that cannot be watched. */
 export interface ConnectionJournalTsStatus {
+  /** The SSH session the events come over. */
+  ssh: SshSessionStatus;
   configId: number;
   connectionName: string;
   virtualServerId: number;

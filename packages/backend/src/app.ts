@@ -59,6 +59,8 @@ import { widgetRoutes } from './routes/widget.routes.js';
 import { setupRoutes } from './routes/setup.routes.js';
 import { publicConfigRoutes } from './routes/public-config.routes.js';
 import { settingsRoutes } from './routes/settings.routes.js';
+import { systemRoutes } from './routes/system.routes.js';
+import { isReady } from './utils/system-status.js';
 import { updateCheckRoutes } from './routes/update-check.routes.js';
 import { ytCookieCheckRoutes } from './routes/yt-cookie-check.routes.js';
 import { requireServerAccess } from './middleware/server-access.js';
@@ -108,6 +110,13 @@ export function createApp(): Express {
   // Health check
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString(), bootId: BOOT_ID });
+  });
+
+  // Ready to work: the database answers and the flow engine runs. The container's healthcheck asks
+  // this. Open like the health check, so it does not say what is missing; the System page does.
+  app.get('/api/ready', async (req, res) => {
+    const ready = await isReady(req.app.locals.prisma, req.app.locals.botEngine);
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not ready' });
   });
 
   // H1: Rate limiting on auth endpoints
@@ -419,6 +428,7 @@ export function createApp(): Express {
     { method: 'POST', path: '/me/code', permission: 'telegram.use' },
   ]), telegramRoutes);
   app.use('/api/connection-journal', requireRole('admin'), connectionJournalRoutes);
+  app.use('/api/system', requireRole('admin'), systemRoutes);
   app.use('/api/roles', requireRole('admin'), roleRoutes);
   app.use('/api/backups', requireRole('admin'), backupRoutes);
   app.use('/api/change-log', requireRole('admin'), changeLogRoutes);  // The banners in the layout read the cached results for every role; forcing a fresh check is an admin's.

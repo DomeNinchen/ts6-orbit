@@ -51,6 +51,7 @@ const ClientDatabase = lazy(() => import('@/pages/ClientDatabase'));
 const ConnectionJournal = lazy(() => import('@/pages/ConnectionJournal'));
 const ChangeLog = lazy(() => import('@/pages/ChangeLog'));
 const Backups = lazy(() => import('@/pages/Backups'));
+const System = lazy(() => import('@/pages/System'));
 const ServerGroups = lazy(() => import('@/pages/ServerGroups'));
 const ChannelGroups = lazy(() => import('@/pages/ChannelGroups'));
 const Permissions = lazy(() => import('@/pages/Permissions'));
@@ -117,6 +118,7 @@ export function App() {
               <Route path="/connection-journal" element={<AdminRoute><ConnectionJournal /></AdminRoute>} />
               <Route path="/change-log" element={<AdminRoute><ChangeLog /></AdminRoute>} />
               <Route path="/backups" element={<AdminRoute><Backups /></AdminRoute>} />
+              <Route path="/system" element={<AdminRoute><System /></AdminRoute>} />
               <Route path="/files" element={<PermissionRoute permission="files.manage"><WebQueryRoute><Files /></WebQueryRoute></PermissionRoute>} />
               <Route path="/icons" element={<WebQueryRoute><Icons /></WebQueryRoute>} />
               {/* The complaints are cases of the moderation now; old bookmarks still lead there. */}
