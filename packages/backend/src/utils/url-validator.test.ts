@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import axios from 'axios';
-import { isPrivateIP, ssrfSafeAxiosOptions } from './url-validator.js';
+import { isPrivateIP, ssrfSafeAxiosOptions, validateUrl } from './url-validator.js';
+
+// Nothing listens there: a request that took the proxy of the environment would fail.
+process.env.HTTP_PROXY = 'http://127.0.0.1:9';
 
 test('isPrivateIP: internal addresses in every spelling are private', () => {
   for (const ip of [
@@ -17,6 +21,22 @@ test('isPrivateIP: public addresses and hostnames are not', () => {
   for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111', 'fdroid.org', 'fc-koeln.de', 'example.com']) {
     assert.equal(isPrivateIP(ip), false, ip);
   }
+});
+
+test('validateUrl: every address of a name has to be public, and the name has to resolve', async (t) => {
+  const names: Record<string, string[]> = {
+    'public.example': ['93.184.215.14', '2606:4700:4700::1111'], 'mixed.example': ['93.184.215.14', '10.0.0.5'],
+    'metadata.example': ['fd00:ec2::254'], 'empty.example': [],
+  };
+  t.mock.method(dns.promises, 'lookup', async (name: string) => {
+    if (!names[name]) throw new Error(`getaddrinfo ENOTFOUND ${name}`);
+    return names[name].map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+  });
+  const error = async (name: string) => (await validateUrl(`https://${name}/x`)).error;
+  assert.equal(await error('public.example'), undefined);
+  assert.match((await error('mixed.example'))!, /private IP \(10\.0\.0\.5\)/);
+  assert.match((await error('metadata.example'))!, /private IP|metadata/);
+  for (const name of ['empty.example', 'gone.example']) assert.match((await error(name))!, /could not be resolved/, name);
 });
 
 /** A server that redirects every request to `to` with a 307 (method and body kept). */
@@ -37,10 +57,10 @@ async function redirector(to: (port: number) => string): Promise<{ url: string; 
 test('a redirect to an internal address literal is not followed', async () => {
   const s = await redirector((port) => `http://127.0.0.1:${port}/source`);
   try {
-    await assert.rejects(axios.post(s.url, { source: 'x' }, { ...ssrfSafeAxiosOptions, timeout: 5000 }));
+    await assert.rejects(axios.post(s.url, { source: 'x' }, { ...ssrfSafeAxiosOptions, timeout: 5000 }), /blocked/);
     assert.equal(s.targetHits(), 0);
     // Control: without the options the same redirect does reach the internal server
-    await axios.post(s.url, { source: 'x' }, { timeout: 5000 });
+    await axios.post(s.url, { source: 'x' }, { proxy: false, timeout: 5000 });
     assert.equal(s.targetHits(), 1);
   } finally { s.close(); }
 });

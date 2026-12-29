@@ -28,7 +28,11 @@ jobs:
       - run: pnpm typecheck
       # The tests of the icon conversion (icon-png.test.ts) skip themselves when it is missing.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: pnpm test
+      # No network but the loopback, and a proxy that does not answer: a test that needs the internet fails here.
+      - run: sudo -E unshare -n sh -c "ip link set lo up && exec sudo -E -u $(id -un) env 'PATH=$PATH' pnpm test"
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
 
   # Own jobs, so a failure in one does not hide the result of the others.
   sidecar:

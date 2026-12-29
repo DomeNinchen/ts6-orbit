@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
 import { flowToTemplate, isReadOnlyCommand, parseFlowTemplate, templateToFlowData, type FlowTestReport } from '@ts6/common';
 import { EXCLUSIVE_GROUPS_MAX_PER_RUN, FlowRunner } from './flow-runner.js';
 import { normalizeFlowData } from './normalize-flow.js';
@@ -495,7 +496,9 @@ test('Webhook -> Server Message reaches the server chat, also as a flow saved wi
   }
 });
 
-test('Anti-VPN: each provider kicks on its VPN/Tor answer, lets a clean one in, and logs an unexpected answer instead of kicking', async () => {
+test('Anti-VPN: each provider kicks on its VPN/Tor answer, lets a clean one in, and logs an unexpected answer instead of kicking', async (t) => {
+  // The test responses stand in for the providers; only their names are looked up.
+  t.mock.method(dns.promises, 'lookup', async () => [{ address: '93.184.215.14', family: 4 }]);
   const join = { clid: '3', client_type: '0', client_nickname: 'Joe' };
   const answers = { clientinfo: [{ connection_client_ip: '45.83.91.1' }] };
   // The provider's answer as the HTTP node's test response; the run's writes and logs come back.

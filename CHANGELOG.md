@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.41.0 · frontend 4.51.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.41.1 · frontend 4.51.0 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.41.0 · frontend 4.51.0 · sidecar
 
 ### Improvements
 
+- **A proxy in the environment no longer comes between the manager and TeamSpeak** — With `HTTP_PROXY` or `HTTPS_PROXY` set for the backend, its queries to the TeamSpeak server went through that proxy too, and the connection failed when the proxy could not reach the server. The backend now always connects directly to TeamSpeak, to the addresses in bot flows and to pictures from the web. *backend 4.41.1*
 - **Length of TeamSpeak texts checked before saving** — A channel's topic and description and the welcome message say when they are longer than TeamSpeak takes, and by how much, instead of failing on saving. The host message stops at its 200 characters, and a note says that TeamSpeak shows it without any formatting. *frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
 - **Topic, description and max. clients for several channels at once** — The dialog **Edit selected** under **Channels** can now also set the topic, the description and the maximum number of clients (or unlimited). As with the other fields, only what you tick is applied; a ticked field left empty is cleared. The dialog starts with nothing ticked every time, and says how much too long a topic or description is before it is saved. *frontend 4.47.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
 - **Own channels in the portal are kept more carefully** — An own channel is only deleted for being empty when nobody was in the channels below it either, and never while somebody else's own channel lies below it. After a server snapshot was put back, the own channels stay with their owners although TeamSpeak gives every channel a new number. The channel below which own channels are created can only be a permanent one, because TeamSpeak refuses anything else. *backend 4.37.0, frontend 4.46.0* [#734](https://github.com/DomeNinchen/ts6-orbit/pull/734)
@@ -283,6 +284,7 @@ Versions at the end of the month: **backend 4.41.0 · frontend 4.51.0 · sidecar
 
 **Docker & reverse proxy**
 
+- **Breaking:** only if you set `HTTP_PROXY` or `HTTPS_PROXY` for the backend: it no longer uses them for TeamSpeak, for the flow nodes **HTTP Request** and **Webhook** and for channel banners and stream previews from the web. If the backend can reach the internet only through that proxy, these nodes and pictures stop working until you allow it direct outgoing connections.
 - The frontend container now waits for the backend. If the backend cannot start, the web interface does not come up either, and `docker compose up` ends with "dependency failed to start": the reason is in `docker logs ts6-backend`. Run `docker compose up -d` again once it is fixed, because the frontend does not start by itself after that. If you use a compose file of your own, nothing changes until you add the condition `service_healthy` there. [#726](https://github.com/DomeNinchen/ts6-orbit/pull/726)
 - A reverse proxy of your own in front of the manager may cut long requests off, often after 60 seconds. If restoring from a snapshot or creating a backup shows a 504 although it was done, give `/api` a read timeout of ten minutes there as well. [#713](https://github.com/DomeNinchen/ts6-orbit/pull/713)
 - Readable addresses of public server pages start with `/s/`: a reverse proxy of your own in front of the manager has to pass `/s/` to the frontend container like `/widget/`, and may not forbid framing there if the page is to be embedded on another site. Domain and HTTPS for a public page are up to you. [#571](https://github.com/DomeNinchen/ts6forkmanager/pull/571)
