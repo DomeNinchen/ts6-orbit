@@ -1,7 +1,8 @@
 import { EventEmitter } from 'events';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { SshQueryClient } from './ssh-query-client.js';
-import { REENTER_ON_CONNECTION, decryptOrNull } from '../utils/crypto.js';
+import type { SshSessionStatus } from '@ts6/common';
+import { REENTER_ON_CONNECTION, UNDECRYPTABLE_HINT, decryptOrNull } from '../utils/crypto.js';
 import { SSH_REQUIRED_MESSAGE } from '../utils/ssh-query.js';
 
 export declare interface EventBridge {
@@ -18,6 +19,8 @@ export declare interface EventBridge {
 export class EventBridge extends EventEmitter {
   private connections: Map<string, SshQueryClient> = new Map();
   private connecting: Map<string, Promise<boolean>> = new Map();
+  /** Why a pair has no event session, for the system page; gone once it is registered for events. */
+  private problems: Map<string, SshSessionStatus> = new Map();
 
   constructor(private prisma: PrismaClient) {
     super();
@@ -57,11 +60,15 @@ export class EventBridge extends EventEmitter {
 
     if (!serverConfig.sshUsername || !serverConfig.sshPassword || !serverConfig.sshPort) {
       console.warn(`[EventBridge] Server config ${configId} has no SSH credentials, skipping SSH connection`);
+      this.problems.set(key, { state: 'noLogin' });
       return false;
     }
 
     const password = decryptOrNull(serverConfig.sshPassword, `The SSH password of server connection ${configId}`, REENTER_ON_CONNECTION);
-    if (password === null) return false;
+    if (password === null) {
+      this.problems.set(key, { state: 'refused', detail: `The SSH password ${UNDECRYPTABLE_HINT}` });
+      return false;
+    }
 
     const client = new SshQueryClient({
       host: serverConfig.host,
@@ -74,8 +81,10 @@ export class EventBridge extends EventEmitter {
       console.log(`[EventBridge] SSH connected to ${serverConfig.host}:${serverConfig.sshPort} for sid=${sid}`);
       try {
         await client.registerEvents(sid);
+        this.problems.delete(key);
         this.emit('sshConnected', configId, sid);
       } catch (err: any) {
+        this.problems.set(key, { state: 'refused', detail: err.message });
         console.error(`[EventBridge] Failed to register events for ${key}: ${err.message}`);
       }
     });
@@ -86,6 +95,7 @@ export class EventBridge extends EventEmitter {
 
     client.on('error', (err: Error) => {
       console.error(`[EventBridge] SSH error for ${key}: ${err.message}`);
+      this.problems.set(key, { state: client.hasFatalError ? 'refused' : 'reconnecting', detail: err.message });
       this.emit('sshError', configId, sid, err);
     });
 
@@ -100,6 +110,7 @@ export class EventBridge extends EventEmitter {
       await client.connect();
     } catch (err: any) {
       console.error(`[EventBridge] Initial SSH connection failed for ${key}: ${err.message}`);
+      this.problems.set(key, { state: client.hasFatalError ? 'refused' : 'reconnecting', detail: err.message });
       // SshQueryClient reconnects by itself only after it had been connected once.
       if (client.hasFatalError) {
         this.connections.delete(key);
@@ -113,6 +124,7 @@ export class EventBridge extends EventEmitter {
   async disconnectServer(configId: number, sid: number): Promise<void> {
     const key = this.makeKey(configId, sid);
     this.connecting.delete(key);
+    this.problems.delete(key);
     const client = this.connections.get(key);
     if (client) {
       await client.destroy();
@@ -131,6 +143,7 @@ export class EventBridge extends EventEmitter {
   async disconnectAllForConfig(configId: number): Promise<void> {
     const closing: Promise<void>[] = [];
     const prefix = `${configId}:`;
+    for (const key of this.problems.keys()) if (key.startsWith(prefix)) this.problems.delete(key);
 
     // The next connectServer() must log in anew, not wait for the login that is being torn down here.
     for (const key of this.connecting.keys()) {
@@ -185,6 +198,22 @@ export class EventBridge extends EventEmitter {
     }
 
     return client.executeCommand(command);
+  }
+
+  /** How the event session of a virtual server is doing; `unused` when nothing opened one. */
+  sessionStatus(configId: number, sid: number): SshSessionStatus {
+    const key = this.makeKey(configId, sid);
+    const client = this.connections.get(key);
+    const problem = this.problems.get(key);
+    // An error on a session that stayed up, or one from before it came back, is not its state.
+    if (client?.isConnected && problem?.state !== 'refused') return { state: 'connected' };
+    return problem ?? { state: client ? 'reconnecting' : 'unused' };
+  }
+
+  /** The chat command listeners of a virtual server: how many there are and how many are connected. */
+  commandListenerCount(configId: number, sid: number): { total: number; connected: number } {
+    const clients = [...this.commandListeners].filter(([key]) => key.startsWith(`${configId}:${sid}:cmd:`)).map(([, client]) => client);
+    return { total: clients.length, connected: clients.filter((c) => c.isConnected).length };
   }
 
   getConnectedKeys(): string[] {

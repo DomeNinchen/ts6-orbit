@@ -10,7 +10,8 @@ const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-app-test-'));
 process.env.MUSIC_DIR ||= musicDir;
 const { createApp } = await import('./app.js');
 
-const server = createApp().listen(0, '127.0.0.1');
+const app = createApp();
+const server = app.listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
 after(() => {
   server.close();
@@ -23,4 +24,16 @@ test('the open health check names the running process by a random id and says no
   assert.deepEqual(Object.keys(first).sort(), ['bootId', 'status', 'timestamp']);
   assert.match(first.bootId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); // v4: no time in it
   assert.equal(second.bootId, first.bootId);
+});
+
+test('the open readiness check says ready or not, without naming what is missing', async () => {
+  const ask = async () => {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ready`);
+    return [res.status, await res.json()];
+  };
+  app.locals.prisma = { appSetting: { findFirst: async () => null } };
+  app.locals.botEngine = { isRunning: true };
+  assert.deepEqual(await ask(), [200, { status: 'ready' }]);
+  app.locals.botEngine = { isRunning: false };
+  assert.deepEqual(await ask(), [503, { status: 'not ready' }]);
 });

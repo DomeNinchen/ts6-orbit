@@ -20,6 +20,7 @@ import { issuedBeforeCutoff, loadSessionCutoff } from './utils/session-cutoff.js
 import { startScheduledRestartChecker } from './utils/scheduled-restart.js';
 import { startBackupScheduler } from './utils/backups.js';
 import { startUpdateChecker } from './utils/update-check.js';
+import { startCpuSampler } from './utils/system-status.js';
 import { scanMusicLibrary } from './voice/audio/music-library-scan.js';
 import { startPlayedSongCleanup } from './voice/audio/played-song-cleanup.js';
 import { startJournalPruner } from './utils/connection-journal.js';
@@ -88,6 +89,7 @@ async function main() {
   await loadSessionCutoff(prisma);
   startScheduledRestartChecker(prisma);
   startUpdateChecker(prisma);
+  startCpuSampler();
   startPlayedSongCleanup(prisma);
   startJournalPruner(prisma);
   startChangeLogPruner(prisma);

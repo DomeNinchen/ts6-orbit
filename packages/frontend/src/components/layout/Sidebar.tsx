@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
   Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
-  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel,
+  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel, Activity,
 } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogDrawerContent, DialogTitle } from '@/components/ui/dialog';
@@ -112,6 +112,8 @@ function getNavSections(t: TFunction) {
       label: t('nav.sections.system'),
       visible: (ctx: NavContext) => ctx.hasAnyServerAccess,
       items: [
+        // The manager itself, not the selected server.
+        { to: '/system', icon: Activity, label: t('nav.items.systemState'), visible: adminOnly },
         { to: '/logs', icon: ScrollText, label: t('nav.items.serverLogs'), visible: adminOnly, ...needsWebQuery },
         { to: '/console', icon: SquareTerminal, label: t('nav.items.queryConsole'), visible: adminOnly, ...needsWebQuery },
         { to: '/instance', icon: Cpu, label: t('nav.items.instance'), visible: adminOnly, ...needsWebQuery },
