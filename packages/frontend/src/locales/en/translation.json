@@ -260,8 +260,8 @@
       "you": "you"
     },
     "favorites": {
-      "intro": "The titles you saved in chat with !fav while a music bot was playing them. !playfav and the number plays one from the chat.",
-      "none": "You have no favorites yet. Write !fav to a music bot while it plays something you like.",
+      "intro": "The titles you saved in chat: !fav saves what a music bot is playing, !fav and a link another title. !playfav and the number plays one from the chat.",
+      "none": "You have no favorites yet. Write !fav to a music bot while it plays something you like, or !fav and a link.",
       "bot": "Play on",
       "nowPlaying": "Playing now: {{title}}. Your title is put in the queue.",
       "idle": "Nothing is playing. Your title starts right away.",
@@ -270,7 +270,7 @@
       "play": "Play {{title}}",
       "delete": "Delete {{title}}",
       "deleteTitle": "Delete this favorite?",
-      "deleteText": "{{title}} is removed from your list. To get it back, save it again with !fav while it plays.",
+      "deleteText": "{{title}} is removed from your list. To get it back, save it again with !fav while it plays, or with !fav and its link.",
       "playing": "Now playing: {{title}}",
       "queued": "In the queue at position {{position}}: {{title}}",
       "deleted": "Deleted: {{title}}",
