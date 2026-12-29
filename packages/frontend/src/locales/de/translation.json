@@ -5800,6 +5800,16 @@
         "voteSkipHintHint": "Der Bot schreibt bei jedem neuen Titel eine kurze Zeile in den Channel-Chat, damit die Zuhörer wissen, dass sie ihn wegstimmen können.",
         "fairQueueLabel": "Faire Warteschlange",
         "fairQueueHint": "Wünsche mehrerer Leute kommen reihum dran: ein Titel pro Person und Runde, damit niemand hinter der langen Liste eines anderen wartet. Was der Bot selbst einreiht (Flows, Autoplay), zählt als eine Person. „Jetzt abspielen“ zieht weiterhin vor.",
+        "wholeNumberError": "Eine ganze Zahl von {{min}} bis {{max}}.",
+        "requestLimitsLabel": "Limits für Musikwünsche",
+        "requestLimitsHint": "Pro Person, für Wünsche per Chatbefehl und aus dem Portal. 0 = kein Limit. Ein abgelehnter Wunsch zählt nicht, der laufende Titel auch nicht. Wer diese Weboberfläche nutzt, ist nicht begrenzt.",
+        "requestLimitCountLabel": "Wünsche höchstens",
+        "requestLimitMinutesLabel": "innerhalb von (Minuten)",
+        "requestQueueMaxLabel": "Wartend höchstens",
+        "exemptGroupsLabel": "Ausgenommene Servergruppen",
+        "exemptGroupsHint": "Für Mitglieder dieser Gruppen gelten bei diesem Bot weder die Limits oben noch die Sperrliste.",
+        "exemptGroupsNeedWebQuery": "Diese Verbindung hat keinen WebQuery-API-Schlüssel. Der Bot kann keine Servergruppen nachschlagen, deshalb ist niemand ausgenommen.",
+        "exemptGroupUnknown": "Gruppe #{{id}} (nicht auf diesem virtuellen Server)",
         "clientPlatformLabel": "Angezeigtes Betriebssystem",
         "clientPlatformHint": "Erscheint in der Client-Info auf dem TeamSpeak-Server, zusammen mit einer echten TeamSpeak-6-Client-Version. Gilt ab der nächsten Verbindung des Bots.",
         "normalizeLoudnessLabel": "Lautstärke angleichen",
@@ -5984,6 +5994,35 @@
         "moveUp": "Nach oben verschieben",
         "moveDown": "Nach unten verschieben",
         "removeFromQueue": "Aus Warteschlange entfernen"
+      },
+      "blocklistTab": {
+        "title": "Gesperrte Musik",
+        "hint": "Die Musik-Bots dieser Verbindung lehnen alles auf dieser Liste ab und nennen den Grund: im Chat, in dieser Weboberfläche, im Portal und in Bot-Flows. In einer Playlist werden nur die gesperrten Titel ausgelassen.",
+        "adminOnly": "Nur Admins können die Liste ändern.",
+        "addLabel": "Eintrag hinzufügen",
+        "kindLabel": "Art des Eintrags",
+        "add": "Sperren",
+        "empty": "Nichts ist gesperrt.",
+        "remove": "{{value}} von der Liste nehmen",
+        "removeFailed": "Der Eintrag konnte nicht entfernt werden",
+        "kind": {
+          "word": "Wort",
+          "domain": "Seite",
+          "channel": "YouTube-Kanal",
+          "url": "Link"
+        },
+        "placeholder": {
+          "word": "earrape",
+          "domain": "example.com",
+          "channel": "@handle",
+          "url": "https://www.youtube.com/watch?v=..."
+        },
+        "kindHint": {
+          "word": "Ganzes Wort in Titel oder Interpret, Groß- und Kleinschreibung egal. * steht für beliebige Buchstaben: „remix*“ sperrt auch „remixes“. Radiosender werden nur nach Seite und Link geprüft.",
+          "domain": "Die Seite mit allen Subdomains.",
+          "channel": "Das @Handle, die Adresse des Kanals oder sein genauer Name. Songs, die schon vor Version 4.31.0 in der Bibliothek waren, passen nur über den genauen Namen.",
+          "url": "Genau dieser Link. Bei YouTube zählt jede Form desselben Videos, auch der Kurzlink."
+        }
       },
       "permissionsTab": {
         "adminBypassGroups": "Admin-Umgehungsgruppen",
@@ -8014,7 +8053,15 @@
       "musicBlockedChannel": "Dieser Titel ist auf diesem Server gesperrt: Er kommt vom gesperrten Kanal „{{detail}}“.",
       "musicBlockedUrl": "Dieser Link ist auf diesem Server gesperrt.",
       "requestLimit": "Du hast das Wunschlimit dieses Bots erreicht. Der nächste Wunsch ist in {{detail}} Min. möglich.",
-      "queueLimit": "Höchstens {{detail}} deiner Titel dürfen in der Warteschlange dieses Bots stehen. Warte, bis einer gelaufen ist."
+      "queueLimit": "Höchstens {{detail}} deiner Titel dürfen in der Warteschlange dieses Bots stehen. Warte, bis einer gelaufen ist.",
+      "blockExists": "„{{detail}}“ steht schon auf der Liste.",
+      "blocklistFull": "Die Liste ist voll: höchstens {{detail}} Einträge.",
+      "blockValueLong": "Der Eintrag ist länger als {{detail}} Zeichen.",
+      "blockWordEmpty": "Ein gesperrtes Wort braucht mindestens einen Buchstaben oder eine Ziffer.",
+      "blockWordWildcards": "Höchstens {{detail}} * pro Eintrag.",
+      "blockDomainInvalid": "Das ist keine Adresse einer Seite wie example.com.",
+      "blockChannelInvalid": "Diese Adresse nennt keinen Kanal. Nimm das @Handle, die Adresse mit @Handle oder /channel/ oder den genauen Kanalnamen.",
+      "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt."
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",

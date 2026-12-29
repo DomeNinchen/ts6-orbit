@@ -5800,6 +5800,16 @@
         "voteSkipHintHint": "The bot writes one short line to the channel chat when a new track starts, so listeners know they can vote it away.",
         "fairQueueLabel": "Fair queue",
         "fairQueueHint": "Requests from several people take turns: one track per person per round, so nobody waits behind a long list from someone else. Tracks added by the bot itself (flows, autoplay) count as one person. \"Play now\" still jumps the line.",
+        "wholeNumberError": "A whole number from {{min}} to {{max}}.",
+        "requestLimitsLabel": "Limits for music requests",
+        "requestLimitsHint": "Per person, for requests by chat command and from the portal. 0 = no limit. A refused request does not count, and neither does the title that is playing. Users of this web interface are not limited.",
+        "requestLimitCountLabel": "Requests at most",
+        "requestLimitMinutesLabel": "within (minutes)",
+        "requestQueueMaxLabel": "Waiting at most",
+        "exemptGroupsLabel": "Exempt server groups",
+        "exemptGroupsHint": "For members of these groups neither the limits above nor the blocklist apply on this bot.",
+        "exemptGroupsNeedWebQuery": "This connection has no WebQuery API key, so the bot cannot look up server groups: nobody is exempt.",
+        "exemptGroupUnknown": "Group #{{id}} (not on this virtual server)",
         "clientPlatformLabel": "Reported operating system",
         "clientPlatformHint": "Shown in the client info on the TeamSpeak server, together with a genuine TeamSpeak 6 client version. Takes effect the next time the bot connects.",
         "normalizeLoudnessLabel": "Even out loudness",
@@ -5984,6 +5994,35 @@
         "moveUp": "Move up",
         "moveDown": "Move down",
         "removeFromQueue": "Remove from queue"
+      },
+      "blocklistTab": {
+        "title": "Blocked music",
+        "hint": "The music bots of this connection refuse everything on this list and name the reason: in chat, in this web interface, in the portal and in bot flows. In a playlist only the blocked titles are left out.",
+        "adminOnly": "Only admins can change the list.",
+        "addLabel": "Add an entry",
+        "kindLabel": "Kind of entry",
+        "add": "Block",
+        "empty": "Nothing is blocked.",
+        "remove": "Remove {{value}} from the list",
+        "removeFailed": "The entry could not be removed",
+        "kind": {
+          "word": "Word",
+          "domain": "Site",
+          "channel": "YouTube channel",
+          "url": "Link"
+        },
+        "placeholder": {
+          "word": "earrape",
+          "domain": "example.com",
+          "channel": "@handle",
+          "url": "https://www.youtube.com/watch?v=..."
+        },
+        "kindHint": {
+          "word": "Whole word in title or artist, in any case. * stands for any letters: \"remix*\" also blocks \"remixes\". Radio stations are only checked by site and link.",
+          "domain": "The site and all its subdomains.",
+          "channel": "The @handle, the address of the channel or its exact name. Songs already in the library from before version 4.31.0 only match the exact name.",
+          "url": "Exactly this link. For YouTube every form of the same video counts, also the short link."
+        }
       },
       "permissionsTab": {
         "adminBypassGroups": "Admin Bypass Groups",
@@ -8014,7 +8053,15 @@
       "musicBlockedChannel": "This title is blocked on this server: it comes from the blocked channel \"{{detail}}\".",
       "musicBlockedUrl": "This link is blocked on this server.",
       "requestLimit": "You have reached the request limit of this bot. Next one possible in {{detail}} min.",
-      "queueLimit": "At most {{detail}} of your titles may wait in this bot's queue. Wait until one has played."
+      "queueLimit": "At most {{detail}} of your titles may wait in this bot's queue. Wait until one has played.",
+      "blockExists": "\"{{detail}}\" is already on the list.",
+      "blocklistFull": "The list is full: at most {{detail}} entries.",
+      "blockValueLong": "The entry is longer than {{detail}} characters.",
+      "blockWordEmpty": "A blocked word needs at least one letter or digit.",
+      "blockWordWildcards": "At most {{detail}} * per entry.",
+      "blockDomainInvalid": "This is not a site address like example.com.",
+      "blockChannelInvalid": "This address names no channel. Use the @handle, the address with @handle or /channel/, or the exact channel name.",
+      "blockUrlInvalid": "This is not a link that starts with http:// or https://."
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

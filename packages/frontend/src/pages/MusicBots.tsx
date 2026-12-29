@@ -18,7 +18,7 @@ import {
 import { useSongs, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
 import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlayRadio, useRadioLibrary, useSaveLibraryStation, useDeleteLibraryStation, useSetRadioPresetHidden } from '@/hooks/use-radio-stations';
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
-import { useAllServers, useServers, serverCapabilities } from '@/hooks/use-servers';
+import { useAllServers, useServers, useVirtualServers, serverCapabilities } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -46,6 +46,8 @@ import {
   Film, FileAudio, Link, GripVertical, Music2, Radio, Clock,
   Video, ArrowUp, ArrowDown, ArrowUpDown, ImageIcon, UserRound, ShieldCheck, Copy, Eye, EyeOff, Check, BookmarkPlus, LayoutTemplate,
 } from 'lucide-react';
+import { ExemptGroups } from '@/components/bots/ExemptGroups';
+import { MusicBlocklist } from '@/components/bots/MusicBlocklist';
 import { MusicTemplatesDialog, SaveMusicTemplateDialog } from '@/components/bots/MusicBotTemplates';
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
@@ -56,10 +58,10 @@ import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@
 import { cn, formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { errorReason } from '@/lib/ts-errors';
-import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
+import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB, REQUEST_LIMIT_COUNT_MAX, REQUEST_LIMIT_MINUTES_MAX } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
 import { Checkbox } from '@/components/ui/checkbox';
-import { groupsApi } from '@/api/groups.api';
+import { useAssignableServerGroups } from '@/hooks/use-groups';
 import {
   useCommandPermissions, useSetCommandPermission, useClearCommandPermission, useSetAdminGroups,
 } from '@/hooks/use-command-permissions';
@@ -819,6 +821,7 @@ function BotsTab() {
     name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
     autoplayMode: 'none' as 'none' | 'song' | 'radio', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
     voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
+    requestLimitCount: '0', requestLimitMinutes: '10', requestQueueMax: '0', requestExemptGroups: '',
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform, identity: '',
   });
 
@@ -826,6 +829,9 @@ function BotsTab() {
   const inRange = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
   const voteSkipPercentValid = inRange(form.voteSkipPercent, 0, 100);
   const voteSkipMinValid = inRange(form.voteSkipMinVotes, 1, 100);
+  const limitCountValid = inRange(form.requestLimitCount, 0, REQUEST_LIMIT_COUNT_MAX);
+  const limitMinutesValid = inRange(form.requestLimitMinutes, 1, REQUEST_LIMIT_MINUTES_MAX);
+  const queueMaxValid = inRange(form.requestQueueMax, 0, REQUEST_LIMIT_COUNT_MAX);
   // Whole LUFS from -30 to -6 (the API's range)
   const loudnessTargetValid = /^-\d+$/.test(form.loudnessTargetLufs.trim()) && Number(form.loudnessTargetLufs) >= -30 && Number(form.loudnessTargetLufs) <= -6;
 
@@ -847,6 +853,10 @@ function BotsTab() {
     voteSkipMinVotes: Number(form.voteSkipMinVotes),
     voteSkipHint: form.voteSkipHint,
     fairQueue: form.fairQueue,
+    requestLimitCount: Number(form.requestLimitCount),
+    requestLimitMinutes: Number(form.requestLimitMinutes),
+    requestQueueMax: Number(form.requestQueueMax),
+    requestExemptGroups: form.requestExemptGroups,
     normalizeLoudness: form.normalizeLoudness,
     loudnessTargetLufs: loudnessTargetValid ? Number(form.loudnessTargetLufs) : undefined,
     clientPlatform: form.clientPlatform,
@@ -885,6 +895,10 @@ function BotsTab() {
       voteSkipMinVotes: String(bot.voteSkipMinVotes),
       voteSkipHint: bot.voteSkipHint,
       fairQueue: bot.fairQueue ?? false,
+      requestLimitCount: String(bot.requestLimitCount ?? 0),
+      requestLimitMinutes: String(bot.requestLimitMinutes ?? 10),
+      requestQueueMax: String(bot.requestQueueMax ?? 0),
+      requestExemptGroups: bot.requestExemptGroups ?? '',
       normalizeLoudness: bot.normalizeLoudness ?? false,
       loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
       clientPlatform: bot.clientPlatform ?? 'Linux',
@@ -950,6 +964,7 @@ function BotsTab() {
       name: '', serverConfigId: '', nickname: 'MusicBot', serverPassword: '', defaultChannel: '', channelPassword: '', voicePort: 9987, volume: 50, autoStart: false, descriptionTemplate: '',
       autoplayMode: 'none', autoplaySongId: '', autoplayRadioStationId: '', idlePauseEnabled: false, idlePauseMinutes: 5,
       voteSkipEnabled: true, voteSkipPercent: '50', voteSkipMinVotes: '1', voteSkipHint: false, fairQueue: false,
+    requestLimitCount: '0', requestLimitMinutes: '10', requestQueueMax: '0', requestExemptGroups: '',
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux', identity: '',
     });
     setAvatarFile(null);
@@ -1193,6 +1208,68 @@ function BotsTab() {
               </div>
               <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.fairQueueHint')}</p>
             </div>
+            <div role="group" aria-labelledby="bot-request-limits">
+              <Label className="text-xs" id="bot-request-limits">{t('pages.musicBots.botsTab.requestLimitsLabel')}</Label>
+              <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.requestLimitsHint')}</p>
+              <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs" htmlFor="bot-request-count">{t('pages.musicBots.botsTab.requestLimitCountLabel')}</Label>
+                  <Input
+                    id="bot-request-count"
+                    type="number"
+                    min={0}
+                    max={REQUEST_LIMIT_COUNT_MAX}
+                    step={1}
+                    className="max-w-[8rem]"
+                    value={form.requestLimitCount}
+                    aria-invalid={!limitCountValid}
+                    aria-describedby={limitCountValid ? undefined : 'bot-request-count-error'}
+                    onChange={(e) => setForm({ ...form, requestLimitCount: e.target.value })}
+                  />
+                  {!limitCountValid && <p id="bot-request-count-error" className="text-[11px] text-destructive mt-1">{t('pages.musicBots.botsTab.wholeNumberError', { min: 0, max: REQUEST_LIMIT_COUNT_MAX })}</p>}
+                </div>
+                <div>
+                  <Label className="text-xs" htmlFor="bot-request-minutes">{t('pages.musicBots.botsTab.requestLimitMinutesLabel')}</Label>
+                  <Input
+                    id="bot-request-minutes"
+                    type="number"
+                    min={1}
+                    max={REQUEST_LIMIT_MINUTES_MAX}
+                    step={1}
+                    className="max-w-[8rem]"
+                    value={form.requestLimitMinutes}
+                    aria-invalid={!limitMinutesValid}
+                    aria-describedby={limitMinutesValid ? undefined : 'bot-request-minutes-error'}
+                    onChange={(e) => setForm({ ...form, requestLimitMinutes: e.target.value })}
+                  />
+                  {!limitMinutesValid && <p id="bot-request-minutes-error" className="text-[11px] text-destructive mt-1">{t('pages.musicBots.botsTab.wholeNumberError', { min: 1, max: REQUEST_LIMIT_MINUTES_MAX })}</p>}
+                </div>
+                <div>
+                  <Label className="text-xs" htmlFor="bot-request-queue">{t('pages.musicBots.botsTab.requestQueueMaxLabel')}</Label>
+                  <Input
+                    id="bot-request-queue"
+                    type="number"
+                    min={0}
+                    max={REQUEST_LIMIT_COUNT_MAX}
+                    step={1}
+                    className="max-w-[8rem]"
+                    value={form.requestQueueMax}
+                    aria-invalid={!queueMaxValid}
+                    aria-describedby={queueMaxValid ? undefined : 'bot-request-queue-error'}
+                    onChange={(e) => setForm({ ...form, requestQueueMax: e.target.value })}
+                  />
+                  {!queueMaxValid && <p id="bot-request-queue-error" className="text-[11px] text-destructive mt-1">{t('pages.musicBots.botsTab.wholeNumberError', { min: 0, max: REQUEST_LIMIT_COUNT_MAX })}</p>}
+                </div>
+              </div>
+            </div>
+            {!!Number(form.serverConfigId) && (
+              <ExemptGroups
+                configId={Number(form.serverConfigId)}
+                voicePort={form.voicePort}
+                value={form.requestExemptGroups}
+                onChange={(requestExemptGroups) => setForm({ ...form, requestExemptGroups })}
+              />
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <Switch id="bot-normalize-loudness" checked={form.normalizeLoudness} onCheckedChange={(v) => setForm({ ...form, normalizeLoudness: v })} />
@@ -1308,6 +1385,7 @@ function BotsTab() {
                 || (form.autoplayMode === 'radio' && !form.autoplayRadioStationId)
                 || (form.voteSkipEnabled && (!voteSkipPercentValid || !voteSkipMinValid))
                 || (form.normalizeLoudness && !loudnessTargetValid)
+                || !limitCountValid || !limitMinutesValid || !queueMaxValid
               }
             >
               {editBot ? t('pages.musicBots.botsTab.save') : t('pages.musicBots.shared.create')}
@@ -2641,25 +2719,34 @@ function QueueTab() {
 
 function PermissionsTab() {
   const { t } = useTranslation();
-  const { data: servers } = useServers();
   const { configId, picker } = useTabServer();
+  if (!configId) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
+  return (
+    <div className="space-y-4">
+      {picker}
+      {/* Works without WebQuery too, unlike the command permissions */}
+      <MusicBlocklist key={`blocklist-${configId}`} configId={configId} />
+      <CommandPermissions key={configId} configId={configId} />
+    </div>
+  );
+}
+
+function CommandPermissions({ configId }: { configId: number }) {
+  const { t } = useTranslation();
+  const { data: servers } = useServers();
   const serverList = Array.isArray(servers) ? servers : [];
   // A connection without an API key has no WebQuery: the server groups cannot be listed here, and the bot
   // cannot look up a sender's groups either, so there is nothing to assign (see the notice below).
   const noWebQuery = !serverCapabilities(serverList.find((s: any) => s.id === configId)).hasWebQuery;
 
-  // Music bots assume a single virtual server per TS instance throughout
-  // this app (see the sid=1 comment in voice/voice-bot.ts) - group IDs here
-  // follow the same assumption.
-  const { data: groupsData, error: groupsError } = useQuery({
-    queryKey: ['server-groups-for-command-perms', configId],
-    queryFn: () => groupsApi.serverGroups(configId!, 1),
-    enabled: !!configId && !noWebQuery,
-  });
-  // Template/query groups can't be assigned to a real client (TeamSpeak
-  // rejects them - see the same filter and note in ChannelGroups.tsx), so
-  // they'd never actually match anyone here either.
-  const groups = (Array.isArray(groupsData) ? groupsData : []).filter((g: any) => Number(g.type) === 1);
+  // The permissions belong to the connection, the groups to one virtual server: the header's, or the first one of
+  // a connection picked in this tab. Groups already chosen on another virtual server stay and show by their id.
+  const { selectedConfigId, selectedSid } = useServerStore();
+  const { data: virtualServers } = useVirtualServers({ configId });
+  const sid = configId === selectedConfigId && selectedSid ? selectedSid
+    : Array.isArray(virtualServers) ? Number(virtualServers[0]?.virtualserver_id ?? 1) : undefined;
+  const { groups: groupsData, error: groupsError } = useAssignableServerGroups(configId, sid, !noWebQuery);
+  const groups = groupsData ?? [];
 
   const { data: permData, isLoading, error: permError } = useCommandPermissions(configId);
   const setCommandPerm = useSetCommandPermission(configId);
@@ -2700,39 +2787,25 @@ function PermissionsTab() {
     setAdminGroups.mutate([...next], { onError: (err) => toast.error(t('pages.musicBots.permissionsTab.adminGroupsUpdateFailed'), { description: errorReason(err, t) }) });
   };
 
-  if (!configId) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
-
   if (noWebQuery) {
     return (
-      <div className="space-y-4">
-        {picker}
-        <Card className="card-hero">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" /> {t('pages.musicBots.permissionsTab.noWebQueryTitle')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">{t('pages.musicBots.permissionsTab.noWebQueryHint')}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="card-hero">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" /> {t('pages.musicBots.permissionsTab.noWebQueryTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{t('pages.musicBots.permissionsTab.noWebQueryHint')}</p>
+        </CardContent>
+      </Card>
     );
   }
 
-  if (permError && !permData) {
-    return (
-      <div className="space-y-4">
-        {picker}
-        <LoadError error={permError} />
-      </div>
-    );
-  }
+  if (permError && !permData) return <LoadError error={permError} />;
 
   return (
     <div className="space-y-4">
-      {picker}
-
       <Card className="card-hero">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">

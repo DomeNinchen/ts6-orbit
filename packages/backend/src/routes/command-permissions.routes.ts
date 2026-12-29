@@ -3,8 +3,7 @@ import { requireRole, requirePermission } from '../middleware/rbac.js';
 
 // Chat-command permissions for TeamSpeak bot commands (MusicBot's `!play`
 // etc.) - DomeNinchen/ts6-orbit#184. Scoped by serverConfigId only, not
-// virtual server, matching every other part of the music-bot feature (see
-// the sid=1 comment in voice/voice-bot.ts).
+// virtual server, matching every other part of the music-bot feature.
 export const commandPermissionRoutes: Router = Router({ mergeParams: true });
 
 const getPrisma = (req: Request) => req.app.locals.prisma;

@@ -1,6 +1,6 @@
 import api from './client';
 import type { LibraryTemplate } from './bots.api';
-import type { IdentityRaiseStatus } from '@ts6/common';
+import type { IdentityRaiseStatus, MusicBlockEntryInfo, MusicBlockKind } from '@ts6/common';
 
 // === Music Bot API ===
 
@@ -162,6 +162,15 @@ export const radioLibraryApi = {
   update: (id: number, data: LibraryStationData) => api.put(`/radio-library/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/radio-library/${id}`).then((r) => r.data),
   setHidden: (url: string, hidden: boolean) => api.put('/radio-library/hidden', { url, hidden }).then((r) => r.data),
+};
+
+// === Blocklist of a connection (#704) ===
+
+export const musicBlocklistApi = {
+  list: (configId: number) => api.get<MusicBlockEntryInfo[]>(`/servers/${configId}/music-blocklist`).then((r) => r.data),
+  add: (configId: number, kind: MusicBlockKind, value: string) =>
+    api.post<MusicBlockEntryInfo>(`/servers/${configId}/music-blocklist`, { kind, value }).then((r) => r.data),
+  remove: (configId: number, id: number) => api.delete(`/servers/${configId}/music-blocklist/${id}`),
 };
 
 // === Playlist API ===

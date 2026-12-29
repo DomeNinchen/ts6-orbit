@@ -9,13 +9,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test('Debouncer: a burst ends the earlier waits at once; the last goes on with the count; other keys are separate', async () => {
   const d = new Debouncer();
-  const started = Date.now();
   const a = d.wait('k', 200);
   await sleep(20);
   const b = d.wait('k', 200);
   const other = d.wait('j', 200);
-  assert.deepEqual(await a, { outcome: 'merged', count: 1 });
-  assert.ok(Date.now() - started < 100, 'the merged one did not wait out its time');
+  // Ends before the event loop goes on, so without waiting for any timer
+  const atOnce = await Promise.race([a, new Promise((r) => setImmediate(r, 'still waiting'))]);
+  assert.deepEqual(atOnce, { outcome: 'merged', count: 1 });
   await sleep(20);
   const c = d.wait('k', 200);
   assert.deepEqual(await b, { outcome: 'merged', count: 2 });
