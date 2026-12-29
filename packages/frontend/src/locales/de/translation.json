@@ -2450,7 +2450,7 @@
         "banned": "Gesperrt",
         "identity": "Profil",
         "firstSeen": "Erstmals gesehen",
-        "avatar": "Hat einen Avatar",
+        "avatar": "Avatar",
         "clientSeenAt": "Version und Betriebssystem zuletzt gesehen am {{date}}.",
         "clientNotRecorded": "Wird nicht erfasst",
         "clientNotRecordedHint": "Nur bekannt, solange der Client verbunden ist, oder wenn das Verbindungsjournal diesen Server bei einem seiner Besuche beobachtet hat.",
@@ -3275,6 +3275,7 @@
             "clients_ban": "Clients bannen",
             "clients_manage": "Client-Details inkl. IP-Adresse, Gruppen und Beschreibung",
             "clients_database": "Client-Datenbank",
+            "clients_avatars": "TeamSpeak-Avatare löschen",
             "bans_view": "Sperrliste ansehen",
             "bans_manage": "Sperren anlegen und aufheben",
             "moderation_view": "Moderationsfälle und Client-Akten ansehen",
@@ -3288,7 +3289,7 @@
             "files_manage": "Dateien",
             "icons_manage": "Icons hochladen und löschen",
             "messages_manage": "Offline-Nachrichten",
-            "vserver_edit": "Einstellungen des virtuellen Servers, Servernachricht",
+            "vserver_edit": "Einstellungen des virtuellen Servers",
             "music_manage": "Musik-Bots",
             "bots_manage": "Bot-Flows",
             "secrets_manage": "Secrets für Bot-Flows",
@@ -7332,6 +7333,14 @@
       "filledCount_one": "{{count}} gesetzt",
       "filledCount_other": "{{count}} gesetzt"
     },
+    "clientAvatar": {
+      "alt": "Avatar von {{name}}",
+      "delete": "Avatar löschen",
+      "deleteTitle": "Avatar löschen?",
+      "deleteDescription": "Der TeamSpeak-Avatar von {{name}} wird vom Server gelöscht. Das lässt sich nicht rückgängig machen; {{name}} kann aber jederzeit einen neuen hochladen.",
+      "deleted": "Avatar von {{name}} gelöscht",
+      "deleteFailed": "Der Avatar konnte nicht gelöscht werden"
+    },
     "teamSpeakText": {
       "toolbar": "Formatierung: {{field}}",
       "sample": "Text",
@@ -8316,6 +8325,7 @@
       "tsRefused": "TeamSpeak hat abgelehnt: {{message}} (Fehler {{code}})",
       "connectionUnavailable": "Die Query-Verbindung zu diesem Server ist nicht aktiv: Die Serververbindung ist deaktiviert oder hat keinen WebQuery-API-Key.",
       "roleForbidden": "Deine Rolle in dieser App erlaubt das nicht.",
+      "avatarGone": "Dieser Client hat keinen Avatar (mehr).",
       "entryGone": "Diesen Eintrag gibt es nicht mehr. Lade die Seite neu.",
       "entryExists": "Einen Eintrag mit diesen Werten gibt es bereits.",
       "systemError": "Das Betriebssystem des Managers hat einen Fehler gemeldet: {{detail}}",

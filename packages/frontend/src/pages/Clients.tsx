@@ -15,8 +15,11 @@ import { formatUptime } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import { clientStatus } from '@/lib/client-status';
 import { BulkUndoList } from '@/components/clients/BulkUndoList';
+import { ClientAvatar } from '@/components/clients/ClientAvatar';
+import { DeleteAvatarDialog, type AvatarOwner } from '@/components/clients/DeleteAvatarDialog';
+import { useAvatars } from '@/hooks/use-avatars';
 import { ClientActionDialog, type ClientDialogKind, type ClientTarget } from '@/components/clients/ClientActionDialog';
-import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, FolderOpen, Pencil, X } from 'lucide-react';
+import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, FolderOpen, ImageOff, Pencil, X } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
 
@@ -29,14 +32,18 @@ export default function Clients() {
   const canBan = useAuthStore((s) => s.can('clients.ban'));
   const canDescribe = useAuthStore((s) => s.can('clients.manage'));
   const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
-  const canAct = canMessage || canKick || canBan || canSeeFile;
+  const canAvatars = useAuthStore((s) => s.can('clients.avatars'));
+  const avatars = useAvatars();
+  const [avatarOwner, setAvatarOwner] = useState<AvatarOwner | null>(null);
+  const canAct = canMessage || canKick || canBan || canSeeFile || canAvatars;
   const canBulk = canMove || canKick || canBan || canDescribe;
   const { data, isLoading, error } = useClients();
   // ?q= from the global search fills the table's search field.
   const [searchParams] = useSearchParams();
   const { data: channelData, error: channelsError } = useChannels();
-  const kickClient = useKickClient();
-  const banClient = useBanClient();
+  // mutate keeps its identity; the hook result is new on every render and would rebuild every row (and its avatar) with it
+  const { mutate: kick } = useKickClient();
+  const { mutate: ban } = useBanClient();
   const [selected, setSelected] = useState<any[]>([]);
   // Clears the ticks in the table, which then reports the empty selection.
   const [selectionResetKey, setSelectionResetKey] = useState(0);
@@ -61,9 +68,7 @@ export default function Clients() {
         header: t('pages.clients.nickname'),
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-mono-data text-primary">
-              {row.original.client_nickname?.[0]?.toUpperCase() || '?'}
-            </div>
+            <ClientAvatar uid={row.original.client_unique_identifier} name={row.original.client_nickname ?? ''} />
             <span className="font-medium">{row.original.client_nickname}</span>
           </div>
         ),
@@ -113,8 +118,13 @@ export default function Clients() {
                     <Link to={`/moderation?uid=${encodeURIComponent(c.client_unique_identifier)}`}><FolderOpen className="mr-2 h-4 w-4" /> {t('pages.moderation.file')}</Link>
                   </DropdownMenuItem>
                 )}
+                {canAvatars && avatars?.[c.client_unique_identifier] && (
+                  <DropdownMenuItem onClick={() => setAvatarOwner({ cldbid: Number(c.client_database_id), uid: c.client_unique_identifier, name: String(c.client_nickname) })}>
+                    <ImageOff className="mr-2 h-4 w-4" /> {t('components.clientAvatar.delete')}
+                  </DropdownMenuItem>
+                )}
                 {canKick && (
-                  <DropdownMenuItem onClick={() => kickClient.mutate({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
+                  <DropdownMenuItem onClick={() => kick({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.kickedName', { name: c.client_nickname })),
                     onError: (err: any) => toast.error(t('pages.clients.kickFailed'), { description: errorReason(err, t) }),
                   })}>
@@ -122,7 +132,7 @@ export default function Clients() {
                   </DropdownMenuItem>
                 )}
                 {canBan && (
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => banClient.mutate({ clid: c.clid, time: 3600, banreason: 'Banned by admin' }, {
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => ban({ clid: c.clid, time: 3600, banreason: 'Banned by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.bannedName', { name: c.client_nickname })),
                     onError: (err: any) => toast.error(t('pages.clients.banFailed'), { description: errorReason(err, t) }),
                   })}>
@@ -137,7 +147,7 @@ export default function Clients() {
     }
     return cols;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canAct, canMessage, canSeeFile, canKick, canBan, kickClient, banClient, t]);
+  }, [canAct, canMessage, canSeeFile, canAvatars, avatars, canKick, canBan, kick, ban, t]);
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Users} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
@@ -195,6 +205,8 @@ export default function Clients() {
         onSelectionChange={setSelected}
         selectionResetKey={selectionResetKey}
       />
+
+      <DeleteAvatarDialog owner={avatarOwner} onClose={() => setAvatarOwner(null)} />
 
       <ClientActionDialog
         kind={dialog?.kind ?? null}

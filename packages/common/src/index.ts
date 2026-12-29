@@ -13,6 +13,7 @@ export * from './types/online-count.js';
 export * from './types/server-overview.js';
 export * from './types/bulk.js';
 export * from './types/server-message.js';
+export * from './types/client-avatar.js';
 export * from './types/connection-diagnosis.js';
 export * from './types/flow-test.js';
 export * from './types/temporary-groups.js';

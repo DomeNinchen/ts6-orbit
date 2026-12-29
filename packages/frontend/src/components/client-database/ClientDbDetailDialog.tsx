@@ -1,13 +1,16 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { findBanMatches, type BanIndex, type ClientDbProfile } from '@ts6/common';
-import { Ban as BanIcon, Copy, FolderOpen, Trash2 } from 'lucide-react';
+import { Ban as BanIcon, Copy, FolderOpen, ImageOff, Trash2 } from 'lucide-react';
 import { copy } from '@/lib/copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { ClientAvatar } from '@/components/clients/ClientAvatar';
+import { DeleteAvatarDialog, type AvatarOwner } from '@/components/clients/DeleteAvatarDialog';
+import { useAvatars } from '@/hooks/use-avatars';
 import { useClientDbDetails } from '@/hooks/use-client-database';
 import { useAuthStore } from '@/stores/auth.store';
 import { errorReason } from '@/lib/ts-errors';
@@ -48,6 +51,9 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
   const { t } = useTranslation();
   const { data, isLoading, isError, error } = useClientDbDetails(cldbid);
   const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
+  const canAvatars = useAuthStore((s) => s.can('clients.avatars'));
+  const avatars = useAvatars();
+  const [avatarOwner, setAvatarOwner] = useState<AvatarOwner | null>(null);
 
   const banMatches = useMemo(() => (data ? findBanMatches(banIndex, data.profile) : []), [data, banIndex]);
   const channelName = (cid: number) => channels.find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`;
@@ -94,7 +100,18 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
                 <Field label={t('pages.clientDatabase.columns.connections')}><span className="font-mono-data">{profile.totalConnections}</span></Field>
                 <Field label={t('pages.clientDatabase.columns.lastIp')}><span className="font-mono-data">{profile.lastIp || '-'}</span></Field>
                 <Field label={t('pages.clientDatabase.columns.description')}>{profile.description || '-'}</Field>
-                <Field label={t('pages.clientDatabase.detail.avatar')}>{data.avatarHash ? t('common.yes') : t('common.no')}</Field>
+                <Field label={t('pages.clientDatabase.detail.avatar')}>
+                  {avatars?.[profile.uid] ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <ClientAvatar uid={profile.uid} name={profile.nickname} size={64} alt={t('components.clientAvatar.alt', { name: profile.nickname })} />
+                      {canAvatars && (
+                        <Button variant="outline" size="sm" onClick={() => setAvatarOwner({ cldbid: profile.cldbid, uid: profile.uid, name: profile.nickname || `#${profile.cldbid}` })}>
+                          <ImageOff className="mr-1 h-4 w-4" /> {t('components.clientAvatar.delete')}
+                        </Button>
+                      )}
+                    </span>
+                  ) : data.avatarHash ? t('common.yes') : t('common.no')}
+                </Field>
                 <Field label={t('pages.clientDatabase.columns.clientVersion')}>
                   {profile.client ? (profile.client.version || '-') : t('pages.clientDatabase.detail.clientNotRecorded')}
                 </Field>
@@ -200,6 +217,7 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
           )}
           <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>
         </DialogFooter>
+        <DeleteAvatarDialog owner={avatarOwner} onClose={() => setAvatarOwner(null)} />
       </DialogContent>
     </Dialog>
   );

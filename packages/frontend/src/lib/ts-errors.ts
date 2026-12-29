@@ -24,6 +24,7 @@ const REASON_KEYS: Record<number | string, string> = {
   CONNECTION_UNAVAILABLE: 'errors.reason.connectionUnavailable',
   ROLE_FORBIDDEN: 'errors.reason.roleForbidden',
   ENTRY_GONE: 'errors.reason.entryGone',
+  AVATAR_GONE: 'errors.reason.avatarGone',
   ENTRY_EXISTS: 'errors.reason.entryExists',
   SYSTEM_ERROR: 'errors.reason.systemError',
   QUERY_TIMEOUT: 'pages.files.errors.queryTimeout',
