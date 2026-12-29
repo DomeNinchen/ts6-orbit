@@ -41,8 +41,9 @@ export default function Clients() {
   // ?q= from the global search fills the table's search field.
   const [searchParams] = useSearchParams();
   const { data: channelData, error: channelsError } = useChannels();
-  const kickClient = useKickClient();
-  const banClient = useBanClient();
+  // mutate keeps its identity; the hook result is new on every render and would rebuild every row (and its avatar) with it
+  const { mutate: kick } = useKickClient();
+  const { mutate: ban } = useBanClient();
   const [selected, setSelected] = useState<any[]>([]);
   // Clears the ticks in the table, which then reports the empty selection.
   const [selectionResetKey, setSelectionResetKey] = useState(0);
@@ -123,7 +124,7 @@ export default function Clients() {
                   </DropdownMenuItem>
                 )}
                 {canKick && (
-                  <DropdownMenuItem onClick={() => kickClient.mutate({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
+                  <DropdownMenuItem onClick={() => kick({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.kickedName', { name: c.client_nickname })),
                     onError: (err: any) => toast.error(t('pages.clients.kickFailed'), { description: errorReason(err, t) }),
                   })}>
@@ -131,7 +132,7 @@ export default function Clients() {
                   </DropdownMenuItem>
                 )}
                 {canBan && (
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => banClient.mutate({ clid: c.clid, time: 3600, banreason: 'Banned by admin' }, {
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => ban({ clid: c.clid, time: 3600, banreason: 'Banned by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.bannedName', { name: c.client_nickname })),
                     onError: (err: any) => toast.error(t('pages.clients.banFailed'), { description: errorReason(err, t) }),
                   })}>
@@ -146,7 +147,7 @@ export default function Clients() {
     }
     return cols;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canAct, canMessage, canSeeFile, canAvatars, avatars, canKick, canBan, kickClient, banClient, t]);
+  }, [canAct, canMessage, canSeeFile, canAvatars, avatars, canKick, canBan, kick, ban, t]);
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Users} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
