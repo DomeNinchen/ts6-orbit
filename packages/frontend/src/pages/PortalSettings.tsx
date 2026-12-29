@@ -13,6 +13,8 @@ import {
   type PortalFeatureRights,
   portalDefaults,
   portalSettingsProblem,
+  PORTAL_TICKETS_CLOSED_DAYS_DEFAULT,
+  PORTAL_TICKETS_CLOSED_DAYS_MAX,
   portalUrlProblem,
   type PortalLinkEntry,
   type PortalSettings as Settings,
@@ -150,6 +152,7 @@ function GroupSelectionSettings({ configId, sid, rights, onChange }: {
   );
 }
 
+const validTicketDays = (n = PORTAL_TICKETS_CLOSED_DAYS_DEFAULT) => Number.isInteger(n) && n >= 1 && n <= PORTAL_TICKETS_CLOSED_DAYS_MAX;
 const validDays = (n = 0) => Number.isInteger(n) && n >= 0 && n <= PORTAL_CHANNEL_EMPTY_DAYS_MAX;
 
 /** The own settings of the function "Own channel" (#706): below which channel, with which channel group, and how long an empty one stays. */
@@ -161,7 +164,8 @@ function OwnChannelSettings({ rights, onChange }: { rights: PortalFeatureRights;
   const pickers = [
     {
       id: 'portal-channel-parent', key: 'parentChannelId' as const, query: channelsQ, text: 'parent',
-      options: orderChannels(Array.isArray(channelsQ.data) ? channelsQ.data : []).map((ch) => ({ id: ch.cid, name: `${'\u00a0\u00a0'.repeat(ch.depth)}${ch.name}` })),
+      // Only permanent ones: TeamSpeak allows a permanent channel only below another permanent one (776).
+      options: orderChannels((Array.isArray(channelsQ.data) ? channelsQ.data : []).filter((ch: any) => String(ch.channel_flag_permanent) === '1')).map((ch) => ({ id: ch.cid, name: `${'\u00a0\u00a0'.repeat(ch.depth)}${ch.name}` })),
     },
     {
       id: 'portal-channel-group', key: 'channelGroupId' as const, query: groupsQ, text: 'group',
@@ -175,6 +179,7 @@ function OwnChannelSettings({ rights, onChange }: { rights: PortalFeatureRights;
         const value = rights[key] ?? 0;
         // Deleted in TeamSpeak since: said so, not an empty field.
         const gone = value > 0 && query.isSuccess && !options.some((o) => o.id === value);
+        const temporary = gone && key === 'parentChannelId' && ((channelsQ.data ?? []) as any[]).find((ch) => Number(ch.cid) === value);
         return (
           <div key={key} className="space-y-1.5">
             <Label htmlFor={id}>{t(`pages.portalSettings.channel.${text}`)}</Label>
@@ -183,7 +188,7 @@ function OwnChannelSettings({ rights, onChange }: { rights: PortalFeatureRights;
                 <SelectTrigger id={id} className="max-w-md" aria-invalid={!value || gone} aria-describedby={`${id}-hint`}><SelectValue placeholder={t('pages.portalSettings.channel.choose')} /></SelectTrigger>
                 <SelectContent>
                   {options.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>)}
-                  {gone && <SelectItem value={String(value)}>{t('pages.portalSettings.channel.gone', { id: value })}</SelectItem>}
+                  {gone && <SelectItem value={String(value)}>{temporary ? t('pages.portalSettings.channel.notPermanent', { name: temporary.channel_name }) : t('pages.portalSettings.channel.gone', { id: value })}</SelectItem>}
                 </SelectContent>
               </Select>
             )}
@@ -341,6 +346,7 @@ export default function PortalSettings() {
                               // Switched off, its fields are hidden: a wrong number in one must not block saving.
                               ...(!v && !validMax(rights.maxSelected) ? { maxSelected: 0 } : {}),
                               ...(!v && !validDays(rights.deleteEmptyDays) ? { deleteEmptyDays: 0 } : {}),
+                              ...(!v && !validTicketDays(rights.deleteClosedDays) ? { deleteClosedDays: PORTAL_TICKETS_CLOSED_DAYS_DEFAULT } : {}),
                             })}
                               aria-labelledby={`portal-feature-name-${feature.id} portal-feature-on-${feature.id}`} />
                             <Label id={`portal-feature-on-${feature.id}`} htmlFor={`portal-feature-${feature.id}`}>{t('pages.portalSettings.features.on')}</Label>
@@ -359,6 +365,17 @@ export default function PortalSettings() {
                     )}
                     {feature.id === 'channel' && rights.enabled && (
                       <OwnChannelSettings rights={rights} onChange={(change) => setFeature(feature.id, change)} />
+                    )}
+                    {feature.id === 'tickets' && rights.enabled && (
+                      <div className="space-y-1.5 border-t border-border pt-3">
+                        <p className="text-muted-foreground">{t('pages.portalSettings.tickets.where')}</p>
+                        <Label htmlFor="portal-tickets-days">{t('pages.portalSettings.tickets.days')}</Label>
+                        <Input id="portal-tickets-days" type="number" inputMode="numeric" min={1} max={PORTAL_TICKETS_CLOSED_DAYS_MAX} className="w-28"
+                          value={(rights.deleteClosedDays ?? PORTAL_TICKETS_CLOSED_DAYS_DEFAULT) || ''} aria-invalid={!validTicketDays(rights.deleteClosedDays)} aria-describedby="portal-tickets-days-hint"
+                          onChange={(e) => setFeature(feature.id, { deleteClosedDays: Number(e.target.value) })} />
+                        <p id="portal-tickets-days-hint" className="text-muted-foreground">{t('pages.portalSettings.tickets.daysHint')}</p>
+                        {!validTicketDays(rights.deleteClosedDays) && <p role="alert" className="text-destructive">{t('pages.portalSettings.tickets.daysInvalid', { max: PORTAL_TICKETS_CLOSED_DAYS_MAX })}</p>}
+                      </div>
                     )}
                     {feature.id === 'rank' && rights.enabled && (
                       // His decision 8: off by default; switching it on shows nicknames to everyone who may open the function.

@@ -157,8 +157,11 @@
       "botFlows": "Bot-Flows",
       "musicBots": "Musik-Bots",
       "rankSystem": "Rangsystem",
-      "flowApprovals": "Freigaben"
-    }
+      "flowApprovals": "Freigaben",
+      "tickets": "Support-Tickets"
+    },
+    "openTickets_one": "{{count}} Ticket wartet auf Antwort",
+    "openTickets_other": "{{count}} Tickets warten auf Antwort"
   },
   "layout": {},
   "portal": {
@@ -187,11 +190,15 @@
       "channel": {
         "name": "Eigener Channel",
         "description": "Nutzer legen einen eigenen Channel an, ändern Name, Thema und Passwort und löschen ihn wieder. Einer pro Identität."
+      },
+      "tickets": {
+        "name": "Tickets",
+        "description": "Nutzer schreiben deinem Team und lesen die Antworten hier. Zum Antworten braucht es das Recht „Support-Tickets lesen, beantworten und schließen“."
       }
     },
     "privacy": {
       "title": "Datenschutz",
-      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Legst du im Portal einen eigenen Channel an, bleiben deine eindeutige ID, dein Nickname und wann der Channel zuletzt benutzt wurde gespeichert, solange es ihn gibt. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
+      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Titel, die du im Chat mit !fav speicherst, bleiben mit deiner eindeutigen ID gespeichert, bis du sie löschst. Legst du im Portal einen eigenen Channel an, bleiben deine eindeutige ID, dein Nickname und wann der Channel zuletzt benutzt wurde gespeichert, solange es ihn gibt. Schreibst du ein Ticket, wird es mit deiner eindeutigen ID, deinem Nickname, allen Nachrichten und ihren Zeiten gespeichert; einige Zeit nach dem Schließen wird es gelöscht. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
     },
     "footer": {
       "label": "Angaben des Betreibers",
@@ -289,8 +296,8 @@
       "introNone": "Hier kannst du dir einen eigenen Channel anlegen. Du bekommst darin eine eigene Channel-Gruppe mit den Rechten, die der Admin dafür vorgesehen hat.",
       "introOwn": "Das ist dein eigener Channel, so wie er gerade in TeamSpeak steht.",
       "parent": "Dein Channel wird unter „{{name}}“ angelegt.",
-      "autoDelete_one": "Ist {{count}} Tag lang niemand darin, wird der Channel automatisch gelöscht.",
-      "autoDelete_other": "Ist {{count}} Tage lang niemand darin, wird der Channel automatisch gelöscht.",
+      "autoDelete_one": "Ist {{count}} Tag lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
+      "autoDelete_other": "Ist {{count}} Tage lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
       "autoDeleteAt": "Bleibt er leer, passiert das ab dem {{date}}.",
       "people_zero": "Gerade ist niemand darin.",
       "people_one": "Gerade ist {{count}} Person darin.",
@@ -316,12 +323,41 @@
       "deletePeople_other": "Gerade sind {{count}} Personen darin; sie landen im Standard-Channel des Servers.",
       "errors": {
         "exists": "Du hast schon einen eigenen Channel.",
-        "gone": "Deinen eigenen Channel gibt es nicht mehr; er wurde in TeamSpeak gelöscht.",
+        "gone": "Deinen eigenen Channel gibt es nicht mehr, oder er gehört inzwischen jemand anderem.",
         "occupied": "Inzwischen sind mehr Personen im Channel. Bitte bestätige das Löschen noch einmal.",
         "nameTaken": "Einen Channel mit diesem Namen gibt es dort schon. Wähle einen anderen.",
         "invalid": "TeamSpeak nimmt diesen Namen, dieses Thema oder dieses Passwort nicht an.",
         "notSetUp": "Den Channel oder die Channel-Gruppe, die der Admin für eigene Channels ausgewählt hat, gibt es nicht mehr. Bitte wende dich an einen Admin.",
-        "power": "Dem TeamSpeak-Zugang dieses Portals fehlt ein Recht dafür. Bitte wende dich an einen Admin."
+        "power": "Dem TeamSpeak-Zugang dieses Portals fehlt ein Recht dafür. Bitte wende dich an einen Admin.",
+        "refused": "TeamSpeak hat das abgelehnt. Bitte wende dich an einen Admin; der Grund steht im Log dieses Portals."
+      }
+    },
+    "tickets": {
+      "intro": "Schreib dem Team dieses Servers. Die Antwort siehst du hier, und sie erreicht dich auch in TeamSpeak.",
+      "messages": "Nachrichten",
+      "all": "Alle Tickets",
+      "new": "Neues Ticket",
+      "subject": "Betreff",
+      "text": "Deine Nachricht",
+      "send": "Absenden",
+      "sent": "Deine Nachricht ist abgeschickt.",
+      "write": "Nachricht schreiben",
+      "reopen": "Mit einer Nachricht wieder öffnen",
+      "close": "Ticket schließen",
+      "closedHint": "Dieses Ticket ist geschlossen.",
+      "byYou": "Du, {{date}}",
+      "byTeam": "Team, {{date}}",
+      "lastChange": "letzte Änderung {{date}}",
+      "status": {
+        "open": "Wartet auf das Team",
+        "answered": "Beantwortet",
+        "closed": "Geschlossen"
+      },
+      "errors": {
+        "gone": "Dieses Ticket gibt es nicht mehr.",
+        "invalid": "Der Betreff oder der Text ist leer oder zu lang.",
+        "limit": "Du hast {{detail}} Tickets, die nicht geschlossen sind; mehr gehen nicht gleichzeitig. Schließe zuerst eines.",
+        "tooFast": "Du hast in der letzten Stunde sehr viel geschrieben. Bitte versuche es später wieder."
       }
     }
   },
@@ -394,14 +430,21 @@
       },
       "channel": {
         "parent": "Anlegen unter",
-        "parentHint": "Eigene Channels entstehen unter diesem Channel. Änderst du ihn, bleiben die schon angelegten, wo sie sind.",
+        "parentHint": "Eigene Channels entstehen unter diesem Channel; wählbar sind nur permanente Channels. Änderst du ihn, bleiben die schon angelegten, wo sie sind.",
         "group": "Channel-Gruppe des Besitzers",
         "groupHint": "Diese Gruppe bekommt der Nutzer in seinem eigenen Channel, zum Beispiel Channel Admin. Was er dort in TeamSpeak darf, bestimmen ihre Rechte.",
         "choose": "Bitte wählen",
         "required": "Ohne diese Auswahl lässt sich die Funktion nicht einschalten.",
         "gone": "#{{id}} (nicht mehr auf dem Server)",
+        "notPermanent": "{{name}} (kein permanenter Channel, TeamSpeak erlaubt darunter keine eigenen Channels)",
         "days": "Leere Channels löschen nach (Tage)",
-        "daysHint": "Gezählt ab dem letzten Besuch. 0 = nie. Ein Channel, der schon länger leer ist, wird kurz nach dem Speichern gelöscht. Schaltest du die Funktion aus, bleiben alle Channels."
+        "daysHint": "Gezählt ab dem letzten Besuch in ihm oder einem Channel darunter. 0 = nie. Ein Channel, der schon länger leer ist, wird kurz nach dem Speichern gelöscht. Liegt der eigene Channel von jemand anderem darunter, bleibt er. Schaltest du die Funktion aus, bleiben alle Channels."
+      },
+      "tickets": {
+        "where": "Dein Team antwortet im Menü unter Support-Tickets.",
+        "days": "Geschlossene Tickets löschen nach (Tage)",
+        "daysHint": "Gezählt ab dem Schließen. Gilt auch, während die Funktion aus ist.",
+        "daysInvalid": "Eine ganze Zahl von 1 bis {{max}}."
       }
     },
     "noServerSelected": "Kein Server ausgewählt",
@@ -1768,7 +1811,7 @@
       "deleteDialogDescription": "Löscht \"{{name}}\" (SID {{sid}}) endgültig von dieser TeamSpeak-Instanz. Das lässt sich nicht rückgängig machen.",
       "deleteWhatGoes": "Alles dieses Servers geht mit: Kanäle und ihre Dateien, Server- und Kanalgruppen, Rechte, die Client-Datenbank, Banns, Icons und Tokens.",
       "deleteSnapshotNote": "Der Snapshot der Sicherung holt nur einen Teil zurück: Gruppen, Kanäle und Client-Profile, aber keine Banns, Icons oder Kanaldateien. Dazu einen neuen virtuellen Server anlegen und den Snapshot dort einspielen (Seite Sonstiges).",
-      "deleteManagerData": "Die eigenen Einstellungen des Managers für diesen Server gehen mit: Zugriffe von Benutzern darauf, geschützte Gruppen, Raid-Schutz und die Hinweise befristeter Gruppen; seine Support-Warteschlangen und Flows werden ausgeschaltet. Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle und Support-Fälle bleiben, bis ihre Aufbewahrungszeit endet.",
+      "deleteManagerData": "Die eigenen Einstellungen des Managers für diesen Server gehen mit: Zugriffe von Benutzern darauf, geschützte Gruppen, Raid-Schutz, die Hinweise befristeter Gruppen und die Support-Tickets aus dem Self-Service-Portal; seine Support-Warteschlangen und Flows werden ausgeschaltet. Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle und die Fälle der Support-Warteschlangen bleiben, bis ihre Aufbewahrungszeit endet.",
       "deleteLastWarning": "Das ist der letzte virtuelle Server dieser Instanz. Bis ein neuer angelegt ist, kann sich niemand verbinden.",
       "deleteFirstWarning": "Das ist der erste Server der Instanz (SID 1), meist der, den Clients über den Standard-Port erreichen.",
       "deleteTypeName": "Zum Bestätigen den Servernamen eintippen: {{name}}",
@@ -1785,11 +1828,12 @@
       "cleanupProtected": "Geschützte Gruppen entfernt: {{count}}",
       "cleanupTempGroups": "Offene befristete Gruppenmitgliedschaften beendet: {{count}}",
       "cleanupQueues": "Support-Warteschlangen ausgeschaltet: {{count}}",
+      "cleanupTickets": "Support-Tickets gelöscht: {{count}}",
       "cleanupRaid": "Raid-Schutz-Einstellungen entfernt",
       "cleanupFlows": "Flows ausgeschaltet: {{names}}",
       "cleanupNothing": "Der Manager hatte für diesen Server keine Einstellungen gespeichert.",
       "cleanupWidgets": "Diese Einbettungs-Widgets zeigen noch auf den gelöschten Server und zeigen einen Fehler, bis du sie bearbeitest oder löschst: {{names}}",
-      "cleanupHistory": "Der Verlauf (Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle, Support-Fälle) bleibt, bis seine Aufbewahrungszeit endet.",
+      "cleanupHistory": "Der Verlauf (Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle, Fälle der Support-Warteschlangen) bleibt, bis seine Aufbewahrungszeit endet.",
       "cleanupFailed": "Der Server ist gelöscht, aber das Aufräumen der Manager-Daten dazu ist fehlgeschlagen: {{reason}}",
       "cleanupRanks": "Rangsystem ausgeschaltet (die gezählten Zeiten bleiben)"
     },
@@ -2459,8 +2503,8 @@
         "failed": "Profile konnten nicht gelöscht werden",
         "title_one": "{{count}} Profil löschen?",
         "title_other": "{{count}} Profile löschen?",
-        "consequences_one": "Das Profil wird samt Custominfo, Avatar, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt.",
-        "consequences_other": "Die Profile werden samt Custominfo, Avataren, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt.",
+        "consequences_one": "Das Profil wird samt Custominfo, Avatar, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt. Auch die Support-Tickets des Clients in diesem Manager werden gelöscht, offene eingeschlossen; ein Backup bringt sie nicht zurück.",
+        "consequences_other": "Die Profile werden samt Custominfo, Avataren, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt. Auch die Support-Tickets der Clients in diesem Manager werden gelöscht, offene eingeschlossen; ein Backup bringt sie nicht zurück.",
         "connectedSkipped_one": "{{count}} der ausgewählten Profile ist gerade verbunden und wird übersprungen.",
         "connectedSkipped_other": "{{count}} der ausgewählten Profile sind gerade verbunden und werden übersprungen.",
         "confirm_one": "{{count}} Profil löschen",
@@ -3251,7 +3295,8 @@
             "ranks_manage": "Rangsystem",
             "telegram_use": "Telegram-Bot nutzen",
             "bots_approve": "Flow-Aktionen freigeben",
-            "widgets_manage": "Einbettungs-Widgets und öffentliche Server-Seiten"
+            "widgets_manage": "Einbettungs-Widgets und öffentliche Server-Seiten",
+            "tickets_manage": "Support-Tickets lesen, beantworten und schließen"
           }
         },
         "editUserTitle": "Benutzer bearbeiten"
@@ -6412,6 +6457,40 @@
       "elsewhere_other": "{{count}} Freigaben warten auf anderen Servern.",
       "eventData_one": "Daten des Auslösers ({{count}} Wert)",
       "eventData_other": "Daten des Auslösers ({{count}} Werte)"
+    },
+    "tickets": {
+      "subtitle": "Was TeamSpeak-Nutzer deinem Team im Self-Service-Portal geschrieben haben.",
+      "search": "Betreff, Client, eindeutige ID oder Nummer",
+      "status": {
+        "open": "Offen",
+        "answered": "Beantwortet",
+        "closed": "Geschlossen"
+      },
+      "filters": {
+        "active": "Offen und beantwortet",
+        "closed": "Geschlossen",
+        "all": "Alle Tickets"
+      },
+      "none": "Keine offenen Tickets",
+      "noMatch": "Kein Ticket passt",
+      "emptyHint": "Tickets schreiben Nutzer im Self-Service-Portal, sobald ein Admin die Funktion dort eingeschaltet hat.",
+      "cut": "{{shown}} von {{total}} Tickets sind zu sehen. Grenze die Suche ein, um die übrigen zu finden.",
+      "all": "Alle Tickets",
+      "from": "geschrieben von {{name}} am {{date}}",
+      "closedByUser": "vom Nutzer geschlossen am {{date}}",
+      "answer": "Deine Antwort",
+      "answerReopens": "Deine Antwort (öffnet das Ticket wieder)",
+      "answerHint": "Die Antwort geht auch nach TeamSpeak: als Privatnachricht, oder wenn der Client offline ist, sofort als Offline-Nachricht und als Privatnachricht, sobald er zurück ist. Im Portal steht „Team“, nicht dein Name.",
+      "send": "Antwort senden",
+      "close": "Ticket schließen",
+      "delete": "Ticket löschen",
+      "deleteTitle": "Ticket #{{id}} löschen?",
+      "deleteDescription": "Es verschwindet mit allen Nachrichten, auch für seinen Nutzer. Das lässt sich nicht rückgängig machen.",
+      "toasts": {
+        "answered": "Antwort gesendet",
+        "closed": "Ticket #{{id}} geschlossen",
+        "deleted": "Ticket gelöscht"
+      }
     }
   },
   "components": {

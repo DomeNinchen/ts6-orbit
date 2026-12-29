@@ -310,6 +310,45 @@ model PortalChannel {
   @@unique([serverConfigId, sid, uid])
 }
 
+// A support ticket from the self-service portal (#706). Kept per unique ID, like the own channel: unlinking does not remove it.
+model PortalTicket {
+  id             Int                   @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  uid            String
+  nickname       String
+  subject        String
+  // open | answered | closed
+  status         String                @default("open")
+  createdAt      DateTime              @default(now())
+  // The last message or closing; what the lists are sorted by.
+  updatedAt      DateTime              @default(now())
+  closedAt       DateTime?
+  // The web user; null: the ticket's own user closed it.
+  closedBy       String?
+  serverConfig   TsServerConfig        @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  messages       PortalTicketMessage[]
+
+  @@index([serverConfigId, sid, status, updatedAt])
+  @@index([serverConfigId, sid, uid])
+}
+
+model PortalTicketMessage {
+  id            Int          @id @default(autoincrement())
+  ticketId      Int
+  text          String
+  createdAt     DateTime     @default(now())
+  // The web user who answered; null: the ticket's own user.
+  author        String?
+  authorUserId  Int?
+  // ModerationWarningNotice in common, as JSON; and the private message a user who was offline still gets.
+  notice        String?
+  pendingNotice String?
+  ticket        PortalTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
 // Same rotation and reuse detection as RefreshToken; the token is stored as its SHA-256 only.
 model PortalRefreshToken {
   id           Int        @id @default(autoincrement())
@@ -411,6 +450,7 @@ model TsServerConfig {
   portalSettings PortalSettings[]
   portalUsers    PortalUser[]
   portalChannels PortalChannel[]
+  portalTickets PortalTicket[]
   supportQueues SupportQueue[]
   raidProtections RaidProtection[]
   raidIncidents   RaidIncident[]

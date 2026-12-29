@@ -20,6 +20,8 @@ export default function ChannelPage() {
   const [view, setView] = useState<PortalChannelView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY);
+  // What the form was filled with: only what was changed since is sent, whatever somebody did in TeamSpeak meanwhile.
+  const [filled, setFilled] = useState({ name: '', topic: '' });
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
@@ -29,7 +31,11 @@ export default function ChannelPage() {
     setView(next);
     return next;
   };
-  const fill = (v: PortalChannelView) => setForm({ ...EMPTY, name: v.channel?.name ?? '', topic: v.channel?.topic ?? '' });
+  const fill = (v: PortalChannelView) => {
+    const shown = { name: v.channel?.name ?? '', topic: v.channel?.topic ?? '' };
+    setFilled(shown);
+    setForm({ ...EMPTY, ...shown });
+  };
   useEffect(() => { load().then(fill).catch((err) => setLoadError(errorText(err, 'feature'))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (action: () => Promise<unknown>, done: string) => {
@@ -56,10 +62,11 @@ export default function ChannelPage() {
   if (!view) return <PortalLoading />;
   const channel = view.channel;
   const name = form.name.trim();
+  const removePassword = form.removePassword && !!channel?.hasPassword;
   const body: PortalChannelBody = channel ? {
-    ...(name !== channel.name ? { name } : {}),
-    ...(form.topic !== channel.topic ? { topic: form.topic } : {}),
-    ...(form.removePassword ? { password: '' } : form.password ? { password: form.password } : {}),
+    ...(name !== filled.name ? { name } : {}),
+    ...(form.topic !== filled.topic ? { topic: form.topic } : {}),
+    ...(removePassword ? { password: '' } : form.password ? { password: form.password } : {}),
   } : { name, topic: form.topic, password: form.password };
   const problem = portalChannelProblem(body, !channel);
   const canSave = !busy && !problem && Object.keys(body).length > 0;
@@ -121,10 +128,10 @@ export default function ChannelPage() {
                 {t(channel.hasPassword ? 'portal.channel.hasPassword' : 'portal.channel.noPassword')}
               </p>
             )}
-            {!form.removePassword && field('password', t(channel?.hasPassword ? 'portal.channel.newPassword' : 'portal.channel.password'), { type: 'password', autoComplete: 'new-password' })}
+            {!removePassword && field('password', t(channel?.hasPassword ? 'portal.channel.newPassword' : 'portal.channel.password'), { type: 'password', autoComplete: 'new-password' })}
             {channel?.hasPassword && (
               <label className="flex items-center gap-2">
-                <Checkbox checked={form.removePassword} disabled={busy} onCheckedChange={(v) => setForm((f) => ({ ...f, removePassword: v === true, password: '' }))} />
+                <Checkbox checked={removePassword} disabled={busy} onCheckedChange={(v) => setForm((f) => ({ ...f, removePassword: v === true, password: '' }))} />
                 {t('portal.channel.removePassword')}
               </label>
             )}

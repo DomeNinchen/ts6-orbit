@@ -28,8 +28,9 @@ test('a change is recorded once, also when the browser is gone before the answer
     await settled();
     assert.equal(rows.length, 1);
     const tab = new AbortController();
+    const before = answer;
     const closed = post({}, tab.signal).catch(() => {});
-    await settled();
+    while (answer === before) await new Promise((r) => setTimeout(r, 5)); // until the request has arrived
     tab.abort();
     await closed; await gone;
     assert.equal(rows.length, 1, 'still at work: nothing to record yet');

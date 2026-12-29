@@ -157,8 +157,11 @@
       "botFlows": "Bot Flows",
       "musicBots": "Music Bots",
       "rankSystem": "Rank System",
-      "flowApprovals": "Approvals"
-    }
+      "flowApprovals": "Approvals",
+      "tickets": "Support Tickets"
+    },
+    "openTickets_one": "{{count}} ticket waits for an answer",
+    "openTickets_other": "{{count}} tickets wait for an answer"
   },
   "layout": {},
   "portal": {
@@ -187,11 +190,15 @@
       "channel": {
         "name": "Own channel",
         "description": "Users create an own channel, change its name, topic and password, and delete it again. One per identity."
+      },
+      "tickets": {
+        "name": "Tickets",
+        "description": "Users write to your team and read the answers here. Answering takes the right \"Read, answer and close support tickets\"."
       }
     },
     "privacy": {
       "title": "Privacy",
-      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. If you create an own channel in the portal, your unique ID, your nickname and when the channel was last used are kept as long as it exists. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
+      "text": "When you sign in, the server sends you the code as a private message in TeamSpeak. The operator of this portal keeps your unique ID, your nickname, your database ID on the TeamSpeak server, and when you linked and last signed in. Titles you save in chat with !fav are kept with your unique ID until you delete them. If you create an own channel in the portal, your unique ID, your nickname and when the channel was last used are kept as long as it exists. If you write a ticket, it is kept with your unique ID, your nickname, all messages and their times; some time after it was closed it is deleted. Your browser keeps the sign-in until you sign out, and the language; no cookies are set."
     },
     "footer": {
       "label": "Operator information",
@@ -289,8 +296,8 @@
       "introNone": "Here you can create a channel of your own. You get a channel group in it with the rights the admin set up for this.",
       "introOwn": "This is your own channel, as it is in TeamSpeak right now.",
       "parent": "Your channel is created below \"{{name}}\".",
-      "autoDelete_one": "If nobody is in it for {{count}} day, the channel is deleted automatically.",
-      "autoDelete_other": "If nobody is in it for {{count}} days, the channel is deleted automatically.",
+      "autoDelete_one": "If nobody is in it or in a channel below it for {{count}} day, the channel is deleted automatically.",
+      "autoDelete_other": "If nobody is in it or in a channel below it for {{count}} days, the channel is deleted automatically.",
       "autoDeleteAt": "If it stays empty, that happens from {{date}}.",
       "people_zero": "Nobody is in it right now.",
       "people_one": "{{count}} person is in it right now.",
@@ -316,12 +323,41 @@
       "deletePeople_other": "{{count}} people are in it right now and land in the server's default channel.",
       "errors": {
         "exists": "You already have an own channel.",
-        "gone": "Your own channel does not exist any more; it was deleted in TeamSpeak.",
+        "gone": "Your own channel does not exist any more, or belongs to somebody else now.",
         "occupied": "More people are in the channel now. Please confirm deleting it once more.",
         "nameTaken": "A channel with this name exists there already. Choose another one.",
         "invalid": "TeamSpeak does not accept this name, topic or password.",
         "notSetUp": "The channel or the channel group the admin chose for own channels does not exist any more. Please ask an admin.",
-        "power": "This portal's TeamSpeak login lacks a permission for this. Please ask an admin."
+        "power": "This portal's TeamSpeak login lacks a permission for this. Please ask an admin.",
+        "refused": "TeamSpeak refused this. Please ask an admin; the reason is in the log of this portal."
+      }
+    },
+    "tickets": {
+      "intro": "Write to the team of this server. You see the answer here, and it also reaches you in TeamSpeak.",
+      "messages": "Messages",
+      "all": "All tickets",
+      "new": "New ticket",
+      "subject": "Subject",
+      "text": "Your message",
+      "send": "Send",
+      "sent": "Your message is sent.",
+      "write": "Write a message",
+      "reopen": "Open it again with a message",
+      "close": "Close ticket",
+      "closedHint": "This ticket is closed.",
+      "byYou": "You, {{date}}",
+      "byTeam": "Team, {{date}}",
+      "lastChange": "last change {{date}}",
+      "status": {
+        "open": "Waiting for the team",
+        "answered": "Answered",
+        "closed": "Closed"
+      },
+      "errors": {
+        "gone": "This ticket no longer exists.",
+        "invalid": "The subject or the text is empty or too long.",
+        "limit": "You have {{detail}} tickets that are not closed; more are not possible at the same time. Close one first.",
+        "tooFast": "You have written a lot in the last hour. Please try again later."
       }
     }
   },
@@ -394,14 +430,21 @@
       },
       "channel": {
         "parent": "Create below",
-        "parentHint": "Own channels are created below this channel. If you change it, those already created stay where they are.",
+        "parentHint": "Own channels are created below this channel; only permanent channels can be chosen. If you change it, those already created stay where they are.",
         "group": "The owner's channel group",
         "groupHint": "The user gets this group in the own channel, for example Channel Admin. Its permissions decide what they may do there in TeamSpeak.",
         "choose": "Please choose",
         "required": "The function cannot be switched on without this choice.",
         "gone": "#{{id}} (no longer on the server)",
+        "notPermanent": "{{name}} (not a permanent channel, TeamSpeak allows no own channels below it)",
         "days": "Delete empty channels after (days)",
-        "daysHint": "Counted from the last visit. 0 = never. A channel that has been empty for longer already is deleted shortly after saving. If you switch the function off, all channels stay."
+        "daysHint": "Counted from the last visit to it or to a channel below it. 0 = never. A channel that has been empty for longer already is deleted shortly after saving. One with somebody else's own channel below it stays. If you switch the function off, all channels stay."
+      },
+      "tickets": {
+        "where": "Your team answers under Support Tickets in the menu.",
+        "days": "Delete closed tickets after (days)",
+        "daysHint": "Counted from closing. This also applies while the function is off.",
+        "daysInvalid": "A whole number from 1 to {{max}}."
       }
     },
     "noServerSelected": "No server selected",
@@ -1768,7 +1811,7 @@
       "deleteDialogDescription": "Permanently deletes \"{{name}}\" (SID {{sid}}) from this TeamSpeak instance. This cannot be undone.",
       "deleteWhatGoes": "Everything of this server goes with it: channels and their files, server and channel groups, permissions, the client database, bans, icons and tokens.",
       "deleteSnapshotNote": "The backup's snapshot brings back only part of it: groups, channels and client profiles, but no bans, icons or channel files. To use it, create a new virtual server and deploy the snapshot there (Miscellaneous page).",
-      "deleteManagerData": "The manager's own settings for this server go too: users' access to it, protected groups, raid protection and the notices of temporary groups; its support queues and flows are switched off. Change log, statistics, connection journal, raid incidents and support cases stay until their retention ends.",
+      "deleteManagerData": "The manager's own settings for this server go too: users' access to it, protected groups, raid protection, the notices of temporary groups and the support tickets from the self-service portal; its support queues and flows are switched off. Change log, statistics, connection journal, raid incidents and the cases of the support queues stay until their retention ends.",
       "deleteLastWarning": "This is the last virtual server on this instance. Until a new one is created, nobody can connect.",
       "deleteFirstWarning": "This is the instance's first server (SID 1), usually the one clients reach on the default port.",
       "deleteTypeName": "Type the server name to confirm: {{name}}",
@@ -1785,11 +1828,12 @@
       "cleanupProtected": "Protected groups removed: {{count}}",
       "cleanupTempGroups": "Open temporary group memberships ended: {{count}}",
       "cleanupQueues": "Support queues switched off: {{count}}",
+      "cleanupTickets": "Support tickets deleted: {{count}}",
       "cleanupRaid": "Raid protection settings removed",
       "cleanupFlows": "Flows switched off: {{names}}",
       "cleanupNothing": "The manager had no settings stored for this server.",
       "cleanupWidgets": "These embed widgets still point to the deleted server and show an error until you edit or delete them: {{names}}",
-      "cleanupHistory": "History (change log, statistics, connection journal, raid incidents, support cases) stays until its retention ends.",
+      "cleanupHistory": "History (change log, statistics, connection journal, raid incidents, cases of the support queues) stays until its retention ends.",
       "cleanupFailed": "The server is deleted, but cleaning up the manager's data for it failed: {{reason}}",
       "cleanupRanks": "Rank system switched off (the counted times stay)"
     },
@@ -2459,8 +2503,8 @@
         "failed": "Failed to delete the profiles",
         "title_one": "Delete {{count}} profile?",
         "title_other": "Delete {{count}} profiles?",
-        "consequences_one": "This removes the profile from the server's client database together with its custom info, avatar, server group memberships, channel group assignments and client permissions.",
-        "consequences_other": "This removes the profiles from the server's client database together with their custom info, avatars, server group memberships, channel group assignments and client permissions.",
+        "consequences_one": "This removes the profile from the server's client database together with its custom info, avatar, server group memberships, channel group assignments and client permissions. The client's support tickets in this manager are deleted too, open ones included; a backup does not bring them back.",
+        "consequences_other": "This removes the profiles from the server's client database together with their custom info, avatars, server group memberships, channel group assignments and client permissions. The clients' support tickets in this manager are deleted too, open ones included; a backup does not bring them back.",
         "connectedSkipped_one": "{{count}} of the selected profiles is connected right now and will be skipped.",
         "connectedSkipped_other": "{{count}} of the selected profiles are connected right now and will be skipped.",
         "confirm_one": "Delete {{count}} profile",
@@ -3251,7 +3295,8 @@
             "ranks_manage": "Rank system",
             "telegram_use": "Use the Telegram bot",
             "bots_approve": "Approve flow actions",
-            "widgets_manage": "Embed widgets and public server pages"
+            "widgets_manage": "Embed widgets and public server pages",
+            "tickets_manage": "Read, answer and close support tickets"
           }
         },
         "editUserTitle": "Edit User"
@@ -6412,6 +6457,40 @@
       "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "eventData_one": "Trigger data ({{count}} value)",
       "eventData_other": "Trigger data ({{count}} values)"
+    },
+    "tickets": {
+      "subtitle": "What TeamSpeak users wrote to your team in the self-service portal.",
+      "search": "Subject, client, unique ID or number",
+      "status": {
+        "open": "Open",
+        "answered": "Answered",
+        "closed": "Closed"
+      },
+      "filters": {
+        "active": "Open and answered",
+        "closed": "Closed",
+        "all": "All tickets"
+      },
+      "none": "No open tickets",
+      "noMatch": "No ticket matches",
+      "emptyHint": "Tickets are written in the self-service portal once an admin has switched the function on there.",
+      "cut": "{{shown}} of {{total}} tickets are shown. Narrow the search to see the others.",
+      "all": "All tickets",
+      "from": "written by {{name}} on {{date}}",
+      "closedByUser": "closed by the user on {{date}}",
+      "answer": "Your answer",
+      "answerReopens": "Your answer (opens the ticket again)",
+      "answerHint": "The answer also goes to TeamSpeak: as a private message, or if the client is offline as an offline message at once and a private message when they are back. In the portal it says \"Team\", not your name.",
+      "send": "Send answer",
+      "close": "Close ticket",
+      "delete": "Delete ticket",
+      "deleteTitle": "Delete ticket #{{id}}?",
+      "deleteDescription": "It disappears with all messages, also for its user. This cannot be undone.",
+      "toasts": {
+        "answered": "Answer sent",
+        "closed": "Ticket #{{id}} closed",
+        "deleted": "Ticket deleted"
+      }
     }
   },
   "components": {

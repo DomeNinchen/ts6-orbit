@@ -17,7 +17,7 @@ import { requirePermission, requireRole } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { complaintsProblem, dropComplaints, syncComplaints } from '../utils/moderation-complaints.js';
 import { applySuggestion, dismissSuggestion } from '../utils/moderation-escalation.js';
-import { tellWarned } from '../utils/moderation-notices.js';
+import { tellClient } from '../utils/moderation-notices.js';
 import {
   caseTitle, findKnownClients, getModerationSettings, holdsText, listAssignees, listPunishmentGroups, openCaseOf, profileOrRefuse, readCase, readFile, setModerationSettings, toCaseSummaries, toNotes, toWarnings, WITH_COUNTS,
 } from '../utils/moderation.js';
@@ -239,7 +239,7 @@ moderationRoutes.post('/warnings', ...MAY_WRITE, async (req: Request, res: Respo
     if (req.body.notify !== true) { res.status(201).json((await toWarnings(prisma, [row]))[0]); return; }
     const message = renderWarningNotice((await getModerationSettings(prisma, vs)).notice, req.body.language === 'de' ? 'de' : 'en',
       { client: profile.nickname, reason, expiresAt: row.expiresAt?.getTime() ?? null });
-    const { notice, pending } = await tellWarned(client, vs.sid, uid, message);
+    const { notice, pending } = await tellClient(client, vs.sid, uid, message);
     const told = { notice: JSON.stringify(notice), pendingNotice: pending ? message : null };
     await prisma.moderationWarning.updateMany({ where: { id: row.id }, data: told });
     res.status(201).json((await toWarnings(prisma, [{ ...row, ...told }]))[0]);

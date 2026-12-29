@@ -11,7 +11,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { portalClient } from '../utils/portal.js';
-import { channelUidOf, deletionTime, lastUse, liveChannel, peopleIn, readChannels } from '../utils/portal-channels.js';
+import { channelUidOf, deletionTime, emptyFor, holdsAnother, lastUse, liveChannel, peopleIn, readChannels, tsText } from '../utils/portal-channels.js';
 import { ChangeLimiter, oneAtATime, recordPortalChange } from '../utils/portal-groups.js';
 
 // The portal function "Own channel" (#706), mounted behind portalAuth and requirePortalFeature('channel'):
@@ -34,8 +34,11 @@ async function read(req: Request) {
     client.execute(sid, 'serverinfo'),
   ]);
   const { parentChannelId, deleteEmptyDays } = portalChannelOptions(req.portalSettings!);
-  const live = stored && await liveChannel(prismaOf(req), client, stored, channels);
+  const live = stored && await liveChannel(prismaOf(req), poolOf(req), stored, channels);
   const people = live ? peopleIn(channels, live.cid) : 0;
+  const emptySeconds = live ? emptyFor(channels, live.cid) : -1;
+  // Somebody is in it, or a channel of somebody else's below it keeps it.
+  const stays = !stored || emptySeconds < 0 || (deleteEmptyDays > 0 && await holdsAnother(prismaOf(req), stored, channels));
   const uptime = Number(info?.[0]?.virtualserver_uptime) || 0;
   const view: PortalChannelView = {
     channel: stored && live ? {
@@ -43,12 +46,12 @@ async function read(req: Request) {
       topic: live.topic,
       hasPassword: live.hasPassword,
       people,
-      deletedAt: live.secondsEmpty < 0 ? null : deletionTime(lastUse(stored, live.secondsEmpty, uptime, new Date()), deleteEmptyDays)?.toISOString() ?? null,
+      deletedAt: stays ? null : deletionTime(lastUse(stored, emptySeconds, uptime, new Date()), deleteEmptyDays)?.toISOString() ?? null,
     } : null,
     parentName: channels.find((c) => c.cid === parentChannelId)?.name ?? null,
     deleteEmptyDays,
   };
-  return { client, stored: live ? stored : null, view };
+  return { client, channels, stored: live ? stored : null, view };
 }
 
 portalChannelRoutes.get('/', async (req: Request, res: Response, next: NextFunction) => {
@@ -67,13 +70,14 @@ function refusal(req: Request, step: string, err: unknown): unknown {
   if (err.code === 771) return new AppError(409, 'A channel with this name exists already', undefined, 'CHANNEL_NAME_TAKEN');
   if (err.code === 1541 || err.code === 1542) return new AppError(400, 'TeamSpeak does not accept this name or topic', undefined, 'CHANNEL_INVALID');
   if (err.code === 772) return OCCUPIED();
-  if (![768, 2560, 2568].includes(err.code)) return err;
+  // No answer at all: portalErrors says so.
+  if (err.code === -1) return err;
   if (err.code === 768 && step !== 'channelcreate' && step !== 'setclientchannelgroup') return GONE();
   const { serverConfigId, sid } = req.portalUser!;
-  console.warn(`[Portal] Own channel on ${serverConfigId}/${sid}: ${step} failed: ${err.message} (${err.code}${err.failedPermission ? ` ${err.failedPermission}` : ''})`);
-  return err.code === 2568
-    ? new AppError(409, 'The TeamSpeak login of this portal lacks a permission for this. Please ask an admin.', undefined, 'CHANNEL_POWER')
-    : NOT_SET_UP();
+  console.warn(`[Portal] Own channel on ${serverConfigId}/${sid}: ${step} failed: ${tsText(err)}`);
+  if (err.code === 2568) return new AppError(409, 'The TeamSpeak login of this portal lacks a permission for this. Please ask an admin.', undefined, 'CHANNEL_POWER');
+  if (err.code === 768 || err.code === 2560) return NOT_SET_UP();
+  return new AppError(409, 'TeamSpeak refused this', err.message, 'CHANNEL_REFUSED');
 }
 
 function bodyOf(req: Request, create: boolean): PortalChannelBody {
@@ -127,17 +131,21 @@ portalChannelRoutes.post('/', change('POST', async (req, log) => {
   const body = bodyOf(req, true);
   log.body = logged(body);
   const { serverConfigId, sid, uid, cldbid, nickname } = req.portalUser!;
-  const { client, view } = await read(req);
+  const { client, channels, view } = await read(req);
   if (view.channel) throw new AppError(409, 'You already have an own channel', undefined, 'CHANNEL_EXISTS');
   if (view.parentName === null) throw NOT_SET_UP();
   const { parentChannelId, channelGroupId } = portalChannelOptions(req.portalSettings!);
   const giver = poolOf(req).getBotClient(serverConfigId);
   let step = 'channelcreate';
   let cid = 0;
+  let answered = false;
+  // The one with this name that was not there before; the name was free below this parent (else 771).
+  const findCreated = async () => (await readChannels(client, sid)).find((c) => c.pid === parentChannelId && c.name === body.name && !channels.some((old) => old.cid === c.cid))?.cid || 0;
   try {
     const created = await giver.executeJsonBody(sid, 'channelcreate', { ...properties(body), cpid: parentChannelId, channel_flag_permanent: 1 });
-    // TeamSpeak 6 sometimes answers a bare "ok" without the id. The name was free below this parent (else 771), so it finds the channel.
-    cid = Number(created?.[0]?.cid) || (await readChannels(client, sid)).find((c) => c.pid === parentChannelId && c.name === body.name)?.cid || 0;
+    answered = true;
+    // TeamSpeak 6 sometimes answers a bare "ok" without the id.
+    cid = Number(created?.[0]?.cid) || await findCreated();
     if (!cid) throw new AppError(502, 'TeamSpeak did not say which channel it created');
     log.cid = cid;
     step = 'setclientchannelgroup';
@@ -149,10 +157,14 @@ portalChannelRoutes.post('/', change('POST', async (req, log) => {
       update: row,
     });
   } catch (err) {
+    // The answer got lost: the channel may be there, or somebody else made one with this name meanwhile. So it is not deleted.
+    if (!cid && (answered || (err instanceof TSApiError && err.code === -1))) {
+      console.warn(`[Portal] A channel "${body.name}" may have been left behind below channel ${parentChannelId} on ${serverConfigId}/${sid}: ${tsText(err)}`);
+    }
     // Not half a channel: one without its owner's group, or one the portal does not know about.
     if (cid) {
       await giver.executePost(sid, 'channeldelete', { cid, force: 1 })
-        .catch((e) => console.warn(`[Portal] Channel ${cid} on ${serverConfigId}/${sid} was left behind after ${step} failed: ${e?.message ?? e}`));
+        .catch((e) => console.warn(`[Portal] Channel ${cid} on ${serverConfigId}/${sid} was left behind after ${step} failed: ${tsText(e)}`));
     }
     throw refusal(req, step, err);
   }
