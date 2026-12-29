@@ -6,6 +6,7 @@ import { flowLogicKey, withStoredImport } from '../utils/flow-approval.js';
 import { assertSubflowCalls, calledSubflowIds, callersOf, loadCallGraph, reachableSubflows, type CallGraphFlow } from '../utils/subflows.js';
 import { assertSecretFields, assertSecretsExist, missingSecrets } from '../utils/bot-secrets.js';
 import { flowVersionsKept, recordFlowVersion } from '../utils/flow-versions.js';
+import { flowMetrics } from '../utils/flow-metrics.js';
 import { globalVariableUses } from '../utils/global-variable-uses.js';
 import { withAvatars } from '../utils/user-avatar.js';
 import type { BotEngine } from '../bot-engine/engine.js';
@@ -419,6 +420,13 @@ botRoutes.get('/:botId/executions', requirePermission('bots.manage'), async (req
       omit: { state: true, createdChannels: true },
     });
     res.json(executions);
+  } catch (err) { next(err); }
+});
+
+botRoutes.get('/:botId/metrics', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { bot } = await flowAndVersion(req);
+    res.json(await flowMetrics(req.app.locals.prisma, bot.id));
   } catch (err) { next(err); }
 });
 

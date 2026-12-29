@@ -1,4 +1,4 @@
-import type { CustomRoleKey, FlowApprovalItem, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserAvatarRef, UserPermission, UserRole } from '@ts6/common';
+import type { CustomRoleKey, FlowApprovalItem, FlowMetrics, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserAvatarRef, UserPermission, UserRole } from '@ts6/common';
 import api from './client';
 
 /** An entry of the template library (#556). */
@@ -39,6 +39,7 @@ export const botsApi = {
   duplicate: (id: number, data: { name: string; serverConfigId: number; virtualServerId: number; values: Record<string, string>; secretMap: Record<string, string> }): Promise<{ id: number; name: string; subflows: { id: number; name: string }[]; secrets: FlowTemplateTarget[]; missingSecrets: string[]; missingGlobals: string[]; warnings: FlowTemplateWarning[] }> =>
     api.post(`/bots/${id}/duplicate`, data).then((r) => r.data),
   executions: (id: number) => api.get(`/bots/${id}/executions`).then((r) => r.data),
+  metrics: (id: number): Promise<FlowMetrics> => api.get(`/bots/${id}/metrics`).then((r) => r.data),
   executionLogs: (botId: number, execId: number) =>
     api.get(`/bots/${botId}/executions/${execId}/logs`).then((r) => r.data),
   cancelExecution: (botId: number, execId: number) => api.post(`/bots/${botId}/executions/${execId}/cancel`),

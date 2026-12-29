@@ -10,8 +10,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { FlowMetricsTable } from '@/components/bots/FlowMetricsTable';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { uncheckedClid } from '@/lib/execution-rerun';
+import { formatDuration } from '@/lib/flow-duration';
 import { errorReason } from '@/lib/ts-errors';
 import { cn } from '@/lib/utils';
 
@@ -62,9 +64,7 @@ const LEVEL_VARIANT: Record<string, 'secondary' | 'warning' | 'destructive'> = {
 };
 
 function duration(from: string, to: string | null): string | null {
-  if (!to) return null;
-  const s = (new Date(to).getTime() - new Date(from).getTime()) / 1000;
-  return s < 60 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+  return to && formatDuration(new Date(to).getTime() - new Date(from).getTime());
 }
 
 /** Number of triggers a 'dropped' row stands for (one row per flow, trigger type and minute). */
@@ -94,6 +94,7 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
   const reload = () => {
     queryClient.invalidateQueries({ queryKey: ['bot-executions', botId] });
     queryClient.invalidateQueries({ queryKey: ['bot-execution-logs', botId] });
+    queryClient.invalidateQueries({ queryKey: ['bot-metrics', botId] });
   };
   const failed = (title: string) => (err: any) => {
     const { code, details } = err?.response?.data ?? {};
@@ -123,12 +124,14 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
   return (
     <div className="flex w-80 shrink-0 flex-col border-l border-border bg-card/50 @max-2xl:absolute @max-2xl:inset-0 @max-2xl:z-40 @max-2xl:w-full @max-2xl:border-l-0 @max-2xl:bg-card">
       <div className="flex items-center justify-between p-3 pb-2">
-        <p className="font-display text-xs font-semibold tracking-wide">{t('pages.botEditor.executions.title')}</p>
+        <p className="font-display text-xs font-semibold tracking-wide">{t('pages.botEditor.executions.button')}</p>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClose} title={t('common.close')}>
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
+      <FlowMetricsTable botId={botId} />
 
+      <p className="px-3 pb-1.5 pt-3 font-display text-xs font-semibold tracking-wide">{t('pages.botEditor.executions.title')}</p>
       <ScrollArea className="min-h-0 flex-1 border-b border-border">
         <div className="space-y-1 p-2 pt-0">
           {isLoading && <LoadingSpinner />}

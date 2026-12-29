@@ -699,3 +699,26 @@ export interface GlobalVariableList {
   /** Flows with a global variable whose name is built at run time: the "used by" lists cannot see those. */
   dynamicNameFlows: Array<{ id: number; name: string }>;
 }
+
+/** One period of a flow's metrics; a run counts in the period it started in. */
+export interface FlowMetricsRow {
+  days: number;
+  /** Every run that started, the ones still going included; dropped triggers never became one. */
+  runs: number;
+  completed: number;
+  failed: number;
+  /** Cancelled or interrupted. */
+  stopped: number;
+  /** Triggers dropped at the limit of concurrent runs. */
+  dropped: number;
+  /** Mean time from start to end of the completed and failed runs, waits included; null without any. */
+  avgMs: number | null;
+  /** The stored history does not reach back over the whole period. */
+  partial: boolean;
+}
+
+export interface FlowMetrics {
+  rows: FlowMetricsRow[];
+  /** Where the history begins, when a row is partial. */
+  since: string | null;
+}

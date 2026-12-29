@@ -6,6 +6,8 @@ import { WebQueryClient } from '../ts-client/webquery-client.js';
 import { SshQueryClient } from '../bot-engine/ssh-query-client.js';
 import { causeFromNodeCode, classifySshError, classifyWebQueryError } from './connection-cause.js';
 import { claimTestLogin, sshRejection, type SshCredentials } from './ssh-login-guard.js';
+import { recentErrors } from './recent-errors.js';
+import { fetchRunningSidecarVersion, readOwnVersion } from './update-check.js';
 import { INIT_MAC, INIT_VERSION } from '../voice/tslib/crypto.js';
 
 export interface DiagnosisTarget {
@@ -39,6 +41,7 @@ export async function diagnoseConnection(t: DiagnosisTarget, liveSsh?: SshQueryC
   let webQueryFailed = false;
   let ftPort: number | undefined;
   let ftPortError: unknown;
+  let teamspeak: string | null = null;
   let voiceTargets: { port: number; sid?: number }[] | undefined;
   if (t.apiKeyProblem) {
     webQueryFailed = true;
@@ -50,6 +53,7 @@ export async function diagnoseConnection(t: DiagnosisTarget, liveSsh?: SshQueryC
     try {
       const r = await client.testConnection();
       webQueryFailed = !r.success;
+      teamspeak = r.version ?? null;
       steps.push({ id: 'webquery', status: r.success ? 'ok' : 'failed', cause: r.cause, detail: r.detail, durationMs: r.durationMs, port: t.webqueryPort });
       if (r.success) {
         try {
@@ -105,8 +109,13 @@ export async function diagnoseConnection(t: DiagnosisTarget, liveSsh?: SshQueryC
     steps.push(...await Promise.all(targets.slice(0, MAX_VOICE_PORTS).map((v) => voiceStep(t.host, v.port, v.sid))));
   }
 
-  steps.push(await sidecarStep(process.env.SIDECAR_URL));
-  return { host: t.host, useHttps: t.useHttps, steps };
+  const sidecar = await sidecarStep(process.env.SIDECAR_URL);
+  steps.push(sidecar);
+  return {
+    host: t.host, useHttps: t.useHttps, steps,
+    versions: { backend: readOwnVersion(), sidecar: sidecar.status === 'ok' ? await fetchRunningSidecarVersion() : null, teamspeak },
+    recentErrors: recentErrors(t.host),
+  };
 }
 
 async function sshStep(c: SshCredentials, live?: SshQueryClient): Promise<DiagnosisStep> {

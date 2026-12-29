@@ -3012,7 +3012,10 @@
           "virtualServer": "virtueller Server {{sid}}",
           "reportTitle": "TS6-Orbit-Verbindungsdiagnose",
           "reportTime": "Zeit",
-          "reportVersion": "Frontend-Version",
+          "versionUnknown": "nicht bekannt",
+          "recentErrors": "Letzte Warnungen und Fehler des Backends",
+          "recentErrorsHint": "Bis zu 20 Zeilen seit dem letzten Start, von allen Verbindungen. Passwörter, Schlüssel und fremde IP-Adressen sind entfernt. Namen können noch vorkommen: vor dem Weitergeben einmal durchlesen.",
+          "noRecentErrors": "Keine seit dem letzten Start.",
           "status": {
             "ok": "erfolgreich",
             "failed": "fehlgeschlagen",
@@ -4635,6 +4638,21 @@
       "executions": {
         "button": "Ausführungen",
         "title": "Letzte 50 Ausführungen",
+        "metrics": {
+          "title": "Ausführungen nach Zeitraum",
+          "period": "Zeitraum",
+          "day": "24 Std.",
+          "days_one": "{{count}} Tag",
+          "days_other": "{{count}} Tage",
+          "runs": "Läufe",
+          "completed": "Fertig",
+          "failed": "Fehler",
+          "stopped": "Abbruch",
+          "dropped": "Verworfen",
+          "avg": "Ø Dauer",
+          "hint": "Ø Dauer: Läufe, die fertig oder fehlgeschlagen sind, samt Wartezeiten.",
+          "partial": "Die gespeicherte Historie reicht nur bis {{since}} zurück."
+        },
         "empty": "Dieser Flow ist noch nicht gelaufen.",
         "pickOne": "Eine Ausführung anklicken, um ihr Log zu sehen.",
         "logTitle": "Log von #{{id}}",

@@ -21,6 +21,7 @@ import { startScheduledRestartChecker } from './utils/scheduled-restart.js';
 import { startBackupScheduler } from './utils/backups.js';
 import { startUpdateChecker } from './utils/update-check.js';
 import { startCpuSampler } from './utils/system-status.js';
+import { captureConsole, rememberSecret } from './utils/recent-errors.js';
 import { scanMusicLibrary } from './voice/audio/music-library-scan.js';
 import { startPlayedSongCleanup } from './voice/audio/played-song-cleanup.js';
 import { startJournalPruner } from './utils/connection-journal.js';
@@ -52,6 +53,10 @@ import fs from 'fs';
 import path from 'path';
 
 async function main() {
+  rememberSecret(config.jwtSecret);
+  rememberSecret(process.env.ENCRYPTION_KEY);
+  captureConsole();
+
   // C1: JWT secret startup guard
   if (config.jwtSecret === 'dev-secret-change-me-in-production') {
     if (config.nodeEnv === 'production') {

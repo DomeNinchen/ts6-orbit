@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 import { config } from '../config.js';
+import { rememberSecret } from './recent-errors.js';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
@@ -26,6 +27,7 @@ function getKey(): Buffer {
  * Returns format: `enc:iv:tag:ciphertext` (all hex-encoded).
  */
 export function encrypt(plaintext: string): string {
+  rememberSecret(plaintext);
   const key = getKey();
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv);
@@ -63,7 +65,10 @@ export const REENTER_ON_CONNECTION = 'Put the original key back, or set it again
  */
 export function decrypt(encrypted: string): string {
   // Support plaintext values (migration: not yet encrypted)
-  if (!encrypted.startsWith('enc:')) return encrypted;
+  if (!encrypted.startsWith('enc:')) {
+    rememberSecret(encrypted);
+    return encrypted;
+  }
 
   const parts = encrypted.split(':');
   if (parts.length !== 4) throw new Error('Invalid encrypted format');
@@ -78,5 +83,6 @@ export function decrypt(encrypted: string): string {
 
   let decrypted = decipher.update(ciphertext, 'hex', 'utf8');
   decrypted += decipher.final('utf8');
+  rememberSecret(decrypted);
   return decrypted;
 }
