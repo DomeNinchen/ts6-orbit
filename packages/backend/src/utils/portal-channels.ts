@@ -38,9 +38,21 @@ export async function readChannels(client: Pick<WebQueryClient, 'execute'>, sid:
   }));
 }
 
+/** The channel and every channel below it: what deleting it takes along. */
+function withBelow(channels: ChannelRow[], cid: number): ChannelRow[] {
+  return [...channels.filter((c) => c.cid === cid), ...channels.filter((c) => c.pid === cid).flatMap((c) => withBelow(channels, c.cid))];
+}
+
 /** People in the channel and in every channel below it: deleting it puts all of them out. */
-export function peopleIn(channels: ChannelRow[], cid: number): number {
-  return channels.reduce((n, c) => n + (c.cid === cid ? c.clients : c.pid === cid ? peopleIn(channels, c.cid) : 0), 0);
+export const peopleIn = (channels: ChannelRow[], cid: number): number => withBelow(channels, cid).reduce((n, c) => n + c.clients, 0);
+
+/** For how long nobody has used any of them; a channel created below it counts from its creation. */
+export const emptyFor = (channels: ChannelRow[], cid: number): number => Math.min(...withBelow(channels, cid).map((c) => c.secondsEmpty));
+
+/** Whether somebody else's own channel lies below this one: then it is not deleted for being empty. */
+export async function holdsAnother(prisma: PrismaClient, own: PortalChannel, channels: ChannelRow[]): Promise<boolean> {
+  const below = withBelow(channels, own.cid).map((c) => c.cid).filter((cid) => cid !== own.cid);
+  return below.length > 0 && await prisma.portalChannel.count({ where: { serverConfigId: own.serverConfigId, sid: own.sid, cid: { in: below } } }) > 0;
 }
 
 export async function channelUidOf(client: Pick<WebQueryClient, 'execute'>, sid: number, cid: number): Promise<string> {
@@ -48,13 +60,60 @@ export async function channelUidOf(client: Pick<WebQueryClient, 'execute'>, sid:
 }
 
 /** The own channel as it is now, or null: deleted in TeamSpeak, or its id belongs to another channel by now. */
-export async function liveChannel(prisma: PrismaClient, client: Pick<WebQueryClient, 'execute'>, own: PortalChannel, channels: ChannelRow[]): Promise<ChannelRow | null> {
+export async function liveChannel(prisma: PrismaClient, pool: ConnectionPool, own: PortalChannel, channels: ChannelRow[]): Promise<ChannelRow | null> {
   const channel = channels.find((c) => c.cid === own.cid);
   if (!channel) return null;
-  const uid = await channelUidOf(client, own.sid, own.cid);
-  // Empty after an admin switched the entry to a restored channel.
-  if (!own.channelUid) await prisma.portalChannel.update({ where: { id: own.id }, data: { channelUid: uid } });
-  return !own.channelUid || own.channelUid === uid ? channel : null;
+  const { serverConfigId, sid, cid, cldbid } = own;
+  const uid = await channelUidOf(pool.getClient(serverConfigId), sid, cid).catch((err) => {
+    // Deleted just now.
+    if (err instanceof TSApiError && err.code === 768) return null;
+    throw err;
+  });
+  if (uid === null) return null;
+  if (own.channelUid) return own.channelUid === uid ? channel : null;
+  // An admin switched the entry to a restored channel: that one is new, so its owner needs the channel group again.
+  const cgid = portalChannelOptions(await getPortalSettings(prisma, serverConfigId, sid)).channelGroupId;
+  try {
+    if (cgid) await pool.getBotClient(serverConfigId).executePost(sid, 'setclientchannelgroup', { cgid, cid, cldbid });
+    // Only now, so that a refused group is tried again next time.
+    await prisma.portalChannel.updateMany({ where: { id: own.id, cid, channelUid: '' }, data: { channelUid: uid } });
+  } catch (err) {
+    console.warn(`[Portal] The owner of the restored own channel ${cid} on ${serverConfigId}/${sid} did not get the channel group: ${tsText(err)}`);
+  }
+  return channel;
+}
+
+/** TeamSpeak's reason, with the permission it asks for, for the manager's log. */
+export const tsText = (err: any): string => (err instanceof TSApiError ? `${err.message} (${err.code}${err.failedPermission ? ` ${err.failedPermission}` : ''})` : String(err?.message ?? err));
+
+/**
+ * After a snapshot was put back: every channel and every client has a new id then, but both kept their unique
+ * identifiers (measured on 6.0.0-beta15), so the entries find them again. `mapping`: TeamSpeak's old and new channel ids.
+ */
+export async function followDeployedChannels(prisma: PrismaClient, client: Pick<WebQueryClient, 'execute'>, serverConfigId: number, sid: number, mapping: Array<{ ocid: number; ncid: number }>): Promise<void> {
+  const vs = { serverConfigId, sid };
+  const newDbid = async (uid: string) => Number(rows(await client.execute(sid, 'clientgetdbidfromuid', { cluid: uid }).catch(() => []))[0]?.cldbid) || null;
+  const missing = await prisma.portalChannel.findMany({ where: { ...vs, channelUid: { not: '' } } });
+  const likely = new Set(missing.map((o) => o.cid));
+  // The ones with the id it had first: usually that is it, and the many others need not be asked for.
+  for (const { ncid: cid } of [...mapping].sort((a, b) => Number(likely.has(b.ocid)) - Number(likely.has(a.ocid)))) {
+    if (missing.length === 0) break;
+    const channelUid = await channelUidOf(client, sid, cid).catch((err) => {
+      if (!(err instanceof TSApiError) || err.code === -1) throw err;
+      console.warn(`[Portal] Channel ${cid} on ${serverConfigId}/${sid} could not be compared with the own channels: ${tsText(err)}`);
+      return '';
+    });
+    const at = missing.findIndex((o) => o.channelUid === channelUid);
+    if (at < 0) continue;
+    const [{ id, uid }] = missing.splice(at, 1);
+    const cldbid = await newDbid(uid);
+    await prisma.portalChannel.updateMany({ where: { id, channelUid }, data: { cid, ...(cldbid && { cldbid }) } });
+  }
+  // Whoever is signed in to the portal; the others get theirs with the next code.
+  for (const user of await prisma.portalUser.findMany({ where: { ...vs, refreshTokens: { some: {} } }, select: { id: true, uid: true } })) {
+    const cldbid = await newDbid(user.uid);
+    if (cldbid) await prisma.portalUser.updateMany({ where: { id: user.id }, data: { cldbid } });
+  }
 }
 
 /**
@@ -96,39 +155,43 @@ async function checkServer(prisma: PrismaClient, pool: ConnectionPool, own: Port
   // With the function switched off the channels stay (his decision 6).
   const days = settings.enabled && settings.features.channel?.enabled ? portalChannelOptions(settings).deleteEmptyDays : 0;
   for (const row of own) {
-    const channel = channels.find((c) => c.cid === row.cid);
-    // Gone in TeamSpeak: the entry stays, so that it can be switched to the channel a snapshot brings back.
-    if (!channel) continue;
-    const lastUsedAt = lastUse(row, channel.secondsEmpty, uptimeSeconds, now);
-    await prisma.portalChannel.updateMany({ where: { id: row.id }, data: { lastUsedAt, checkedAt: now } });
-    const due = deletionTime(lastUsedAt, days);
-    if (!due || due > now || !(await liveChannel(prisma, client, row, channels))) continue;
-    const startedAt = Date.now();
     try {
-      // force=0: TeamSpeak refuses when somebody has joined in the meantime.
-      await pool.getBotClient(serverConfigId).executePost(sid, 'channeldelete', { cid: row.cid, force: 0 });
+      await checkChannel(prisma, pool, row, channels, days, uptimeSeconds, now);
     } catch (err) {
-      if (!(err instanceof TSApiError)) throw err;
-      if (err.code !== 772) console.warn(`[Portal] Empty own channel ${row.cid} on ${serverConfigId}/${sid} could not be deleted: ${err.message} (${err.code})`);
-      continue;
+      // No answer at all: the others would only wait for one as well. A refusal concerns this channel alone.
+      if (!(err instanceof TSApiError) || err.code === -1) throw err;
+      // 772: somebody has joined in the meantime.
+      if (err.code !== 772) console.warn(`[Portal] Own channel ${row.cid} on ${serverConfigId}/${sid} could not be checked or deleted: ${tsText(err)}`);
     }
-    await prisma.portalChannel.deleteMany({ where: { id: row.id, cid: row.cid } });
-    await logDeletion(prisma, row, channel.name, days, startedAt);
   }
+}
+
+async function checkChannel(prisma: PrismaClient, pool: ConnectionPool, row: PortalChannel, channels: ChannelRow[], days: number, uptimeSeconds: number, now: Date): Promise<void> {
+  // Gone in TeamSpeak: the entry stays, so that it can be switched to the channel a snapshot brings back.
+  if (!channels.some((c) => c.cid === row.cid)) return;
+  const lastUsedAt = lastUse(row, emptyFor(channels, row.cid), uptimeSeconds, now);
+  await prisma.portalChannel.updateMany({ where: { id: row.id }, data: { lastUsedAt, checkedAt: now } });
+  const due = deletionTime(lastUsedAt, days);
+  if (row.channelUid && (!due || due > now)) return;
+  const channel = await liveChannel(prisma, pool, row, channels);
+  if (!channel || !due || due > now || await holdsAnother(prisma, row, channels)) return;
+  const startedAt = Date.now();
+  // force=0: TeamSpeak refuses when somebody has joined in the meantime.
+  await pool.getBotClient(row.serverConfigId).executePost(row.sid, 'channeldelete', { cid: row.cid, force: 0 });
+  await prisma.portalChannel.deleteMany({ where: { id: row.id, cid: row.cid } });
+  await logDeletion(prisma, row, channel.name, days, startedAt);
 }
 
 export async function portalChannelPass(prisma: PrismaClient, pool: ConnectionPool, now = new Date()): Promise<void> {
   const all = await prisma.portalChannel.findMany();
   for (const serverConfigId of new Set(all.map((c) => c.serverConfigId))) {
-    try {
-      // Unreachable or disabled: the next pass tries again. Not a stopped server: asking it would start it halfway.
-      const servers = rows(await pool.tryGetClient(serverConfigId)?.execute(0, 'serverlist')).filter((s) => String(s.virtualserver_status) === 'online');
-      for (const server of servers) {
-        const own = all.filter((c) => c.serverConfigId === serverConfigId && c.sid === Number(server.virtualserver_id));
-        if (own.length > 0) await checkServer(prisma, pool, own, Number(server.virtualserver_uptime) || 0, now);
-      }
-    } catch (err: any) {
-      console.warn(`[Portal] Own channels of connection ${serverConfigId} could not be checked: ${err?.message ?? err}`);
+    const failed = (where: string) => (err: unknown) => { console.warn(`[Portal] Own channels of connection ${where} could not be checked: ${tsText(err)}`); };
+    // Unreachable or disabled: the next pass tries again. Not a stopped server: asking it would start it halfway.
+    const servers = rows(await pool.tryGetClient(serverConfigId)?.execute(0, 'serverlist').catch(failed(String(serverConfigId)))).filter((s) => String(s.virtualserver_status) === 'online');
+    for (const server of servers) {
+      const sid = Number(server.virtualserver_id);
+      const own = all.filter((c) => c.serverConfigId === serverConfigId && c.sid === sid);
+      if (own.length > 0) await checkServer(prisma, pool, own, Number(server.virtualserver_uptime) || 0, now).catch(failed(`${serverConfigId}/${sid}`));
     }
   }
 }

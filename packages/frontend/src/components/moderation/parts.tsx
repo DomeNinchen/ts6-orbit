@@ -88,8 +88,8 @@ export function DeleteButton({ label, title, description, onConfirm, busy, compa
   return (
     <>
       {compact
-        ? <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label={label} title={label} onClick={() => setOpen(true)}><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button>
-        : <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setOpen(true)}><Trash2 className="mr-1.5 h-4 w-4" aria-hidden />{label}</Button>}
+        ? <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label={label} title={label} onClick={() => setOpen(true)}><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button>
+        : <Button type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setOpen(true)}><Trash2 className="mr-1.5 h-4 w-4" aria-hidden />{label}</Button>}
       <ConfirmDialog open={open} onOpenChange={setOpen} title={title} description={description} confirmLabel={label} destructive loading={busy} onConfirm={() => onConfirm(() => setOpen(false))} />
     </>
   );
@@ -102,7 +102,7 @@ function WarningStateBadge({ warning: w }: { warning: ModerationWarningEntry }) 
 }
 
 /** How the client heard about it. */
-function NoticeFact({ notice: n }: { notice: ModerationWarningEntry['notice'] }) {
+export function NoticeFact({ notice: n }: { notice: ModerationWarningEntry['notice'] }) {
   const { t } = useTranslation();
   const told = (n?.sent ?? []).map((way) => t('pages.moderation.warnings.told', { ways: t(`pages.temporaryGroups.notice.channels.${way}`), date: formatTempDate((way === 'message' && n!.messageAt) || n!.at) }));
   return (

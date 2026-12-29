@@ -486,13 +486,13 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
     const result: ClientDbDeleteResult = { deleted: [], online: [], failed: [] };
     const prisma = req.app.locals.prisma as PrismaClient;
     const serverConfigId = Number.parseInt(String(req.params.configId));
-    // Favorites (#704) are kept per unique ID, which only a profile that still exists can tell.
-    // shortcut: they count for the whole connection, so they also go when the client still exists on another of its virtual servers
-    const hasFavorites = await prisma.musicFavorite.count({ where: { serverConfigId } }) > 0;
+    // Favorites (#704) and support tickets (#706) are kept per unique ID, which only a profile that still exists can tell.
+    // shortcut: favorites count for the whole connection, so they also go when the client still exists on another of its virtual servers
+    const needsUids = await prisma.musicFavorite.count({ where: { serverConfigId } }) + await prisma.portalTicket.count({ where: { serverConfigId, sid } }) > 0;
     const uids: string[] = [];
     for (const cldbid of cldbids) {
       try {
-        const [profile] = hasFavorites ? rows(await client.execute(sid, 'clientdbinfo', { cldbid })) : [];
+        const [profile] = needsUids ? rows(await client.execute(sid, 'clientdbinfo', { cldbid })) : [];
         await client.executePost(sid, 'clientdbdelete', { cldbid });
         result.deleted.push(cldbid);
         if (profile?.client_unique_identifier) uids.push(String(profile.client_unique_identifier));
@@ -510,6 +510,7 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
         // Whose own channel (#706) it was; the channel itself stays in TeamSpeak.
         prisma.portalChannel.deleteMany({ where }),
         prisma.musicFavorite.deleteMany({ where: { serverConfigId, uid: { in: uids } } }),
+        prisma.portalTicket.deleteMany({ where: { serverConfigId, sid, uid: { in: uids } } }),
       ]);
     }
     res.locals.bulkOutcomes = clientDbDeleteToBulk(result); // one change-log entry with the result list

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
   Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
-  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel, Activity,
+  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel, Activity, LifeBuoy,
 } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogDrawerContent, DialogTitle } from '@/components/ui/dialog';
@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { UserPermission } from '@ts6/common';
 import { GlobalSearchButton } from './GlobalSearch';
+import { NavBadge } from './TicketBadge';
 
 interface NavContext {
   isAdmin: boolean;
@@ -68,6 +69,7 @@ function getNavSections(t: TFunction) {
         { to: '/channels', icon: Hash, label: t('nav.items.channels'), ...needsWebQuery },
         { to: '/clients', icon: Users, label: t('nav.items.clients'), ...needsWebQuery },
         { to: '/support', icon: Headset, label: t('nav.items.support'), visible: may('server.view'), ...needsWebQuery },
+        { to: '/tickets', icon: LifeBuoy, label: t('nav.items.tickets'), visible: may('tickets.manage'), ...needsWebQuery },
         { to: '/rank-system', icon: Award, label: t('nav.items.rankSystem'), visible: may('ranks.manage'), ...needsWebQuery },
         // The self-service portal for TeamSpeak users: set up per virtual server, admin-only.
         { to: '/portal-settings', icon: UserRound, label: t('nav.items.portal'), visible: adminOnly, ...needsWebQuery },
@@ -284,7 +286,7 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                           key={item.to}
                           to={item.to}
                           className={cn(
-                            'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-all duration-150 border-l-2',
+                            'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-all duration-150 border-l-2',
                             sidebarCollapsed && 'justify-center px-0 py-2 border-l-0',
                             isActive
                               ? 'bg-sidebar-accent text-sidebar-accent-foreground border-(color:--text-color-primary)'
@@ -292,7 +294,8 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                           )}
                         >
                           <item.icon className={cn('h-4 w-4 shrink-0', isActive && 'text-primary')} />
-                          {!sidebarCollapsed && <span>{item.label}</span>}
+                          <span className={sidebarCollapsed ? 'sr-only' : undefined}>{item.label}</span>
+                          <NavBadge to={item.to} className={sidebarCollapsed ? 'absolute right-0.5 top-0 px-1 text-[10px]' : 'ml-auto'} />
                         </NavLink>
                       );
 

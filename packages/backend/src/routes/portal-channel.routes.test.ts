@@ -13,7 +13,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { TSApiError, errorHandler } from '../middleware/error-handler.js';
 import { flushChangeLog } from '../utils/change-log.js';
 import { signPortalAccess } from '../utils/portal-auth.js';
-import { lastUse, portalChannelPass } from '../utils/portal-channels.js';
+import { followDeployedChannels, lastUse, portalChannelPass } from '../utils/portal-channels.js';
 import { freshDatabase } from './bot-routes.test-helpers.js';
 import { portalErrors, portalRoutes } from './portal.routes.js';
 import { portalChannelLimiter } from './portal-channel.routes.js';
@@ -25,6 +25,7 @@ let channels: Ch[];
 let nextCid: number;
 let uptime: number;
 let bareOk: boolean;
+let answerLost: boolean;
 let fail: Record<string, TSApiError>;
 const writes: Array<{ via: string; command: string; params: any }> = [];
 
@@ -38,6 +39,7 @@ const tsClient = (via: string) => {
     if (command === 'channelcreate') {
       if (channels.some((c) => c.pid === params.cpid && c.channel_name === params.channel_name)) throw new TSApiError(771, 'channel name is already in use');
       const cid = add({ pid: params.cpid, channel_name: params.channel_name, channel_topic: params.channel_topic ?? '', password: params.channel_password ?? '' });
+      if (answerLost) throw new TSApiError(-1, 'no answer', undefined, 'ECONNABORTED');
       return bareOk ? { status: { code: 0, message: 'ok' } } : [{ cid: String(cid) }];
     }
     if (!channel) throw new TSApiError(768, 'invalid channelID');
@@ -55,9 +57,14 @@ const tsClient = (via: string) => {
     execute: async (_sid: number, command: string, params: any = {}) => {
       if (fail[command]) throw fail[command];
       if (command === 'channellist') return channels.map((c) => ({ ...c, cid: String(c.cid), pid: String(c.pid), total_clients: String(c.total_clients), seconds_empty: String(c.seconds_empty), channel_flag_password: c.password ? '1' : '0' }));
-      if (command === 'channelinfo') return [{ channel_unique_identifier: channels.find((c) => c.cid === params.cid)!.uid }];
+      if (command === 'channelinfo') {
+        const channel = channels.find((c) => c.cid === params.cid);
+        if (!channel) throw new TSApiError(768, 'invalid channelID');
+        return [{ channel_unique_identifier: channel.uid }];
+      }
       if (command === 'serverinfo') return [{ virtualserver_uptime: String(uptime) }];
       if (command === 'serverlist') return [{ virtualserver_id: '1', virtualserver_status: 'online', virtualserver_uptime: String(uptime) }];
+      if (command === 'clientgetdbidfromuid') return [{ cluid: params.cluid, cldbid: '77' }];
       if (command === 'servergroupsbyclientid') return [{ sgid: '6', name: 'Guest' }];
       return [];
     },
@@ -89,7 +96,7 @@ async function settings(channel: Record<string, unknown> = {}, over: Partial<Por
   await prisma.portalSettings.upsert({ where: { serverConfigId_sid: { serverConfigId: 1, sid: 1 } }, create: { serverConfigId: 1, sid: 1, settings: value }, update: { settings: value } });
 }
 beforeEach(async () => {
-  channels = []; nextCid = 100; uptime = 1_000_000; bareOk = false; fail = {};
+  channels = []; nextCid = 100; uptime = 1_000_000; bareOk = false; answerLost = false; fail = {};
   add({ channel_name: 'Rooms' });
   writes.length = 0;
   (portalChannelLimiter as any).hits.clear();
@@ -170,14 +177,44 @@ test('its id now belongs to another channel: that one is neither shown nor touch
   assert.ok(channels.some((c) => c.cid === 101 && c.channel_name === 'Mine'));
   // An entry switched to a restored channel has no identifier yet and takes that channel's.
   await prisma.portalChannel.updateMany({ data: { channelUid: '' } });
+  fail.setclientchannelgroup = new TSApiError(2560, 'invalid group ID');
+  assert.equal((await call('GET')).body.channel.name, 'Mine');
+  assert.equal((await own())!.channelUid, '', 'the group was refused: tried again next time');
+  delete fail.setclientchannelgroup;
   assert.equal((await call('GET')).body.channel.name, 'Mine');
   assert.equal((await own())!.channelUid, 'another');
+  assert.deepEqual(writes.at(-1), { via: 'bot', command: 'setclientchannelgroup', params: { cgid: GROUP, cid: 101, cldbid: 5 } }, 'the restored channel is new: its owner gets the group again');
+  const before = writes.length;
+  await call('GET');
+  assert.equal(writes.length, before, 'once');
 });
 
 test('a bare "ok" without the id: found by its name', async () => {
   bareOk = true;
   assert.equal((await call('POST', { name: 'Quiet' })).status, 204);
   assert.equal((await own())!.cid, 101);
+});
+
+test('the answer to creating it got lost: nothing is deleted on a guess, the channel may be somebody else\'s', async () => {
+  answerLost = true;
+  assert.equal((await call('POST', { name: 'Lost' })).status, 503);
+  assert.deepEqual(writes.map((w) => w.command), ['channelcreate']);
+  assert.equal(await own(), null);
+});
+
+test('a snapshot gives every channel and client a new id: the entries follow by the unique identifiers', async () => {
+  await call('POST', { name: 'Mine' });
+  const mine = channels.find((c) => c.cid === 101)!;
+  mine.cid = 500;
+  add({ channel_name: 'Else' });
+  await prisma.portalRefreshToken.create({ data: { portalUserId: 1, tokenHash: 'signed-in', family: 'f', expiresAt: new Date(Date.now() + 1e6) } });
+  // 499 was deleted since: that one alone is skipped.
+  await followDeployedChannels(prisma, main as any, 1, 1, [499, ...channels.map((c) => c.cid)].map((ncid) => ({ ocid: 0, ncid })));
+  const { cid, cldbid } = (await own())!;
+  assert.deepEqual([cid, cldbid], [500, 77]);
+  assert.deepEqual((await prisma.portalUser.findMany({ orderBy: { id: 'asc' } })).map((u) => u.cldbid), [77, 6], 'also for whoever is signed in');
+  await prisma.portalUser.update({ where: { id: 1 }, data: { cldbid: 5 } });
+  assert.equal((await call('GET')).body.channel.name, 'Mine');
 });
 
 test('the channel group cannot be given: no channel is left behind, and the reason is named', async () => {
@@ -195,6 +232,9 @@ test('TeamSpeak\'s refusals reach the visitor as their real reason', async () =>
   const power = await call('POST', { name: 'A' });
   assert.equal(power.body.code, 'CHANNEL_POWER');
   assert.ok(!power.text.includes('b_channel'));
+  fail.channelcreate = new TSApiError(777, 'something else');
+  const other = await call('POST', { name: 'A' });
+  assert.deepEqual([other.status, other.body.code, other.body.details], [409, 'CHANNEL_REFUSED', 'something else']);
   fail = {};
   await settings({ parentChannelId: 999 });
   assert.equal((await call('GET')).body.parentName, null);
@@ -268,6 +308,20 @@ test('the job deletes a channel empty for too long, logs it as "system", and kee
   old.uid = (await own())!.channelUid;
   assert.ok(channels.includes(old));
 
+  // Not while a channel below it was used lately, nor with somebody else's own channel below it.
+  const childCid = add({ pid: old.cid, seconds_empty: 60 });
+  const child = channels.find((c) => c.cid === childCid)!;
+  await portalChannelPass(prisma, pool);
+  assert.ok(channels.includes(old));
+  await prisma.portalChannel.updateMany({ where: { uid: 'U=' }, data: { lastUsedAt: new Date(Date.now() - 31 * DAY) } });
+  child.seconds_empty = uptime;
+  const { cid } = (await prisma.portalChannel.findFirstOrThrow({ where: { uid: 'V=' } }));
+  await prisma.portalChannel.updateMany({ where: { uid: 'V=' }, data: { cid: child.cid } });
+  await portalChannelPass(prisma, pool);
+  assert.ok(channels.includes(old));
+  assert.equal((await call('GET')).body.channel.deletedAt, null);
+  await prisma.portalChannel.updateMany({ where: { uid: 'V=' }, data: { cid } });
+
   assert.ok(new Date((await call('GET')).body.channel.deletedAt) < new Date(), 'due');
   await portalChannelPass(prisma, pool);
   assert.deepEqual(channels.map((c) => c.channel_name), ['Rooms', 'New']);
@@ -279,4 +333,17 @@ test('the job deletes a channel empty for too long, logs it as "system", and kee
   channels = channels.filter((c) => c.channel_name === 'Rooms');
   await portalChannelPass(prisma, pool);
   assert.equal(await prisma.portalChannel.count(), 1);
+});
+
+test('one own channel TeamSpeak refuses to delete does not hold up the next one', async () => {
+  await settings({ deleteEmptyDays: 30 });
+  await call('POST', { name: 'A' });
+  await call('POST', { name: 'B' }, { user: 2 });
+  await prisma.portalChannel.updateMany({ data: { lastUsedAt: new Date(Date.now() - 31 * DAY) } });
+  for (const c of channels) c.seconds_empty = uptime;
+  const { executePost } = bot;
+  bot.executePost = async (sid, command, params) => { if (command === 'channeldelete' && params.cid === 101) throw new TSApiError(2568, 'insufficient client permissions'); return executePost(sid, command, params); };
+  await portalChannelPass(prisma, pool);
+  bot.executePost = executePost;
+  assert.deepEqual(channels.map((c) => c.channel_name), ['Rooms', 'A']);
 });
