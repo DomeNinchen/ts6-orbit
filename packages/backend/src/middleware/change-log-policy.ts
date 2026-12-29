@@ -117,6 +117,8 @@ function isExcluded(method: UiChangeMethod, rest: string[]): boolean {
   if (area === 'servers' && method === 'POST' && ((rest.length === 3 && (rest[2] === 'test' || rest[2] === 'diagnose')) || (rest.length === 2 && rest[1] === 'diagnose'))) return true;
   // The Why? "what if" preview (R11 stage 4) only reads; POST because it carries a list of planned changes.
   if (area === 'servers' && method === 'POST' && rest.length === 6 && rest[2] === 'vs' && rest[4] === 'permissions' && rest[5] === 'explain-whatif') return true;
+  // The preview of a rank data import (#706), for the same reason.
+  if (area === 'servers' && method === 'POST' && rest.length === 7 && rest[2] === 'vs' && rest[4] === 'ranks' && rest[5] === 'import' && rest[6] === 'preview') return true;
   return false;
 }
 

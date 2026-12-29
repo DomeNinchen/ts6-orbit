@@ -4,10 +4,11 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.33.0 · frontend 4.42.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.34.0 · frontend 4.43.0 · sidecar 4.1.0**
 
 ### New Features
 
+- **Rank data as a file: export and import** — The ranking on the page **Rank System** can be saved as CSV or JSON (unique ID, name, hours) and read back in, also on another server or from another tool. Before anything is stored, a preview shows who is new, who changes and by how much, which clients this virtual server does not know (they are left out) and which are in the file twice (the highest time counts). The times are either added or replaced; the rank groups follow at once, also downwards. The import is in the change log and in the history of every client. *backend 4.34.0, frontend 4.43.0* PRLINK
 - **Run figures for every bot flow** — In the flow editor, **Executions** now starts with a table for the last 24 hours, 7 and 30 days: how often the flow ran, how many runs finished, failed or were stopped (cancelled or interrupted), how many triggers were dropped because the flow already ran as often as it may at once, and the mean duration of the finished and failed runs, waits included. If the stored history does not reach back that far, the table says since when it counts. *backend 4.33.0, frontend 4.42.0* [#727](https://github.com/DomeNinchen/ts6-orbit/pull/727), requested in [#705](https://github.com/DomeNinchen/ts6-orbit/issues/705)
 - **System state: how the manager itself is doing** — The new page **System state** (under **System**, admins only) shows whether the database can be read, its size and the free space on its drive, whether the flow engine runs and how many triggers it dropped in the last 24 hours, whether the streaming sidecar is running, off or not set up, and its version, the memory and CPU use of the backend process, and for every virtual server whether the SSH event connections of the bot flows and of the connection journal are connected, reconnecting or refused, with the reason. A dashboard tile of the same name sums it up for admins; **Customise** moves or hides it. *backend 4.32.0, frontend 4.41.0* [#726](https://github.com/DomeNinchen/ts6-orbit/pull/726)
 - **Music favorites, saved in chat** — `!fav` saves the title a music bot is playing for whoever writes it, `!fav` with a link or search terms saves another title without playing it, `!favs` lists the own favorites, `!playfav` and a number plays one or puts it in the queue (up to 200 per person and server connection; radio stations stay with `!radio`). The new function **Favorites** of the self-service portal shows the same list, plays a title on any connected music bot of that virtual server and deletes titles; like every portal function it starts switched off (**Self-service portal**). Playing needs the same right as `!play`. *backend 4.31.0, frontend 4.39.0* [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
@@ -147,6 +148,7 @@ Versions at the end of the month: **backend 4.33.0 · frontend 4.42.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed the page **Rank System** being wider than the screen on phones, which pushed its dialogs partly out of view. *frontend 4.43.0* PRLINK
 - Fixed **Music Bots → Permissions** offering the server groups of the first virtual server only; it shows those of the virtual server chosen at the top. *frontend 4.40.0* [#725](https://github.com/DomeNinchen/ts6-orbit/pull/725)
 - Fixed music bots on a connection with several virtual servers looking up server groups for chat commands, and setting their description, on the first virtual server; they use the one their voice port belongs to now. *backend 4.31.0* [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
 - Fixed the reason for kicking several clients on the **Clients** page being cut off without a word; the field now takes the 80 characters a kicked client gets to see. *frontend 4.38.0* [#723](https://github.com/DomeNinchen/ts6-orbit/pull/723)
