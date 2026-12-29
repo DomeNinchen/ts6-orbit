@@ -36,6 +36,20 @@ export function useServerGroups(enabled = true) {
   });
 }
 
+/**
+ * The groups a real client can be in, of the given virtual server; asks nothing while `sid` is undefined.
+ * Template and query groups are left out: TeamSpeak refuses to assign them (see ChannelGroups.tsx).
+ */
+export function useAssignableServerGroups(configId: number | null, sid: number | undefined, enabled = true) {
+  const { data, error } = useQuery({
+    queryKey: ['server-groups', configId, sid],
+    queryFn: () => groupsApi.serverGroups(configId!, sid!),
+    enabled: !!configId && !!sid && enabled,
+  });
+  const groups: any[] | undefined = Array.isArray(data) ? data.filter((g: any) => Number(g.type) === 1) : undefined;
+  return { groups, error };
+}
+
 export function useChannelGroups() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   return useQuery({
