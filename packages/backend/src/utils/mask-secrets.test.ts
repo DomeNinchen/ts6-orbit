@@ -45,4 +45,13 @@ test('maskSecretsInLine: SSH commands and answers lose the secret', () => {
 test('maskSecretsInLine: whole names only, escaped values masked in full', () => {
   assert.equal(maskSecretsInLine('channel_flag_password=1 channel_password=a\\sb\\pc'), 'channel_flag_password=1 channel_password=***');
   assert.equal(maskSecretsInLine('cpw= cid=1'), 'cpw= cid=1');
+  // Characters in front of a name, or none
+  const cases = { '1password=x': '1password=***', '12=password=x': '12=password=***', '9_token=1': '9_token=1', 'äpassword=x': 'äpassword=***', 'a-password=x': 'a-password=***', 'a=password=x': 'a=password=x', 'password==x': 'password=***', '_key=1': '_key=1', '': '' };
+  for (const [line, masked] of Object.entries(cases)) assert.equal(maskSecretsInLine(line), masked, line);
+});
+
+test('maskSecretsInLine: a long word without "=" is no work', () => {
+  const t0 = performance.now();
+  for (const word of ['a'.repeat(200_000), '1'.repeat(200_000), '_1'.repeat(100_000)]) assert.equal(maskSecretsInLine(word), word);
+  assert.ok(performance.now() - t0 < 1000);
 });

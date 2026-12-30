@@ -14,12 +14,13 @@ export function maskSecrets(value: unknown): unknown {
   );
 }
 
-// key=value in a raw ServerQuery line. Escaped values never contain a raw space or pipe.
-const PAIR_PATTERN = /([A-Za-z_][A-Za-z0-9_]*)=([^\s|]*)/g;
+// key=value in a raw ServerQuery line. Escaped values never contain a raw space or pipe. The digits before a key
+// are not part of it; they are here so that a match starts at a word only, which keeps a long word without "=" fast.
+const PAIR_PATTERN = /\b(\d*)([A-Za-z_]\w*)=([^\s|]*)/g;
 
 /** A ServerQuery command or answer line with every secret value replaced. */
 export function maskSecretsInLine(line: string): string {
-  return line.replace(PAIR_PATTERN, (pair, key: string, value: string) =>
-    value !== '' && isSecretKey(key) ? `${key}=${MASKED_VALUE}` : pair,
+  return line.replace(PAIR_PATTERN, (pair, digits: string, key: string, value: string) =>
+    value !== '' && isSecretKey(key) ? `${digits}${key}=${MASKED_VALUE}` : pair,
   );
 }

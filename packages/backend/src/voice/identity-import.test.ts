@@ -65,6 +65,29 @@ test('a TeamSpeak identity export (.ini) and its bare identity value both import
   }
 });
 
+test('an export is read however its line is written, and only that line', () => {
+  const original = generateIdentity(8);
+  const value = valueOf(ts3Export(original));
+  const read = [`identity=${value}`, `identity = "${value}" `, `\uFEFFidentity="${value}"`, `identity=" ${value} "`, `identity="${value}`, `identity=\n${value}`, `[Identity]\r\nid=me\r\n\r\nidentity="${value}"\r\nnickname=x\r\n`];
+  for (const text of read) assert.equal(parseIdentityImport(text).uid, original.uid, text.replace(value, '...'));
+  for (const text of [`my identity=${value}`, `identity="x\nidentity="${value}"`, `Identity=${value}`, `identity="${value}" ; note`, `identity=${value.slice(0, 20)} ${value.slice(20)}`, 'identity=', 'identity=""', 'identity']) {
+    assert.throws(() => parseIdentityImport(text), /Not a TeamSpeak identity/, text.replace(value, '...'));
+  }
+});
+
+test('stray quotes around the key do not matter', () => {
+  const original = generateIdentity(8);
+  assert.equal(parseIdentityImport(`identity=""${valueOf(ts3Export(original))}""`).uid, original.uid);
+});
+
+test('a long import that is no identity is refused at once', () => {
+  const t0 = performance.now();
+  for (const text of ['\n'.repeat(8000) + 'x', 'identity=' + ' '.repeat(8000) + '"x"y']) {
+    assert.throws(() => parseIdentityImport(text), /Not a TeamSpeak identity/);
+  }
+  assert.ok(performance.now() - t0 < 1000);
+});
+
 test('anything else is refused with a message that never repeats the input', () => {
   const ini = ts3Export(generateIdentity(8));
   const damaged = valueOf(ini).replace(/V(.{10})/, 'VAAAAAAAAAA');
