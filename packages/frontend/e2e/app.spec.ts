@@ -71,24 +71,32 @@ test('after a server switch nothing of the server before is left on the page', a
   test.setTimeout(120_000);
   await signIn(page);
   await expect(page).toHaveURL(/\/dashboard$/);
-  // The second server answers late, so that the page also shows itself while it has nothing yet.
+  // The second server gives its list of virtual servers at once and the rest only when told to: before the list
+  // is there the pages are empty anyway, what they kept shows between the two.
+  let [held, answer] = [Promise.resolve(), () => {}];
   const id = async (name: string) => page.evaluate(async (n) => {
     const token = JSON.parse(localStorage.getItem('ts6-auth')!).state.accessToken;
     return (await (await fetch('/api/servers', { headers: { Authorization: `Bearer ${token}` } })).json()).find((s: { name: string }) => s.name === n).id;
   }, name);
-  await page.route(`**/api/servers/${await id('Bravo')}/**`, async (route) => { await new Promise((r) => setTimeout(r, 400)); await route.continue().catch(() => {}); });
+  await page.route(`**/api/servers/${await id('Bravo')}/**`, async (route) => {
+    if (!route.request().url().endsWith('/virtual-servers')) await held;
+    await route.continue().catch(() => {});
+  });
   for (const [path, own] of Object.entries({
     '/dashboard': 'server', '/channels': 'lounge', '/clients': 'guest', '/server-groups': 'crew', '/channel-groups': 'hosts', '/client-database': 'guest', '/permissions': 'crew',
     '/bans': 'ban', '/files': 'lounge', '/bots': 'flow', '/advanced-settings': 'says hello', '/servers': 'server',
   })) {
     await test.step(path, async () => {
       await page.goto(path);
-      if (!(await selector(page).innerText()).includes('Alpha')) await pick(page, 'Alpha');
       await expect.poll(() => shown(page), `${path} shows the first server`).toContain(`Alpha ${own}`);
+      held = new Promise((resolve) => { answer = resolve; });
       await pick(page, 'Bravo');
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ts6-server')!).state.selectedSid), 'the virtual server is chosen').toBeTruthy();
       expect(await shown(page), `${path} while the second server has not answered`).not.toContain('Alpha');
+      answer();
       await expect.poll(() => shown(page), `${path} shows the second server`).toContain(`Bravo ${own}`);
       expect(await shown(page), `${path} with the second server`).not.toContain('Alpha');
+      await pick(page, 'Alpha'); // the next page starts with nothing of the second server loaded
     });
   }
 });
@@ -110,12 +118,14 @@ test('a saved setting is on the TeamSpeak server, and only on the chosen one', a
   await page.goto('/advanced-settings');
   const field = page.getByLabel('Host Message', { exact: true });
   await expect(field).toHaveValue('Alpha says hello');
-  await field.fill('Alpha says goodbye');
+  await pick(page, 'Bravo'); // not the one the page starts with
+  await expect(field).toHaveValue('Bravo says hello');
+  await field.fill('Bravo says goodbye');
   await page.locator('div', { has: field }).filter({ has: page.getByRole('button', { name: 'Save' }) }).last().getByRole('button', { name: 'Save' }).first().click();
-  await expect.poll(() => hostMessage(alpha)).toBe('Alpha says goodbye');
+  await expect.poll(() => hostMessage(bravo)).toBe('Bravo says goodbye');
   await page.reload();
-  await expect(field).toHaveValue('Alpha says goodbye');
-  expect(await hostMessage(bravo)).toBe('Bravo says hello');
+  await expect(field).toHaveValue('Bravo says goodbye');
+  expect(await hostMessage(alpha)).toBe('Alpha says hello');
 });
 
 test('taking a bulk move back leaves out a client that changed the channel in the meantime', async ({ page }) => {
