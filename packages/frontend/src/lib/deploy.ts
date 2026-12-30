@@ -1,9 +1,15 @@
-import type { ServerTemplateApplyRequest, ServerTemplateApplyResult } from '@ts6/common';
+import type { ServerCleanupRequest, ServerCleanupResult, ServerTemplateApplyRequest, ServerTemplateApplyResult } from '@ts6/common';
 import type { ServerTarget } from '@/hooks/use-server-targets';
 
-export interface DeployJob { target: ServerTarget; request: ServerTemplateApplyRequest }
+export interface DeployJob {
+  target: ServerTarget;
+  request: ServerTemplateApplyRequest;
+  /** Clears the server before; in a check it only lists. */
+  clear?: ServerCleanupRequest;
+}
 export interface DeployStep extends DeployJob {
   status: 'waiting' | 'running' | 'done' | 'failed';
+  cleared?: ServerCleanupResult;
   result?: ServerTemplateApplyResult;
   error?: unknown;
 }
@@ -12,11 +18,33 @@ export const targetName = ({ connection, name }: ServerTarget) => `${connection}
 export const errorCode = (error: any): unknown => error?.response?.data?.code;
 export const isPackageChanged = (error: unknown) => errorCode(error) === 'PACKAGE_CHANGED';
 
+type Cleared = (result: ServerCleanupResult) => void;
+interface Api {
+  cleanup: (configId: number, sid: number, body: ServerCleanupRequest) => Promise<ServerCleanupResult>;
+  applyTemplate: (configId: number, sid: number, body: ServerTemplateApplyRequest) => Promise<ServerTemplateApplyResult>;
+}
+
+/** One server's part of a check or a run. Nothing is cleared before the deploy itself has been accepted, and nothing is deployed to a server that is only cleared in part. */
+export async function deployTo(api: Api, { target: { configId, sid }, request, clear }: DeployJob, cleared: Cleared): Promise<ServerTemplateApplyResult> {
+  if (!clear) return api.applyTemplate(configId, sid, request);
+  const preview = { ...request, dryRun: true, afterCleanup: clear.scopes };
+  if (request.dryRun) {
+    cleared(await api.cleanup(configId, sid, clear));
+    return api.applyTemplate(configId, sid, preview);
+  }
+  await api.applyTemplate(configId, sid, preview);
+  const result = await api.cleanup(configId, sid, clear);
+  cleared(result);
+  if (result.items.some((i) => i.status !== 'done')) throw Object.assign(new Error('Not everything was cleared'), { response: { data: { code: 'CLEAR_INCOMPLETE' } } });
+  // The clean-up has just taken the backup of what was there.
+  return api.applyTemplate(configId, sid, { ...request, skipBackup: true });
+}
+
 /**
  * One job after another; `show` gets all of them at every change. One that fails does not stop the next, except when what is
  * deployed was changed meanwhile: then every other one would be refused as well.
  */
-export async function runJobs(jobs: DeployJob[], send: (job: DeployJob) => Promise<ServerTemplateApplyResult>, show: (steps: DeployStep[]) => void): Promise<DeployStep[]> {
+export async function runJobs(jobs: DeployJob[], send: (job: DeployJob, cleared: Cleared) => Promise<ServerTemplateApplyResult>, show: (steps: DeployStep[]) => void): Promise<DeployStep[]> {
   let steps = jobs.map((job): DeployStep => ({ ...job, status: 'waiting' }));
   const set = (at: number, change: Partial<DeployStep>) => {
     steps = steps.map((s, i) => (i === at ? { ...s, ...change } : s));
@@ -25,7 +53,7 @@ export async function runJobs(jobs: DeployJob[], send: (job: DeployJob) => Promi
   for (const [i, job] of jobs.entries()) {
     set(i, { status: 'running' });
     try {
-      set(i, { status: 'done', result: await send(job) });
+      set(i, { status: 'done', result: await send(job, (cleared) => set(i, { cleared })) });
     } catch (error) {
       set(i, { status: 'failed', error });
       if (!isPackageChanged(error)) continue;

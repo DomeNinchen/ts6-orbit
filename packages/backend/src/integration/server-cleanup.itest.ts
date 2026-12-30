@@ -107,3 +107,25 @@ test('a group from which the login of the manager has its rights stays as it is'
     assert.ok(!plan.items.some((i) => i.id === Number(admins.sgid) && i.kind === 'serverGroup'));
   } finally { client.destroy(); }
 });
+
+test('the check of a deploy that clears the server first says what then happens', async () => {
+  const names = (outcomes: any[], status: string) => outcomes.filter((o) => o.status === status).map((o) => `${o.kind} ${o.name}`).sort((a, b) => a.localeCompare(b));
+  const sgid = Number((await q('servergroupadd', { name: 'CF Judges' }))[0].sgid);
+  const cid = await channel('CF Area');
+  await channel('CF Room', { cpid: cid });
+  const at = { serverConfigId: server, virtualServerId: SID };
+  await backend.api('POST', '/user-templates/server-groups', { ...at, ids: [sgid] });
+  await backend.api('POST', '/user-templates/channels', { ...at, ids: [cid] });
+  const source = { entryIds: backend.rows('SELECT id FROM UserTemplate').map((r) => r.id), skipBackup: true };
+  const scopes = ['channels', 'serverGroups'];
+  const apply = (body: object) => backend.api('POST', `${url}/template/apply`, { ...source, ...body });
+
+  assert.deepEqual(names((await apply({ dryRun: true })).outcomes, 'ready'), [], 'without clearing it is all there');
+  const preview = names((await apply({ dryRun: true, afterCleanup: scopes })).outcomes, 'ready');
+  assert.deepEqual(preview, ['channel CF Area', 'channel CF Room', 'serverGroup CF Judges']);
+  const list = await cleanup({ scopes, dryRun: true });
+  await cleanup({ scopes, hash: list.hash, confirmName: list.serverName });
+  assert.deepEqual(names((await apply({})).outcomes, 'created'), preview);
+  const left = (await q('channellist')).map((c) => c.channel_name).filter((name) => name.startsWith('CF'));
+  assert.deepEqual(left, ['CF Area', 'CF Room'], 'each of them once');
+});

@@ -1,5 +1,6 @@
 // What the clean-up tab and a deploy that clears the server first both show.
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { CLEANUP_SCOPES } from '@ts6/common';
 import type { CleanupScope, ServerCleanupItem, ServerCleanupResult } from '@ts6/common';
 import { placeLabel } from '@/components/snapshot/SwitchReferences';
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /** Everything on the TeamSpeak server; music bots belong to the manager and have a tick of their own. */
-const ON_SERVER = CLEANUP_SCOPES.filter((s) => s !== 'musicBots');
+export const ON_SERVER = CLEANUP_SCOPES.filter((s) => s !== 'musicBots');
 const GROUPS = [['channel', 'delete'], ['serverGroup', 'delete'], ['channelGroup', 'delete'], ['channel', 'clear'], ['serverGroup', 'clear'], ['channelGroup', 'clear'], ['musicBot', 'delete']] as const;
 
 export function CleanupScopes({ id, scopes, onChange, disabled }: { id: string; scopes: CleanupScope[]; onChange: (scopes: CleanupScope[]) => void; disabled: boolean }) {
@@ -24,6 +25,11 @@ export function CleanupScopes({ id, scopes, onChange, disabled }: { id: string; 
       <Option id={`${id}-musicBots`} label={t('pages.templates.cleanup.what.musicBots')} checked={scopes.includes('musicBots')} disabled={disabled} onChange={(v) => set(['musicBots'], v)} />
     </fieldset>
   );
+}
+
+export function BackupLine({ name }: { name?: string }) {
+  const { t } = useTranslation();
+  return <p className="text-xs text-muted-foreground break-words">{t('pages.templates.cleanup.run.backup', { name })} <Link className="underline" to="/snapshot-compare">{t('pages.snapshotCompare.title')}</Link></p>;
 }
 
 /** What would go (a preview), or what became of it. */
@@ -83,11 +89,12 @@ export function CleanupList({ result: { dryRun, items, kept, references } }: { r
 
 export const isTyped = (typed: string, name: string) => typed.trim() === name.trim();
 
-export function TypeServerName({ id, name, value, onChange, disabled }: { id: string; name: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+/** `connection`: named too where several servers are asked for, which may have one name. */
+export function TypeServerName({ id, name, connection, value, onChange, disabled }: { id: string; name: string; connection?: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs break-words">{t('pages.templates.cleanup.confirm.type', { name })}</Label>
+      <Label htmlFor={id} className="text-xs break-words">{connection && `${connection}: `}{t('pages.templates.cleanup.confirm.type', { name })}</Label>
       <Input id={id} value={value} autoComplete="off" spellCheck={false} disabled={disabled} onChange={(e) => onChange(e.target.value)} data-testid="cleanup-name" />
     </div>
   );

@@ -2025,6 +2025,111 @@
           "add": "Was auf diesen Servern ist, bleibt, wie es ist, nur Fehlendes kommt dazu. Vorher wird von jedem Server ein Backup angelegt:",
           "leftOut": "Nicht dabei, weil die Prüfung fehlgeschlagen ist oder es nichts zu tun gibt:",
           "withoutBackup": "Auf diesen Server ohne Backup ausrollen"
+        },
+        "clear": {
+          "title": "Server vorher leeren",
+          "hint": "Was angehakt ist, wird vor dem Ausrollen von jedem gewählten Server gelöscht, so wie im Tab „Aufräumen“. Die Prüfung listet es für jeden Server auf.",
+          "aborted": "Es ließ sich nicht alles leeren, darum wurde auf diesen Server nichts ausgerollt.",
+          "cleared": "Vorher geleert",
+          "would": "Vor dem Ausrollen geleert",
+          "confirm": "Was die Prüfung aufgelistet hat, wird auf diesen Servern zuerst gelöscht. Vorher wird von jedem Server eine Sicherung erstellt; ohne sie wird nichts gelöscht. Gib zur Bestätigung den Namen jedes Servers ein:",
+          "run": "Leeren und ausrollen"
+        }
+      },
+      "cleanup": {
+        "title": "Aufräumen",
+        "where": {
+          "title": "1. Wo",
+          "hint": "Es gilt der virtuelle Server, der hier gewählt ist, nicht der oben auf der Seite.",
+          "label": "Virtueller Server",
+          "pick": "Virtuellen Server wählen"
+        },
+        "what": {
+          "title": "2. Was",
+          "all": "Alles auf dem TeamSpeak-Server",
+          "channels": "Alle Channels",
+          "serverGroups": "Alle Servergruppen",
+          "channelGroups": "Alle Channel-Gruppen",
+          "permissions": "Rechte der Gruppen und Channels, die bleiben",
+          "musicBots": "Musik-Bots dieses Servers",
+          "hint": "Nutzer, ihre Dateien und Bans bleiben, ebenso Rechte, die einzelne Nutzer haben. Auch Bot-Flows bleiben."
+        },
+        "list": {
+          "button": "Auflisten, was wegfällt",
+          "loading": "Wird aufgelistet...",
+          "outdated": "Du hast die Auswahl seit der Liste geändert. Bitte neu auflisten.",
+          "title": "3. Was auf {{name}} wegfällt",
+          "nothing": "Auf diesem Server gibt es nichts aufzuräumen.",
+          "planned": {
+            "delete": {
+              "channel_one": "{{count}} Channel wird gelöscht",
+              "channel_other": "{{count}} Channels werden gelöscht",
+              "serverGroup_one": "{{count}} Servergruppe wird gelöscht",
+              "serverGroup_other": "{{count}} Servergruppen werden gelöscht",
+              "channelGroup_one": "{{count}} Channel-Gruppe wird gelöscht",
+              "channelGroup_other": "{{count}} Channel-Gruppen werden gelöscht",
+              "musicBot_one": "{{count}} Musik-Bot wird gelöscht",
+              "musicBot_other": "{{count}} Musik-Bots werden gelöscht"
+            },
+            "clear": {
+              "channel_one": "{{count}} Channel bleibt und verliert seine Rechte",
+              "channel_other": "{{count}} Channels bleiben und verlieren ihre Rechte",
+              "serverGroup_one": "{{count}} Servergruppe bleibt und verliert ihre Rechte",
+              "serverGroup_other": "{{count}} Servergruppen bleiben und verlieren ihre Rechte",
+              "channelGroup_one": "{{count}} Channel-Gruppe bleibt und verliert ihre Rechte",
+              "channelGroup_other": "{{count}} Channel-Gruppen bleiben und verlieren ihre Rechte"
+            }
+          },
+          "done": {
+            "delete": {
+              "channel_one": "{{count}} Channel gelöscht",
+              "channel_other": "{{count}} Channels gelöscht",
+              "serverGroup_one": "{{count}} Servergruppe gelöscht",
+              "serverGroup_other": "{{count}} Servergruppen gelöscht",
+              "channelGroup_one": "{{count}} Channel-Gruppe gelöscht",
+              "channelGroup_other": "{{count}} Channel-Gruppen gelöscht",
+              "musicBot_one": "{{count}} Musik-Bot gelöscht",
+              "musicBot_other": "{{count}} Musik-Bots gelöscht"
+            },
+            "clear": {
+              "channel_one": "Rechte von {{count}} Channel entfernt",
+              "channel_other": "Rechte von {{count}} Channels entfernt",
+              "serverGroup_one": "Rechte von {{count}} Servergruppe entfernt",
+              "serverGroup_other": "Rechte von {{count}} Servergruppen entfernt",
+              "channelGroup_one": "Rechte von {{count}} Channel-Gruppe entfernt",
+              "channelGroup_other": "Rechte von {{count}} Channel-Gruppen entfernt"
+            }
+          },
+          "permissions_one": "{{count}} Recht",
+          "permissions_other": "{{count}} Rechte",
+          "failed_one": "{{count}} fehlgeschlagen:",
+          "failed_other": "{{count}} fehlgeschlagen:",
+          "skipped_one": "{{count}} nicht angerührt, weil TeamSpeak vorher nicht mehr geantwortet hat:",
+          "skipped_other": "{{count}} nicht angerührt, weil TeamSpeak vorher nicht mehr geantwortet hat:",
+          "people_one": "In diesen Channels ist {{count}} Nutzer. TeamSpeak verschiebt ihn in den Standard-Channel.",
+          "people_other": "In diesen Channels sind {{count}} Nutzer. TeamSpeak verschiebt sie in den Standard-Channel.",
+          "kept_one": "{{count}} wird nicht gelöscht",
+          "kept_other": "{{count}} werden nicht gelöscht",
+          "references_one": "{{count}} Einstellung des Managers nennt etwas aus dieser Liste und führt danach ins Leere",
+          "references_other": "{{count}} Einstellungen des Managers nennen etwas aus dieser Liste und führen danach ins Leere"
+        },
+        "kept": {
+          "default": "TeamSpeak braucht es als Standard",
+          "above-default": "der Standard-Channel liegt darunter",
+          "query-login": "ein Query-Login hat daraus seine Rechte, möglicherweise der des Managers"
+        },
+        "confirm": {
+          "title": "{{name}} aufräumen?",
+          "description_one": "Was auf der Liste steht, wird gelöscht oder verliert seine Rechte: {{count}} Eintrag. Vorher wird eine Sicherung mit Snapshot erstellt; ohne sie wird nichts gelöscht.",
+          "description_other": "Was auf der Liste steht, wird gelöscht oder verliert seine Rechte: {{count}} Einträge. Vorher wird eine Sicherung mit Snapshot erstellt; ohne sie wird nichts gelöscht.",
+          "type": "Gib zur Bestätigung den Namen des virtuellen Servers ein: {{name}}"
+        },
+        "run": {
+          "button": "Aufräumen",
+          "running": "Wird aufgeräumt...",
+          "result": "Ergebnis für {{name}}",
+          "stopped": "TeamSpeak hat nicht mehr geantwortet, darum endete das Aufräumen vorzeitig: {{reason}}",
+          "backup": "Sicherung davor: {{name}}. Gruppen und Channels lassen sich daraus hier zurückholen:"
         }
       }
     },
@@ -8697,7 +8802,10 @@
       "blockDomainInvalid": "Das ist keine Adresse einer Seite wie example.com.",
       "blockChannelInvalid": "Diese Adresse nennt keinen Kanal. Nimm das @Handle, die Adresse mit @Handle oder /channel/ oder den genauen Kanalnamen.",
       "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt.",
-      "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu."
+      "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu.",
+      "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht.",
+      "cleanupChanged": "Auf dem virtuellen Server hat sich seit der Liste etwas geändert, darum wurde nichts gelöscht. Bitte neu auflisten.",
+      "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht."
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",

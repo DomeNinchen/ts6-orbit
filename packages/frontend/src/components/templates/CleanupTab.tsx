@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ListChecks, Trash2 } from 'lucide-react';
 import type { CleanupScope, ServerCleanupResult } from '@ts6/common';
@@ -9,7 +8,7 @@ import { useServerTargets, type ServerTarget } from '@/hooks/use-server-targets'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Section } from '@/components/snapshot/TransferParts';
-import { CleanupList, CleanupScopes, isTyped, TypeServerName } from '@/components/templates/CleanupParts';
+import { BackupLine, CleanupList, CleanupScopes, isTyped, TypeServerName } from '@/components/templates/CleanupParts';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -96,7 +95,7 @@ export function CleanupTab() {
           <Section title={t('pages.templates.cleanup.run.result', { name: targetName(done.target) })}>
             {done.result.stopped && <p className="text-sm text-destructive break-words" role="alert">{t('pages.templates.cleanup.run.stopped', { reason: done.result.stopped })}</p>}
             <CleanupList result={done.result} />
-            <p className="text-xs text-muted-foreground break-words">{t('pages.templates.cleanup.run.backup', { name: done.result.backup })} <Link className="underline" to="/snapshot-compare">{t('pages.snapshotCompare.title')}</Link></p>
+            <BackupLine name={done.result.backup} />
           </Section>
         </div>
       )}
