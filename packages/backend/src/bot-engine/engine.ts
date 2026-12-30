@@ -677,13 +677,13 @@ export class BotEngine {
 
           if (eventFilterMismatch(eventTrigger, data)) continue;
 
-          this.executeFlow(flow, triggerNode.id, 'event', data);
+          void this.executeFlow(flow, triggerNode.id, 'event', data);
         }
 
         // Command trigger (special case of text message)
         if (triggerData.triggerType === 'command' && eventName === 'notifytextmessage') {
           const match = matchCommand(triggerData as CommandTriggerData, data);
-          if ('data' in match) this.executeFlow(flow, triggerNode.id, 'command', match.data);
+          if ('data' in match) void this.executeFlow(flow, triggerNode.id, 'command', match.data);
         }
       }
     }
@@ -695,7 +695,7 @@ export class BotEngine {
       if (flow.serverConfigId !== configId || flow.virtualServerId !== sid) continue;
       for (const triggerNode of flow.triggerNodes) {
         const td = triggerNode.data as TriggerNodeData;
-        if (td.triggerType === 'support' && !supportQueueMismatch(td, data)) this.executeFlow(flow, triggerNode.id, 'support', data);
+        if (td.triggerType === 'support' && !supportQueueMismatch(td, data)) void this.executeFlow(flow, triggerNode.id, 'support', data);
       }
     }
   }
@@ -719,7 +719,7 @@ export class BotEngine {
     for (const triggerNode of flow.triggerNodes) {
       const td = triggerNode.data as TriggerNodeData;
       if (td.triggerType === 'recording' && td.recordingEvent === change.kind && !recordingExclusion(td, change.data)) {
-        this.executeFlow(flow, triggerNode.id, 'recording', change.data);
+        void this.executeFlow(flow, triggerNode.id, 'recording', change.data);
       }
     }
   }
@@ -1009,7 +1009,7 @@ export class BotEngine {
       }
 
       const task = cron.schedule(cronData.cronExpression, () => {
-        this.executeFlow(flow, triggerNode.id, 'cron', {});
+        void this.executeFlow(flow, triggerNode.id, 'cron', {});
       }, {
         timezone: cronData.timezone || 'UTC',
       });

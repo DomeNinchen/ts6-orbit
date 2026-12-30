@@ -319,7 +319,7 @@ function getSecurityLevel(publicKeyString: string, offset: bigint): number {
 function countLeadingZeroBits(hex: string): number {
   let zeros = 0;
   while (hex.startsWith("00", zeros)) zeros += 2;
-  const byte = parseInt(hex.slice(zeros, zeros + 2), 16);
+  const byte = Number.parseInt(hex.slice(zeros, zeros + 2), 16);
   return zeros * 4 + 31 - Math.clz32(byte & -byte);
 }
 
