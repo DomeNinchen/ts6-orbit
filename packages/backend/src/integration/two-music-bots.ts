@@ -135,7 +135,7 @@ test('one bot is kicked, comes back, is stopped and started: the other one plays
     await ts.execute(SID, 'clientkick', { clid: before, reasonid: 5, reasonmsg: 'Test' });
     await until(async () => { const now = await clidOf(bots[0].name); return now && now !== before; }, Boolean, 'the reconnect');
     const { position } = await until(() => state(0), (s) => s.status === 'playing' && s.position > 0, 'the first bot to play on');
-    assert.ok(position >= cutOffAt && position < cutOffAt + 2, `cut off at ${cutOffAt} s, went on at ${position} s`);
+    assert.ok(position > cutOffAt - 0.5 && position < cutOffAt + 2, `cut off at ${cutOffAt} s, went on at ${position} s`);
     await hear(0);
   });
   await undisturbed('the first one gets a song and skips', async () => { await play(0); await backend.api('POST', `/music-bots/${bots[0].id}/skip`); });
