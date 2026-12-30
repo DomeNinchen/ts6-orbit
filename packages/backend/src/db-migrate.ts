@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { byCodeUnit } from '@ts6/common';
 import { applyPendingRestore, recordRestoreInChangeLog, rollbackRestore } from './db-restore.js';
 
 export const MIGRATIONS_DIR = 'prisma/migrations';
@@ -70,7 +71,7 @@ export function migrationNames(): string[] {
     .readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
-    .sort();
+    .sort(byCodeUnit);
 }
 
 function run(): void {

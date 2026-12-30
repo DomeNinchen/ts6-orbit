@@ -32,7 +32,7 @@ const NOTICE_FILE = /^notice(\.(md|txt))?$/i;
 
 function filesIn(dir, re) {
   if (!dir || !fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((f) => re.test(f) && fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => path.join(dir, f));
+  return fs.readdirSync(dir).filter((f) => re.test(f) && fs.statSync(path.join(dir, f)).isFile()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((f) => path.join(dir, f));
 }
 
 // Copyright lines as the package states them; a missing one is reported as such, never guessed.

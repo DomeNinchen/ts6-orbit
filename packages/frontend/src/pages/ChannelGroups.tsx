@@ -32,6 +32,7 @@ import { OnlineDot } from '@/components/shared/OnlineDot';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
+import { brokenGroup } from '@/lib/group-import';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -130,7 +131,7 @@ export default function ChannelGroups() {
         toast.error(t('pages.channelGroups.invalidJson'));
         return;
       }
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
+      if (payload?.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
         toast.error(t('pages.channelGroups.notValidGroupExport'));
         return;
       }
@@ -142,6 +143,13 @@ export default function ChannelGroups() {
       }
       if (payload.groups.length === 0) {
         toast.error(t('pages.channelGroups.emptyExportFile'));
+        return;
+      }
+      const broken = brokenGroup(payload.groups);
+      if (broken) {
+        toast.error(broken.name === undefined
+          ? t('pages.channelGroups.importGroupWithoutName', { number: broken.number })
+          : t('pages.channelGroups.importPermissionsNoList', { name: broken.name }));
         return;
       }
 
@@ -178,6 +186,8 @@ export default function ChannelGroups() {
       if (skipped.length > 0) msg += t('pages.channelGroups.importSkippedList', { list: skipped.join(', ') });
       if (skipped.length > 0 || permFailed > 0) toast.warning(msg);
       else toast.success(msg);
+    } catch (err) {
+      toastError(err);
     } finally {
       setImporting(false);
     }
@@ -286,7 +296,7 @@ export default function ChannelGroups() {
               type="file"
               accept="application/json"
               className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportFile(f); e.target.value = ''; }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportFile(f); e.target.value = ''; }}
             />
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus className="h-4 w-4 mr-1" /> {t('pages.channelGroups.createGroup')}

@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.44.5 · frontend 4.52.3 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.7 · frontend 4.52.5 · sidecar 4.1.0**
 
 ### New Features
 
@@ -166,6 +166,9 @@ Versions at the end of the month: **backend 4.44.5 · frontend 4.52.3 · sidecar
 
 ### Bug Fixes
 
+- Fixed the import on the pages **Server Groups** and **Channel Groups** ending without any message when the file is damaged, sometimes after a part of its groups had been created; such a file is now refused as a whole, with the reason. *frontend 4.52.5*
+- Fixed the backend ending at its start when the folder for the GeoIP database cannot be created; it now starts without countries and says why in its log. *backend 4.44.7*
+- Fixed the last change log entries and statistics getting lost when something went wrong while the backend was shutting down. *backend 4.44.7*
 - Fixed the whole backend restarting when the flow action **Voice Play** met a title it could not play on an idle music bot, for example a song whose file was deleted, or a live stream still waiting in the queue; the action now fails, and the flow's log names the title and the reason. *backend 4.44.4* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
 - Fixed a music bot falling silent for good in the middle of its queue when a title could not be played, whether its turn had come, somebody skipped to it or chose it, or its file was deleted while it was paused; the bot now goes on with the next one after a second. *backend 4.44.4* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
 - Fixed a music bot staying silent with titles waiting, and keeping the station's name as its nickname, after a radio station broke off. *backend 4.44.4* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)

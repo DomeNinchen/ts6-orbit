@@ -849,7 +849,7 @@ export async function getBackupSettings(prisma: PrismaClient): Promise<BackupSet
 }
 
 export async function setBackupSettings(prisma: PrismaClient, s: BackupSettings): Promise<void> {
-  const value = JSON.stringify({ scheduleEnabled: s.scheduleEnabled, time: s.time, days: [...new Set(s.days)].sort(), keep: s.keep, maxAgeDays: s.maxAgeDays, maxUploadMb: s.maxUploadMb, includeTsSnapshots: s.includeTsSnapshots, targetDir: s.targetDir, bulkBackupThreshold: s.bulkBackupThreshold });
+  const value = JSON.stringify({ scheduleEnabled: s.scheduleEnabled, time: s.time, days: [...new Set(s.days)].sort((a, b) => a - b), keep: s.keep, maxAgeDays: s.maxAgeDays, maxUploadMb: s.maxUploadMb, includeTsSnapshots: s.includeTsSnapshots, targetDir: s.targetDir, bulkBackupThreshold: s.bulkBackupThreshold });
   await prisma.appSetting.upsert({ where: { key: KEY_SETTINGS }, create: { key: KEY_SETTINGS, value }, update: { value } });
   targetDirCache = s.targetDir;
 }

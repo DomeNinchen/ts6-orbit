@@ -26,6 +26,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** The order sort() has without a compare function, the same on every machine. */
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 function parseArgs(argv) {
   const args = { out: path.resolve(here, '../src/data/serverquery-catalog.ts') };
   for (let i = 2; i < argv.length; i++) {
@@ -441,7 +444,7 @@ function parseManual(html) {
       (match[2] === 'Yes' ? editable : readOnly).push(PROPERTY_NAME_CORRECTIONS[name] ?? name);
     }
     editable.push(...(PROPERTY_ADDITIONS[group] ?? []));
-    properties[group] = { editable: [...new Set(editable)].sort(), readOnly: [...new Set(readOnly)].sort() };
+    properties[group] = { editable: [...new Set(editable)].sort(byCodeUnit), readOnly: [...new Set(readOnly)].sort(byCodeUnit) };
   }
 
   const enums = {};
@@ -499,7 +502,7 @@ function emit({ commands, properties, enums }) {
 function main() {
   const args = parseArgs(process.argv);
 
-  const files = fs.readdirSync(args.docs).filter((file) => file.endsWith('.txt')).sort();
+  const files = fs.readdirSync(args.docs).filter((file) => file.endsWith('.txt')).sort(byCodeUnit);
   const helpFile = path.join(args.docs, 'help.txt');
   if (!fs.existsSync(helpFile)) throw new Error(`No help.txt in ${args.docs} - is this the serverquerydocs folder?`);
   const overview = parseOverview(fs.readFileSync(helpFile, 'utf8'));

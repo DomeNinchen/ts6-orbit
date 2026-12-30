@@ -40,6 +40,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
+import { brokenGroup } from '@/lib/group-import';
 
 export default function ServerGroups() {
   const { t } = useTranslation();
@@ -189,7 +190,7 @@ export default function ServerGroups() {
         toast.error(t('pages.serverGroups.invalidJson'));
         return;
       }
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
+      if (payload?.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
         toast.error(t('pages.serverGroups.notValidGroupExport'));
         return;
       }
@@ -201,6 +202,13 @@ export default function ServerGroups() {
       }
       if (payload.groups.length === 0) {
         toast.error(t('pages.serverGroups.emptyExportFile'));
+        return;
+      }
+      const broken = brokenGroup(payload.groups);
+      if (broken) {
+        toast.error(broken.name === undefined
+          ? t('pages.serverGroups.importGroupWithoutName', { number: broken.number })
+          : t('pages.serverGroups.importPermissionsNoList', { name: broken.name }));
         return;
       }
 
@@ -237,6 +245,8 @@ export default function ServerGroups() {
       if (skipped.length > 0) msg += t('pages.serverGroups.importSkippedList', { list: skipped.join(', ') });
       if (skipped.length > 0 || permFailed > 0) toast.warning(msg);
       else toast.success(msg);
+    } catch (err) {
+      toastError(err);
     } finally {
       setImporting(false);
     }
@@ -291,7 +301,7 @@ export default function ServerGroups() {
             type="file"
             accept="application/json"
             className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportFile(f); e.target.value = ''; }}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportFile(f); e.target.value = ''; }}
           />
           <Button size="sm" onClick={() => setShowCreate(true)}>
             <Plus className="h-4 w-4 mr-1" /> {t('pages.serverGroups.createGroup')}
