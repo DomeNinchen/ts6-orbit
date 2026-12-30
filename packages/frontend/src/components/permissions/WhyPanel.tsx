@@ -89,7 +89,7 @@ function ClientField({ id, label, clients, loading, value, onChange }: {
         <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
         <Input id={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('pages.permissions.searchClientsPlaceholder')} className="h-8 pl-7 text-xs" />
       </div>
-      <div role="listbox" aria-label={label} aria-multiselectable={multi || undefined} onKeyDown={onListKey} className="h-36 overflow-y-auto rounded-md border border-border/50 p-1 space-y-0.5">
+      <div role="listbox" tabIndex={-1} aria-label={label} aria-multiselectable={multi || undefined} onKeyDown={onListKey} className="h-36 overflow-y-auto rounded-md border border-border/50 p-1 space-y-0.5">
         {shown.map((c) => (
           <button
             key={c.id}

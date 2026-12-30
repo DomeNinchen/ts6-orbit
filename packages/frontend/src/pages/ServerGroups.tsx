@@ -33,6 +33,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { errorReason, memberErrorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
+import { RowButton } from '@/components/shared/RowButton';
 import { Shield, ShieldCheck, Plus, Trash2, Users, ChevronRight, UserPlus, X, Search, Download, Upload, Clock } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { groupsApi } from '@/api/groups.api';
@@ -263,6 +264,7 @@ export default function ServerGroups() {
                   <div
                     key={g.sgid}
                     data-search-target={`sgroup-${g.sgid}`}
+                    role="presentation"
                     onClick={() => setSelectedGroup(g.sgid)}
                     className={cn(
                       'flex items-center justify-between w-full rounded-md px-3 py-2 text-sm transition-colors text-left cursor-pointer',
@@ -283,7 +285,7 @@ export default function ServerGroups() {
                       ) : (
                         <Shield className="h-3.5 w-3.5 shrink-0" />
                       )}
-                      <span className="truncate">{g.name}</span>
+                      <RowButton aria-pressed={selectedGroup === g.sgid}>{g.name}</RowButton>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <IconImage iconId={normalizeIconId(g.iconid)} size={16} alt={t('pages.serverGroups.iconAlt', { name: g.name })} />

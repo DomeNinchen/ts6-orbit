@@ -21,6 +21,7 @@ import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { RowButton } from '@/components/shared/RowButton';
 import { cn, formatBytes } from '@/lib/utils';
 import { sshProblem } from '@/lib/file-errors';
 import { errorReason } from '@/lib/ts-errors';
@@ -282,6 +283,7 @@ export default function Icons() {
                       return (
                         <div
                           key={icon.iconId}
+                          role="presentation"
                           onClick={() => toggleSelected(icon.iconId)}
                           className={cn(
                             'group relative flex flex-col items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors',
@@ -293,9 +295,9 @@ export default function Icons() {
                           <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted/30">
                             <IconImage iconId={icon.iconId} size={32} />
                           </div>
-                          <span className="text-[11px] font-mono-data text-foreground truncate max-w-full">
+                          <RowButton aria-pressed={isSelected} className="text-[11px] font-mono-data text-foreground max-w-full">
                             #{icon.iconId}
-                          </span>
+                          </RowButton>
                           <span className="text-[10px] text-muted-foreground font-mono-data">
                             {formatBytes(icon.size)}
                           </span>
