@@ -80,7 +80,6 @@ const Miscellaneous = lazy(() => import('@/pages/Miscellaneous'));
 const SnapshotCompare = lazy(() => import('@/pages/SnapshotCompare'));
 const ServerMigration = lazy(() => import('@/pages/ServerMigration'));
 const Templates = lazy(() => import('@/pages/Templates'));
-const ServerTemplates = lazy(() => import('@/pages/ServerTemplates'));
 const AdvancedServerSettings = lazy(() => import('@/pages/AdvancedServerSettings'));
 const BotList = lazy(() => import('@/pages/BotList'));
 const FlowApprovals = lazy(() => import('@/pages/FlowApprovals'));
@@ -143,7 +142,8 @@ export function App() {
               <Route path="/server-migration" element={<AdminRoute><WebQueryRoute><ServerMigration /></WebQueryRoute></AdminRoute>} />
               {/* Sends away whoever may see none of its tabs. */}
               <Route path="/templates" element={<Templates />} />
-              <Route path="/server-templates" element={<AdminRoute><WebQueryRoute><ServerTemplates /></WebQueryRoute></AdminRoute>} />
+              {/* The server templates are packages now; old bookmarks still lead there. */}
+              <Route path="/server-templates" element={<Navigate to="/templates?tab=package" replace />} />
               <Route path="/advanced-settings" element={<PermissionRoute permission="vserver.edit"><WebQueryRoute><AdvancedServerSettings /></WebQueryRoute></PermissionRoute>} />
               <Route path="/music-requests" element={<AdminRoute><MusicRequests /></AdminRoute>} />
               <Route path="/bots" element={<PermissionRoute permission="bots.manage"><BotList /></PermissionRoute>} />

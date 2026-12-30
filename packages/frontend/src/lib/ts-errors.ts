@@ -99,6 +99,7 @@ const REASON_KEYS: Record<number | string, string> = {
   TARGET_NOT_EMPTY: 'errors.reason.targetNotEmpty',
   QUERY_GROUP: 'errors.reason.queryGroup',
   TEMPLATE_INVALID: 'errors.reason.templateInvalid',
+  PACKAGE_CHANGED: 'errors.reason.packageChanged',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

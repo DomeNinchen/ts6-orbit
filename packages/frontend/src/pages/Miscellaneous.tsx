@@ -170,7 +170,7 @@ export default function Miscellaneous() {
                 <Link to="/server-migration" data-testid="server-migration-link"><ArrowRightLeft className="h-3.5 w-3.5 mr-1" /> {t('pages.serverMigration.title')}</Link>
               </Button>
               <Button variant="outline" size="sm" asChild>
-                <Link to="/server-templates" data-testid="server-templates-link"><LayoutTemplate className="h-3.5 w-3.5 mr-1" /> {t('pages.serverTemplates.title')}</Link>
+                <Link to="/templates?tab=package" data-testid="server-templates-link"><LayoutTemplate className="h-3.5 w-3.5 mr-1" /> {t('pages.serverTemplates.title')}</Link>
               </Button>
             </div>
             <p className="text-[11px] text-muted-foreground">{t('pages.misc.restoreWarning')}</p>

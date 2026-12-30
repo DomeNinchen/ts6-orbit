@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
-import { LibraryList } from '@/components/templates/LibraryList';
+import { LibraryList, type BulkActions } from '@/components/templates/LibraryList';
 import { errorReason } from '@/lib/ts-errors';
 
 // Music bot templates (#556): a bot's settings, avatar and autoplay station saved for the whole instance and
@@ -81,10 +81,10 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
 }
 
 /** The saved bots, in the dialog below and on the page Templates. */
-export function MusicTemplateList({ onDeploy }: { onDeploy?: (e: LibraryTemplate) => void }) {
+export function MusicTemplateList({ onDeploy, bulk }: { onDeploy?: (e: LibraryTemplate) => void; bulk?: BulkActions }) {
   const { t } = useTranslation();
   return (
-    <LibraryList queryKey={['music-bot-templates']} list={musicBotsApi.templates} remove={musicBotsApi.deleteTemplate} empty={t('pages.musicBots.templates.empty')}
+    <LibraryList queryKey={['music-bot-templates']} list={musicBotsApi.templates} remove={musicBotsApi.deleteTemplate} empty={t('pages.musicBots.templates.empty')} bulk={bulk}
       confirmDelete={(name) => t('pages.musicBots.templates.confirmDelete', { name })}
       actions={onDeploy && ((e) => (
         <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onDeploy(e)}>

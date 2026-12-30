@@ -6,14 +6,15 @@ import { Download, FileUp, Rocket } from 'lucide-react';
 import { flowLibraryApi, type LibraryTemplate } from '@/api/bots.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
-import { LibraryList } from '@/components/templates/LibraryList';
+import { LibraryList, type BulkActions } from '@/components/templates/LibraryList';
+import { downloadJson } from '@/lib/download-json';
 import { errorReason } from '@/lib/ts-errors';
 
 /**
  * "My templates" in the template dialog (#556), and on the page Templates: the instance's library. Deploying (admin, like an import) hands the
  * stored file to the import dialog; download gives the same file an export would; delete is the creator's or an admin's.
  */
-export function FlowLibraryTab({ onDeploy }: { onDeploy?: (file: string, name: string) => void }) {
+export function FlowLibraryTab({ onDeploy, bulk }: { onDeploy?: (file: string, name: string) => void; bulk?: BulkActions }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
@@ -30,12 +31,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy?: (file: string, name: s
     flowLibraryApi.get(e.id).then((full) => use(full.file), failed('components.flowLibrary.loadFailed'));
   const download = (e: LibraryTemplate) => withFile(e, (file) => {
     const { id, version } = JSON.parse(file);
-    const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${id}-${version}.ts6flow.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(file, `${id}-${version}.ts6flow.json`);
   });
 
   return (
@@ -50,7 +46,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy?: (file: string, name: s
           </Button>
         </>}
       </div>
-      <LibraryList queryKey={['flow-library']} list={flowLibraryApi.list} remove={flowLibraryApi.delete} empty={t('components.flowLibrary.empty')}
+      <LibraryList queryKey={['flow-library']} list={flowLibraryApi.list} remove={flowLibraryApi.delete} empty={t('components.flowLibrary.empty')} bulk={bulk}
         confirmDelete={(name) => t('components.flowLibrary.confirmDelete', { name })}
         actions={(e) => <>
           {isAdmin && onDeploy && (
