@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.49.0 · frontend 4.57.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.49.1 · frontend 4.57.0 · sidecar 4.1.0**
 
 ### New Features
 
@@ -158,6 +158,7 @@ Versions at the end of the month: **backend 4.49.0 · frontend 4.57.0 · sidecar
 
 ### Security
 
+- **`ws` updated to 8.23.4 in the backend** — Closes two Dependabot alerts for the library behind the backend's WebSocket connections. A faulty message on such a connection now closes only that connection. *backend 4.49.1*
 - **Radio titles only come from public addresses** — When a music bot reads the title of a radio station, every redirect the station answers with is now checked like the address of the station itself. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - **Exported bot flows leave out passwords typed into a WebQuery command** — A channel password or key written directly into the command text of a **WebQuery** node is now emptied in the exported file and listed as to be filled in again, as it already was in the node's parameters. References to the Secrets Vault stay. *backend 4.40.0, frontend 4.50.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - **Signed webhook calls count once, also across a restart** — The signatures that were used are now kept in the database until their time window of five minutes is over, and then deleted. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709), requested in [#701](https://github.com/DomeNinchen/ts6-orbit/issues/701)
