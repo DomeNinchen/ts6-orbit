@@ -852,11 +852,12 @@ export class VoiceBotManager extends EventEmitter {
     }
   }
 
-  /** Starts the bot's configured autoplay track/station right after it
-   * connects, as long as it came up idle - never overrides a queue that
-   * survived a reconnect on the same bot instance. */
+  /** Right after the bot connected: goes on with what the lost connection cut off, else starts the
+   * configured autoplay track/station - never over a queue that survived on the same bot instance
+   * (its own autoplay song, left there by Stop, is not one). */
   private async runAutoplayOnConnect(botId: number, bot: VoiceBot): Promise<void> {
-    if (bot.queue.length > 0) return;
+    if (await bot.continueCutOff()) return;
+    if (bot.queue.getAll().some((item) => !item.autoplay)) return;
 
     const dbBot = await this.prisma.musicBot.findUnique({ where: { id: botId } });
     if (!dbBot || dbBot.autoplayMode === 'none') return;
@@ -875,6 +876,7 @@ export class VoiceBotManager extends EventEmitter {
         filePath: song.filePath,
         source: song.source as any,
         sourceUrl: song.sourceUrl ?? undefined,
+        autoplay: true,
       };
       bot.queue.insertNext(queueItem);
       await bot.play(queueItem);

@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.0 · frontend 4.52.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar
 
 ### Improvements
 
+- **A music bot plays on after a lost connection** — When a bot was kicked or lost its connection while it was playing, it came back silent and its queue stood still. It now goes on with the song at the place where it was cut off, or with the station, and then with the rest of the queue. A song that somebody paused stays silent, and **Stop** ends it for good. *backend 4.44.0* [#PRNO](https://github.com/DomeNinchen/ts6-orbit/pull/PRNO)
 - **The log of a bot flow says when an action is done** — Every action that went through now gets a second line, **Action done**. An action that had nothing to act on, e.g. because its music bot or playlist was deleted, leaves a warning with the reason instead of nothing at all. If the backend is cut off in the middle, the message of the interrupted run says whether its last action was **finished** (it has happened) or only **started** (TeamSpeak may have carried it out or not, so check there before **Run again**). *backend 4.43.0* [#745](https://github.com/DomeNinchen/ts6-orbit/pull/745)
 - **New music bots are ready about five times faster** — Creating or duplicating a music bot includes the search for a TeamSpeak identity of its own, which now takes a few seconds instead of half a minute and more. Raising the security level of a bot by hand is faster by the same factor. *backend 4.42.1, frontend 4.52.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - **A restored channel gets its clients' channel groups and permissions back** — A channel brought back in the **Snapshot comparison** comes with its storage quota and with the channel groups and own permissions clients had in it. Bringing a channel group back with its members ticked also gives it back to its clients in the channels that still exist; whoever has another channel group there by now keeps that one. Clients are found by their unique ID, group members too, so this also works after a whole snapshot was put on the server and gave everybody a new database ID. The result says how many clients were added again and how many are no longer in the client database. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
@@ -165,6 +166,8 @@ Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed music bots that connect but cannot play a sound when one backend has more than 54 of them; from about 105 on none of them could. *backend 4.44.0* [#PRNO](https://github.com/DomeNinchen/ts6-orbit/pull/PRNO)
+- Fixed a music bot with a song as its autoplay staying silent after **Stop** and **Start**: its own autoplay song from before counted as a queue that must not be touched. *backend 4.44.0* [#PRNO](https://github.com/DomeNinchen/ts6-orbit/pull/PRNO)
 - Fixed what a webhook call is told: every flow counted under `triggered` is on record and not lost in a restart. If the call could not be recorded, or while the backend shuts down, the answer is **503** with the time after which to try again, instead of 200 or 404; if that is true of only some of the flows on the path, `failed` counts them. A signed call that was refused because the flow was busy can be sent again as it is ([Bot Flows](https://github.com/DomeNinchen/ts6-orbit/wiki/Bot-Flows)). *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - Fixed music bots that no longer reacted to anything after a long time on a busy server: from the 65,537th packet of a kind on, they could not read what TeamSpeak sent. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - Fixed music bots carrying out a chat command twice, e.g. skipping two titles for one `!skip`, when their connection to TeamSpeak loses packets. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)

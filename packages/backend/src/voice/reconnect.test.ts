@@ -7,6 +7,8 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import { Ts3Client } from './tslib/client.js';
 import { generateIdentity } from './tslib/identity.js';
 
@@ -232,6 +234,77 @@ test('bot: a nickname TeamSpeak refuses is final and says so', async () => {
   assert.equal(bot.failureKind, 'nickname');
   assert.equal(bot.hasFatalError, true);
   bot.ensureDisconnected();
+});
+
+/** A connected bot that plays silence; `decoded` has file and start second of every decoder. */
+async function playingBot() {
+  const { bot, client } = newBot();
+  client.sendVoice = () => undefined;
+  const decoded: [string, number][] = [];
+  (bot as any).pipeline.fileToPcmStream = (file: string, startSec: number) => {
+    decoded.push([file, startSec]);
+    return { stdout: Readable.from([Buffer.alloc(48000 * 4 * 5)]), process: new EventEmitter(), kill: () => undefined };
+  };
+  const connect = async () => {
+    const started = bot.start();
+    while (client.getState() !== 'init') await wait(10); // after a Stop the old connection ends first
+    accept(client);
+    await started;
+  };
+  const song = (file: string) => { const item = { id: file, title: file, filePath: file, duration: 5, source: 'local' as const }; bot.queue.add(item); return item; };
+  await connect();
+  song('one');
+  song('two');
+  await bot.play(bot.queue.next()!);
+  await wait(200);
+  return { bot, client, decoded, connect, lost: () => (client as any).cleanup() };
+}
+
+test('bot: a song cut off by a lost connection goes on where it was', async () => {
+  for (const timeout of [false, true]) {
+    const { bot, client, decoded, connect, lost } = await playingBot();
+    if (timeout) client.emit('error', new Error('Connection timeout - no response'));
+    lost();
+    lost(); // the end of an attempt that failed in between
+    await connect();
+    assert.equal(await bot.continueCutOff(), true);
+    assert.deepEqual([bot.status, decoded.map(([file]) => file)], ['playing', ['one', 'one']]);
+    assert.ok(decoded[1][1] >= 0.1 && decoded[1][1] < 1, `went on at ${decoded[1][1]} s`);
+    bot.ensureDisconnected();
+  }
+});
+
+test('bot: nothing goes on after a pause, a Stop, another song or a cleared queue', async () => {
+  const cases: Record<string, (b: Awaited<ReturnType<typeof playingBot>>) => unknown> = {
+    pause: ({ bot, lost, connect }) => { bot.pause(); lost(); return connect(); },
+    stop: async ({ bot, lost, connect }) => { lost(); await bot.stop(); await connect(); },
+    other: async ({ bot, lost, connect }) => { lost(); await connect(); await bot.play(bot.queue.next()!); },
+    cleared: ({ bot, lost, connect }) => { lost(); bot.queue.clear(); return connect(); },
+  };
+  for (const [name, happens] of Object.entries(cases)) {
+    const rig = await playingBot();
+    await happens(rig);
+    assert.equal(await rig.bot.continueCutOff(), false, name);
+    rig.bot.ensureDisconnected();
+  }
+});
+
+test('manager: autoplay starts again although Stop left its own song in the queue, but not over a request', async () => {
+  const db = {
+    musicBot: { findUnique: async () => ({ id: 1, serverConfigId: 1, autoplayMode: 'song', autoplaySongId: 7 }) },
+    song: { findFirst: async () => ({ id: 7, title: 'Auto', filePath: 'auto', source: 'local' }) },
+    musicBlockEntry: { findMany: async () => [] },
+  };
+  const manager: any = new VoiceBotManager(db as any, null as any, { tryGetClient: () => null } as any);
+  const { bot } = newBot();
+  const played: string[] = [];
+  bot.play = async (item) => { played.push(item.filePath); };
+  await manager.runAutoplayOnConnect(1, bot);
+  await manager.runAutoplayOnConnect(1, bot);
+  assert.deepEqual([played, bot.queue.length], [['auto', 'auto'], 1]);
+  bot.queue.add({ id: 'x', title: 'x', filePath: 'x', source: 'local' });
+  await manager.runAutoplayOnConnect(1, bot);
+  assert.equal(played.length, 2);
 });
 
 /** A manager with one bot whose start() is replaced; `starts` counts the calls. */

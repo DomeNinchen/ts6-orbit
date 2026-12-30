@@ -10,6 +10,9 @@ export const BYTES_PER_FRAME = FRAME_SIZE * CHANNELS * 2; // 16-bit = 2 bytes pe
 export const FRAME_MS = 20;
 const BITRATE = 96000;
 
+/** The memory all encoders share, as the newest one found it: when it has to grow, a new one takes its place. */
+let heap: ArrayBuffer;
+
 export class AudioPipeline {
   private encoder: OpusScript;
   private opusPeak = 0;
@@ -17,6 +20,7 @@ export class AudioPipeline {
 
   constructor() {
     this.encoder = new OpusScript(SAMPLE_RATE, CHANNELS, OpusScript.Application.AUDIO);
+    heap = (this.encoder as any).outPCM.buffer;
     this.encoder.setBitrate(BITRATE);
     // After this.encoder.setBitrate(BITRATE);
 
@@ -37,6 +41,17 @@ export class AudioPipeline {
   }
 
   /**
+   * opusscript 0.1.1 puts its input at twice the address it reserved, which is past the end of the memory from the 55th
+   * encoder on, and never notices that the memory was replaced. So both of its buffers are set here.
+   */
+  private useHeap(): void {
+    const encoder = this.encoder as any;
+    if (encoder.inPCM.byteOffset === encoder.inPCMPointer) return; // 0 once the memory was replaced
+    encoder.inPCM = new Uint16Array(heap, encoder.inPCMPointer, encoder.inPCMLength / 2);
+    encoder.outOpus = new Uint8Array(heap, encoder.outOpusPointer, OpusScript.MAX_PACKET_SIZE);
+  }
+
+  /**
    * Encode a single PCM frame to Opus, applying volume scaling in real-time.
    */
   encodeFrame(pcmFrame: Buffer, volume: number): Buffer {
@@ -51,6 +66,7 @@ export class AudioPipeline {
       }
       input = scaled;
     }
+    this.useHeap();
     const encoded = this.encoder.encode(input, FRAME_SIZE);
     const opusFrame = Buffer.isBuffer(encoded) ? encoded : Buffer.from(encoded);
 

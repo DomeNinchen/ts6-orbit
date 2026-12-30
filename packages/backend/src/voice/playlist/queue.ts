@@ -16,6 +16,7 @@ export interface QueueItem {
   liveInfoAt?: number; // live only: when title and thumbnail were last looked up (ms epoch)
   requestedBy?: Requester; // who asked for it; none = the bot itself (flow, autoplay, ...)
   scheduled?: boolean; // put there by a music schedule switch; the next switch takes it out again
+  autoplay?: boolean; // the bot's own autoplay song, nobody's request
 }
 
 /** key is "ts:<client uid>" or "web:<user id>" - the name alone is not unique. */

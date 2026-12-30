@@ -238,6 +238,8 @@ export class VoiceBot extends EventEmitter {
   private _pausedStream: QueueItem | null = null;
   /** A schedule switched to this station while requests were still queued: it starts once the queue has run out. */
   private pendingStation: QueueItem | null = null;
+  /** What a lost connection cut off and where (seconds), until the bot is back or something else is played. */
+  private cutOff: { item: QueueItem; at: number } | null = null;
 
   // Streaming state (radio)
   private _isStreaming: boolean = false;
@@ -334,7 +336,11 @@ export class VoiceBot extends EventEmitter {
       this.stopIdleWatch();
       this.occupancy.reset();
       this.stopIcyPolling();
+      // After a timeout the status is 'error' already: the running timer tells that it was playing. A person's pause stays one.
+      const playing = this._status === 'playing' || this.playbackTimer || this._idlePaused;
+      const cutOff = this._nowPlaying && playing ? { item: this._nowPlaying, at: this.songPosition } : this.cutOff;
       this.stopPlayback();
+      this.cutOff = cutOff;
       if (this.descriptionTimer) {
         clearInterval(this.descriptionTimer);
         this.descriptionTimer = null;
@@ -882,7 +888,7 @@ export class VoiceBot extends EventEmitter {
     await this.start();
   }
 
-  async play(item: QueueItem): Promise<void> {
+  async play(item: QueueItem, startSec = 0): Promise<void> {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
       throw botNotConnected();
     }
@@ -907,13 +913,22 @@ export class VoiceBot extends EventEmitter {
       if (epoch !== this.loopEpoch) return; // ... or while the song was measured
       this.songFilter = filter;
       this.songDuration = duration;
-      await this.startSong(item.filePath, 0);
+      await this.startSong(item.filePath, startSec);
     } catch (err) {
       this._status = 'connected';
       this._nowPlaying = null;
       this.emit('statusChange', this._status);
       throw err;
     }
+  }
+
+  /** Goes on with what a lost connection cut off, a song where it was; false when there is nothing, or the queue was changed since. */
+  async continueCutOff(): Promise<boolean> {
+    const cut = this.cutOff;
+    this.cutOff = null;
+    if (!cut || (!cut.item.streamUrl && this.queue.current !== cut.item)) return false;
+    await (cut.item.streamUrl ? this.playStream(cut.item, { continuing: true }) : this.play(cut.item, cut.at));
+    return true;
   }
 
   /** Plays a queue entry the way its kind needs: radio and live entries stream, everything else is a file. */
@@ -1445,6 +1460,7 @@ export class VoiceBot extends EventEmitter {
     this.songFilter = null;
     // Whatever was paused is over now (a new track, Stop, a disconnect): there is nothing left to resume
     this._pausedStream = null;
+    this.cutOff = null;
     this._idlePaused = false;
     this.stopDecoder();
     this._isStreaming = false;

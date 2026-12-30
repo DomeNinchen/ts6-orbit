@@ -14,7 +14,8 @@ const ACCEPTED_GAP_MS = 200; // what the player itself makes up for after a stal
 
 let backend: Awaited<ReturnType<typeof startBackend>>;
 let listener: Awaited<ReturnType<typeof connectUser>>;
-const bots: { id: number; name: string; tone: number; song: number }[] = [];
+// One decoder per bot: from three on, opusscript writes the sound of one into another one's memory.
+const bots: { id: number; name: string; tone: number; song: number; decoder: OpusScript }[] = [];
 
 /** A mono WAV file with one tone. */
 function toneWav(hz: number, seconds: number): Buffer {
@@ -38,8 +39,7 @@ class Heard {
   lastAt = 0;
   private lastId = -1;
   private phase: number | null = null;
-  private readonly decoder = new OpusScript(48000, 2);
-  constructor(private readonly tone: number) {}
+  constructor(private readonly tone: number, private readonly decoder: OpusScript) {}
 
   add(id: number, opus: Buffer): void {
     const now = performance.now();
@@ -79,7 +79,7 @@ async function play(bot: number): Promise<Heard> {
 }
 async function hear(bot: number): Promise<Heard> {
   const clid = await until(() => clidOf(bots[bot].name), Boolean, `${bots[bot].name} on the server`);
-  const sound = new Heard(bots[bot].tone);
+  const sound = new Heard(bots[bot].tone, bots[bot].decoder);
   heard.set(clid, sound);
   await until(() => sound.packets > 25, Boolean, `the sound of ${bots[bot].name}`);
   return sound;
@@ -97,7 +97,7 @@ before(async () => {
   await backend.api('POST', `/servers/${server}/music-library/scan`);
   const songs: { id: number; title: string }[] = await backend.api('GET', `/servers/${server}/music-library/songs`);
   const made = await Promise.all(tones.map((tone) => backend.api('POST', '/music-bots', { name: `Bot ${tone}`, nickname: `Bot ${tone}`, serverConfigId: server, voicePort })));
-  tones.forEach((tone, i) => bots.push({ id: made[i].id, name: `Bot ${tone}`, tone, song: songs.find((s) => s.title.includes(String(tone)))!.id }));
+  tones.forEach((tone, i) => bots.push({ id: made[i].id, name: `Bot ${tone}`, tone, song: songs.find((s) => s.title.includes(String(tone)))!.id, decoder: new OpusScript(48000, 2) }));
   listener = await connectUser('Listener');
   // From TeamSpeak: packet number (2), speaking client (2), codec (1), Opus; without Opus the client stopped talking.
   listener.client.on('voice', (d: Buffer) => { if (d.length > 5) heard.get(d.readUInt16BE(2))?.add(d.readUInt16BE(0), d.subarray(5)); });
@@ -129,11 +129,14 @@ test('one bot is kicked, comes back, is stopped and started: the other one plays
     assert.ok(other.longestGap < ACCEPTED_GAP_MS, `${what}: ${other}`);
     assert.ok(Math.abs(other.packets - seconds * 50) < 15, `${what}: ${other} in ${seconds.toFixed(1)} s`);
   };
-  await undisturbed('the first one is kicked and comes back by itself', async () => {
+  await undisturbed('the first one is kicked, comes back by itself and plays on', async () => {
     const before = await clidOf(bots[0].name);
+    const { position: cutOffAt } = await state(0);
     await ts.execute(SID, 'clientkick', { clid: before, reasonid: 5, reasonmsg: 'Test' });
     await until(async () => { const now = await clidOf(bots[0].name); return now && now !== before; }, Boolean, 'the reconnect');
-    await until(async () => (await state(0)).status !== 'starting', Boolean, 'the end of the reconnect');
+    const { position } = await until(() => state(0), (s) => s.status === 'playing' && s.position > 0, 'the first bot to play on');
+    assert.ok(position >= cutOffAt && position < cutOffAt + 2, `cut off at ${cutOffAt} s, went on at ${position} s`);
+    await hear(0);
   });
   await undisturbed('the first one gets a song and skips', async () => { await play(0); await backend.api('POST', `/music-bots/${bots[0].id}/skip`); });
   await undisturbed('the first one is stopped and started', async () => {
