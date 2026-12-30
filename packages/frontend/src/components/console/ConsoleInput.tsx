@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tsEscape, tsUnescape } from '@ts6/common';
 import { Input } from '@/components/ui/input';
@@ -56,6 +56,7 @@ export function ConsoleInput({
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const draft = useRef('');
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
   const completion = useMemo(
     () => (completionEnabled ? analyzeInput(value, caret, forced) : NO_COMPLETION),
@@ -233,6 +234,8 @@ export function ConsoleInput({
         aria-autocomplete="list"
         aria-label={t('pages.console.input.label')}
         aria-expanded={showPopup}
+        aria-controls={showPopup ? listId : undefined}
+        aria-activedescendant={showPopup && navigated ? `${listId}-${active}` : undefined}
         className="h-10 font-mono"
         onChange={(event) => {
           onChange(event.target.value);
@@ -250,7 +253,10 @@ export function ConsoleInput({
       {showPopup && (
         <div
           ref={listRef}
+          id={listId}
           role="listbox"
+          aria-label={t('pages.console.input.label')}
+          tabIndex={-1}
           style={{ maxHeight: placement.maxHeight }}
           className={cn(
             'absolute left-0 right-0 z-30 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg',
@@ -263,6 +269,7 @@ export function ConsoleInput({
             <button
               key={`${suggestion.kind}:${suggestion.insert}`}
               type="button"
+              id={`${listId}-${index}`}
               role="option"
               aria-selected={index === active}
               data-active={index === active}

@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, MinusCircle, RefreshCw, Copy, Loader2 } from 'lu
 import type { ConnectionDiagnosis, DiagnosisStep } from '@ts6/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { copy } from '@/lib/copy';
 import i18n from '@/lib/i18n';
 import { errorReason } from '@/lib/ts-errors';
@@ -154,7 +155,7 @@ export function ConnectionDiagnosisDialog({ name, run, onClose }: { name: string
           {reportText !== null && (
             <div className="mt-3">
               <label htmlFor="diagnosis-report" className="text-xs text-muted-foreground">{t(`${P}.copyManually`)}</label>
-              <textarea id="diagnosis-report" readOnly autoFocus value={reportText} onFocus={(e) => e.currentTarget.select()}
+              <Textarea id="diagnosis-report" readOnly autoFocus value={reportText} onFocus={(e) => e.currentTarget.select()}
                 className="mt-1 h-40 w-full resize-none rounded border border-input bg-muted/40 p-2 font-mono-data text-[11px]" />
             </div>
           )}

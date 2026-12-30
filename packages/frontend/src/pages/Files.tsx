@@ -17,6 +17,7 @@ import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { RowButton } from '@/components/shared/RowButton';
 import { TransferPanel } from '@/components/files/TransferPanel';
 import { UploadConflictDialog } from '@/components/files/UploadConflictDialog';
 import { UploadDialog } from '@/components/files/UploadDialog';
@@ -320,9 +321,9 @@ export default function Files() {
         )}
       </div>
 
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Channel Selector */}
-        <Card className="card-hero col-span-3">
+        <Card className="card-hero lg:col-span-3">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5" /> {t('pages.files.channels')}
@@ -355,7 +356,7 @@ export default function Files() {
 
         {/* File List */}
         <Card
-          className={cn('card-hero col-span-9 relative', dragging && 'border-primary-text')}
+          className={cn('card-hero lg:col-span-9 relative', dragging && 'border-primary-text')}
           onDragEnter={(e) => {
             if (!selectedCid || !dragCarriesFiles(e)) return;
             e.preventDefault();
@@ -458,6 +459,7 @@ export default function Files() {
                             'grid grid-cols-12 gap-2 px-4 py-2 text-sm items-center group hover:bg-muted/20 transition-colors',
                             (file.isDirectory || canPreview(file)) && 'cursor-pointer',
                           )}
+                          role="presentation"
                           onClick={() => navigateTo(file)}
                         >
                           <div className="col-span-5 flex items-center gap-2 truncate">
@@ -466,7 +468,11 @@ export default function Files() {
                             ) : (
                               <File className="h-4 w-4 text-muted-foreground shrink-0" />
                             )}
-                            <span className="truncate">{file.name}</span>
+                            {file.isDirectory || canPreview(file) ? (
+                              <RowButton>{file.name}</RowButton>
+                            ) : (
+                              <span className="truncate">{file.name}</span>
+                            )}
                             {holdsBanner(file) && (
                               <Badge
                                 variant="secondary"

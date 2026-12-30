@@ -226,6 +226,7 @@ export function GlobalSearch() {
                     key={optionId}
                     id={optionId}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={selected}
                     onMouseMove={() => setActive(i)}
                     onClick={() => choose(item)}

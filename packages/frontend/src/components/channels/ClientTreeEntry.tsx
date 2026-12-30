@@ -177,10 +177,8 @@ export function ClientTreeEntry({ client, depth, idleAfterMs }: ClientTreeEntryP
           ))}
           {hidden > 0 && (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0} className="text-[10px] font-mono-data text-muted-foreground px-0.5" aria-label={t('pages.channels.status.moreGroups', { count: hidden, names: withIcon.map((g) => g.name).join(', ') })}>
-                  +{hidden}
-                </span>
+              <TooltipTrigger className="text-[10px] font-mono-data text-muted-foreground px-0.5" aria-label={t('pages.channels.status.moreGroups', { count: hidden, names: withIcon.map((g) => g.name).join(', ') })}>
+                +{hidden}
               </TooltipTrigger>
               <TooltipContent>
                 <ul className="space-y-0.5">{withIcon.map((g) => <li key={g.sgid}>{g.name}</li>)}</ul>
