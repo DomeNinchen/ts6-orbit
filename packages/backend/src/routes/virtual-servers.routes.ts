@@ -10,11 +10,11 @@ import type { VirtualServerDeleteResult } from '@ts6/common';
 import { backupsWithSnapshot, readBackupSnapshot } from '../utils/backups.js';
 import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts-snapshot.js';
 import type {
-  BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
+  BulkOutcome, BulkSkipReason, CleanupScope, ServerCleanupItem, ServerCleanupRequest, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
   SnapshotRestoreOutcome, SnapshotRestoreRequest, SnapshotRestoreResult,
   ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFlowOutcome, ServerTemplateMusicBotOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
 } from '@ts6/common';
-import { BULK_MAX } from '@ts6/common';
+import { BULK_MAX, CLEANUP_SCOPES } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
@@ -27,8 +27,10 @@ import { createFlowWithSubflows, flowAsTemplate } from './bots.routes.js';
 import { deployMusicBot } from './music-bots.routes.js';
 import { readLiveServer } from '../utils/id-references.js';
 import { patient } from '../utils/patient-client.js';
+import { asCleared, planCleanup, runCleanup, type CleanupTarget } from '../utils/server-cleanup.js';
 import { composeArranged } from './user-templates.routes.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
+import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { followDeployedChannels, tsText } from '../utils/portal-channels.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
@@ -391,6 +393,55 @@ async function namesOn(prisma: PrismaClient, now: ParsedSnapshot, configId: numb
   };
 }
 
+const CLEANUP_WORDS: Record<ServerCleanupItem['kind'], string> = { channel: 'channel', serverGroup: 'server group', channelGroup: 'channel group', musicBot: 'music bot' };
+
+/** Both the clean-up and a deploy wait where TeamSpeak's flood protection turns them away. */
+function cleanupTarget(req: Request): CleanupTarget {
+  const [configId, sid] = [Number.parseInt(String(req.params.configId)), Number.parseInt(String(req.params.sid))];
+  const client = patient(getClient(req));
+  return {
+    client, configId, sid, prisma: req.app.locals.prisma,
+    live: async () => { const answer = await client.execute(sid, 'serversnapshotcreate'); return readSnapshot((Array.isArray(answer) ? answer[0] : answer) ?? {}); },
+    removeBot: (id) => (req.app.locals.voiceBotManager as VoiceBotManager).removeBot(id),
+  };
+}
+
+function readScopes(scopes: unknown): CleanupScope[] {
+  if (!Array.isArray(scopes) || scopes.length === 0 || !scopes.every((s) => CLEANUP_SCOPES.includes(s))) throw new AppError(400, `scopes must be a list of: ${CLEANUP_SCOPES.join(', ')}`);
+  return scopes;
+}
+
+// Deletes the channels, groups, permissions and music bots of this virtual server, as chosen. dryRun = the list. A run needs
+// the list's hash and the typed name of the server, takes a backup with a snapshot first, and deletes nothing without one.
+virtualServerRoutes.post('/:sid/cleanup', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const { scopes, dryRun, hash, confirmName } = (req.body ?? {}) as Partial<ServerCleanupRequest>;
+    const wanted = readScopes(scopes);
+    if (dryRun === true) res.locals.dryRun = true;
+    const target = cleanupTarget(req);
+    const lock = `${target.configId}:${target.sid}`;
+    if (dryRun === true) return res.json(await planCleanup(target, wanted));
+    if (migrating.has(lock)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
+    migrating.add(lock);
+    try {
+      const plan = await planCleanup(target, wanted);
+      if (typeof confirmName !== 'string' || confirmName.trim() !== plan.serverName.trim()) throw new AppError(400, 'The typed name is not the name of this virtual server, so nothing was deleted', undefined, 'CONFIRM_NAME');
+      if (hash !== plan.hash) throw new AppError(409, 'Something changed on the virtual server since the list was made, so nothing was deleted', undefined, 'CLEANUP_CHANGED');
+      let backup: string;
+      try {
+        backup = await ensureBulkBackup(target.prisma, req.app.locals.connectionPool, target.configId, target.sid, req.user?.username ?? 'unknown', Date.now(), true);
+      } catch (err) {
+        throw new AppError(409, 'The backup before the clean-up failed, so nothing was deleted', messageOf(err), 'CLEANUP_BACKUP_FAILED');
+      }
+      const result = await runCleanup(target, plan);
+      res.locals.bulkOutcomes = result.items.map(({ id, kind, name, action, status, message }): BulkOutcome => ({
+        id, name: `${action === 'clear' ? 'Permissions of ' : ''}${CLEANUP_WORDS[kind]} ${name}`, status: status === 'done' ? 'ok' : status === 'failed' ? 'failed' : 'skipped', ...(message ? { message } : {}),
+      }));
+      res.json({ ...result, backup });
+    } finally { migrating.delete(lock); }
+  } catch (err) { next(err); }
+});
+
 // Puts a package, or parts of the library, on this virtual server, with the changes made to it. dryRun = the preview. A run takes a backup first,
 // creates what is missing, sets same-named groups and channels to the template (mode full), and adds the music bots and the
 // flows switched off. It waits where TeamSpeak's flood protection turns it away.
@@ -406,8 +457,9 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     }
     if (body.mode !== undefined && body.mode !== 'full' && body.mode !== 'add') throw new AppError(400, 'mode must be full or add');
     const template = await composeArranged(req.app.locals.prisma, body);
-    const client = patient(getClient(req));
-    const live = async () => { const answer = await client.execute(sid, 'serversnapshotcreate'); return readSnapshot((Array.isArray(answer) ? answer[0] : answer) ?? {}); };
+    const target = cleanupTarget(req);
+    const cleared = body.dryRun === true && body.afterCleanup !== undefined ? await planCleanup(target, readScopes(body.afterCleanup)) : null;
+    const { client, live } = cleared ? asCleared(cleared, target.client, target.live) : target;
     const { prisma } = req.app.locals;
     const username = req.user?.username ?? 'unknown';
     const apply = (dryRun: boolean) => applyServerTemplate(client, prisma, configId, sid, template, live, { dryRun, username, server: body.server === true, mode: body.mode, channels });
@@ -416,7 +468,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
 
     const bots = body.musicBots === true ? template.musicBots ?? [] : [];
     const { port: voicePort } = bots.length || files.length ? await readLiveServer(client, sid) : { port: 0 };
-    const botNames = new Set((bots.length ? await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { name: true } }) : []).map((b: { name: string }) => b.name));
+    const botNames = new Set((bots.length && !cleared?.items.some((i) => i.kind === 'musicBot') ? await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { name: true } }) : []).map((b: { name: string }) => b.name));
 
     const preview = await apply(true);
     if (body.dryRun === true) {
@@ -428,9 +480,9 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     }
     const undecided = preview.result.passwords.filter((ref) => !channels.some((c) => c.id === ref && (c.password || c.noPassword === true)));
     if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((ref) => preview.snap.channels.get(ref)!.fields.channel_name).join(', '), 'PASSWORDS_UNDECIDED');
-    const target = `${configId}:${sid}`;
-    if (migrating.has(target)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
-    migrating.add(target);
+    const lock = `${configId}:${sid}`;
+    if (migrating.has(lock)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
+    migrating.add(lock);
     try {
       const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
       const { result: done, ids } = await apply(false);
@@ -463,7 +515,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
       res.locals.bulkOutcomes = templateLog(done, flows, musicBots);
       const result: ServerTemplateApplyResult = { ...done, flows, musicBots, ...(backup ? { backup } : {}) };
       res.json(result);
-    } finally { migrating.delete(target); }
+    } finally { migrating.delete(lock); }
   } catch (err) { next(err); }
 });
 

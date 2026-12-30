@@ -73,9 +73,9 @@ export async function setExactPerms(
   }
 }
 
-const CMD = {
-  serverGroup: { list: 'servergrouplist', add: 'servergroupadd', addPerm: 'servergroupaddperm', delPerm: 'servergroupdelperm', permList: 'servergrouppermlist', id: 'sgid' },
-  channelGroup: { list: 'channelgrouplist', add: 'channelgroupadd', addPerm: 'channelgroupaddperm', delPerm: 'channelgroupdelperm', permList: 'channelgrouppermlist', id: 'cgid' },
+export const GROUP_CMD = {
+  serverGroup: { list: 'servergrouplist', add: 'servergroupadd', del: 'servergroupdel', addPerm: 'servergroupaddperm', delPerm: 'servergroupdelperm', permList: 'servergrouppermlist', id: 'sgid' },
+  channelGroup: { list: 'channelgrouplist', add: 'channelgroupadd', del: 'channelgroupdel', addPerm: 'channelgroupaddperm', delPerm: 'channelgroupdelperm', permList: 'channelgrouppermlist', id: 'cgid' },
 } as const;
 
 export interface RestoreOptions {
@@ -152,10 +152,10 @@ export async function restoreGroups(
   const live: Record<SnapshotGroupKind, { ids: Set<number>; names: Set<string> } | undefined> = { serverGroup: undefined, channelGroup: undefined };
   const liveOf = async (kind: SnapshotGroupKind) => {
     if (!live[kind]) {
-      const rows: Array<Record<string, string>> = await client.execute(sid, CMD[kind].list);
+      const rows: Array<Record<string, string>> = await client.execute(sid, GROUP_CMD[kind].list);
       // Only regular groups (type 1) are restored, and names only clash among those.
       const regular = rows.filter((r) => String(r.type) === '1');
-      live[kind] = { ids: new Set(regular.map((r) => Number(r[CMD[kind].id]))), names: new Set(regular.map((r) => r.name)) };
+      live[kind] = { ids: new Set(regular.map((r) => Number(r[GROUP_CMD[kind].id]))), names: new Set(regular.map((r) => r.name)) };
     }
     return live[kind]!;
   };
@@ -203,8 +203,8 @@ export async function restoreGroups(
 
     let newId: number;
     try {
-      const created = await client.execute(sid, CMD[kind].add, { name });
-      newId = Number((Array.isArray(created) ? created[0] : created)?.[CMD[kind].id]);
+      const created = await client.execute(sid, GROUP_CMD[kind].add, { name });
+      newId = Number((Array.isArray(created) ? created[0] : created)?.[GROUP_CMD[kind].id]);
       if (!Number.isInteger(newId) || newId <= 0) throw new Error('TeamSpeak returned no id for the new group');
     } catch (err) {
       if (codeOf(err) === DUPLICATE) { now.names.add(name); outcomes.push({ ...base, status: 'skipped', reason: 'name-taken', createdAs, members, references }); }
@@ -216,7 +216,7 @@ export async function restoreGroups(
     now.names.add(name);
     await ids.add(source, kind, group.id, newId, name, opts.username ?? '');
 
-    const perms = await setExactPerms(client, sid, CMD[kind], newId, group.perms, kind === 'serverGroup');
+    const perms = await setExactPerms(client, sid, GROUP_CMD[kind], newId, group.perms, kind === 'serverGroup');
     const permFailures = perms.failures;
     stopped = perms.stopped;
 
