@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSnapshot } from './ts-snapshot.js';
 import { restoreChannels } from './snapshot-restore-channels.js';
-import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
+import { fakePrisma, listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 const snap = readSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8')));
@@ -28,6 +28,7 @@ class FakeTs {
     this.channels.set(4, { pid: 0, name: 'Fixture Other', params: {}, perms: new Map() }); // 2 and 3 were deleted
   }
   err(code: number, message: string) { return Object.assign(new Error(message), { code }); }
+  executeJsonBody = listCommand((sid, command, row) => this.execute(sid, command, row));
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
     const server = serverAnswer(command, this.uid);
     if (server) return server;
@@ -108,6 +109,15 @@ describe('restoreChannels', () => {
     const blocked = await run(snap.uid, 'setclientchannelgroup');
     assert.deepEqual([blocked.clients, blocked.given.length], [stopped('blocked (3329)'), 1]);
     assert.deepEqual([(await run('another')).clients, (await run('another')).given], [undefined, []]);
+  });
+
+  it('a server that blocks while permissions are set is not asked again: the channel is told, its child is not created', async () => {
+    const ts = new FakeTs();
+    ts.executeJsonBody = async (_sid, command) => { ts.calls.push([command, {}]); throw ts.err(3329, 'blocked'); };
+    const outs = await restoreChannels(ts, fakePrisma(), 1, 1, snap, [{ id: 2 }, { id: 3 }], {});
+    assert.equal(ts.calls.at(-1)![0], 'channeladdperm', 'nothing after the refusal, not even the way back for the query client');
+    assert.deepEqual(outs.map((o) => [o.oldId, o.status, o.message]), [[2, 'created', undefined], [3, 'failed', 'blocked (3329)']]);
+    assert.equal(outs[0].permFailures!.length, snap.channels.get(2)!.perms.size);
   });
 
   it('a channel that had a password and gets none says so', async () => {

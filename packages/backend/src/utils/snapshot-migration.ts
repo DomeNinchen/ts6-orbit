@@ -24,19 +24,26 @@ export async function migrate(
     .map((id) => ({ kind, id, ...groups.find((g) => g.kind === kind && g.id === id) })));
   const chosen = new Map(channels.map((c) => [c.id, c]));
   const allChannels = [...snap.channels.keys()].map((id) => ({ id, ...chosen.get(id) }));
+  return restoreAll(client, prisma, configId, sid, snap, { groups: allGroups, channels: allChannels }, { ...opts, otherServer: opts.from ?? true });
+}
+
+/** The chosen groups, then the chosen channels. When TeamSpeak stops answering in between, the outcomes until then still come through. */
+export async function restoreAll(
+  client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot,
+  { groups = [], channels = [] }: Choices, opts: Parameters<typeof restoreGroups>[6],
+): Promise<SnapshotRestoreOutcome[]> {
   const into: SnapshotRestoreOutcome[] = [];
-  const foreign = { ...opts, otherServer: opts.from ?? true, into };
   try {
-    await restoreGroups(client, prisma, configId, sid, snap, allGroups, foreign);
-    await restoreChannels(client, prisma, configId, sid, snap, allChannels, foreign);
+    if (groups.length) await restoreGroups(client, prisma, configId, sid, snap, groups, { ...opts, into });
+    if (channels.length) await restoreChannels(client, prisma, configId, sid, snap, channels, { ...opts, into });
   } catch (err) {
     // Something is on the server already: the admin and the change log need to know what, and what is not.
     if (opts.dryRun || !into.some((o) => o.status === 'created')) throw err;
     const done = new Set(into.map((o) => `${o.kind}:${o.oldId}`));
-    const left = [...allGroups, ...allChannels.map((c) => ({ kind: 'channel' as const, id: c.id }))].filter((o) => !done.has(`${o.kind}:${o.id}`));
+    const left = [...groups, ...channels.map((c) => ({ kind: 'channel' as const, id: c.id }))].filter((o) => !done.has(`${o.kind}:${o.id}`));
     for (const { kind, id } of left) {
-      const name = kind === 'channel' ? snap.channels.get(id)!.fields.channel_name : (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(id)!.name;
-      into.push({ kind, oldId: id, name, permissions: 0, status: 'failed', message: messageOf(err), references: [] });
+      const name = kind === 'channel' ? snap.channels.get(id)?.fields.channel_name : (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(id)?.name;
+      into.push({ kind, oldId: id, name: name ?? '', permissions: 0, status: 'failed', message: messageOf(err), references: [] });
     }
   }
   return into;

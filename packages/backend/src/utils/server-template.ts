@@ -14,7 +14,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { channelPath, SERVER_FIELDS, type ParsedSnapshot, type SnapshotChannel, type SnapshotGroup } from './ts-snapshot.js';
 import type { QueryClient } from './id-references.js';
-import { messageOf } from './snapshot-restore.js';
+import { isStopped, messageOf } from './snapshot-restore.js';
 import { atDefault, CHANNEL_CREATE_FIELDS, snapshotOrder } from './snapshot-restore-channels.js';
 import { migrate } from './snapshot-migration.js';
 import { resetItems } from './snapshot-reset.js';
@@ -337,7 +337,10 @@ export async function applyServerTemplate(
   const set = async (line: Pick<ServerTemplateChange, 'kind' | 'id' | 'name' | 'key'>, to: string, command: string, params: Record<string, unknown>) => {
     const change = { ...line, item: 'field' as const, to };
     if (opts.dryRun) { changes.push({ ...change, status: 'ready' }); return; }
-    try { await client.execute(sid, command, params); changes.push({ ...change, status: 'ok' }); } catch (err) { changes.push({ ...change, status: 'failed', message: messageOf(err) }); }
+    try { await client.execute(sid, command, params); changes.push({ ...change, status: 'ok' }); } catch (err) {
+      changes.push({ ...change, status: 'failed', message: messageOf(err) });
+      if (isStopped(err)) throw err; // asking on only makes it worse
+    }
   };
   try {
     if (!opts.dryRun) { now = await live(); ids = idsOn(now, snap, outcomes); }

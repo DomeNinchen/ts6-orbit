@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeSnapshot, parseSnapshotText } from './ts-snapshot.js';
-import { restoreGroups } from './snapshot-restore.js';
-import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
+import { restoreGroups, sendPerms } from './snapshot-restore.js';
+import { fakePrisma, listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 // Snapshot a (groups 9 "Fixture Moderators", 10 "Fixture Gone", channel group 9) with two members of group 10 added.
@@ -31,6 +31,7 @@ class FakeTs {
     this.groups.set('s9', { id: 9, name: 'Fixture Moderators', type: 1, perms: new Map() }); // 10 was deleted
     this.groups.set('s1', { id: 1, name: 'Guest Server Query', type: 2, perms: new Map() });
   }
+  executeJsonBody = listCommand((sid, command, row) => this.execute(sid, command, row));
   err(code: number, message: string) { return Object.assign(new Error(message), { code }); }
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
     this.calls.push(command);
@@ -79,7 +80,53 @@ const withFlow = () => fakePrisma({ botFlow: [{ id: 1, name: 'Welcome', version:
 
 const gone = { kind: 'serverGroup' as const, id: 10 };
 
+describe('sendPerms', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'].map((permsid) => ({ sgid: 5, permsid }));
+  /** Sets nothing of a list with a refused permission in it, like TeamSpeak. */
+  const server = (codeFor: (permsids: string[], n: number) => number | undefined) => {
+    const [sent, set]: string[][] = [[], []];
+    const run = async (list: Array<{ permsid: string }>) => {
+      const permsids = list.map((r) => r.permsid);
+      sent.push(permsids.join(''));
+      const code = codeFor(permsids, sent.length);
+      if (code) throw Object.assign(new Error('refused'), { code });
+      set.push(...permsids);
+      return [];
+    };
+    return { sent, set, client: { execute: (_s: number, _c: string, p?: any) => run([p]), executeJsonBody: (_s: number, _c: string, p: any) => run(p) } };
+  };
+
+  it('sends one command, and finds the refused one of a list', async () => {
+    const all = server(() => undefined);
+    assert.deepEqual([await sendPerms(all.client, 1, 'servergroupaddperm', rows), all.sent], [{ failures: [] }, ['abcde']]);
+    const one = server((p) => (p.includes('d') ? 2562 : undefined));
+    assert.deepEqual(await sendPerms(one.client, 1, 'servergroupaddperm', rows), { failures: [{ perm: 'd', message: 'refused (2562)' }] });
+    assert.deepEqual(one.set, ['a', 'b', 'c', 'e']);
+    assert.deepEqual(await sendPerms(one.client, 1, 'servergroupaddperm', []), { failures: [] });
+  });
+
+  it('sends nothing more once TeamSpeak counts it as a flood or does not answer', async () => {
+    for (const code of [524, 3329, -1]) {
+      const s = server((p, n) => (n === 1 ? 2562 : p.includes('a') ? undefined : code));
+      const r = await sendPerms(s.client, 1, 'servergroupaddperm', rows);
+      assert.deepEqual([s.sent, r.failures.map((f) => f.perm), typeof r.stopped], [['abcde', 'ab', 'cde'], ['c', 'd', 'e'], 'string'], String(code));
+    }
+  });
+});
+
 describe('restoreGroups', () => {
+  it('a server that blocks in the middle of a group is not asked again, and the result says what is missing', async () => {
+    const ts = new FakeTs();
+    const db = fakePrisma();
+    ts.executeJsonBody = async (_sid, command) => { ts.calls.push(command); throw ts.err(3329, 'blocked'); };
+    const outcomes = await restoreGroups(ts, db, 1, 1, snap, [gone, { kind: 'channelGroup', id: 9 }], { members: true });
+    assert.equal(ts.calls.at(-1), 'servergroupaddperm');
+    assert.equal(ts.calls.filter((c) => c === 'servergroupaddperm').length, 1);
+    assert.deepEqual(outcomes.map((o) => [o.status, o.message]), [['created', undefined], ['failed', 'blocked (3329)']]);
+    assert.equal(outcomes[0].permFailures!.length, snap.serverGroups.get(10)!.perms.size);
+    assert.deepEqual([outcomes[0].members!.failed, outcomes[0].members!.message], [2, 'blocked (3329)']);
+  });
+
   it('preview: ready, nothing sent but the group lists', async () => {
     const ts = new FakeTs();
     const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], { dryRun: true });

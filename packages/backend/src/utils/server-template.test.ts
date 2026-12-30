@@ -7,7 +7,7 @@ import { flowToTemplate } from '@ts6/common';
 import type { ServerTemplateFile } from '@ts6/common';
 import { compareSnapshots, readSnapshot, type ParsedSnapshot, type SnapshotChannel } from './ts-snapshot.js';
 import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate, templateSnapshot } from './server-template.js';
-import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
+import { fakePrisma, listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const fixture = readSnapshot(JSON.parse(fs.readFileSync(new URL('./__fixtures__/snapshots/a.json', import.meta.url), 'utf8')));
 const perm = (value: number, negated = false, skip = false) => ({ value, negated, skip });
@@ -112,7 +112,7 @@ describe('applyServerTemplate', () => {
   });
   const apply = async (template: ServerTemplateFile, live: ParsedSnapshot, dryRun = true) => {
     const sent: Array<[string, any]> = [];
-    const client = { execute: async (_sid: number, command: string, p: any = {}): Promise<any> => {
+    const client: Parameters<typeof applyServerTemplate>[0] = { executeJsonBody: listCommand((sid, command, row) => client.execute(sid, command, row)), execute: async (_sid: number, command: string, p: any = {}): Promise<any> => {
       if (command === 'servergrouplist') return [...live.serverGroups.values()].map((g) => ({ sgid: String(g.id), name: g.name, type: '1' }));
       if (command === 'channellist') return [...live.channels.values()].map((c) => ({ cid: String(c.id), pid: String(c.pid), channel_name: c.fields.channel_name }));
       const server = serverAnswer(command, 'target');

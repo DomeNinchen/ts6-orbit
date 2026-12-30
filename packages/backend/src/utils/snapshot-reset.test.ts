@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSnapshot } from './ts-snapshot.js';
 import { resetItems } from './snapshot-reset.js';
-import { serverAnswer } from './snapshot-restore.test-helpers.js';
+import { listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'snapshots');
 const snap = readSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8')));
@@ -16,6 +16,7 @@ class FakeTs {
   uid = snap.uid;
   calls: Array<[string, Record<string, any>]> = [];
   fail: string | null = null;
+  executeJsonBody = listCommand((sid, command, row) => this.execute(sid, command, row));
   async execute(_sid: number, command: string, p: Record<string, any> = {}) {
     const server = serverAnswer(command, this.uid);
     if (server) return server;
@@ -50,6 +51,18 @@ describe('resetItems', () => {
       ['servergroupaddperm', { sgid: 9, permsid: 'b_client_ignore_antiflood', permvalue: 1, permnegated: 0, permskip: 1 }],
       ['servergroupdelperm', { sgid: 9, permsid: 'i_icon_id' }],
     ]);
+  });
+
+  it('a server that blocks is not asked again, and the result says what was not set', async () => {
+    const ts = new FakeTs();
+    ts.executeJsonBody = async (_sid, command) => { ts.calls.push([command, {}]); throw Object.assign(new Error('blocked'), { code: 3329 }); };
+    const outs = await resetItems(ts, 1, snap, [
+      { kind: 'serverGroup', id: 9, fields: ['name'], perms: ['b_client_ignore_antiflood', 'i_client_talk_power', 'i_icon_id'] }, { kind: 'channel', id: 4, fields: ['channel_name'] },
+    ], {});
+    assert.deepEqual(outs.map((o) => [o.key, o.status, o.message]), [
+      ['name', 'ok', undefined], ...['b_client_ignore_antiflood', 'i_client_talk_power', 'i_icon_id', 'channel_name'].map((key) => [key, 'failed', 'blocked (3329)']),
+    ]);
+    assert.deepEqual(ts.calls.map(([c]) => c), ['servergrouplist', 'servergrouprename', 'servergroupaddperm']);
   });
 
   it('channel groups and channels: value only; channel fields through channeledit', async () => {

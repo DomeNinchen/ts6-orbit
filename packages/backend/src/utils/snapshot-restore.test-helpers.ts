@@ -9,6 +9,12 @@ export function fakePrisma(rows: Record<string, any[]> = {}) {
   return new Proxy({}, { get: (_t, name) => model(String(name)) }) as any;
 }
 
+/** A list of rows in one command, for a stand-in that only knows single ones: nothing is set when one of them is refused. */
+export const listCommand = (one: (sid: number, command: string, row: any) => Promise<any>) => async (sid: number, command: string, rows: any): Promise<any> => {
+  for (const row of rows) await one(sid, command, row);
+  return [];
+};
+
 /** What TeamSpeak answers about the virtual server a snapshot is from (or about another one). */
 export function serverAnswer(command: string, uid: string): any[] | null {
   if (command === 'serverinfo') return [{ virtualserver_unique_identifier: uid, virtualserver_port: '9987', virtualserver_default_server_group: '8' }];
