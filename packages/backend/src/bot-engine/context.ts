@@ -112,6 +112,23 @@ function getTimeValues(timezone?: string): Record<string, string | number> {
   };
 }
 
+/** Every {{placeholder}} of a text: where it starts and what is between the braces. A search, not a regex: one gets slow on many "{{" without an end. */
+export function placeholdersOf(text: string): { start: number; inner: string }[] {
+  const out: { start: number; inner: string }[] = [];
+  let lineStart = 0;
+  for (const line of text.split(/(?<=[\n\r\u2028\u2029])/)) { // a placeholder does not go over a line break
+    for (let at = 0; ;) {
+      const open = line.indexOf('{{', at);
+      const close = open < 0 ? -1 : line.indexOf('}}', open + 3);
+      if (close < 0) break;
+      out.push({ start: lineStart + open, inner: line.slice(open + 2, close) });
+      at = close + 2;
+    }
+    lineStart += line.length;
+  }
+  return out;
+}
+
 export class ExecutionContext {
   private tempVars: Map<string, any> = new Map();
   /** Secret values this run has sent: never written to its log, wherever they turn up (an echoed response, an error). */
@@ -234,12 +251,11 @@ export class ExecutionContext {
   async resolveTemplate(template: string): Promise<string> {
     if (!template || !template.includes('{{')) return template;
 
-    const matches = template.matchAll(/\{\{(.+?)\}\}/g);
-    let result = template;
+    let result = '';
+    let last = 0;
 
-    for (const match of matches) {
-      const fullMatch = match[0];
-      const raw = match[1].trim();
+    for (const { start, inner } of placeholdersOf(template)) {
+      const raw = inner.trim();
       // Support pipe filters: {{path|filter}}
       const pipeIdx = raw.indexOf('|');
       const path = pipeIdx >= 0 ? raw.substring(0, pipeIdx).trim() : raw;
@@ -315,10 +331,11 @@ export class ExecutionContext {
 
       if (filter) value = this.applyFilter(value, filter);
       this.trace?.placeholder(raw, value);
-      result = result.replace(fullMatch, value);
+      result += template.slice(last, start) + value;
+      last = start + inner.length + 4;
     }
 
-    return result;
+    return result + template.slice(last);
   }
 
   async evaluateCondition(expression: string): Promise<boolean> {

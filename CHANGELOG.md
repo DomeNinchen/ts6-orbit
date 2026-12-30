@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.44.1 · frontend 4.52.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.3 · frontend 4.52.2 · sidecar 4.1.0**
 
 ### New Features
 
@@ -166,6 +166,8 @@ Versions at the end of the month: **backend 4.44.1 · frontend 4.52.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed names with a `$` in them coming out wrong where a text is filled in: in a bot flow's placeholders (`{{event.client_nickname}}` turned `$$ Boss $$` into `$ Boss $`), in the room name of the support queue and in the result list of a ban from the client database. A value that itself contains a placeholder is no longer filled in a second time. *backend 4.44.3, frontend 4.52.2* [#755](https://github.com/DomeNinchen/ts6-orbit/pull/755)
+- Fixed the import of a music bot's identity refusing an export with stray quotes around the key. *backend 4.44.3* [#755](https://github.com/DomeNinchen/ts6-orbit/pull/755)
 - Fixed a music bot starting its autoplay after a lost connection although somebody had paused its radio station; it now stays silent until somebody plays something, as it does after a paused song. *backend 4.44.1* [#748](https://github.com/DomeNinchen/ts6-orbit/pull/748)
 - Fixed music bots that connect but cannot play a sound when one backend has more than 54 of them; from about 105 on none of them could. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)
 - Fixed a music bot with a song as its autoplay staying silent after **Stop** and **Start**: its own autoplay song from before counted as a queue that must not be touched. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)

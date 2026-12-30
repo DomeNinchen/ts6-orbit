@@ -126,7 +126,7 @@ export const IDENTITY_IMPORT_MAX_LENGTH = 8192;
 export function parseIdentityImport(text: string): IdentityData {
   if (typeof text !== "string" || !text.trim()) throw new Error("No identity given");
   if (text.length > IDENTITY_IMPORT_MAX_LENGTH) throw new Error("This is too long for a TeamSpeak identity");
-  const line = text.match(/^\s*identity\s*=\s*"?([^"\r\n]*)"?\s*$/m);
+  const line = text.match(/^[^\S\n\r\u2028\u2029]*identity\s*=[\s"]*([^\s"]+)[\s"]*$/m);
   const value = (line ? line[1] : text).trim();
   if (!/^\d+V[\w/+]+={0,2}$/.test(value)) {
     throw new Error('Not a TeamSpeak identity: expected an identity export (.ini) or its identity value ("<number>V<key>")');

@@ -161,6 +161,7 @@ test('settings: broken or invalid JSON falls back to the defaults; validation na
 test('room name: placeholders filled and cut to the channel name limit', () => {
   assert.equal(supportRoomName('Support: {client} / {supporter}', 'Alice', 'Bob'), 'Support: Alice / Bob');
   assert.equal([...supportRoomName('{client}', 'ä'.repeat(60), '')].length, 40);
+  assert.equal(supportRoomName('{client} + {supporter}', '$$ {supporter}', "$& $'"), "$$ {supporter} + $& $'"); // a nickname stays as it is
 });
 
 test('conflicts: the support template on the same channel and a move trigger comparing ctid are found', async () => {

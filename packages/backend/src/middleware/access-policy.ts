@@ -58,7 +58,7 @@ function escapeSegments(path: string): string {
 
 /** '/a/b/' and '/a/b' are one path, '' and '//' are the root - the same way Express's non-strict routing sees them. */
 function normalize(path: string): string {
-  const trimmed = path.replace(/\/+$/, '');
+  const trimmed = path.replace(/(?<!\/)\/+$/, '');
   return trimmed === '' ? '/' : trimmed;
 }
 
