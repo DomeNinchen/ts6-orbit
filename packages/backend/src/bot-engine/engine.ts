@@ -1050,7 +1050,7 @@ export class BotEngine {
       : this.cronJobs;
 
     for (const entry of toRemove) {
-      entry.task.stop();
+      void entry.task.stop();
     }
 
     this.cronJobs = flowId !== undefined

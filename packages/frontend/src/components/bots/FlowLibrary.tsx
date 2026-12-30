@@ -28,12 +28,12 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
 
   const takeFile = useMutation({
     mutationFn: async (file: File) => flowLibraryApi.saveFile(await file.text()),
-    onSuccess: (e) => { toast.success(t('components.flowLibrary.saved', { name: e.name, version: e.version })); refresh(); },
+    onSuccess: (e) => { toast.success(t('components.flowLibrary.saved', { name: e.name, version: e.version })); void refresh(); },
     onError: failed('components.flowLibrary.saveFailed'),
   });
   const remove = useMutation({
     mutationFn: (e: LibraryTemplate) => flowLibraryApi.delete(e.id),
-    onSuccess: () => { toast.success(t('components.flowLibrary.deleted')); setToDelete(null); refresh(); },
+    onSuccess: () => { toast.success(t('components.flowLibrary.deleted')); setToDelete(null); void refresh(); },
     onError: failed('components.flowLibrary.deleteFailed'),
   });
   const withFile = (e: LibraryTemplate, use: (file: string) => void) =>

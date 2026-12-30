@@ -1,0 +1,132 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "jsx-a11y"
+  ],
+  "jsPlugins": [
+    "eslint-plugin-regexp"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/src/generated/**"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "unicorn/prefer-number-properties": [
+      "error",
+      {
+        "checkNaN": true,
+        "checkInfinity": false
+      }
+    ],
+    "regexp/no-super-linear-backtracking": "error",
+    "regexp/no-super-linear-move": "error",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "node:test",
+            "name": [
+              "test",
+              "it",
+              "describe"
+            ]
+          },
+          {
+            "from": "package",
+            "package": "@tanstack/query-core",
+            "name": [
+              "invalidateQueries"
+            ]
+          },
+          {
+            "from": "package",
+            "package": "react-router",
+            "name": [
+              "NavigateFunction"
+            ]
+          }
+        ]
+      }
+    ],
+    "typescript/require-array-sort-compare": [
+      "error",
+      {
+        "ignoreStringArrays": false
+      }
+    ],
+    "unicorn/no-thenable": "error",
+    "unicorn/no-object-as-default-parameter": "error",
+    "jsx-a11y/no-static-element-interactions": [
+      "error",
+      {
+        "allowExpressionValues": true,
+        "handlers": [
+          "onClick",
+          "onMouseDown",
+          "onMouseUp",
+          "onKeyPress",
+          "onKeyDown",
+          "onKeyUp"
+        ]
+      }
+    ],
+    "jsx-a11y/interactive-supports-focus": [
+      "error",
+      {
+        "tabbable": [
+          "button",
+          "checkbox",
+          "link",
+          "searchbox",
+          "spinbutton",
+          "switch",
+          "textbox"
+        ]
+      }
+    ],
+    "jsx-a11y/no-noninteractive-tabindex": [
+      "error",
+      {
+        "tags": [],
+        "roles": [
+          "tabpanel"
+        ],
+        "allowExpressionValues": true
+      }
+    ],
+    "jsx-a11y/heading-has-content": "error",
+    "jsx-a11y/no-autofocus": [
+      "error",
+      {
+        "ignoreNonDOM": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.itest.ts",
+        "packages/frontend/test/**",
+        "packages/frontend/e2e/**"
+      ],
+      "rules": {
+        "unicorn/prefer-number-properties": "off",
+        "unicorn/no-object-as-default-parameter": "off",
+        "typescript/require-array-sort-compare": "off",
+        "regexp/no-super-linear-backtracking": "off",
+        "regexp/no-super-linear-move": "off"
+      }
+    }
+  ]
+}

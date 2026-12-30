@@ -118,6 +118,7 @@ function ImportDialog({ configId, sid, file, onClose }: { configId: number; sid:
             </div>
             {p.counts.unknown > 0 && <p className="text-muted-foreground">{t('pages.ranks.file.unknownHint')}</p>}
             {p.counts.duplicates > 0 && <p className="text-muted-foreground">{t('pages.ranks.file.duplicatesHint')}</p>}
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- an area that scrolls has to take the focus, or the keyboard cannot scroll it */}
             <div className="relative max-h-60 overflow-auto rounded-md border border-border" tabIndex={0} role="region" aria-label={t('pages.ranks.file.preview')}>
               <table className="w-full min-w-[26rem] text-sm">
                 <thead>

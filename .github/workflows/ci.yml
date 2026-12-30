@@ -26,6 +26,7 @@ jobs:
       - run: pnpm --filter @ts6/common run build
       - run: pnpm --filter @ts6/backend exec prisma generate
       - run: pnpm typecheck
+      - run: pnpm lint
       # The tests of the icon conversion (icon-png.test.ts) skip themselves when it is missing.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # No network but the loopback, and a proxy that does not answer: a test that needs the internet fails here.

@@ -93,6 +93,7 @@ export function TeamSpeakTextField({ label, value: stored, onChange, maxBytes, r
       {value.trim() && !disabled && (
         <div>
           <p className="text-[11px] text-muted-foreground">{tx('preview')}</p>
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- an area that scrolls has to take the focus, or the keyboard cannot scroll it */}
           <div role="region" aria-label={`${tx('preview')}: ${label}`} tabIndex={0} className="mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-muted/30 p-3">
             <TeamSpeakText text={value.slice(0, maxBytes)} />
           </div>

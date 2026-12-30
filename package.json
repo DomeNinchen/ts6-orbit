@@ -10,12 +10,15 @@
     "db:migrate": "pnpm --filter @ts6/backend exec prisma migrate dev",
     "db:deploy": "pnpm --filter @ts6/backend exec prisma migrate deploy",
     "db:seed": "pnpm --filter @ts6/backend exec prisma db seed",
-    "lint": "pnpm -r run lint",
+    "lint": "oxlint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "notices": "node scripts/third-party-notices.mjs"
   },
   "devDependencies": {
+    "eslint-plugin-regexp": "^3.3.3",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7.0.2"
   },
   "engines": {
@@ -27,7 +30,9 @@
       "qs": "^6.16.1",
       "mysql2": "^3.27.0",
       "deepmerge-ts": "^8.0.2",
-      "effect": "^3.22.1"
+      "effect": "^3.22.1",
+      "eslint-plugin-regexp>eslint": "-",
+      "@eslint-community/eslint-utils>eslint": "-"
     },
     "onlyBuiltDependencies": [
       "@prisma/engines",
