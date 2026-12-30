@@ -393,7 +393,7 @@ export class VoiceBotManager extends EventEmitter {
   }): Promise<{ id: number }> {
     // Enforce bot limit
     const limitSetting = await this.prisma.appSetting.findUnique({ where: { key: 'max_music_bots' } });
-    const limit = parseInt(limitSetting?.value ?? '10') || 10;
+    const limit = Number.parseInt(limitSetting?.value ?? '10') || 10;
     const currentCount = await this.prisma.musicBot.count();
     if (currentCount >= limit) {
       throw new AppError(409, `Music bot limit reached (${limit}). Adjust the limit in Settings.`);

@@ -93,7 +93,7 @@ export class TelegramChat {
 
   async button(ctx: ChatContext, data: string): Promise<void> {
     const [key, a, b] = data.split(':');
-    const num = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v) ? Number(v) : NaN);
+    const num = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v) ? Number(v) : Number.NaN);
     switch (key) {
       case 's': return this.chooseServer(ctx, num(a));
       case 'o': return this.online(ctx, num(a) || 0);

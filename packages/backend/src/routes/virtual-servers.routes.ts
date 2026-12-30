@@ -34,7 +34,7 @@ export const virtualServerRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
 
 // The mount's server-access check sees no sid here (it is this router's parameter), so a non-admin's
@@ -42,7 +42,7 @@ const getClient = (req: Request) => {
 virtualServerRoutes.param('sid', async (req: Request, _res: Response, next, sidParam) => {
   try {
     if (req.user!.role === 'admin') return next();
-    const grant = await grantOf(req.app.locals.prisma, req.user!.id, parseInt(String(req.params.configId)));
+    const grant = await grantOf(req.app.locals.prisma, req.user!.id, Number.parseInt(String(req.params.configId)));
     if (!/^[1-9]\d*$/.test(String(sidParam)) || !grantCovers(grant, Number(sidParam))) {
       return next(new AppError(403, 'No access to this virtual server'));
     }
@@ -54,7 +54,7 @@ virtualServerRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
     const result = await getClient(req).execute(0, 'serverlist');
     if (req.user!.role === 'admin') return res.json(result);
-    const grant = await grantOf(req.app.locals.prisma, req.user!.id, parseInt(String(req.params.configId)));
+    const grant = await grantOf(req.app.locals.prisma, req.user!.id, Number.parseInt(String(req.params.configId)));
     res.json((Array.isArray(result) ? result : []).filter((s: { virtualserver_id?: unknown }) => grantCovers(grant, Number(s.virtualserver_id))));
   } catch (err) { next(err); }
 });
@@ -63,7 +63,7 @@ virtualServerRoutes.get('/', async (req: Request, res: Response, next) => {
 // info / connection info; the server list above is what every role needs.
 virtualServerRoutes.get('/:sid/info', requirePermission('vserver.edit'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(sid, 'serverinfo');
     res.json(result);
   } catch (err) { next(err); }
@@ -93,7 +93,7 @@ export const ALLOWED_SERVER_EDIT_PARAMS = new Set([
 
 virtualServerRoutes.put('/:sid', requirePermission('vserver.edit'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const filtered: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(req.body)) {
       if (ALLOWED_SERVER_EDIT_PARAMS.has(key)) filtered[key] = val;
@@ -112,7 +112,7 @@ virtualServerRoutes.post('/', requireRole('admin'), async (req: Request, res: Re
 
 virtualServerRoutes.post('/:sid/start', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(0, 'serverstart', { sid });
     res.json(result);
   } catch (err) { next(err); }
@@ -120,7 +120,7 @@ virtualServerRoutes.post('/:sid/start', requireRole('admin'), async (req: Reques
 
 virtualServerRoutes.post('/:sid/stop', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(0, 'serverstop', { sid });
     res.json(result);
   } catch (err) { next(err); }
@@ -179,7 +179,7 @@ virtualServerRoutes.delete('/:sid', requireRole('admin'), async (req: Request, r
 
 virtualServerRoutes.post('/:sid/snapshot', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(sid, 'serversnapshotcreate');
     res.json(result);
   } catch (err) { next(err); }
@@ -190,7 +190,7 @@ virtualServerRoutes.post('/:sid/snapshot', requireRole('admin'), async (req: Req
 // recreates every channel with a new id; without -keepfiles their files are gone (measured on TS6).
 virtualServerRoutes.post('/:sid/snapshot/deploy', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const { version, data, keepFiles } = req.body ?? {};
     if (typeof data !== 'string' || data === '' || (typeof version !== 'string' && typeof version !== 'number')) {
       throw new AppError(400, 'Not a server snapshot (version and data are missing)');
@@ -201,7 +201,7 @@ virtualServerRoutes.post('/:sid/snapshot/deploy', requireRole('admin'), async (r
     const result = await getClient(req).executePost(sid, 'serversnapshotdeploy', params, true);
     // The own channels of the portal (#706) stay their owners'. The snapshot is in place, so a failure here is not one of the deploy.
     const mapping = (Array.isArray(result) ? result : []).map((r) => ({ ocid: Number(r?.ocid), ncid: Number(r?.ncid) })).filter((r) => r.ncid > 0);
-    await followDeployedChannels(req.app.locals.prisma as PrismaClient, getClient(req), parseInt(String(req.params.configId)), sid, mapping)
+    await followDeployedChannels(req.app.locals.prisma as PrismaClient, getClient(req), Number.parseInt(String(req.params.configId)), sid, mapping)
       .catch((err) => console.warn(`[Portal] The own channels on ${String(req.params.configId)}/${sid} could not be found again after the snapshot: ${tsText(err)}`));
     res.json(result);
   } catch (err) { next(err); }
@@ -209,14 +209,14 @@ virtualServerRoutes.post('/:sid/snapshot/deploy', requireRole('admin'), async (r
 
 // The backups that hold a snapshot of this virtual server: what the compare page offers next to a file.
 virtualServerRoutes.get('/:sid/snapshot/compare-sources', requireRole('admin'), (req: Request, res: Response) => {
-  const sources: SnapshotBackupSource[] = backupsWithSnapshot(parseInt(String(req.params.configId)), parseInt(String(req.params.sid)));
+  const sources: SnapshotBackupSource[] = backupsWithSnapshot(Number.parseInt(String(req.params.configId)), Number.parseInt(String(req.params.sid)));
   res.json(sources);
 });
 
 /** One side of a comparison, or what a migration takes over: read, and never stored. */
 async function readSource(req: Request, source: SnapshotCompareSource | undefined, side: string): Promise<ParsedSnapshot> {
-  const configId = parseInt(String(req.params.configId));
-  const sid = parseInt(String(req.params.sid));
+  const configId = Number.parseInt(String(req.params.configId));
+  const sid = Number.parseInt(String(req.params.sid));
   const live = async (client: WebQueryClient, id: number) => {
     const result = await client.execute(id, 'serversnapshotcreate');
     return readSnapshot((Array.isArray(result) ? result[0] : result) ?? {});
@@ -267,8 +267,8 @@ const restoreLog = (outcomes: SnapshotRestoreOutcome[]) => outcomes.map((o): Bul
 // Read-only: marked as dryRun so the change log leaves it out.
 virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotCompareRequest>;
     res.locals.dryRun = true;
     const [before, after] = await Promise.all([readSource(req, body.source, 'before'), readSource(req, body.against ?? { type: 'live' }, 'after')]);
@@ -283,8 +283,8 @@ virtualServerRoutes.post('/:sid/snapshot/compare', requireRole('admin'), async (
 // first, then channels (whose permissions may name a group).
 virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const body = (req.body ?? {}) as Partial<SnapshotRestoreRequest>;
     if (body.dryRun === true) res.locals.dryRun = true;
     const source = body.source;
@@ -474,8 +474,8 @@ virtualServerRoutes.delete('/:sid/snapshot/restored-ids', requireRole('admin'), 
 // here, and what cannot be switched is skipped and said so.
 virtualServerRoutes.post('/:sid/snapshot/switch-references', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const items = (req.body as Partial<SnapshotSwitchRequest> | undefined)?.items;
     if (!Array.isArray(items) || items.length === 0 || items.length > BULK_MAX
       || !items.every((i) => ['serverGroup', 'channelGroup', 'channel'].includes(i?.kind) && Number.isInteger(i.oldId) && i.oldId > 0
@@ -499,7 +499,7 @@ virtualServerRoutes.post('/:sid/snapshot/switch-references', requireRole('admin'
 
 virtualServerRoutes.get('/:sid/connection-info', requirePermission('vserver.edit'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(sid, 'serverrequestconnectioninfo');
     res.json(result);
   } catch (err) { next(err); }
@@ -510,7 +510,7 @@ virtualServerRoutes.get('/:sid/connection-info', requirePermission('vserver.edit
 // existing Danger Zone confirmation pattern on the frontend.
 virtualServerRoutes.post('/:sid/permission-reset', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const sid = parseInt(String(req.params.sid));
+    const sid = Number.parseInt(String(req.params.sid));
     const result = await getClient(req).execute(sid, 'permreset');
     res.json(result);
   } catch (err) { next(err); }

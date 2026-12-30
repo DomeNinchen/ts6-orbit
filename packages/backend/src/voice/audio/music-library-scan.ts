@@ -29,7 +29,7 @@ export function getAudioDuration(filePath: string): Promise<number> {
       if (code !== 0) return reject(new Error('ffprobe failed'));
       try {
         const parsed = JSON.parse(output);
-        resolve(parseFloat(parsed.format.duration) || 0);
+        resolve(Number.parseFloat(parsed.format.duration) || 0);
       } catch {
         reject(new Error('Failed to parse ffprobe output'));
       }

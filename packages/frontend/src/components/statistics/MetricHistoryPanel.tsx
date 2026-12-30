@@ -138,7 +138,7 @@ function PingKpis({ data, tz, locale }: { data: PingHistoryResponse; tz: History
         />
         <Kpi
           label={t('pages.serverStats.history.ping.kpi.timeouts')}
-          value={stats.timeoutShare !== null ? `${parseFloat(stats.timeoutShare.toFixed(1))} %` : DASH}
+          value={stats.timeoutShare !== null ? `${Number.parseFloat(stats.timeoutShare.toFixed(1))} %` : DASH}
           sub={t('pages.serverStats.history.ping.kpi.timeoutsCount', { count: stats.timeouts })}
           subClassName={stats.timeouts > 0 ? 'text-destructive' : undefined}
         />
@@ -152,7 +152,7 @@ function PingKpis({ data, tz, locale }: { data: PingHistoryResponse; tz: History
   );
 }
 
-const formatPercent = (value: number) => `${parseFloat(value.toFixed(2))} %`;
+const formatPercent = (value: number) => `${Number.parseFloat(value.toFixed(2))} %`;
 
 function QualityKpis({ data, tz, locale }: { data: QualityHistoryResponse; tz: HistoryTimeZone; locale: string }) {
   const { t } = useTranslation();

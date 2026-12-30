@@ -117,7 +117,7 @@ export async function getBotLogSettings(prisma: PrismaClient): Promise<BotLogSet
   const retention = Number(stored.get(KEY_RETENTION));
   const maxRows = Number(stored.get(KEY_MAX_ROWS));
   const maxConcurrent = Number(stored.get(KEY_MAX_CONCURRENT));
-  const maxRuntime = stored.has(KEY_MAX_RUNTIME) ? Number(stored.get(KEY_MAX_RUNTIME)) : NaN;
+  const maxRuntime = stored.has(KEY_MAX_RUNTIME) ? Number(stored.get(KEY_MAX_RUNTIME)) : Number.NaN;
   const recordingPoll = Number(stored.get(KEY_RECORDING_POLL));
   const versionsKept = Number(stored.get(KEY_VERSIONS_KEPT));
   return {

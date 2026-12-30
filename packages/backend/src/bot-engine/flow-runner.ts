@@ -1253,7 +1253,7 @@ export class FlowRunner {
    */
   private async executeSupportEnqueue(data: SupportEnqueueActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     const skip = (why: string) => { throw new NothingDone(`Not queued: ${why}`); };
-    const queueId = parseInt(await ctx.resolveTemplate(String(data.queueId ?? '')), 10);
+    const queueId = Number.parseInt(await ctx.resolveTemplate(String(data.queueId ?? '')), 10);
     const queue = Number.isInteger(queueId)
       ? await this.prisma.supportQueue.findFirst({ where: { id: queueId, serverConfigId: ctx.configId, sid: ctx.sid } })
       : null;
@@ -1636,7 +1636,7 @@ export class FlowRunner {
       // Skip clients sitting in an exempt channel (e.g. a lobby/waiting room)
       if (exemptChannelIds.length > 0 && exemptChannelIds.includes(String(cl.cid))) continue;
       // Check idle time
-      const idleMs = parseInt(cl.client_idle_time) || 0;
+      const idleMs = Number.parseInt(cl.client_idle_time) || 0;
       if (idleMs / 1000 < thresholdSec) continue;
       // Check exempt groups
       if (exemptIds.length > 0 && cl.client_servergroups) {
@@ -1670,7 +1670,7 @@ export class FlowRunner {
     const refused: string[] = [];
     for (const cl of clients) {
       if (String(cl.client_type) === '1') continue;
-      const idleMs = parseInt(cl.client_idle_time) || 0;
+      const idleMs = Number.parseInt(cl.client_idle_time) || 0;
       if (idleMs / 1000 < thresholdSec) continue;
       if (exemptIds.length > 0 && cl.client_servergroups) {
         const clientGroups = String(cl.client_servergroups).split(',');
@@ -1770,7 +1770,7 @@ export class FlowRunner {
       if (mode === 'firstConnectionAge') {
         // Time since this client's TS database record was first created,
         // regardless of how much of it was actually spent online.
-        const createdUnix = parseInt(cl.client_created) || 0;
+        const createdUnix = Number.parseInt(cl.client_created) || 0;
         if (!createdUnix) continue;
         totalHours = (Date.now() / 1000 - createdUnix) / 3600;
       } else {
@@ -1783,7 +1783,7 @@ export class FlowRunner {
         try {
           const info = await client.execute(ctx.sid, 'clientinfo', { clid: String(cl.clid) });
           const infoObj = Array.isArray(info) ? info[0] : info;
-          connectionTime = (parseInt(infoObj?.connection_connected_time) || 0) / 1000;
+          connectionTime = (Number.parseInt(infoObj?.connection_connected_time) || 0) / 1000;
         } catch (err: any) {
           rethrowStop(err);
           console.warn(`[BotEngine] Rank Check: clientinfo failed for clid=${cl.clid} (cldbid=${cldbid}): ${err.message}`);
@@ -1800,8 +1800,8 @@ export class FlowRunner {
         // is new elapsed time.
         const varName = `onlinetime_${cldbid}`;
         const lastSessionVarName = `onlinetime_${cldbid}_lastsession`;
-        const storedSeconds = parseFloat(await ctx.storedVariable(varName)) || 0;
-        const lastSessionSeconds = parseFloat(await ctx.storedVariable(lastSessionVarName)) || 0;
+        const storedSeconds = Number.parseFloat(await ctx.storedVariable(varName)) || 0;
+        const lastSessionSeconds = Number.parseFloat(await ctx.storedVariable(lastSessionVarName)) || 0;
         const delta = connectionTime < lastSessionSeconds ? connectionTime : connectionTime - lastSessionSeconds;
         const totalSeconds = storedSeconds + Math.max(0, delta);
         await ctx.setVariable(varName, String(totalSeconds));
@@ -1855,7 +1855,7 @@ export class FlowRunner {
     for (const ch of channels) {
       const cid = String(ch.cid);
       const pid = String(ch.pid);
-      const totalClients = parseInt(ch.total_clients) || 0;
+      const totalClients = Number.parseInt(ch.total_clients) || 0;
 
       if (pid !== parentCid) continue;
       if (protectedSet.has(cid)) continue;
@@ -1883,7 +1883,7 @@ export class FlowRunner {
     }
     if (data.channelPassword) params.channelPassword = MASKED_VALUE;
     ctx.trace!.effect({ kind: 'voice', action: actionType, params });
-    if (actionType !== 'voiceTts' && !parseInt(params.botId)) throw new Error(`${actionType}: botId is required`);
+    if (actionType !== 'voiceTts' && !Number.parseInt(params.botId)) throw new Error(`${actionType}: botId is required`);
   }
 
   private getVoiceBotManager(): VoiceBotManager {
@@ -1898,9 +1898,9 @@ export class FlowRunner {
   }
 
   private async executeVoicePlay(data: any, ctx: ExecutionContext): Promise<void> {
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Play: botId is required');
-    const idOf = async (value: unknown) => (value ? parseInt(await ctx.resolveTemplate(String(value))) || 0 : 0);
+    const idOf = async (value: unknown) => (value ? Number.parseInt(await ctx.resolveTemplate(String(value))) || 0 : 0);
     // "switch": a music schedule entry - replaces the previous entry's tracks, keeps requests
     const switchMode = data.mode === 'switch';
     const bot = this.getVoiceBotManager().getBot(botId);
@@ -1965,14 +1965,14 @@ export class FlowRunner {
 
   private async executeVoiceStop(data: any, ctx: ExecutionContext): Promise<void> {
     const mgr = this.getVoiceBotManager();
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Stop: botId is required');
     await mgr.stopBot(botId);
   }
 
   private async executeVoiceJoinChannel(data: any, ctx: ExecutionContext): Promise<void> {
     const mgr = this.getVoiceBotManager();
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     const channelId = await ctx.resolveTemplate(data.channelId);
     const channelPassword = data.channelPassword ? await ctx.resolveTemplate(data.channelPassword) : undefined;
     if (!botId) throw new Error('Voice Join: botId is required');
@@ -1990,21 +1990,21 @@ export class FlowRunner {
 
   private async executeVoiceLeaveChannel(data: any, ctx: ExecutionContext): Promise<void> {
     const mgr = this.getVoiceBotManager();
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Leave: botId is required');
     await mgr.stopBot(botId);
   }
 
   private async executeVoiceVolume(data: any, ctx: ExecutionContext): Promise<void> {
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
-    const volume = parseInt(await ctx.resolveTemplate(data.volume));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
+    const volume = Number.parseInt(await ctx.resolveTemplate(data.volume));
     if (!botId) throw new Error('Voice Volume: botId is required');
     const bot = this.botFor(botId, 'Voice Volume');
     bot.setVolume(Math.max(0, Math.min(100, volume || 50)));
   }
 
   private async executeVoicePauseResume(data: any, ctx: ExecutionContext): Promise<void> {
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice PauseResume: botId is required');
     const bot = this.botFor(botId, 'Voice PauseResume');
     const action = data.action || 'toggle';
@@ -2019,7 +2019,7 @@ export class FlowRunner {
   }
 
   private async executeVoiceSkip(data: any, ctx: ExecutionContext): Promise<void> {
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Skip: botId is required');
     const bot = this.botFor(botId, 'Voice Skip');
     if (data.direction === 'previous') {
@@ -2030,8 +2030,8 @@ export class FlowRunner {
   }
 
   private async executeVoiceSeek(data: any, ctx: ExecutionContext): Promise<void> {
-    const botId = parseInt(await ctx.resolveTemplate(data.botId));
-    const position = parseInt(await ctx.resolveTemplate(data.position));
+    const botId = Number.parseInt(await ctx.resolveTemplate(data.botId));
+    const position = Number.parseInt(await ctx.resolveTemplate(data.position));
     if (!botId) throw new Error('Voice Seek: botId is required');
     const bot = this.botFor(botId, 'Voice Seek');
     bot.seek(position || 0);
@@ -2386,7 +2386,7 @@ export class FlowRunner {
         const cid = String(ch.cid);
         // The flow's own query client sitting in it does not make a channel busy.
         const own = who && String(who.client_channel_id) === cid ? 1 : 0;
-        pool.set(Number(m[1]), { cid, clients: Math.max(0, (parseInt(ch.total_clients) || 0) - own) });
+        pool.set(Number(m[1]), { cid, clients: Math.max(0, (Number.parseInt(ch.total_clients) || 0) - own) });
       }
       let free = [...pool.values()].filter((c) => c.clients === 0).length;
 

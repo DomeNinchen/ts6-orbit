@@ -46,7 +46,7 @@ function fetchIcySingle(streamUrl: string, timeoutMs: number): Promise<IcyResult
     if (!url || !['http:', 'https:'].includes(url.protocol)) return resolve({ title: null });
     const isHttps = url.protocol === 'https:';
     const host = url.hostname;
-    const port = parseInt(url.port) || (isHttps ? 443 : 80);
+    const port = Number.parseInt(url.port) || (isHttps ? 443 : 80);
     const path = url.pathname + url.search;
 
     // Build raw HTTP request
@@ -109,7 +109,7 @@ function fetchIcySingle(streamUrl: string, timeoutMs: number): Promise<IcyResult
         if (!metaIntMatch) {
           return done({ title: null }); // No ICY metadata support
         }
-        metaInt = parseInt(metaIntMatch[1]);
+        metaInt = Number.parseInt(metaIntMatch[1]);
         if (!metaInt || metaInt <= 0) {
           return done({ title: null });
         }

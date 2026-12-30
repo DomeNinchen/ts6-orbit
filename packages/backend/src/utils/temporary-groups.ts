@@ -263,7 +263,7 @@ export function isValidTempGroupRetention(value: unknown): value is number {
 
 export async function getTempGroupRetentionDays(prisma: PrismaClient): Promise<number> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY_RETENTION } });
-  const value = row ? Number(row.value) : NaN;
+  const value = row ? Number(row.value) : Number.NaN;
   return isValidTempGroupRetention(value) ? value : TEMP_GROUP_RETENTION_DEFAULT_DAYS;
 }
 

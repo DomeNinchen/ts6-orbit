@@ -83,8 +83,8 @@ function parseChannelId(value: unknown, label: string): number {
 function scopeOf(req: Request): RepositoryScope {
   return {
     app: req.app,
-    configId: parseInt(String(req.params.configId), 10),
-    sid: parseInt(String(req.params.sid), 10),
+    configId: Number.parseInt(String(req.params.configId), 10),
+    sid: Number.parseInt(String(req.params.sid), 10),
     cid: parseChannelId(req.params.cid, 'channel ID'),
   };
 }

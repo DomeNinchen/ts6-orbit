@@ -349,13 +349,13 @@ export default function Console() {
 
     let target: number | null = null;
     if (bare) target = Number(bare[1]);
-    else if (block.sid !== undefined) target = /^\d+$/.test(block.sid) ? Number(block.sid) : NaN;
+    else if (block.sid !== undefined) target = /^\d+$/.test(block.sid) ? Number(block.sid) : Number.NaN;
     else if (block.port !== undefined && configId) {
       const answer = await consoleApi
         .execute(configId, { sid: 0, line: `serveridgetbyport virtualserver_port=${block.port.replace(/\D/g, '')}` })
         .catch(() => null);
       const found = answer?.records[0];
-      target = Number(found?.server_id ?? found?.sid ?? found?.virtualserver_id ?? NaN);
+      target = Number(found?.server_id ?? found?.sid ?? found?.virtualserver_id ?? Number.NaN);
     }
 
     if (target === null || !Number.isInteger(target)) {

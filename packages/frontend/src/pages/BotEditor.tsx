@@ -826,7 +826,7 @@ export default function BotEditor() {
   const { t } = useTranslation();
   const { botId } = useParams();
   const navigate = useNavigate();
-  const { data: bot, isLoading, error } = useBot(botId ? parseInt(botId) : null);
+  const { data: bot, isLoading, error } = useBot(botId ? Number.parseInt(botId) : null);
   const updateBot = useUpdateBot();
   // What this flow's server connection can do: event and command triggers arrive over SSH, and every
   // action that talks to TeamSpeak goes through WebQuery (voice, HTTP, log, delay, variable and loop nodes do not).
@@ -954,7 +954,7 @@ export default function BotEditor() {
   const handleSave = (confirmDeletes?: boolean) => {
     if (!botId) return;
     updateBot.mutate({
-      id: parseInt(botId),
+      id: Number.parseInt(botId),
       data: { name: botName, strictVariables, flowData: { nodes, edges, ...(template ? { template } : {}) }, ...(confirmDeletes && { confirmDeletes }) },
     }, {
       onSuccess: (res: any) => {
@@ -1996,7 +1996,7 @@ export default function BotEditor() {
                     <div className="space-y-2">
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionBan.durationLabel')}</Label>
-                        <Input type="number" className="h-7 text-xs mt-1 font-mono-data" placeholder="3600" value={selectedNodeData.config.time || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, time: parseInt(e.target.value) || 0 } } : n))} />
+                        <Input type="number" className="h-7 text-xs mt-1 font-mono-data" placeholder="3600" value={selectedNodeData.config.time || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, time: Number.parseInt(e.target.value) || 0 } } : n))} />
                       </div>
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.reasonLabel')}</Label>
@@ -2853,7 +2853,7 @@ export default function BotEditor() {
                   {selectedNodeData.type === 'delay' && (
                     <div>
                       <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.delay.delayLabel')}</Label>
-                      <Input type="number" className="h-7 text-xs mt-1 font-mono-data" placeholder="5000" value={selectedNodeData.config.delayMs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, delayMs: parseInt(e.target.value) || 0 } } : n))} />
+                      <Input type="number" className="h-7 text-xs mt-1 font-mono-data" placeholder="5000" value={selectedNodeData.config.delayMs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, delayMs: Number.parseInt(e.target.value) || 0 } } : n))} />
                     </div>
                   )}
 
@@ -3270,15 +3270,15 @@ export default function BotEditor() {
         )}
 
         {showExecutions && botId && (
-          <ExecutionsPanel key={botId} botId={parseInt(botId)} onClose={() => setShowExecutions(false)} />
+          <ExecutionsPanel key={botId} botId={Number.parseInt(botId)} onClose={() => setShowExecutions(false)} />
         )}
         {showVersions && botId && (
-          <VersionsPanel key={botId} botId={parseInt(botId)} onClose={() => setShowVersions(false)} />
+          <VersionsPanel key={botId} botId={Number.parseInt(botId)} onClose={() => setShowVersions(false)} />
         )}
         {showTest && botId && (
           <TestPanel
             key={botId}
-            botId={parseInt(botId)}
+            botId={Number.parseInt(botId)}
             nodes={nodes}
             edges={edges}
             template={template}

@@ -7,9 +7,9 @@ export const banRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 // The ban list carries addresses, UIDs and reasons. The Bans page is admin-only
 // in the UI, so the whole router is - reads included.

@@ -6,9 +6,9 @@ export const logRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 // The server log carries client addresses and the actions of every admin. The
 // Server Logs page is admin-only in the UI, so the whole router is - reads included.

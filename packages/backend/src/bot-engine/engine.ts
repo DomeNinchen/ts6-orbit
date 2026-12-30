@@ -733,7 +733,7 @@ export class BotEngine {
       for (const t of flow.triggerNodes) {
         const td: any = t.data;
         if (td?.triggerType === 'command' && td.channelId) {
-          const n = parseInt(String(td.channelId), 10);
+          const n = Number.parseInt(String(td.channelId), 10);
           if (Number.isFinite(n) && n > 0) ids.add(n);
         }
       }

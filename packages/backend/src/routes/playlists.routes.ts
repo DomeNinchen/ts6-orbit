@@ -26,7 +26,7 @@ async function assertPlaylistAccess(req: Request, prisma: any, playlist: { music
 playlistRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const musicBotId = req.query.musicBotId ? parseInt(String(req.query.musicBotId)) : undefined;
+    const musicBotId = req.query.musicBotId ? Number.parseInt(String(req.query.musicBotId)) : undefined;
     if (musicBotId !== undefined) await assertPlaylistAccess(req, prisma, { musicBotId });
     const candidates = await prisma.playlist.findMany({
       where: {
@@ -60,8 +60,8 @@ playlistRoutes.get('/', async (req: Request, res: Response, next) => {
 playlistRoutes.param('id', async (req: Request, res: Response, next, idParam) => {
   try {
     if (req.user!.role === 'admin') return next();
-    const id = parseInt(idParam);
-    if (isNaN(id)) return next(new AppError(400, 'Invalid playlist id'));
+    const id = Number.parseInt(idParam);
+    if (Number.isNaN(id)) return next(new AppError(400, 'Invalid playlist id'));
     const prisma = req.app.locals.prisma;
     const playlist = await prisma.playlist.findUnique({ where: { id }, select: { musicBotId: true } });
     if (!playlist) return next(new AppError(404, 'Playlist not found'));
@@ -74,7 +74,7 @@ playlistRoutes.param('id', async (req: Request, res: Response, next, idParam) =>
 playlistRoutes.get('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const playlist = await prisma.playlist.findUnique({
       where: { id },
       include: {
@@ -113,7 +113,7 @@ playlistRoutes.post('/', async (req: Request, res: Response, next) => {
     const prisma = req.app.locals.prisma;
     const { name, musicBotId } = req.body;
     if (!name) throw new AppError(400, 'name is required');
-    const parsedMusicBotId = musicBotId ? parseInt(musicBotId) : null;
+    const parsedMusicBotId = musicBotId ? Number.parseInt(musicBotId) : null;
     if (parsedMusicBotId != null) await assertPlaylistAccess(req, prisma, { musicBotId: parsedMusicBotId });
 
     const playlist = await prisma.playlist.create({
@@ -131,9 +131,9 @@ playlistRoutes.post('/', async (req: Request, res: Response, next) => {
 playlistRoutes.put('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { name, musicBotId } = req.body;
-    const parsedMusicBotId = musicBotId !== undefined ? (musicBotId ? parseInt(musicBotId) : null) : undefined;
+    const parsedMusicBotId = musicBotId !== undefined ? (musicBotId ? Number.parseInt(musicBotId) : null) : undefined;
     if (parsedMusicBotId != null) await assertPlaylistAccess(req, prisma, { musicBotId: parsedMusicBotId }); // reassigning to a bot they also need access to
 
     await prisma.playlist.update({
@@ -152,7 +152,7 @@ playlistRoutes.put('/:id', async (req: Request, res: Response, next) => {
 playlistRoutes.delete('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    await prisma.playlist.delete({ where: { id: parseInt(req.params.id as string) } });
+    await prisma.playlist.delete({ where: { id: Number.parseInt(req.params.id as string) } });
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -161,13 +161,13 @@ playlistRoutes.delete('/:id', async (req: Request, res: Response, next) => {
 playlistRoutes.post('/:id/songs', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const playlistId = parseInt(req.params.id as string);
+    const playlistId = Number.parseInt(req.params.id as string);
     const { songId } = req.body;
     if (!songId) throw new AppError(400, 'songId is required');
     // A non-admin may only add songs from server connections they have access to
     if (req.user!.role !== 'admin') {
       const song = await prisma.song.findFirst({
-        where: { id: parseInt(songId), serverConfig: { userAccess: { some: { userId: req.user!.id } } } },
+        where: { id: Number.parseInt(songId), serverConfig: { userAccess: { some: { userId: req.user!.id } } } },
         select: { id: true },
       });
       if (!song) throw new AppError(404, 'Song not found');
@@ -183,7 +183,7 @@ playlistRoutes.post('/:id/songs', async (req: Request, res: Response, next) => {
     await prisma.playlistSong.create({
       data: {
         playlistId,
-        songId: parseInt(songId),
+        songId: Number.parseInt(songId),
         position: nextPosition,
       },
     });
@@ -196,8 +196,8 @@ playlistRoutes.post('/:id/songs', async (req: Request, res: Response, next) => {
 playlistRoutes.delete('/:id/songs/:songId', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const playlistId = parseInt(req.params.id as string);
-    const songId = parseInt(req.params.songId as string);
+    const playlistId = Number.parseInt(req.params.id as string);
+    const songId = Number.parseInt(req.params.songId as string);
 
     await prisma.playlistSong.deleteMany({
       where: { playlistId, songId },
@@ -211,7 +211,7 @@ playlistRoutes.delete('/:id/songs/:songId', async (req: Request, res: Response, 
 playlistRoutes.put('/:id/songs/reorder', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const playlistId = parseInt(req.params.id as string);
+    const playlistId = Number.parseInt(req.params.id as string);
     const { songIds } = req.body;
     if (!Array.isArray(songIds)) throw new AppError(400, 'songIds array is required');
 

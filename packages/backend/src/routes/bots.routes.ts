@@ -105,7 +105,7 @@ botRoutes.get('/', async (req: Request, res: Response, next) => {
 botRoutes.get('/:botId', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+    const bot = await prisma.botFlow.findUnique({ where: { id: Number.parseInt(String(req.params.botId)) } });
     if (!bot) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
     // A subflow says which flows use it (his "Aufgerufen von").
@@ -126,11 +126,11 @@ botRoutes.post('/', requirePermission('bots.manage'), async (req: Request, res: 
     const { name, description, serverConfigId, virtualServerId, flowData, kind } = req.body;
     if (kind !== undefined && kind !== 'flow' && kind !== 'subflow') throw new AppError(400, 'kind must be flow or subflow');
 
-    const parsedConfigId = parseInt(serverConfigId);
-    if (!name || isNaN(parsedConfigId)) {
+    const parsedConfigId = Number.parseInt(serverConfigId);
+    if (!name || Number.isNaN(parsedConfigId)) {
       return res.status(400).json({ error: 'Name and valid serverConfigId are required' });
     }
-    const parsedSid = parseInt(virtualServerId) || 1;
+    const parsedSid = Number.parseInt(virtualServerId) || 1;
     await assertServerAccess(req, prisma, parsedConfigId, parsedSid);
 
     // Verify server config exists
@@ -167,7 +167,7 @@ botRoutes.put('/:botId', requirePermission('bots.manage'), (req: Request, res: R
 async function updateFlow(req: Request, res: Response, next: (err?: unknown) => void, restore?: { versionId: number }) {
   try {
     const prisma = req.app.locals.prisma;
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
@@ -195,8 +195,8 @@ async function updateFlow(req: Request, res: Response, next: (err?: unknown) => 
         approvalRevoked = true;
       }
     }
-    if (req.body.serverConfigId !== undefined) data.serverConfigId = parseInt(req.body.serverConfigId);
-    if (req.body.virtualServerId !== undefined) data.virtualServerId = parseInt(req.body.virtualServerId);
+    if (req.body.serverConfigId !== undefined) data.serverConfigId = Number.parseInt(req.body.serverConfigId);
+    if (req.body.virtualServerId !== undefined) data.virtualServerId = Number.parseInt(req.body.virtualServerId);
     const configId = data.serverConfigId ?? existing.serverConfigId;
     const sid = data.virtualServerId ?? existing.virtualServerId;
     const moved = configId !== existing.serverConfigId || sid !== existing.virtualServerId;
@@ -262,11 +262,11 @@ async function updateFlow(req: Request, res: Response, next: (err?: unknown) => 
 /** The flow (404 if gone, 403 without access) and, when asked for, one of its versions (404 if pruned or another flow's). */
 async function flowAndVersion(req: Request): Promise<{ bot: any; version: any }> {
   const prisma = req.app.locals.prisma;
-  const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+  const bot = await prisma.botFlow.findUnique({ where: { id: Number.parseInt(String(req.params.botId)) } });
   if (!bot) throw new AppError(404, 'Bot flow not found');
   await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
   if (req.params.versionId === undefined) return { bot, version: null };
-  const version = await prisma.botFlowVersion.findUnique({ where: { id: parseInt(String(req.params.versionId)) || 0 } });
+  const version = await prisma.botFlowVersion.findUnique({ where: { id: Number.parseInt(String(req.params.versionId)) || 0 } });
   if (!version || version.flowId !== bot.id) throw new AppError(404, 'Version not found');
   return { bot, version };
 }
@@ -313,7 +313,7 @@ botRoutes.post('/:botId/versions/:versionId/restore', requirePermission('bots.ma
 botRoutes.delete('/:botId', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
@@ -334,7 +334,7 @@ botRoutes.delete('/:botId', requirePermission('bots.manage'), async (req: Reques
 botRoutes.post('/:botId/enable', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
@@ -375,7 +375,7 @@ botRoutes.post('/:botId/enable', requirePermission('bots.manage'), async (req: R
 botRoutes.post('/:botId/approve', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
@@ -389,7 +389,7 @@ botRoutes.post('/:botId/approve', requireRole('admin'), async (req: Request, res
 botRoutes.post('/:botId/disable', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
@@ -407,7 +407,7 @@ botRoutes.post('/:botId/disable', requirePermission('bots.manage'), async (req: 
 botRoutes.get('/:botId/executions', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const flowId = parseInt(String(req.params.botId));
+    const flowId = Number.parseInt(String(req.params.botId));
     const flow = await prisma.botFlow.findUnique({ where: { id: flowId } });
     if (!flow) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, flow.serverConfigId, flow.virtualServerId);
@@ -433,14 +433,14 @@ botRoutes.get('/:botId/metrics', requirePermission('bots.manage'), async (req: R
 botRoutes.get('/:botId/executions/:execId/logs', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const flowId = parseInt(String(req.params.botId));
+    const flowId = Number.parseInt(String(req.params.botId));
     const flow = await prisma.botFlow.findUnique({ where: { id: flowId } });
     if (!flow) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, flow.serverConfigId, flow.virtualServerId);
 
     const logs = await prisma.botExecutionLog.findMany({
       // flowId too: the access check above is for this flow, so another flow's execution must not be readable through it.
-      where: { executionId: parseInt(String(req.params.execId)), execution: { flowId } },
+      where: { executionId: Number.parseInt(String(req.params.execId)), execution: { flowId } },
       orderBy: { timestamp: 'asc' },
     });
     res.json(logs);
@@ -452,7 +452,7 @@ async function flowAndEngine(req: Request): Promise<{ flowId: number; execId: nu
   const { bot } = await flowAndVersion(req);
   const engine = req.app.locals.botEngine as BotEngine | undefined;
   if (!engine) throw new AppError(503, 'Bot engine not running');
-  return { flowId: bot.id, execId: parseInt(String(req.params.execId)) || 0, engine };
+  return { flowId: bot.id, execId: Number.parseInt(String(req.params.execId)) || 0, engine };
 }
 
 // Cancels an execution that has not ended (#701): nothing new starts, a TeamSpeak command already sent is not taken back.
@@ -481,7 +481,7 @@ botRoutes.post('/:botId/executions/:execId/rerun', requirePermission('bots.manag
 botRoutes.get('/:botId/export', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+    const bot = await prisma.botFlow.findUnique({ where: { id: Number.parseInt(String(req.params.botId)) } });
     if (!bot) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
     const { template, warnings } = await flowAsTemplate(prisma, bot);
@@ -554,13 +554,13 @@ async function unassignedSecrets(prisma: any, configId: number, sid: number, flo
 botRoutes.post('/:botId/duplicate', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const source = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+    const source = await prisma.botFlow.findUnique({ where: { id: Number.parseInt(String(req.params.botId)) } });
     if (!source) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, source.serverConfigId, source.virtualServerId);
 
     const { values = {}, name, secretMap = {}, serverConfigId, virtualServerId } = req.body ?? {};
-    const configId = serverConfigId === undefined ? source.serverConfigId : parseInt(serverConfigId);
-    const sid = virtualServerId === undefined ? source.virtualServerId : parseInt(virtualServerId);
+    const configId = serverConfigId === undefined ? source.serverConfigId : Number.parseInt(serverConfigId);
+    const sid = virtualServerId === undefined ? source.virtualServerId : Number.parseInt(virtualServerId);
     if (!Number.isInteger(configId) || !Number.isInteger(sid) || sid < 1) throw new AppError(400, 'A valid serverConfigId and virtualServerId are required');
     if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'A name is required');
     if (typeof values !== 'object' || values === null || Array.isArray(values) || Object.values(values).some((v) => typeof v !== 'string')) {
@@ -617,10 +617,10 @@ async function readImportRequest(req: Request, res: Response): Promise<{ templat
   if (typeof file !== 'string') throw new AppError(400, 'file must be the template file content');
   const check = parseFlowTemplate(file);
   if (!check.ok) { res.status(400).json({ error: 'The template file is not valid', details: check.errors }); return null; }
-  const configId = parseInt(serverConfigId);
-  if (isNaN(configId)) throw new AppError(400, 'A valid serverConfigId is required');
+  const configId = Number.parseInt(serverConfigId);
+  if (Number.isNaN(configId)) throw new AppError(400, 'A valid serverConfigId is required');
   if (!(await req.app.locals.prisma.tsServerConfig.findUnique({ where: { id: configId } }))) throw new AppError(400, `Server config ${configId} does not exist`);
-  return { template: check.template, configId, sid: parseInt(virtualServerId) || 1 };
+  return { template: check.template, configId, sid: Number.parseInt(virtualServerId) || 1 };
 }
 
 // Before an import: flows on this server that came from an earlier version of the same
@@ -700,7 +700,7 @@ botRoutes.post('/import', requireRole('admin'), async (req: Request, res: Respon
 botRoutes.post('/:botId/test',requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const flow = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+    const flow = await prisma.botFlow.findUnique({ where: { id: Number.parseInt(String(req.params.botId)) } });
     if (!flow) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, flow.serverConfigId, flow.virtualServerId);
     const engine = req.app.locals.botEngine;

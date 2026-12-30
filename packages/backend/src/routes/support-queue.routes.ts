@@ -43,8 +43,8 @@ function scope(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
     pool: req.app.locals.connectionPool as ConnectionPool,
-    serverConfigId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 
@@ -105,9 +105,9 @@ supportQueueRoutes.get('/queues', requirePermission('server.view'), async (req: 
 async function history(req: Request, res: Response, next: (err?: unknown) => void) {
   try {
     const { prisma, serverConfigId, sid } = scope(req);
-    const days = req.query.days === undefined ? null : parseInt(String(req.query.days));
+    const days = req.query.days === undefined ? null : Number.parseInt(String(req.query.days));
     if (days !== null && !(days >= 1 && days <= SUPPORT_RETENTION_MAX_DAYS)) throw new AppError(400, `days must be 1 to ${SUPPORT_RETENTION_MAX_DAYS}`);
-    const limit = days !== null ? STATS_MAX : Math.min(Math.max(parseInt(String(req.query.limit ?? '100')) || 100, 1), HISTORY_MAX);
+    const limit = days !== null ? STATS_MAX : Math.min(Math.max(Number.parseInt(String(req.query.limit ?? '100')) || 100, 1), HISTORY_MAX);
     const where = {
       ...(req.params.queueId !== undefined ? { queueId: (await queueOf(req)).id } : { queue: { serverConfigId, sid } }),
       state: { notIn: OPEN },

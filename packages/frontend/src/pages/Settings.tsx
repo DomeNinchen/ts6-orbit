@@ -678,7 +678,7 @@ function ConnectionsTab() {
     // A blank key field means "leave the key as it is" (it is never sent back to
     // this form); removing it takes an explicit null, which the backend reads as
     // "this connection has no WebQuery access".
-    const payload = { ...fields, ...(removeApiKey ? { apiKey: null } : {}), webqueryPort: parseInt(form.webqueryPort), sshPort: parseInt(form.sshPort) };
+    const payload = { ...fields, ...(removeApiKey ? { apiKey: null } : {}), webqueryPort: Number.parseInt(form.webqueryPort), sshPort: Number.parseInt(form.sshPort) };
     if (editId) {
       updateServer.mutate({ id: editId, data: payload }, {
         onSuccess: () => { toast.success(t('pages.settings.connections.connectionUpdated')); setEditId(null); setShowAdd(false); resetForm(); },
@@ -849,10 +849,10 @@ function ConnectionsTab() {
                 run: () => serversApi.diagnoseValues({
                   configId: editId ?? undefined,
                   host: form.host,
-                  webqueryPort: parseInt(form.webqueryPort),
+                  webqueryPort: Number.parseInt(form.webqueryPort),
                   useHttps: form.useHttps,
                   apiKey: form.removeApiKey ? null : form.apiKey,
-                  sshPort: parseInt(form.sshPort),
+                  sshPort: Number.parseInt(form.sshPort),
                   sshUsername: form.sshUsername,
                   sshPassword: form.sshPassword,
                 }),

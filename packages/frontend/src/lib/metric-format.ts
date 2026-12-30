@@ -4,7 +4,7 @@ import { formatBytes } from '@/lib/utils';
 export const formatRate = (bytesPerSecond: number): string => `${formatBytes(bytesPerSecond)}/s`;
 
 /** One decimal for the small numbers, none from 100 up: "4.5 ms", "86 ms". */
-export const formatMillis = (ms: number): string => `${ms >= 100 ? Math.round(ms) : parseFloat(ms.toFixed(1))} ms`;
+export const formatMillis = (ms: number): string => `${ms >= 100 ? Math.round(ms) : Number.parseFloat(ms.toFixed(1))} ms`;
 
 /** The next of 1, 2, 5 times a power of ten at or above `raw` - the step a human would put between two axis ticks. */
 function niceStep(raw: number): number {
@@ -38,7 +38,7 @@ const RATE_UNITS = [
 const NBSP = ' ';
 
 /** An axis label for a millisecond value: "300 ms". */
-export const formatMillisTick = (ms: number): string => `${parseFloat(ms.toFixed(2))}${NBSP}ms`;
+export const formatMillisTick = (ms: number): string => `${Number.parseFloat(ms.toFixed(2))}${NBSP}ms`;
 
 export interface RateScale extends NiceScale {
   /** Writes a tick value in the one unit the whole axis uses, so the ticks read 0, 0.5, 1, 1.5 KB/s instead of 512 B, 1 KB, 1.5 KB. */
@@ -60,6 +60,6 @@ export function rateScale(highest: number): RateScale {
   return {
     ticks: scale.ticks.map((tick) => tick * size),
     max: scale.max * size,
-    format: (bytesPerSecond) => `${parseFloat((bytesPerSecond / size).toFixed(2))}${NBSP}${label}`,
+    format: (bytesPerSecond) => `${Number.parseFloat((bytesPerSecond / size).toFixed(2))}${NBSP}${label}`,
   };
 }

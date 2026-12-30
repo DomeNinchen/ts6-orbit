@@ -20,7 +20,7 @@ function usePlaceholderMarquee(el: React.RefObject<HTMLInputElement | null>, pla
       measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       // not from clientWidth: Firefox and newer Chrome already leave the padding of an input out of it
       const edges = [cs.borderLeftWidth, cs.borderRightWidth, cs.paddingLeft, cs.paddingRight];
-      const room = input.offsetWidth - edges.reduce((sum, edge) => sum + parseFloat(edge), 0);
+      const room = input.offsetWidth - edges.reduce((sum, edge) => sum + Number.parseFloat(edge), 0);
       const shift = Math.ceil(measureCtx.measureText(placeholder).width - room);
       if (shift > 1) {
         // one step is one device pixel: letters are snapped to that grid one by one, so any other step shakes them

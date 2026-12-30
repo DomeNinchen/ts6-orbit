@@ -12,7 +12,7 @@ import { mayRole } from '../utils/role-table.js';
 /** Taking a bulk action back (R9 stage 4), mounted at .../bulk-undo. Open to every role at the mount: which right it takes depends on the action. */
 export const bulkUndoRoutes: Router = Router({ mergeParams: true });
 
-const scope = (req: Request) => ({ serverConfigId: parseInt(String(req.params.configId)), sid: parseInt(String(req.params.sid)) });
+const scope = (req: Request) => ({ serverConfigId: Number.parseInt(String(req.params.configId)), sid: Number.parseInt(String(req.params.sid)) });
 const permissionFor = (undo: BulkUndo) => UNDO_PERMISSION[undo.action as BulkUndoAction];
 
 // GET / - the caller's own bulk actions of the last 24 hours, for users who cannot open the change log

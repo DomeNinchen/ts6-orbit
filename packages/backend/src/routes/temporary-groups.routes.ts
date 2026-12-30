@@ -27,8 +27,8 @@ function scope(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
     pool: req.app.locals.connectionPool as ConnectionPool,
-    serverConfigId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 
@@ -39,7 +39,7 @@ function expiryFrom(body: any, now: number): number {
     if (problem) throw new AppError(400, problem);
     return tempGroupExpiry(now, body.durationMs);
   }
-  const at = typeof body?.expiresAt === 'string' ? Date.parse(body.expiresAt) : NaN;
+  const at = typeof body?.expiresAt === 'string' ? Date.parse(body.expiresAt) : Number.NaN;
   if (Number.isNaN(at)) throw new AppError(400, 'Give durationMs or expiresAt (ISO 8601)');
   const problem = tempGroupDurationProblem(at - now);
   if (problem) throw new AppError(400, problem);

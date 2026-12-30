@@ -41,7 +41,7 @@ function editableRole(param: unknown): UserRole {
 }
 
 function customId(param: unknown): number {
-  const id = typeof param === 'string' && /^[1-9]\d{0,9}$/.test(param) ? Number(param) : NaN;
+  const id = typeof param === 'string' && /^[1-9]\d{0,9}$/.test(param) ? Number(param) : Number.NaN;
   if (!Number.isSafeInteger(id)) throw new AppError(404, 'Role not found');
   return id;
 }

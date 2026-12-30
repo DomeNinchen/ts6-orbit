@@ -61,15 +61,15 @@ async function ftInitUpload(
       clearTimeout(timer);
       client.off('command', onCommand);
 
-      const errId = parseInt(parsed.params.id || '0', 10);
+      const errId = Number.parseInt(parsed.params.id || '0', 10);
       if (parsed.name === 'error' && errId !== 0) {
         reject(new Error(`ftinitupload failed: TS3 error ${errId}: ${parsed.params.msg || 'unknown error'}`));
         return;
       }
 
-      const port = parseInt(parsed.params.port || '0', 10);
+      const port = Number.parseInt(parsed.params.port || '0', 10);
       const ftkey = parsed.params.ftkey;
-      const seekpos = parseInt(parsed.params.seekpos || '0', 10) || 0;
+      const seekpos = Number.parseInt(parsed.params.seekpos || '0', 10) || 0;
       if (!port || !ftkey) {
         reject(new Error(`ftinitupload did not return a usable port/ftkey (got: ${JSON.stringify(parsed.params)})`));
         return;

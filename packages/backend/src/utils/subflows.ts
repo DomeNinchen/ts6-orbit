@@ -19,7 +19,7 @@ export function calledSubflowIds(flowData: any): number[] {
   const nodes = Array.isArray(flowData?.nodes) ? flowData.nodes : [];
   const ids = nodes
     .map((n: any) => (n.type === 'subflow_call' ? n.config?.subflowId : n.type === 'subflowCall' ? n.data?.subflowId : undefined))
-    .map((v: unknown) => parseInt(String(v ?? '')))
+    .map((v: unknown) => Number.parseInt(String(v ?? '')))
     .filter((v: number) => Number.isInteger(v) && v > 0);
   return [...new Set<number>(ids)];
 }

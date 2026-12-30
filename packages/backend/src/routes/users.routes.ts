@@ -62,7 +62,7 @@ userRoutes.post('/', async (req: Request, res: Response, next) => {
 userRoutes.put('/:userId', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     const target = await prisma.user.findUnique({ where: { id } });
     if (!target) throw new AppError(404, 'User not found');
 
@@ -104,7 +104,7 @@ userRoutes.put('/:userId', async (req: Request, res: Response, next) => {
 userRoutes.delete('/:userId', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     if (id === req.user!.id) throw new AppError(400, 'Cannot delete your own account');
 
     const target = await prisma.user.findUnique({ where: { id } });
@@ -144,7 +144,7 @@ userRoutes.delete('/:userId/avatar', async (req: Request, res: Response, next) =
 userRoutes.get('/:userId/sessions', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     const sessions = await prisma.refreshToken.findMany({
       // Used tokens are kept only to recognise their reuse; each login shows as its current one
       where: { userId: id, replacedBy: null, expiresAt: { gt: new Date() } },
@@ -159,7 +159,7 @@ userRoutes.get('/:userId/sessions', async (req: Request, res: Response, next) =>
 userRoutes.delete('/:userId/sessions', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     // Counted as logins, as the list shows them - not the used tokens deleted with them
     const revoked = await prisma.refreshToken.count({ where: { userId: id, replacedBy: null, expiresAt: { gt: new Date() } } });
     await prisma.refreshToken.deleteMany({ where: { userId: id } });
@@ -171,8 +171,8 @@ userRoutes.delete('/:userId/sessions', async (req: Request, res: Response, next)
 userRoutes.delete('/:userId/sessions/:sessionId', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const userId = parseInt(String(req.params.userId));
-    const sessionId = parseInt(String(req.params.sessionId));
+    const userId = Number.parseInt(String(req.params.userId));
+    const sessionId = Number.parseInt(String(req.params.sessionId));
     const session = await prisma.refreshToken.findFirst({ where: { id: sessionId, userId } });
     if (session) await prisma.refreshToken.deleteMany({ where: sameLogin(session) });
     res.status(204).send();
@@ -186,7 +186,7 @@ userRoutes.delete('/:userId/sessions/:sessionId', async (req: Request, res: Resp
 userRoutes.get('/:userId/server-access', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     const rows = await prisma.userServerAccess.findMany({
       where: { userId: id },
       select: { serverConfigId: true, allVirtualServers: true, virtualServers: { select: { sid: true }, orderBy: { sid: 'asc' } } },
@@ -206,7 +206,7 @@ userRoutes.get('/:userId/server-access', async (req: Request, res: Response, nex
 // connection without WebQuery has no server list to pick from; its grant covers the whole connection.
 userRoutes.put('/:userId/server-access', async (req: Request, res: Response, next) => {
   try {
-    const id = parseInt(String(req.params.userId));
+    const id = Number.parseInt(String(req.params.userId));
     const grants = req.body.grants;
     const isId = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
     if (!Array.isArray(grants) || !grants.every((g) => g && isId(g.serverConfigId) && Array.isArray(g.sids) && g.sids.every(isId))) {

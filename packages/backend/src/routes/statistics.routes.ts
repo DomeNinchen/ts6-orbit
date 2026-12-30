@@ -14,8 +14,8 @@ export const statisticsRoutes: Router = Router({ mergeParams: true });
 // Statistics page it belongs to.
 statisticsRoutes.get('/user-history', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     if (!Number.isInteger(configId) || !Number.isInteger(sid)) {
       throw new AppError(400, 'Invalid server or virtual server id');
     }
@@ -37,8 +37,8 @@ statisticsRoutes.get('/user-history', requireRole('admin'), async (req: Request,
 // same buckets, ranges and marks as /user-history. Admin only, for the same reason.
 statisticsRoutes.get('/metric-history', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     if (!Number.isInteger(configId) || !Number.isInteger(sid)) {
       throw new AppError(400, 'Invalid server or virtual server id');
     }

@@ -335,7 +335,7 @@ export { playerWidgetToken };
 // GET /player/:botId/data?token=xxx — JSON: now playing + upcoming queue
 widgetPublicRoutes.get('/player/:botId/data', async (req: Request, res: Response, next) => {
   try {
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const token = req.query.token as string;
     if (!token || token !== playerWidgetToken(botId)) {
       return res.status(403).json({ error: 'Invalid token' });
@@ -365,7 +365,7 @@ widgetPublicRoutes.get('/player/:botId/data', async (req: Request, res: Response
 // GET /player/:botId/bbcode?token=xxx — BBCode for TS channel description
 widgetPublicRoutes.get('/player/:botId/bbcode', async (req: Request, res: Response, next) => {
   try {
-    const botId = parseInt(String(req.params.botId));
+    const botId = Number.parseInt(String(req.params.botId));
     const token = req.query.token as string;
     if (!token || token !== playerWidgetToken(botId)) {
       return res.status(403).json({ error: 'Invalid token' });

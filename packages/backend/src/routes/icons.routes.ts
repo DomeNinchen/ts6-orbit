@@ -32,8 +32,8 @@ const upload = multer({
   limits: { fileSize: UPLOAD_HARD_LIMIT, files: 1 },
 });
 
-const getSid = (req: Request) => parseInt(String(req.params.sid));
-const getConfigId = (req: Request) => parseInt(String(req.params.configId));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
+const getConfigId = (req: Request) => Number.parseInt(String(req.params.configId));
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
   return pool.getClient(getConfigId(req));
@@ -56,7 +56,7 @@ async function getPermissionValue(req: Request, permsid: string): Promise<number
   try {
     const rows = await sshExecute(req, 'permget', { permsid });
     const value = rows[0]?.permvalue;
-    return value === undefined ? null : parseInt(value, 10);
+    return value === undefined ? null : Number.parseInt(value, 10);
   } catch {
     return null;
   }
@@ -163,7 +163,7 @@ iconRoutes.get('/usage', async (req: Request, res: Response, next) => {
 // refers to the same bytes and the response can be cached indefinitely.
 iconRoutes.get('/:iconId/image', async (req: Request, res: Response, next) => {
   try {
-    const iconId = parseInt(String(req.params.iconId), 10);
+    const iconId = Number.parseInt(String(req.params.iconId), 10);
     if (!Number.isFinite(iconId) || iconId <= 0) throw new AppError(400, 'Invalid icon ID');
 
     const rows = await sshExecute(req, 'ftinitdownload', {
@@ -268,7 +268,7 @@ iconRoutes.post('/bulk/delete', requirePermission('icons.manage'), async (req: R
 
 iconRoutes.delete('/:iconId', requirePermission('icons.manage'), async (req: Request, res: Response, next) => {
   try {
-    const iconId = parseInt(String(req.params.iconId), 10);
+    const iconId = Number.parseInt(String(req.params.iconId), 10);
     if (!Number.isFinite(iconId) || iconId <= 0) throw new AppError(400, 'Invalid icon ID');
     await sshExecute(req, 'ftdeletefile', { cid: ICON_CID, cpw: '', name: iconPath(iconId) });
     res.json({ success: true });

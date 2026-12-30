@@ -282,7 +282,7 @@ export class EventBridge extends EventEmitter {
     const prefix = `${configId}:${sid}:cmd:`;
     return Array.from(this.commandListeners.keys())
       .filter(k => k.startsWith(prefix))
-      .map(k => parseInt(k.split(':').pop() || '0', 10))
+      .map(k => Number.parseInt(k.split(':').pop() || '0', 10))
       .filter(n => Number.isFinite(n) && n > 0);
   }
 
