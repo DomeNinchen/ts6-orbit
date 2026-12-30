@@ -108,7 +108,7 @@ export function CleanupTab() {
           <Section title={t('pages.templates.cleanup.run.result', { name: targetName(done.target) })}>
             {done.result.stopped && <p className="text-sm text-destructive break-words" role="alert">{t('pages.templates.cleanup.run.stopped', { reason: done.result.stopped })}</p>}
             <CleanupList result={done.result} />
-            <BackupLine name={done.result.backup} />
+            {done.result.backup && <BackupLine name={done.result.backup} target={done.target} />}
           </Section>
         )}
       </div>
