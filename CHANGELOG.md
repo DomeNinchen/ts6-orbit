@@ -166,11 +166,11 @@ Versions at the end of the month: **backend 4.44.2 · frontend 4.52.1 · sidecar
 
 ### Bug Fixes
 
-- Fixed the whole backend restarting when the flow action **Voice Play** met a title it could not play on an idle music bot, for example a song whose file was deleted, or a live stream still waiting in the queue; the action now fails, and the flow's log names the title and the reason. *backend 4.44.2*
-- Fixed a music bot falling silent for good in the middle of its queue when a title could not be played, whether its turn had come, somebody skipped to it or chose it, or its file was deleted while it was paused; the bot now goes on with the next one after a second. *backend 4.44.2*
-- Fixed a music bot staying silent with titles waiting, and keeping the station's name as its nickname, after a radio station broke off. *backend 4.44.2*
-- Fixed a radio station's current title now and then replacing the name of the song that was started right after it. *backend 4.44.2*
-- Fixed the backend restarting when the database could not be read for a moment while a radio station's loudness was measured in the background. *backend 4.44.2*
+- Fixed the whole backend restarting when the flow action **Voice Play** met a title it could not play on an idle music bot, for example a song whose file was deleted, or a live stream still waiting in the queue; the action now fails, and the flow's log names the title and the reason. *backend 4.44.2* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
+- Fixed a music bot falling silent for good in the middle of its queue when a title could not be played, whether its turn had come, somebody skipped to it or chose it, or its file was deleted while it was paused; the bot now goes on with the next one after a second. *backend 4.44.2* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
+- Fixed a music bot staying silent with titles waiting, and keeping the station's name as its nickname, after a radio station broke off. *backend 4.44.2* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
+- Fixed a radio station's current title now and then replacing the name of the song that was started right after it. *backend 4.44.2* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
+- Fixed the backend restarting when the database could not be read for a moment while a radio station's loudness was measured in the background. *backend 4.44.2* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)
 - Fixed a music bot starting its autoplay after a lost connection although somebody had paused its radio station; it now stays silent until somebody plays something, as it does after a paused song. *backend 4.44.1* [#748](https://github.com/DomeNinchen/ts6-orbit/pull/748)
 - Fixed music bots that connect but cannot play a sound when one backend has more than 54 of them; from about 105 on none of them could. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)
 - Fixed a music bot with a song as its autoplay staying silent after **Stop** and **Start**: its own autoplay song from before counted as a queue that must not be touched. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)
