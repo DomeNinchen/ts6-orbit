@@ -1,7 +1,8 @@
 #!/bin/bash
 # Starts a throwaway TeamSpeak 6 server for the tests that need a real one, in CI and by hand (Linux with Docker):
 #   scripts/ts6-test-server.sh [number]
-# Server 1 listens on 9981 (voice), 30041 (files) and 10091 (WebQuery), server 2 on 9982, 30042 and 10092.
+# Server 1 listens on 9981 (voice), 30041 (files), 10091 (WebQuery) and 10031 (SSH query), server 2 on 9982, 30042,
+# 10092 and 10032.
 # Starting it again replaces it; to remove it: docker rm -f -v ts6-orbit-test-1
 set -euo pipefail
 
@@ -15,12 +16,13 @@ name=ts6-orbit-test-$n
 query=$((10090 + n))
 docker rm -f -v "$name" >/dev/null 2>&1 || true
 # The host's network: TeamSpeak does not count quick queries from 127.0.0.1 as a flood. The key is in this
-# public repository, so the WebQuery listens on nothing else.
+# public repository, so the query interfaces listen on nothing else.
 docker run -d --name "$name" --network host \
   -e TSSERVER_LICENSE_ACCEPTED=accept \
   -e TSSERVER_DEFAULT_PORT=$((9980 + n)) -e TSSERVER_FILE_TRANSFER_PORT=$((30040 + n)) \
   -e TSSERVER_QUERY_HTTP_ENABLED=1 -e TSSERVER_QUERY_HTTP_PORT=$query -e TSSERVER_QUERY_HTTP_IP=127.0.0.1 \
-  -e TSSERVER_QUERY_ADMIN_API_KEY=$key "$image" >/dev/null
+  -e TSSERVER_QUERY_SSH_ENABLED=1 -e TSSERVER_QUERY_SSH_PORT=$((10030 + n)) -e TSSERVER_QUERY_SSH_IP=127.0.0.1 \
+  -e TSSERVER_QUERY_ADMIN_API_KEY=$key -e TSSERVER_QUERY_ADMIN_PASSWORD=$key "$image" >/dev/null
 
 ready=
 for _ in $(seq 1 150); do

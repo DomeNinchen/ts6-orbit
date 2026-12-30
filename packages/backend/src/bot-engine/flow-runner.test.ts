@@ -85,7 +85,7 @@ function fakeDb() {
         id: e.id,
         createdChannels: e.createdChannels ?? null,
         flow: { serverConfigId: 1, virtualServerId: 1 },
-        logs: logs.filter((l) => l.executionId === e.id && l.nodeId).slice(-1).map(({ nodeId, nodeName }) => ({ nodeId, nodeName })),
+        logs: logs.filter((l) => l.executionId === e.id && l.nodeId).slice(-1).map(({ nodeId, nodeName, message }) => ({ nodeId, nodeName, message })),
       })),
       findUnique: async ({ where }: any) => ({ ...executions.find((e) => e.id === where.id), flow: { serverConfigId: 1 } }),
       updateMany: async ({ where, data }: any) => {
@@ -135,12 +135,15 @@ function rig() {
   return { ...db, runner, loaded, start, ran };
 }
 
-test('rows left running are marked interrupted, naming the node started last', async () => {
+test('rows left running are marked interrupted, naming the node they were at and whether its action was done', async () => {
   const { prisma, executions, logs } = fakeDb();
-  executions.push({ id: 1, status: 'running' }, { id: 2, status: 'running' }, { id: 3, status: 'completed' }, { id: 4, status: 'waiting' });
-  logs.push({ executionId: 1, nodeId: 't', nodeName: 'Hook' }, { executionId: 1, nodeId: 'n0', nodeName: 'Wait' }, { executionId: 1, nodeId: null });
+  executions.push({ id: 1, status: 'running' }, { id: 2, status: 'running' }, { id: 3, status: 'completed' }, { id: 4, status: 'waiting' }, { id: 5, status: 'running' });
+  logs.push(
+    { executionId: 1, nodeId: 't', nodeName: 'Hook', message: 'Processing node' }, { executionId: 1, nodeId: 'n0', nodeName: 'Wait', message: 'Processing node' }, { executionId: 1, nodeId: null, message: 'x' },
+    { executionId: 5, nodeId: 'n0', nodeName: 'Kick', message: 'Executing action: kick' }, { executionId: 5, nodeId: 'n0', nodeName: 'Kick', message: 'Action done: kick' },
+  );
 
-  assert.equal(await markExecutionsInterrupted(prisma as any, 'Interrupted by a backend restart', {} as any), 2);
+  assert.equal(await markExecutionsInterrupted(prisma as any, 'Interrupted by a backend restart', {} as any), 3);
   assert.equal(executions[0].status, 'interrupted');
   assert.equal(executions[0].error, "Interrupted by a backend restart (last node started: 'Wait')");
   assert.ok(executions[0].endedAt instanceof Date);
@@ -148,6 +151,7 @@ test('rows left running are marked interrupted, naming the node started last', a
   assert.equal(executions[2].status, 'completed');
   // Waiting ones go on after the restart instead.
   assert.equal(executions[3].status, 'waiting');
+  assert.equal(executions[4].error, "Interrupted by a backend restart (last node finished: 'Kick')");
 });
 
 test('a cut-off execution\'s query client is moved out of the channel it created, if it still sits there', async () => {
@@ -224,6 +228,18 @@ test('only a Delay with nothing behind it waits as resumable; it goes on once an
   assert.deepEqual(executions.map((e) => e.status), ['completed', 'completed', 'completed']);
   assert.equal(executions[0].state, null);
   assert.deepEqual([ran(1, 'After'), ran(2, 'After'), ran(2, 'Sibling'), ran(3, 'After')], [1, 1, 1, 1]);
+});
+
+test('an action without anything to act on says so instead of being logged as done, and the flow goes on', async () => {
+  const { runner, start, executions, logs } = rig();
+  runner.setVoiceBotManager({ getBot: () => undefined } as any);
+  start(chain(...['voiceSkip', 'voicePlay', 'voiceTts'].map((actionType) => ({ type: 'action', data: { nodeType: 'action', actionType, label: actionType, botId: '7' } })), afterNode));
+  await sleep(50);
+  assert.equal(executions[0].status, 'completed');
+  assert.deepEqual(logs.filter((l) => l.level === 'warn').map((l) => l.message), [
+    'Voice Skip: music bot 7 not found, nothing done', 'Voice Play: music bot 7 not found, nothing done', 'Voice TTS: reading text aloud is not implemented yet, nothing done',
+  ]);
+  assert.deepEqual(logs.filter((l) => l.message.startsWith('Action done')), []);
 });
 
 test('a waiting execution goes on after a restart, with its variables, exactly once', async () => {

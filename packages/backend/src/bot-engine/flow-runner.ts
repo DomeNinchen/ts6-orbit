@@ -3,7 +3,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import type { QueueItem } from '../voice/playlist/queue.js';
-import { loadBlocklist, NO_BLOCKLIST, songFacts, stationFacts } from '../voice/music-blocklist.js';
+import { loadBlocklist, songFacts, stationFacts } from '../voice/music-blocklist.js';
 import type { RankSystemService } from '../utils/rank-system.js';
 import { ExecutionContext, MissingVariableError, VariableTypeError, storedList, type RunHandle } from './context.js';
 import type { WebSocketServer } from 'ws';
@@ -165,9 +165,15 @@ class SubflowExit {
 /** The node budget of one execution is used up - never an error output's business, the execution ends. */
 class NodeVisitLimit extends Error {}
 
+/** An action had nothing to act on, e.g. its music bot is gone: a warning in the log, and the flow goes on. */
+class NothingDone extends Error {}
+
+/** Logged once an action is through; without it, an execution that was cut off does not say whether TeamSpeak got the command. */
+const ACTION_DONE = 'Action done: ';
+
 /**
- * Marks every execution still 'running' as 'interrupted', naming the node it started last
- * (its newest log row with a node - every node logs when it starts). Only for moments when
+ * Marks every execution still 'running' as 'interrupted', naming the node it was at
+ * (its newest log row with a node - every node logs when it starts, an action also when it is done). Only for moments when
  * no execution can go on: at startup before the engine runs, and at shutdown. A 'waiting'
  * one is left alone: it goes on after the restart (see FlowRunner.resume).
  */
@@ -176,12 +182,12 @@ export async function markExecutionsInterrupted(prisma: PrismaClient, reason: st
     where: { status: 'running' },
     select: {
       id: true, createdChannels: true, flow: { select: { serverConfigId: true, virtualServerId: true } },
-      logs: { where: { nodeId: { not: null } }, orderBy: { id: 'desc' }, take: 1, select: { nodeId: true, nodeName: true } },
+      logs: { where: { nodeId: { not: null } }, orderBy: { id: 'desc' }, take: 1, select: { nodeId: true, nodeName: true, message: true } },
     },
   });
   const endedAt = new Date();
   for (const { id, createdChannels, flow, logs: [last] } of rows) {
-    const error = last ? `${reason} (last node started: '${last.nodeName || last.nodeId}')` : reason;
+    const error = last ? `${reason} (last node ${last.message.startsWith(ACTION_DONE) ? 'finished' : 'started'}: '${last.nodeName || last.nodeId}')` : reason;
     // updateMany with the status in the filter: one that finished meanwhile keeps its own status.
     await prisma.botExecution.updateMany({ where: { id, status: 'running' }, data: { status: 'interrupted', endedAt, error } });
     if (createdChannels) await leaveCreatedChannelAfterCut(pool, flow.serverConfigId, flow.virtualServerId, createdChannels);
@@ -1160,19 +1166,24 @@ export class FlowRunner {
           // Animation lifecycle managed by BotEngine (not per-execution)
           await this.log(ctx, node, 'info', 'Animation managed by engine');
           ctx.trace?.effect({ kind: 'note', code: 'animationManagedByEngine' });
-          break;
+          return;
         default:
           await this.log(ctx, node, 'warn', `Unknown action type: ${actionType}`);
+          return;
       }
-      for (const name of (ctx.strict && ACTION_COUNTS[actionType]) || []) ctx.declareTemp(name);
+      if (!ctx.trace) await this.log(ctx, node, 'info', ACTION_DONE + actionType);
     } catch (err: any) {
       rethrowStop(err);
       // A request aborted because the run was cancelled or its time is up: that ends the run, the action did not fail.
       if (err?.code === AxiosError.ERR_CANCELED) await this.checkGoing(ctx);
-      await this.log(ctx, node, 'error', `Action '${actionType}' failed: ${err.message}`);
-      if (ctx.trace?.step) ctx.trace.step.error = err.message;
-      throw err;
+      if (!(err instanceof NothingDone)) {
+        await this.log(ctx, node, 'error', `Action '${actionType}' failed: ${err.message}`);
+        if (ctx.trace?.step) ctx.trace.step.error = err.message;
+        throw err;
+      }
+      await this.log(ctx, node, 'warn', err.message);
     }
+    for (const name of (ctx.strict && ACTION_COUNTS[actionType]) || []) ctx.declareTemp(name);
   }
 
   /** Who a kick, ban or move is about, for the moderation file (#703). A test changes nothing, so it records nobody. */
@@ -1236,7 +1247,7 @@ export class FlowRunner {
    * supporter of it, or nobody may queue while no supporter is available.
    */
   private async executeSupportEnqueue(data: SupportEnqueueActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
-    const skip = (why: string) => this.log(ctx, null, 'warn', `Not queued: ${why}`);
+    const skip = (why: string) => { throw new NothingDone(`Not queued: ${why}`); };
     const queueId = parseInt(await ctx.resolveTemplate(String(data.queueId ?? '')), 10);
     const queue = Number.isInteger(queueId)
       ? await this.prisma.supportQueue.findFirst({ where: { id: queueId, serverConfigId: ctx.configId, sid: ctx.sid } })
@@ -1855,17 +1866,23 @@ export class FlowRunner {
     return this.voiceBotManager;
   }
 
+  private botFor(botId: number, action: string) {
+    const bot = this.getVoiceBotManager().getBot(botId);
+    if (!bot) throw new NothingDone(`${action}: music bot ${botId} not found, nothing done`);
+    return bot;
+  }
+
   private async executeVoicePlay(data: any, ctx: ExecutionContext): Promise<void> {
-    const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Play: botId is required');
     const idOf = async (value: unknown) => (value ? parseInt(await ctx.resolveTemplate(String(value))) || 0 : 0);
     // "switch": a music schedule entry - replaces the previous entry's tracks, keeps requests
     const switchMode = data.mode === 'switch';
-    const bot = mgr.getBot(botId);
+    const bot = this.getVoiceBotManager().getBot(botId);
     if (switchMode && (!bot || !['connected', 'playing', 'paused'].includes(bot.status))) {
       throw new Error('Voice Play: the bot is not connected');
     }
+    if (!bot) throw new NothingDone(`Voice Play: music bot ${botId} not found, nothing done`);
     const songItem = (song: any): QueueItem => ({
       id: `song_${song.id}`,
       title: song.title,
@@ -1876,17 +1893,16 @@ export class FlowRunner {
       sourceUrl: song.sourceUrl || undefined,
     });
     const startIfIdle = () => {
-      if (bot?.status === 'connected') {
+      if (bot.status === 'connected') {
         const first = bot.queue.next();
         if (first) bot.play(first);
       }
     };
 
-    const blocklist = bot ? await loadBlocklist(this.prisma, bot.currentConfig.serverConfigId) : NO_BLOCKLIST;
+    const blocklist = await loadBlocklist(this.prisma, bot.currentConfig.serverConfigId);
 
     const stationId = await idOf(data.radioStationId);
     if (stationId) {
-      if (!bot) return;
       // Only a station of the bot's own server, like the autoplay picker
       const station = await this.prisma.radioStation.findFirst({ where: { id: stationId, serverConfigId: bot.currentConfig.serverConfigId } });
       if (!station) throw new Error(`Voice Play: radio station ${stationId} not found on the bot's server`);
@@ -1903,27 +1919,23 @@ export class FlowRunner {
         where: { id: playlistId },
         include: { songs: { include: { song: true }, orderBy: { position: 'asc' } } },
       });
-      if (playlist && bot) {
-        const allowed = playlist.songs.filter((ps) => !blocklist.find(songFacts(ps.song)));
-        const blocked = playlist.songs.length - allowed.length;
-        if (allowed.length === 0 && blocked > 0) blocklist.check(songFacts(playlist.songs[0].song));
-        if (blocked > 0) await this.log(ctx, ctx.run.node ?? null, 'warn', `Voice Play: ${blocked} of ${playlist.songs.length} titles of "${playlist.name}" are blocked on this server and were left out`);
-        const tracks = allowed.map((ps) => songItem(ps.song));
-        if (switchMode) bot.switchSchedule({ tracks });
-        else { bot.queue.addMany(tracks); startIfIdle(); }
-      }
+      if (!playlist) throw new NothingDone(`Voice Play: playlist ${playlistId} not found, nothing done`);
+      const allowed = playlist.songs.filter((ps) => !blocklist.find(songFacts(ps.song)));
+      const blocked = playlist.songs.length - allowed.length;
+      if (allowed.length === 0 && blocked > 0) blocklist.check(songFacts(playlist.songs[0].song));
+      if (blocked > 0) await this.log(ctx, ctx.run.node ?? null, 'warn', `Voice Play: ${blocked} of ${playlist.songs.length} titles of "${playlist.name}" are blocked on this server and were left out`);
+      const tracks = allowed.map((ps) => songItem(ps.song));
+      if (switchMode) bot.switchSchedule({ tracks });
+      else { bot.queue.addMany(tracks); startIfIdle(); }
       return;
     }
 
     const songId = await idOf(data.songId);
-    if (songId) {
-      const song = await this.prisma.song.findUnique({ where: { id: songId } });
-      if (song && bot) {
-        blocklist.check(songFacts(song));
-        if (switchMode) bot.switchSchedule({ tracks: [songItem(song)] });
-        else { bot.queue.add(songItem(song)); startIfIdle(); }
-      }
-    }
+    const song = songId ? await this.prisma.song.findUnique({ where: { id: songId } }) : null;
+    if (!song) throw new NothingDone(`Voice Play: ${songId ? `song ${songId} not found` : 'no song, playlist or radio station chosen'}, nothing done`);
+    blocklist.check(songFacts(song));
+    if (switchMode) bot.switchSchedule({ tracks: [songItem(song)] });
+    else { bot.queue.add(songItem(song)); startIfIdle(); }
   }
 
   private async executeVoiceStop(data: any, ctx: ExecutionContext): Promise<void> {
@@ -1959,20 +1971,17 @@ export class FlowRunner {
   }
 
   private async executeVoiceVolume(data: any, ctx: ExecutionContext): Promise<void> {
-    const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     const volume = parseInt(await ctx.resolveTemplate(data.volume));
     if (!botId) throw new Error('Voice Volume: botId is required');
-    const bot = mgr.getBot(botId);
-    if (bot) bot.setVolume(Math.max(0, Math.min(100, volume || 50)));
+    const bot = this.botFor(botId, 'Voice Volume');
+    bot.setVolume(Math.max(0, Math.min(100, volume || 50)));
   }
 
   private async executeVoicePauseResume(data: any, ctx: ExecutionContext): Promise<void> {
-    const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice PauseResume: botId is required');
-    const bot = mgr.getBot(botId);
-    if (!bot) return;
+    const bot = this.botFor(botId, 'Voice PauseResume');
     const action = data.action || 'toggle';
     if (action === 'pause') {
       bot.pause();
@@ -1985,11 +1994,9 @@ export class FlowRunner {
   }
 
   private async executeVoiceSkip(data: any, ctx: ExecutionContext): Promise<void> {
-    const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Skip: botId is required');
-    const bot = mgr.getBot(botId);
-    if (!bot) return;
+    const bot = this.botFor(botId, 'Voice Skip');
     if (data.direction === 'previous') {
       bot.previous();
     } else {
@@ -1998,18 +2005,17 @@ export class FlowRunner {
   }
 
   private async executeVoiceSeek(data: any, ctx: ExecutionContext): Promise<void> {
-    const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     const position = parseInt(await ctx.resolveTemplate(data.position));
     if (!botId) throw new Error('Voice Seek: botId is required');
-    const bot = mgr.getBot(botId);
-    if (bot) bot.seek(position || 0);
+    const bot = this.botFor(botId, 'Voice Seek');
+    bot.seek(position || 0);
   }
 
   private async executeVoiceTts(data: any, ctx: ExecutionContext): Promise<void> {
-    // TTS is a placeholder — log that it's not yet implemented
-    const text = await ctx.resolveTemplate(data.text || '');
-    console.log(`[FlowRunner] TTS not yet implemented. Text: "${text}", language: ${data.language || 'default'}`);
+    // TTS is a placeholder
+    await ctx.resolveTemplate(data.text || '');
+    throw new NothingDone('Voice TTS: reading text aloud is not implemented yet, nothing done');
   }
 
   // --- Helpers ---
@@ -2145,7 +2151,7 @@ export class FlowRunner {
     const held = new Map<string, string[]>();
     if (data.onlyTriggeringClient) {
       const cldbid = String(ctx.eventField('client_database_id') ?? '');
-      if (!cldbid) return void (await this.log(ctx, null, 'warn', 'Exclusive Groups: the event names no client (client_database_id)'));
+      if (!cldbid) throw new NothingDone('Exclusive Groups: the event names no client (client_database_id)');
       const groups = String(ctx.eventData.client_servergroups ?? '').split(',').map((s) => s.trim());
       held.set(cldbid, order.filter((g) => groups.includes(g)));
     } else {
@@ -2180,7 +2186,7 @@ export class FlowRunner {
   private async executeServerName(data: ServerNameActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
     // Code points, not UTF-16 units, so an emoji is not cut in half.
     const name = [...(await ctx.resolveTemplate(data.name)).trim()].slice(0, SERVER_NAME_MAX).join('');
-    if (!name) return void (await this.log(ctx, null, 'warn', 'Set Server Name: the name is empty, nothing changed'));
+    if (!name) throw new NothingDone('Set Server Name: the name is empty, nothing changed');
     const current = (await client.execute(ctx.sid, 'serverinfo'))?.[0]?.virtualserver_name;
     // Unchanged names are not written: no edit event, so a flow on "server edited" cannot loop on itself.
     if (current === name) return void (await this.log(ctx, null, 'info', `Set Server Name: already "${name}"`));
@@ -2208,6 +2214,7 @@ export class FlowRunner {
       excluded: `Give Rank Time: cldbid ${cldbid} is in an excluded group, nothing given`,
       unknown: `Give Rank Time: cldbid ${cldbid} is not in the client database, nothing given`,
     };
+    if (r.result !== 'ok' && r.result !== 'capped') throw new NothingDone(text[r.result]);
     await this.log(ctx, node, r.result === 'ok' ? 'info' : 'warn', text[r.result]);
   }
 

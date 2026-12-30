@@ -34,8 +34,8 @@ jobs:
           sudo unshare -n sh -c "ip link set lo up && exec sudo -u $(id -un)
           env 'PATH=$PATH' HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 pnpm test"
 
-  # The tests that need a real TeamSpeak 6 server (src/**/*.itest.ts): restore from a snapshot, and what the
-  # permission helper says against what TeamSpeak decides.
+  # The tests that need a real TeamSpeak 6 server (src/**/*.itest.ts): restore from a snapshot, what the permission
+  # helper says against what TeamSpeak decides, and bot flows under load and across a killed backend.
   ts6:
     runs-on: ubuntu-latest
     steps:
