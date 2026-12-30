@@ -3,23 +3,18 @@
 import { WebQueryClient } from '../ts-client/webquery-client.js';
 import { Ts3Client } from '../voice/tslib/client.js';
 import { buildCommand } from '../voice/tslib/commands.js';
-import { generateIdentity } from '../voice/tslib/identity.js';
+import { generateIdentity, type IdentityData } from '../voice/tslib/identity.js';
 
 export const SID = 1;
-export const ts = new WebQueryClient('127.0.0.1', 10091, 'CI_ONLY_not_a_real_api_key');
-
-/** Several clients from one address, one after another, would otherwise count as a flood (error 3329). */
-export const raiseFloodLimits = () => ts.execute(SID, 'serveredit', {
-  virtualserver_antiflood_points_needed_command_block: 100_000, virtualserver_antiflood_points_needed_ip_block: 100_000, virtualserver_antiflood_points_needed_plugin_block: 100_000,
-});
+const apiKey = 'CI_ONLY_not_a_real_api_key';
 
 export interface Answer { id: number; failedPermid?: number }
 
 /** A TeamSpeak user of its own: connected, with a way to send commands and get TeamSpeak's answer to each. */
-export async function connectUser(nickname: string, identity = generateIdentity(8)) {
+async function connect(ts: WebQueryClient, port: number, nickname: string, identity = generateIdentity(8)) {
   const client = new Ts3Client();
   client.on('error', () => {}); // a lost connection shows in the command that gets no answer
-  await client.connect({ host: '127.0.0.1', port: 9981, identity, nickname });
+  await client.connect({ host: '127.0.0.1', port, identity, nickname });
   const clid = client.getClientId();
   const [info] = await ts.execute(SID, 'clientinfo', { clid });
   let sent = 0;
@@ -42,3 +37,19 @@ export async function connectUser(nickname: string, identity = generateIdentity(
     close: async () => { client.disconnect(); await client.whenClosed(); },
   };
 }
+
+/** The server that `scripts/ts6-test-server.sh <n>` starts. */
+export function testServer(n: number) {
+  const webqueryPort = 10090 + n;
+  const ts = new WebQueryClient('127.0.0.1', webqueryPort, apiKey);
+  return {
+    ts, webqueryPort, apiKey,
+    /** Several clients from one address, one after another, would otherwise count as a flood (error 3329). */
+    raiseFloodLimits: () => ts.execute(SID, 'serveredit', {
+      virtualserver_antiflood_points_needed_command_block: 100_000, virtualserver_antiflood_points_needed_ip_block: 100_000, virtualserver_antiflood_points_needed_plugin_block: 100_000,
+    }),
+    connectUser: (nickname: string, identity?: IdentityData) => connect(ts, 9980 + n, nickname, identity),
+  };
+}
+
+export const { ts, raiseFloodLimits, connectUser } = testServer(1);

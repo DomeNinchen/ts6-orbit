@@ -53,6 +53,35 @@ jobs:
       - run: pnpm --filter @ts6/backend exec prisma generate
       - run: pnpm --filter @ts6/backend test:ts6
 
+  # The built web interface in a browser, with the backend and two real TeamSpeak 6 servers (packages/frontend/e2e).
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: scripts/ts6-test-server.sh 1
+      - run: scripts/ts6-test-server.sh 2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ts6/common run build
+      - run: pnpm --filter @ts6/backend exec prisma generate
+      - run: pnpm --filter @ts6/frontend build
+      - run: pnpm --filter @ts6/frontend exec playwright install --only-shell chromium
+      - run: pnpm --filter @ts6/frontend test:e2e
+      # What the page showed when a test failed.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: packages/frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Own jobs, so a failure in one does not hide the result of the others.
   sidecar:
     runs-on: ubuntu-latest

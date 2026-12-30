@@ -1,0 +1,145 @@
+// One virtual server each on two connections: everything on the first is called "Alpha ...", on the second
+// "Bravo ...", so a leftover of the other server shows by its name, whatever part of the page it stands in.
+import { test, expect, type Page } from '@playwright/test';
+import { SID, testServer } from '../../backend/src/integration/live-server.js';
+
+const servers = [{ name: 'Alpha', ...testServer(1) }, { name: 'Bravo', ...testServer(2) }];
+const [alpha, bravo] = servers;
+const admin = { username: 'e2e-admin', password: 'Only-for-tests-1' };
+const users: Awaited<ReturnType<typeof alpha.connectUser>>[] = [];
+
+const user = async (server: typeof alpha, name: string) => { const u = await server.connectUser(name); users.push(u); return u; };
+const cidOf = async (name: string) => Number((await alpha.ts.execute(SID, 'channellist')).find((c: { channel_name: string }) => c.channel_name === name).cid);
+const channelOf = async (clid: number) => Number((await alpha.ts.execute(SID, 'clientinfo', { clid }))[0].cid);
+const hostMessage = async (server: typeof alpha) => (await server.ts.execute(SID, 'serverinfo'))[0].virtualserver_hostmessage;
+const selector = (page: Page) => page.getByRole('banner').getByRole('combobox').first();
+const pick = async (page: Page, name: string) => {
+  await selector(page).click();
+  await page.getByRole('option', { name, exact: true }).click();
+  await expect(selector(page)).toContainText(name);
+};
+const signIn = async (page: Page, password = admin.password) => {
+  await page.goto('/login');
+  await page.locator('#username').fill(admin.username);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+};
+/** All there is to read on the page, with what stands in its fields. */
+const shown = (page: Page) => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((i) => i.value)].join('\n'));
+
+test.beforeAll(async ({ request }) => {
+  // Runs again after a test that failed; only the first time there is something to set up.
+  const first = (await request.post('/api/setup/init', { data: admin })).status() === 201;
+  const headers = first ? { Authorization: `Bearer ${(await (await request.post('/api/auth/login', { data: admin })).json()).accessToken}` } : undefined;
+  for (const s of servers) {
+    if (first) {
+      await s.raiseFloodLimits();
+      await s.ts.execute(SID, 'serveredit', { virtualserver_name: `${s.name} server`, virtualserver_hostmessage: `${s.name} says hello` });
+      for (const place of ['lounge', 'terrace']) await s.ts.execute(SID, 'channelcreate', { channel_name: `${s.name} ${place}`, channel_flag_permanent: 1 });
+      await s.ts.execute(SID, 'servergroupadd', { name: `${s.name} crew` });
+      await s.ts.execute(SID, 'channelgroupadd', { name: `${s.name} hosts` });
+      await s.ts.execute(SID, 'banadd', { ip: '10.9.8.7', time: 3600, banreason: `${s.name} ban` });
+      const make = async (path: string, data: object) => {
+        const made = await request.post(path, { headers, data });
+        expect(made.status(), await made.text()).toBe(201);
+        return made.json();
+      };
+      const { id: serverConfigId } = await make('/api/servers', { name: s.name, host: '127.0.0.1', webqueryPort: s.webqueryPort, apiKey: s.apiKey });
+      await make('/api/bots', { name: `${s.name} flow`, serverConfigId, virtualServerId: SID });
+    }
+    await user(s, `${s.name} guest`);
+  }
+});
+test.afterAll(async () => { for (const u of users) await u.close(); });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ts6-privacy-notice', '{"state":{"dismissed":true},"version":0}')); // it lies over buttons
+});
+
+test('signing in: a wrong password is refused, the right one opens the pages', async ({ page }) => {
+  await page.goto('/clients');
+  await expect(page, 'nobody is signed in').toHaveURL(/\/login$/);
+  await signIn(page, 'Not-the-password-1');
+  await expect(page.getByText('Invalid credentials')).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/clients');
+  await expect(page.getByText('Alpha guest'), 'still signed in after a reload').toBeVisible();
+});
+
+test('after a server switch nothing of the server before is left on the page', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  // The second server answers late, so that the page also shows itself while it has nothing yet.
+  const id = async (name: string) => page.evaluate(async (n) => {
+    const token = JSON.parse(localStorage.getItem('ts6-auth')!).state.accessToken;
+    return (await (await fetch('/api/servers', { headers: { Authorization: `Bearer ${token}` } })).json()).find((s: { name: string }) => s.name === n).id;
+  }, name);
+  await page.route(`**/api/servers/${await id('Bravo')}/**`, async (route) => { await new Promise((r) => setTimeout(r, 400)); await route.continue().catch(() => {}); });
+  for (const [path, own] of Object.entries({
+    '/dashboard': 'server', '/channels': 'lounge', '/clients': 'guest', '/server-groups': 'crew', '/channel-groups': 'hosts', '/client-database': 'guest', '/permissions': 'crew',
+    '/bans': 'ban', '/files': 'lounge', '/bots': 'flow', '/advanced-settings': 'says hello', '/servers': 'server',
+  })) {
+    await test.step(path, async () => {
+      await page.goto(path);
+      if (!(await selector(page).innerText()).includes('Alpha')) await pick(page, 'Alpha');
+      await expect.poll(() => shown(page), `${path} shows the first server`).toContain(`Alpha ${own}`);
+      await pick(page, 'Bravo');
+      expect(await shown(page), `${path} while the second server has not answered`).not.toContain('Alpha');
+      await expect.poll(() => shown(page), `${path} shows the second server`).toContain(`Bravo ${own}`);
+      expect(await shown(page), `${path} with the second server`).not.toContain('Alpha');
+    });
+  }
+});
+
+test('what is ticked on one server is not ticked on the next', async ({ page }) => {
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/server-groups');
+  await page.locator('[data-search-target^=sgroup-]', { hasText: 'Alpha crew' }).getByRole('checkbox').click();
+  await expect(page.getByRole('button', { name: 'Delete Selected' })).toBeVisible();
+  await pick(page, 'Bravo');
+  await expect(page.getByText('Bravo crew')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete Selected' })).toHaveCount(0);
+});
+
+test('a saved setting is on the TeamSpeak server, and only on the chosen one', async ({ page }) => {
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/advanced-settings');
+  const field = page.getByLabel('Host Message', { exact: true });
+  await expect(field).toHaveValue('Alpha says hello');
+  await field.fill('Alpha says goodbye');
+  await page.locator('div', { has: field }).filter({ has: page.getByRole('button', { name: 'Save' }) }).last().getByRole('button', { name: 'Save' }).first().click();
+  await expect.poll(() => hostMessage(alpha)).toBe('Alpha says goodbye');
+  await page.reload();
+  await expect(field).toHaveValue('Alpha says goodbye');
+  expect(await hostMessage(bravo)).toBe('Bravo says hello');
+});
+
+test('taking a bulk move back leaves out a client that changed the channel in the meantime', async ({ page }) => {
+  const [anna, ben, carla] = [await user(alpha, 'Alpha Anna'), await user(alpha, 'Alpha Ben'), await user(alpha, 'Alpha Carla')];
+  const start = await channelOf(anna.clid);
+  const [lounge, terrace] = [await cidOf('Alpha lounge'), await cidOf('Alpha terrace')];
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/clients');
+  for (const name of ['Anna', 'Ben', 'Carla']) await page.getByRole('row', { name: `Alpha ${name}` }).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Alpha lounge' }).click();
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByTestId('bulk-preview')).toContainText('3');
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect.poll(async () => Promise.all([anna, ben, carla].map((u) => channelOf(u.clid)))).toEqual([lounge, lounge, lounge]);
+
+  await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' }).click();
+  const undo = page.getByTestId('bulk-undo');
+  await expect(undo).toContainText('3 of 3 will be done');
+  expect((await carla.send('clientmove', { clid: carla.clid, cid: terrace })).id).toBe(0);
+  await undo.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('bulk-result')).toContainText('Changed since then - left as it is');
+  expect(await Promise.all([anna, ben, carla].map((u) => channelOf(u.clid)))).toEqual([start, start, terrace]);
+});
