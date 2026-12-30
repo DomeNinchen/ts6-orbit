@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { NameFields } from '@/components/templates/NameFields';
 import { PackageEditor } from '@/components/templates/PackageEditor';
-import { layoutOf } from '@/lib/package-layout';
+import { layoutOf, sameNames } from '@/lib/package-layout';
 import { errorReason } from '@/lib/ts-errors';
 
 type Loaded = LibraryTemplate & { template: ServerTemplateFile };
@@ -29,6 +29,9 @@ export function EditPackage({ entry, onClose }: { entry: LibraryTemplate; onClos
   const shown = draft ?? (data && startOf(data));
   const text = (d: ReturnType<typeof startOf>) => JSON.stringify([d.name.trim(), d.description, d.layout]);
   const changed = draft !== null && text(draft) !== text(startOf(draft.base));
+
+  const nameOf = new Map(shown?.base.template.channels.map((c) => [c.ref, c.fields.channel_name]));
+  const clash = !!shown && sameNames(shown.layout.channels, (ref) => nameOf.get(ref)!).size > 0;
 
   const save = useMutation({
     mutationFn: ({ base, name, description, layout }: ReturnType<typeof startOf>) => packagesApi.update(base.id, { name: name.trim(), description, layout, version: base.version }),
@@ -65,9 +68,9 @@ export function EditPackage({ entry, onClose }: { entry: LibraryTemplate; onClos
             <PackageEditor file={shown.base.template} layout={shown.layout} onChange={(layout) => setDraft({ ...shown, layout })} />
           </>
         )}
-        <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-popover px-6 py-3">
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-border bg-popover px-6 py-3">
           <Button variant="outline" onClick={close} disabled={save.isPending}>{t(changed ? 'common.cancel' : 'common.close')}</Button>
-          <Button onClick={() => shown && save.mutate(shown)} disabled={!changed || !shown?.name.trim() || save.isPending} data-testid="package-editor-save">{t(save.isPending ? 'common.saving' : 'common.save')}</Button>
+          <Button onClick={() => shown && save.mutate(shown)} disabled={!changed || clash || !shown?.name.trim() || save.isPending} data-testid="package-editor-save">{t(save.isPending ? 'common.saving' : 'common.save')}</Button>
         </DialogFooter>
         <ConfirmDialog open={leaving} onOpenChange={setLeaving} destructive onConfirm={onClose}
           title={t('pages.templates.packages.leave.title')} description={t('pages.templates.packages.leave.description')} confirmLabel={t('pages.templates.packages.leave.confirm')} />

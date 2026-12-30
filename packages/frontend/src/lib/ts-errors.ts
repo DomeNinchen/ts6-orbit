@@ -100,6 +100,8 @@ const REASON_KEYS: Record<number | string, string> = {
   QUERY_GROUP: 'errors.reason.queryGroup',
   TEMPLATE_INVALID: 'errors.reason.templateInvalid',
   PACKAGE_CHANGED: 'errors.reason.packageChanged',
+  PACKAGE_INVALID: 'errors.reason.packageInvalid',
+  PACKAGE_TOO_LARGE: 'errors.reason.packageTooLarge',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',
   UNDO_DONE: 'errors.reason.undoDone',

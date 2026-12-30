@@ -178,6 +178,9 @@ function readLayout(raw: unknown): PackageLayout {
   return l;
 }
 
+/** Downloaded it has to fit into a request again, which may have 10 MB. */
+const PACKAGE_MAX_BYTES = 9 * 1024 * 1024;
+
 /** Creates a package, or a new version of `old`: arranged as asked for, then with the entries put in. */
 async function savePackage(req: Request, old?: { id: number; name: string; description: string | null; version: string; file: string }): Promise<PackageSaveResult> {
   const prisma: PrismaClient = req.app.locals.prisma;
@@ -201,7 +204,9 @@ async function savePackage(req: Request, old?: { id: number; name: string; descr
   if (rows.length !== ids.length) throw new AppError(404, 'Template not found');
   const entries = addEntries(file, ids.map((id) => rows.find((r) => r.id === id)!));
   file.name = name.trim();
-  readServerTemplate(file); // what only shows in the whole: too much of something, two channels of one name side by side
+  // What only shows in the whole: too much of something, two channels of one name side by side.
+  try { readServerTemplate(file); } catch (err) { throw new AppError(400, 'The package cannot be saved like this', (err as AppError).details, 'PACKAGE_INVALID'); }
+  if (Buffer.byteLength(JSON.stringify(file)) > PACKAGE_MAX_BYTES) throw new AppError(400, 'The package would be larger than 9 MB, most of it the pictures of its music bots', undefined, 'PACKAGE_TOO_LARGE');
 
   const data = { name: file.name, description: description?.trim().slice(0, 2000) || null, version: old ? nextMinor(old.version) : '1.0.0', file: JSON.stringify(file) };
   if (!old) return { ...await prisma.userTemplate.create({ data: { ...data, kind: 'package', createdById: req.user!.id, createdByName: req.user!.username }, select: { id: true, name: true, version: true } }), entries };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ServerTemplateFile } from '@ts6/common';
-import { changeChannel, changeList, channelRows, layoutOf } from '../src/lib/package-layout.ts';
+import { changeChannel, changeList, channelRows, layoutOf, sameNames } from '../src/lib/package-layout.ts';
 
 // 1 (2 (3), 4), 5
 const TREE = [{ ref: 1, parent: 0 }, { ref: 2, parent: 1 }, { ref: 3, parent: 2 }, { ref: 4, parent: 1 }, { ref: 5, parent: 0 }];
@@ -36,6 +36,12 @@ test('changeChannel: a channel takes everything below it along', () => {
   assert.equal(text(changeChannel(TREE, 3, 'out')), '1<0 2<1 3<1 4<1 5<0');
   assert.equal(text(changeChannel(TREE, 2, 'remove')), '1<0 4<1 5<0');
   assert.deepEqual(changeChannel(changeChannel(TREE, 4, 'in'), 4, 'out'), TREE, 'in and out again is as before');
+});
+
+test('sameNames: only channels of one level', () => {
+  const nameOf = (ref: number) => ([2, 4, 5].includes(ref) ? 'Lobby' : `C${ref}`);
+  assert.deepEqual([...sameNames(TREE, nameOf)], [2, 4]);
+  assert.equal(sameNames(changeChannel(TREE, 4, 'remove'), nameOf).size, 0);
 });
 
 test('changeChannel: what cannot be done changes nothing', () => {

@@ -47,6 +47,18 @@ export function channelRows(channels: Place[]): ChannelRow[] {
   return rows;
 }
 
+/** The channels that stand beside another one of the same name, which TeamSpeak does not allow. */
+export function sameNames(channels: Place[], nameOf: (ref: number) => string): Set<number> {
+  const first = new Map<string, number>();
+  const out = new Set<number>();
+  for (const { ref, parent } of channels) {
+    const key = `${parent}/${nameOf(ref)}`;
+    const other = first.get(key);
+    if (other === undefined) first.set(key, ref); else out.add(other).add(ref);
+  }
+  return out;
+}
+
 const places = (rows: ChannelRow[]): Place[] => rows.map(({ ref, parent }) => ({ ref, parent }));
 
 /** Moves or removes a channel with everything below it. `in`: last child of the one above it, `out`: right after its parent. */

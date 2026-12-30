@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, IndentDecrease, IndentIncrease, Trash2 } from 'lucide-react';
 import type { ServerTemplateFile } from '@ts6/common';
 import { Button } from '@/components/ui/button';
 import { Channel, Details, indent, Permissions } from '@/components/templates/ObjectView';
-import { changeChannel, changeList, channelRows, type FullLayout, type LayoutChange } from '@/lib/package-layout';
+import { changeChannel, changeList, channelRows, sameNames, type FullLayout, type LayoutChange } from '@/lib/package-layout';
 
 const ICONS = { up: ArrowUp, down: ArrowDown, out: IndentDecrease, in: IndentIncrease, remove: Trash2 };
 type Lists = 'serverGroups' | 'channelGroups' | 'flows' | 'musicBots';
@@ -36,6 +36,7 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
     </Part>
   );
   const rows = channelRows(layout.channels);
+  const clash = sameNames(layout.channels, (ref) => channels.get(ref)!.fields.channel_name);
   const empty = !layout.server && [layout.serverGroups, layout.channelGroups, layout.channels, layout.musicBots, layout.flows].every((l) => l.length === 0);
 
   return (
@@ -50,6 +51,7 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
             <Item key={r.ref} name={c.fields.channel_name} depth={r.depth} can={{ up: r.above !== undefined, down: r.below !== undefined, out: r.parent !== 0, in: r.above !== undefined, remove: true }}
               onChange={(what) => onChange({ ...layout, channels: changeChannel(layout.channels, r.ref, what) })}>
               <Channel channel={c} />
+              {clash.has(r.ref) && <p className="mt-1 text-xs text-destructive" role="alert">{t('pages.templates.packages.editor.sameName', { name: c.fields.channel_name })}</p>}
             </Item>
           );
         })}
@@ -74,6 +76,14 @@ function Part({ title, count, hint, children }: { title: string; count: number; 
   );
 }
 
+/** The button goes with its row: the keyboard goes on at the row that takes its place, not at the top of the dialog. */
+function focusNext({ currentTarget }: MouseEvent) {
+  const row = currentTarget.closest('li')!;
+  const list = row.parentElement!;
+  const at = [...list.children].indexOf(row);
+  setTimeout(() => list.children[Math.min(at, list.children.length - 1)]?.querySelector<HTMLElement>(':scope > div:last-child > button:last-child')?.focus());
+}
+
 /** An object with the buttons it can have at all in `can`; false: not where it stands now. */
 function Item({ name, depth = 0, can, onChange, children }: {
   name: string; depth?: number; can: Partial<Record<LayoutChange, boolean>>; onChange: (what: LayoutChange) => void; children?: ReactNode;
@@ -88,7 +98,7 @@ function Item({ name, depth = 0, can, onChange, children }: {
           const label = t(`pages.templates.packages.editor.${what}`, { name });
           return (
             <Button key={what} variant="ghost" size="icon" className={what === 'remove' ? 'h-7 w-7 text-destructive hover:text-destructive' : 'h-7 w-7'} disabled={!can[what]}
-              title={label} aria-label={label} onClick={() => onChange(what)}>
+              title={label} aria-label={label} onClick={(e) => { if (what === 'remove') focusNext(e); onChange(what); }}>
               <Icon className="h-3.5 w-3.5" />
             </Button>
           );

@@ -3,6 +3,7 @@
 import { FLOW_TEMPLATE_OBJECT_TYPES, SERVER_TEMPLATE_FIRST_REF, SERVER_TEMPLATE_FORMAT, SERVER_TEMPLATE_FORMAT_VERSION } from '@ts6/common';
 import type { FlowTemplateFile, MusicBotTemplate, PackageLayout, PackageSaveResult, ServerTemplateChannel, ServerTemplateFile, ServerTemplateGroup, ServerTemplatePerms } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
+import { withoutLocalNumbers } from './server-template.js';
 
 /** TeamSpeak lists groups by this permission, then by id. */
 const SORT = 'i_group_sort_id';
@@ -93,6 +94,8 @@ export function arrangePackage(file: ServerTemplateFile, layout: PackageLayout):
 
 /** The tree of a library entry in place of the one of that name: what has the same path keeps its number, so flows still find it. */
 function putChannels(file: ServerTemplateFile, tree: ServerTemplateChannel[], next: () => number): boolean {
+  // A file from elsewhere may list them level by level; here a tree is one piece.
+  file.channels = arrangeChannels(file.channels, file.channels.map(({ ref, parent }) => ({ ref, parent })));
   const at = file.channels.findIndex((c) => c.parent === 0 && c.fields.channel_name === tree[0].fields.channel_name);
   const old = new Map<string, ServerTemplateChannel>();
   const paths = new Map<number, string>();
@@ -148,7 +151,13 @@ export function addEntries(file: ServerTemplateFile, entries: Entry[]): PackageS
 
 /** A saved flow names objects by their ids on the server it was saved from; only the names mean something here. */
 function fromLibrary(flow: FlowTemplateFile): FlowTemplateFile {
-  for (const input of flow.inputs) if (FLOW_TEMPLATE_OBJECT_TYPES.includes(input.type)) delete input.default;
+  for (const input of flow.inputs) {
+    if (!input.default || !FLOW_TEMPLATE_OBJECT_TYPES.includes(input.type)) continue;
+    delete input.default;
+    // Nobody knows what it was: with a name that no object can have, the setting is listed as still to fill in.
+    if (!input.names?.length) input.names = [''];
+  }
+  withoutLocalNumbers(flow);
   return flow;
 }
 

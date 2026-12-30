@@ -1936,7 +1936,8 @@
           "down": "Move down: {{name}}",
           "in": "One level in: {{name}}",
           "out": "One level out: {{name}}",
-          "remove": "Remove: {{name}}"
+          "remove": "Remove: {{name}}",
+          "sameName": "Two channels named \"{{name}}\" stand on the same level, which TeamSpeak does not allow. Move or remove one of them."
         },
         "leave": {
           "title": "Close without saving?",
@@ -1945,7 +1946,7 @@
         },
         "add": {
           "button": "Add to package",
-          "hint": "The package keeps its own copies of these entries. An object of the same kind and name that is in the package already is replaced.",
+          "hint": "The package keeps its own copies of these entries. An object of the same kind and name that is in the package already is replaced, a channel only at the top level.",
           "done": "Added to the package \"{{name}}\"",
           "replaced": "Replaced in the package:",
           "skipped": "Not added, because another entry of the same kind and name was added just before:"
@@ -8604,6 +8605,8 @@
       "targetNotEmpty": "This virtual server is not empty. These channels are not in the template: {{detail}}. To bring something onto a server that is already set up, use the migration assistant.",
       "queryGroup": "\"{{names}}\" is a group for query logins, so it is not deleted. Without it the manager would have no rights on this server any more.",
       "packageChanged": "Somebody else changed this package in the meantime, so nothing was saved.",
+      "packageInvalid": "The package cannot be saved like this",
+      "packageTooLarge": "The package would be larger than 9 MB. The pictures of its music bots take most of the space: remove a music bot, or save it without its picture.",
       "templateInvalid": "This file is not a valid server template: {{detail}}",
       "passwordsUndecided": "Every channel that had a password needs a new one, or the tick \"without a password\": {{detail}}",
       "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",
