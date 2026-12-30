@@ -140,7 +140,7 @@ export class MusicCommandHandler {
       }
     });
 
-    bot.on('nowPlaying', (item: QueueItem) => {
+    bot.on('started', (item: QueueItem) => {
       this.postVoteSkipHint(botId, bot, item).catch((err) => {
         console.error(`[MusicCmd] Vote skip hint on bot ${botId} failed: ${err.message}`);
       });
@@ -514,15 +514,12 @@ export class MusicCommandHandler {
   }
 
   private handleStop(bot: VoiceBot, userClid: number): void {
-    if (bot.status !== 'playing' && bot.status !== 'paused') {
-      // Avoids the misleading "Playback stopped." when nothing was actually
-      // playing - e.g. only a video stream was active (stopped separately
-      // via !stopstream, which this command intentionally doesn't touch).
-      this.reply(bot, userClid, 'Nothing was playing.');
-      return;
-    }
-    bot.stopAudio();
-    this.reply(bot, userClid, 'Playback stopped.');
+    // Avoids the misleading "Playback stopped." when nothing was actually
+    // playing - e.g. only a video stream was active (stopped separately
+    // via !stopstream, which this command intentionally doesn't touch).
+    const idle = bot.status !== 'playing' && bot.status !== 'paused';
+    bot.stopAudio(); // also when idle: the bot may be about to go on after a title it could not play
+    this.reply(bot, userClid, idle ? 'Nothing was playing.' : 'Playback stopped.');
   }
 
   private handlePause(bot: VoiceBot, userClid: number): void {

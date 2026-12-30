@@ -20,6 +20,7 @@ if (!process.env.MUSIC_DIR) {
 }
 const { VoiceBot } = await import('./voice-bot.js');
 const { VoiceBotManager } = await import('./voice-bot-manager.js');
+const { MusicCommandHandler } = await import('./music-command-handler.js');
 
 const identity = generateIdentity(0);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -334,6 +335,110 @@ test('bot: a live broadcast cut off goes on as a retry, so that the queue follow
   bot.playStream = async (item, opts) => { streams.push([item, opts]); };
   assert.equal(await bot.continueCutOff(), true);
   assert.deepEqual(streams, [[live, { continuing: true, liveRetry: 1 }]]);
+  bot.ensureDisconnected();
+});
+
+/** `playingBot` with "one" (playing), "two" and "three" in the queue; the files in `gone` cannot be decoded. */
+async function botWithGoneFiles(...gone: string[]) {
+  const rig = await playingBot();
+  const { bot } = rig;
+  bot.queue.add({ id: 'three', title: 'three', filePath: 'three', duration: 5, source: 'local' });
+  bot.on('error', () => undefined); // the manager logs it
+  const decode = (bot as any).pipeline.fileToPcmStream;
+  (bot as any).pipeline.fileToPcmStream = (file: string, startSec: number) => {
+    if (!gone.includes(file)) return decode(file, startSec);
+    const ffmpeg = new EventEmitter();
+    setImmediate(() => ffmpeg.emit('close', 1));
+    return { stdout: Readable.from([]), process: ffmpeg, kill: () => undefined };
+  };
+  return { ...rig, gone };
+}
+
+const liveSwitchedOff = (bot: object) => { (bot as any).config.getLiveSettings = async () => ({ liveAudioEnabled: false, liveMaxMinutes: 0 }); };
+
+test('bot: whatever started a title that cannot be played, the queue goes on with the next one', async () => {
+  const cases: Record<string, (b: Awaited<ReturnType<typeof botWithGoneFiles>>) => unknown> = {
+    'its turn has come': ({ bot }) => bot.skip(),
+    'chosen by somebody or a flow, who gets the reason': ({ bot }) => assert.rejects(bot.playItem(bot.queue.next()!), /no longer exists/),
+    'resumed after its file was deleted': ({ bot, gone }) => { bot.pause(); gone.push('one'); bot.resume(); },
+    'another place in it, after its file was deleted': ({ bot, gone }) => { gone.push('one'); bot.seek(2); },
+    'a station that breaks off, chosen over the queue': async ({ bot }) => {
+      const ffmpeg = new EventEmitter();
+      (bot as any).pipeline.toPcmStream = async () => ({ stdout: Readable.from([]), process: ffmpeg, kill: () => undefined });
+      await bot.playStream({ id: 'radio_1', title: 'Station', filePath: '', source: 'radio', streamUrl: 'http://127.0.0.1:1/' });
+      ffmpeg.emit('close', 1);
+    },
+    'a paused live stream, switched off in the settings by now': ({ bot }) => {
+      liveSwitchedOff(bot);
+      const live = { id: 'l', title: 'l', filePath: '', source: 'live' as const, streamUrl: 'https://example.com/l' };
+      Object.assign(bot, { _status: 'paused', _nowPlaying: live, _pausedStream: live });
+      bot.resume();
+    },
+    'taken out of the queue in the meantime': async ({ bot }) => { bot.skip(); await wait(100); bot.queue.removeAt(0); },
+    'the connection is lost in the meantime': async ({ bot, lost, connect }) => { bot.skip(); await wait(100); lost(); await connect(); await outcome(bot.continueCutOff()); },
+  };
+  const plays = await Promise.all(Object.entries(cases).map(async ([name, happens]) => {
+    const rig = await botWithGoneFiles('two');
+    await happens(rig);
+    for (let i = 0; i < 40 && rig.decoded.at(-1)![0] !== 'three'; i++) await wait(100);
+    const [title] = rig.decoded.at(-1)!;
+    rig.bot.ensureDisconnected();
+    return [name, title];
+  }));
+  assert.deepEqual(plays, Object.keys(cases).map((name) => [name, 'three']));
+});
+
+test('bot: a Stop ends the wait for the next title, and a queue of nothing but such titles comes to rest', async () => {
+  const [stopped, allGone] = await Promise.all([botWithGoneFiles('two'), botWithGoneFiles('two', 'three')]);
+  const sent: string[] = [];
+  allGone.client.sendCommand = (cmd: any) => { sent.push(String(cmd)); };
+  for (const { bot } of [stopped, allGone]) bot.skip();
+  await wait(100);
+  (new MusicCommandHandler({} as any, null as any) as any).handleStop(stopped.bot, 5); // chat !stop, while nothing plays
+  await wait(2300);
+  assert.deepEqual([stopped.bot.status, stopped.decoded.at(-1)![0], stopped.bot.queue.length], ['connected', 'one', 2]);
+  assert.deepEqual([allGone.bot.status, allGone.decoded.at(-1)![0], allGone.bot.queue.length], ['connected', 'one', 0]);
+  // Not a nickname change per title: TeamSpeak takes that for a flood
+  assert.deepEqual(sent.filter((c) => c.includes('client_nickname')), ['clientupdate client_nickname=test-bot']);
+  for (const { bot } of [stopped, allGone]) bot.ensureDisconnected();
+});
+
+test('bot: a title that cannot be played leaves alone what plays or is paused', async () => {
+  const { bot, decoded, lost, connect } = await botWithGoneFiles();
+  liveSwitchedOff(bot);
+  await assert.rejects(bot.playItem({ id: 'l', title: 'l', filePath: '', source: 'live', streamUrl: 'https://example.com/l' }), /switched off/);
+  assert.equal(bot.status, 'playing');
+  bot.pause();
+  lost();
+  await connect();
+  assert.equal(await bot.continueCutOff(), true, "a person's pause outlasts the connection");
+  await wait(1200);
+  assert.deepEqual([bot.status, decoded.length], ['connected', 1]);
+  bot.ensureDisconnected();
+});
+
+test('bot: the nickname and the vote skip hint name a title once it plays, also one that was paused before that', async () => {
+  const { bot, client } = await botWithGoneFiles('three');
+  const names: string[] = [], started: string[] = [];
+  client.sendCommand = (cmd: any) => { const name = /client_nickname=(\S+)/.exec(String(cmd)); if (name) names.push(name[1].split('\\s').at(-1)!); };
+  bot.on('started', (item) => started.push(item.title));
+  let measured = () => {};
+  Object.assign((bot as any).config, { normalizeLoudness: true, getLoudnessFilter: () => new Promise((resolve) => { measured = () => resolve(null); }) });
+  bot.skip(); // "two", which is measured first
+  await wait(50);
+  bot.pause();
+  measured();
+  await wait(50);
+  assert.deepEqual([names, started], [[], []]);
+  bot.resume();
+  await wait(100);
+  bot.seek(2);
+  await wait(100);
+  bot.skip(); // "three", which is gone
+  await wait(50);
+  measured();
+  await wait(100);
+  assert.deepEqual([names, started], [['two'], ['two']]);
   bot.ensureDisconnected();
 });
 

@@ -242,6 +242,23 @@ test('an action without anything to act on says so instead of being logged as do
   assert.deepEqual(logs.filter((l) => l.message.startsWith('Action done')), []);
 });
 
+test('Voice Play: a title that cannot be played fails the node with the reason, it does not end the process', async () => {
+  const { runner, start: run, executions, logs } = rig();
+  const queue: any[] = [];
+  const start = async () => { throw new Error('The file of this song no longer exists on the server'); };
+  const bot = {
+    status: 'connected', currentConfig: { serverConfigId: 1 },
+    queue: { add: (item: any) => queue.push(item), next: () => queue[0] ?? null },
+    playItem: start, play: start,
+  };
+  Object.assign((runner as any).prisma, { song: { findUnique: async () => ({ id: 3, title: 'Gone', filePath: '/gone.mp3' }) }, musicBlockEntry: { findMany: async () => [] } });
+  runner.setVoiceBotManager({ getBot: () => bot } as any);
+  run(chain({ type: 'action', data: { nodeType: 'action', actionType: 'voicePlay', label: 'Play', botId: '7', songId: '3' } }, afterNode));
+  await sleep(50);
+  assert.equal(executions[0].status, 'failed');
+  assert.match(logs.find((l) => l.level === 'error').message, /Voice Play: "Gone" cannot be played: The file of this song no longer exists on the server/);
+});
+
 test('a waiting execution goes on after a restart, with its variables, exactly once', async () => {
   const { runner, executions, logs, loaded } = rig();
   const flow = flowOf(chain(delayNode(1000), logNode('After', 'code={{temp.code}} x={{event.x}}')));
