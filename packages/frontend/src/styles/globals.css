@@ -78,7 +78,7 @@
 @utility font-mono-data {
   font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace;
   /* Lounge keeps the text face; only the digits line up. */
-  [data-design='lounge'] & {
+  @variant lounge {
     font-family: inherit;
     font-variant-numeric: tabular-nums;
   }
@@ -87,7 +87,7 @@
 /* Rajdhani and Bricolage Grotesque have no Cyrillic: the text face behind them (here and on h1-h6) sets it. */
 @utility font-display {
   font-family: 'Rajdhani', 'Manrope Variable', sans-serif;
-  [data-design='lounge'] & {
+  @variant lounge {
     font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Source Sans 3 Variable', sans-serif;
   }
 }
@@ -99,7 +99,7 @@
    with a straight rule, so nothing there is cut or rounded. */
 @utility card-hero {
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-  [data-design='lounge'] & {
+  @variant lounge {
     clip-path: none;
     border-radius: 0;
   }
@@ -110,28 +110,8 @@
     linear-gradient(rgba(56, 189, 198, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(56, 189, 198, 0.03) 1px, transparent 1px);
   background-size: 24px 24px;
-  [data-design='lounge'] & {
+  @variant lounge {
     background-image: none;
-  }
-}
-
-@utility scan-line {
-  position: relative;
-  overflow: hidden;
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      hsl(186 72% 42% / 0.4),
-      transparent
-    );
-    animation: scan 4s linear infinite;
   }
 }
 
@@ -696,12 +676,6 @@
 }
 
 @layer utilities {
-  @keyframes scan {
-    0% { top: 0; opacity: 0; }
-    10% { opacity: 1; }
-    90% { opacity: 1; }
-    100% { top: 100%; opacity: 0; }
-  }
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
@@ -742,9 +716,6 @@
 [data-design='lounge'] :is(.glow-teal, .text-glow) {
   box-shadow: none;
   text-shadow: none;
-}
-[data-design='lounge'] .scan-line::after {
-  display: none;
 }
 
 /* A target opened from the global search (lib/search-target.ts): outlined for two seconds. */

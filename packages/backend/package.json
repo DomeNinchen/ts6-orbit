@@ -1,6 +1,6 @@
 {
   "name": "@ts6/backend",
-  "version": "4.44.5",
+  "version": "4.44.8",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",

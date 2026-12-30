@@ -34,7 +34,7 @@ function pickWithinTier<T extends OverviewSource>(list: T[]): T {
   const negated = list.filter((r) => r.permnegated);
   const pool = negated.length ? negated : list;
   return pool.reduce((best, r) =>
-    negated.length ? (r.permvalue < best.permvalue ? r : best) : (r.permvalue > best.permvalue ? r : best));
+    negated.length ? (r.permvalue < best.permvalue ? r : best) : (r.permvalue > best.permvalue ? r : best), pool[0]);
 }
 
 /** Resolves every permission in the rows; sorted by permission name. */

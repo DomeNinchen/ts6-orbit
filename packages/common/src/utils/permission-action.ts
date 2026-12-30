@@ -82,7 +82,7 @@ function valueOf<T extends OverviewSource>(rows: T[], permission: string, scope:
   return { permission, scope, value: hit ? hit.winner.permvalue : 0, source: hit ? hit.winner : null };
 }
 
-const power = <T extends OverviewSource>(have: PermissionValue<T>, need: PermissionCheck<T>['need'] & {}): PermissionCheck<T> =>
+const power = <T extends OverviewSource>(have: PermissionValue<T>, need: NonNullable<PermissionCheck<T>['need']>): PermissionCheck<T> =>
   ({ kind: 'power', ok: have.value >= need.value, have, need });
 
 export function banTimeAllows(maxBantime: number, duration: number): boolean {

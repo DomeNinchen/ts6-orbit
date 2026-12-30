@@ -254,7 +254,9 @@ test('a bot that loses its connection gives up the sidecar', async () => {
   const stopped = new Promise((resolve) => a.once('videoStreamStopped', resolve));
   (a as any).client.emit('disconnected');
   await stopped;
+  assert.equal(a.videoStreaming, false);
   await b.startVideoStream('b.mp4');
+  assert.equal(b.videoStreaming, true);
   await b.stopVideoStream();
 });
 

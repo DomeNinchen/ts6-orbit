@@ -33,6 +33,8 @@ export function freshDatabase(file: string, before?: RegExp): DatabaseSync {
   return db;
 }
 
+const BOT_ROUTES = { path: 'bots', router: botRoutes };
+
 /**
  * Runs `body` against the bots router on a fresh database. `send(..., op)` calls as the bot operator, otherwise as the admin.
  * `setup` gets the raw database before Prisma opens it.
@@ -41,7 +43,7 @@ export function freshDatabase(file: string, before?: RegExp): DatabaseSync {
 export async function withBotRoutes(
   body: (ctx: { prisma: PrismaClient; send: (method: string, url: string, body?: unknown, op?: boolean) => Promise<{ status: number; body: any }> }) => Promise<void>,
   setup?: (db: DatabaseSync) => void,
-  routes: { path: string; router: Router; locals?: Record<string, unknown> } = { path: 'bots', router: botRoutes },
+  routes: { path: string; router: Router; locals?: Record<string, unknown> } = BOT_ROUTES,
 ): Promise<void> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-bot-routes-'));
   const dbFile = path.join(dir, 'ts6webui.db');
