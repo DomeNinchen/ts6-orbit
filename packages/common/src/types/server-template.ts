@@ -49,6 +49,19 @@ export interface ServerTemplateFile {
   flows?: FlowTemplateFile[];
 }
 
+/** The template library (#714): a server group, a channel group or a channel with its subchannels, as a server template file with just that. */
+export const LIBRARY_PATHS = { serverGroup: 'server-groups', channelGroup: 'channel-groups', channel: 'channels' } as const satisfies Record<SnapshotObjectKind, string>;
+
+/** POST /user-templates/server-groups, …/channel-groups and …/channels: one entry for each id. Answers a BulkResult. */
+export interface LibrarySaveRequest {
+  serverConfigId: number;
+  virtualServerId: number;
+  ids: number[];
+  description?: string;
+  /** Puts it in place of the caller's newest entry of the same name (an admin: of anybody's), where there is one. */
+  replace?: boolean;
+}
+
 /** GET …/template: the file, and what of the server is not in it. */
 export interface ServerTemplateExport {
   template: ServerTemplateFile;

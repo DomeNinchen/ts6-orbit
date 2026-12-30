@@ -418,6 +418,11 @@ export function createApp(): Express {
     { method: 'GET', path: '/flows/:id', permission: 'bots.manage' },
     { method: 'POST', path: '/flows', permission: 'bots.manage' },
     { method: 'DELETE', path: '/flows/:id', permission: 'bots.manage' },
+    // Groups and channels (#714): the routes also ask for permissions.edit, and for access to the server when saving.
+    ...([['/server-groups', 'groups.edit'], ['/channel-groups', 'groups.edit'], ['/channels', 'channels.edit']] as const).flatMap(([path, permission]): OpenRoute[] => [
+      { method: 'GET', path, permission }, { method: 'POST', path, permission },
+      { method: 'GET', path: `${path}/:id`, permission }, { method: 'DELETE', path: `${path}/:id`, permission },
+    ]),
   ]), userTemplateRoutes);
   app.use('/api/users', userRoutes);
   // The profile pictures: every signed-in user may see them, changing them is under /api/auth (own) and /api/users.

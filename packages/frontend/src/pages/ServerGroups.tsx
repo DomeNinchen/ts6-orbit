@@ -42,6 +42,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
 import { useGroupImport } from '@/hooks/use-group-import';
+import { SaveToLibrary } from '@/components/templates/SaveToLibrary';
 
 export default function ServerGroups() {
   const { t } = useTranslation();
@@ -217,6 +218,7 @@ export default function ServerGroups() {
               <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
                 <Download className="h-3.5 w-3.5 mr-1" /> {t('pages.serverGroups.exportSelected')}
               </Button>
+              <SaveToLibrary kind="serverGroup" targets={() => groups.filter((g: any) => checkedIds.has(g.sgid)).map((g: any) => ({ id: Number(g.sgid), name: g.name }))} onSaved={() => setCheckedIds(new Set())} />
               <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setShowBulkDelete(true)}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('pages.serverGroups.deleteSelected')}
               </Button>
