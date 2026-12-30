@@ -218,21 +218,23 @@ function toDto(row: {
 }
 
 /** Marks the rows of one page that are banned: on the web by address, on a TeamSpeak server by what that server's ban list says. */
-async function markBans(entries: ConnectionJournalEntryDto[], sources: BanSources): Promise<void> {
+async function markBans(entries: ConnectionJournalEntryDto[], sources: BanSources): Promise<Pick<ConnectionJournalPage, 'uncheckedBans' | 'untriedBans'>> {
   if (sources.web) {
     for (const entry of entries) entry.ban.web = sources.web.webBanOf(entry.ip);
   }
   if (sources.ts) {
     const queries = entries.map((e) =>
       e.ts && e.ts.serverConfigId !== null && e.ts.virtualServerId !== null && e.ip !== 'unknown'
-        ? { configId: e.ts.serverConfigId, virtualServerId: e.ts.virtualServerId, ip: e.ip, uid: e.ts.uid ?? '', nickname: e.username ?? '' }
+        ? { configId: e.ts.serverConfigId, virtualServerId: e.ts.virtualServerId, serverName: e.ts.serverName, ip: e.ip, uid: e.ts.uid ?? '', nickname: e.username ?? '' }
         : null,
     );
     if (queries.some((q) => q !== null)) {
-      const states = await sources.ts.check(queries);
+      const { states, unchecked, untried } = await sources.ts.check(queries);
       entries.forEach((entry, i) => { entry.ban.ts = states[i]; });
+      return { uncheckedBans: unchecked.length > 0 ? unchecked : undefined, untriedBans: untried || undefined };
     }
   }
+  return {};
 }
 
 export async function listJournal(
@@ -256,8 +258,7 @@ export async function listJournal(
     }),
   ]);
   const entries = rows.map(toDto);
-  await markBans(entries, bans);
-  return { entries, total, page, pageSize };
+  return { entries, total, page, pageSize, ...(await markBans(entries, bans)) };
 }
 
 export async function listJournalByIp(

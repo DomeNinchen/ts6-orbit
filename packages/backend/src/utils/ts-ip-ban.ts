@@ -1,10 +1,14 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { Worker } from 'worker_threads';
 import {
   banRuleValue,
-  buildBanIndex,
-  findBanMatches,
+  checkBans,
   toBan,
-  type BanIndex,
+  type Ban,
+  type ConnectionJournalPage,
   type CreateTsBanRequest,
+  type StartBanWorker,
   type TsBanOutcome,
   type TsBanResult,
 } from '@ts6/common';
@@ -60,15 +64,32 @@ export async function banOnTeamSpeak(pool: ConnectionPool, request: CreateTsBanR
 export interface TsBanQuery {
   configId: number;
   virtualServerId: number;
+  serverName: string | null;
   ip: string;
   uid: string;
   nickname: string;
 }
 
+export interface TsBanAnswer {
+  /** For each query: true / false, or null when it is not known: the ban list could not be read, or rules were left out. */
+  states: Array<boolean | null>;
+  unchecked: NonNullable<ConnectionJournalPage['uncheckedBans']>;
+  untried: number;
+}
+
+const startBanWorker: StartBanWorker = (job, onAnswer, onError) => {
+  const worker = new Worker(path.join(path.dirname(fileURLToPath(import.meta.url)), 'ban-check-worker.js'), { workerData: job });
+  worker.on('message', onAnswer);
+  worker.on('error', onError);
+  return () => { void worker.terminate(); };
+};
+
 const CACHE_MS = 30_000;
 const FAILED_CACHE_MS = 15_000;
 /** The journal list must not wait long for a server that does not answer. */
 const ASK_TIMEOUT_MS = 3_000;
+/** Nor for the patterns of all the servers on one page together; the browser waits 15 seconds for the list. */
+const CHECK_LIMIT_MS = 5_000;
 
 /**
  * The ban lists of the virtual servers the journal's rows come from, read at most once per
@@ -77,8 +98,8 @@ const ASK_TIMEOUT_MS = 3_000;
  * regular expressions, the unique ID is compared as it is), so a ban set on the Bans page shows up too.
  */
 export class TsBanLookup {
-  private cache = new Map<string, { at: number; ttl: number; index: BanIndex | null }>();
-  private inflight = new Map<string, Promise<BanIndex | null>>();
+  private cache = new Map<string, { at: number; ttl: number; rules: Ban[] | null }>();
+  private inflight = new Map<string, Promise<Ban[] | null>>();
 
   constructor(private pool: ConnectionPool) {}
 
@@ -93,10 +114,10 @@ export class TsBanLookup {
     }
   }
 
-  private async indexFor(configId: number, sid: number): Promise<BanIndex | null> {
+  private async rulesFor(configId: number, sid: number): Promise<Ban[] | null> {
     const key = this.key(configId, sid);
     const cached = this.cache.get(key);
-    if (cached && Date.now() - cached.at < cached.ttl) return cached.index;
+    if (cached && Date.now() - cached.at < cached.ttl) return cached.rules;
     const running = this.inflight.get(key);
     if (running) return running;
 
@@ -108,11 +129,11 @@ export class TsBanLookup {
           client.execute(sid, 'banlist'),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ASK_TIMEOUT_MS).unref?.()),
         ]));
-        const index = buildBanIndex(rows.map((row) => toBan(row)));
-        this.cache.set(key, { at: Date.now(), ttl: CACHE_MS, index });
-        return index;
+        const rules = rows.map((row) => toBan(row));
+        this.cache.set(key, { at: Date.now(), ttl: CACHE_MS, rules });
+        return rules;
       } catch {
-        this.cache.set(key, { at: Date.now(), ttl: FAILED_CACHE_MS, index: null });
+        this.cache.set(key, { at: Date.now(), ttl: FAILED_CACHE_MS, rules: null });
         return null;
       } finally {
         this.inflight.delete(key);
@@ -122,17 +143,29 @@ export class TsBanLookup {
     return task;
   }
 
-  /** For each query: true / false, or null when that server's ban list could not be read. */
-  async check(queries: Array<TsBanQuery | null>): Promise<Array<boolean | null>> {
-    const wanted = new Map<string, { configId: number; sid: number }>();
-    for (const q of queries) if (q) wanted.set(this.key(q.configId, q.virtualServerId), { configId: q.configId, sid: q.virtualServerId });
-    const indexes = new Map<string, BanIndex | null>();
-    await Promise.all(Array.from(wanted, async ([key, { configId, sid }]) => { indexes.set(key, await this.indexFor(configId, sid)); }));
-    return queries.map((q) => {
-      if (!q) return null;
-      const index = indexes.get(this.key(q.configId, q.virtualServerId));
-      if (!index) return null;
-      return findBanMatches(index, { uid: q.uid, nickname: q.nickname, lastIp: q.ip }).length > 0;
+  async check(queries: Array<TsBanQuery | null>): Promise<TsBanAnswer> {
+    const answer: TsBanAnswer = { states: queries.map(() => null), unchecked: [], untried: 0 };
+    const servers = new Map<string, Array<{ q: TsBanQuery; at: number }>>();
+    queries.forEach((q, at) => {
+      if (!q) return;
+      const key = this.key(q.configId, q.virtualServerId);
+      servers.set(key, [...(servers.get(key) ?? []), { q, at }]);
     });
+    const lists = await Promise.all(Array.from(servers.values(), async (rows) => (
+      { rows, rules: await this.rulesFor(rows[0].q.configId, rows[0].q.virtualServerId) }
+    )));
+    const until = Date.now() + CHECK_LIMIT_MS;
+    // One server after the other, so that one page never starts more than one worker at a time.
+    for (const { rows, rules } of lists) {
+      if (!rules) continue;
+      const profiles = rows.map(({ q }) => ({ uid: q.uid, nickname: q.nickname, lastIp: q.ip }));
+      const { matches, unchecked, untried, error } = await checkBans(rules, profiles, startBanWorker, until).result;
+      const rest = unchecked.length > 0 || untried.length > 0 ? null : false;
+      rows.forEach(({ at }, i) => { answer.states[at] = matches[i].length > 0 || rest; });
+      for (const { banid } of unchecked) answer.unchecked.push({ banid, serverName: rows[0].q.serverName });
+      if (error) console.warn(`[ConnectionJournal] Could not check the bans of ${rows[0].q.serverName ?? 'a virtual server'}: ${error.message}`);
+      else answer.untried += untried.length;
+    }
+    return answer;
   }
 }

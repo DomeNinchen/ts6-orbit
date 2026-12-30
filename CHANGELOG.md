@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.44.11 · frontend 4.52.8 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.11 · frontend 4.52.9 · sidecar 4.1.0**
 
 ### New Features
 
@@ -105,6 +105,7 @@ Versions at the end of the month: **backend 4.44.11 · frontend 4.52.8 · sideca
 ### Improvements
 
 - **Conditions compare and calculate only** — An expression in a **Condition** or **Switch** node of a bot flow no longer accepts function definitions (`f(x) = …`) and assignments (`x = 5`). It then counts as false, and a flow test names the reason. *backend 4.44.11* [#770](https://github.com/DomeNinchen/ts6-orbit/pull/770)
+- **A time limit for checking ban rules** — The **Client Database** and the **Connection Journal** mark who is covered by a TeamSpeak ban. A ban whose pattern takes longer than 0.1 seconds to check is now left out there, and a line on the page names it; after five of them the remaining bans are not checked. The check also runs beside the page and the backend, so neither has to wait for it. *backend 4.44.10, frontend 4.52.9* [#769](https://github.com/DomeNinchen/ts6-orbit/pull/769)
 - **Lists usable with the keyboard** — Folders, icons, playlists, server groups, the list on the page **Permissions** and the nodes of the bot editor can now be reached with Tab and opened with Enter; the row stays clickable as a whole. A screen reader hears the names of the checkboxes in the permission lists and the marked suggestion in the query console. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - **Link texts on the public server page have at most 1,000 characters** — In the rules, the about text and the answers of the FAQ, a link with a longer text is shown as plain text. *frontend 4.52.4* [#757](https://github.com/DomeNinchen/ts6-orbit/pull/757)
 - **A music bot plays on after a lost connection** — When a bot was kicked or lost its connection while it was playing, it came back silent and its queue stood still. It now goes on with the song at the place where it was last heard, or with the station, and then with the rest of the queue. A song that somebody paused stays silent, and **Stop** ends it for good. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)
@@ -169,6 +170,7 @@ Versions at the end of the month: **backend 4.44.11 · frontend 4.52.8 · sideca
 
 ### Bug Fixes
 
+- Fixed the client details saying "No active ban rule covers this profile" when the ban list could not be read; they now say why, and the export of the **Client Database** leaves out the column **Banned** then. An export started before the ban list was there no longer calls everybody not banned. *frontend 4.52.9* [#769](https://github.com/DomeNinchen/ts6-orbit/pull/769)
 - Fixed the checkboxes in the list of a YouTube playlist doing nothing when they were clicked themselves; only a click beside them worked. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - Fixed ESC not cancelling a connection that is being drawn in the bot editor, and the hint that spoke of a click: a connection is made by releasing the mouse button. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - Fixed the page **Permissions** showing no names in its list on phones and tablets; the two columns now stand below each other there, also on the pages **Files** and **Channel Groups** and under **Automatic Groups**. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)

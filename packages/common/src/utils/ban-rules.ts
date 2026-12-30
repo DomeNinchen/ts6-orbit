@@ -60,14 +60,9 @@ export function isBanActive(rule: Pick<Ban, 'created' | 'duration'>, nowSec = Ma
   return rule.duration === 0 || rule.created + rule.duration > nowSec;
 }
 
-interface CompiledBanRule {
-  rule: Ban;
-  uid: string;
-  /** undefined = the rule has no such field; null = the field is not a valid pattern, so the rule can never match. */
-  ipRe: RegExp | null | undefined;
-  nameRe: RegExp | null | undefined;
-}
+type BanProfile = Pick<ClientDbProfile, 'uid' | 'nickname' | 'lastIp'>;
 
+/** undefined = the rule has no such field; null = the field is not a valid pattern, so the rule can never match. */
 function compilePattern(pattern: string): RegExp | null | undefined {
   if (pattern === '') return undefined;
   try {
@@ -77,53 +72,157 @@ function compilePattern(pattern: string): RegExp | null | undefined {
   }
 }
 
-/** Rules prepared for matching many profiles against; build once per ban list, not once per profile. */
-export interface BanIndex {
-  byUid: Map<string, CompiledBanRule[]>;
-  withoutUid: CompiledBanRule[];
+/** Tells for a rule whether it covers a profile. Same "all set fields must match" rule as TeamSpeak. */
+function compileRule(rule: Ban): (profile: BanProfile) => boolean {
+  const ip = compilePattern(rule.ip);
+  const name = compilePattern(rule.name);
+  return (profile) => {
+    if (rule.uid !== '' && rule.uid !== profile.uid) return false;
+    if (ip !== undefined && !(ip && profile.lastIp !== '' && ip.test(profile.lastIp))) return false;
+    if (name !== undefined && !name?.test(profile.nickname)) return false;
+    return true;
+  };
 }
 
-export function buildBanIndex(rules: Ban[], nowSec = Math.floor(Date.now() / 1000)): BanIndex {
-  const index: BanIndex = { byUid: new Map(), withoutUid: [] };
+// A comparison has a time limit, and JavaScript cannot stop one from the inside. So the patterns run in
+// a worker, which `checkBans` ends when it falls silent.
+
+/** What the worker gets. */
+export interface BanJob {
+  rules: Ban[];
+  profiles: BanProfile[];
+}
+
+/** The worker goes through the rules in their order; the very first answer only says that it is up. */
+export interface BanAnswer {
+  /** Positions of profiles that the current rule covers. */
+  covered: number[];
+  /** The current rule is through, or its pattern ended with an error. */
+  rule?: 'done' | 'failed';
+}
+
+/** Starts a worker that hands the job to `runBanJob`, and returns how to end it at once. */
+export type StartBanWorker = (job: BanJob, onAnswer: (answer: BanAnswer) => void, onError: (err: Error) => void) => () => void;
+
+/** One answer stands for this many profiles, so that a long list of them does not look like a slow pattern. */
+const PROFILES_PER_ANSWER = 1000;
+const TICK_MS = 50;
+/** Silent for this many ticks = 0.1 to 0.15 seconds. */
+const SILENT_TICKS = 3;
+/** After this many rules that cannot be checked the rest is not tried any more. */
+const MAX_UNCHECKED = 5;
+/** Patterns just below the limit add up as well; no real list comes near this. */
+const CHECK_LIMIT_MS = 30_000;
+
+/** The worker's side. */
+export function runBanJob({ rules, profiles }: BanJob, answer: (answer: BanAnswer) => void): void {
+  answer({ covered: [] });
   for (const rule of rules) {
-    if (!isBanActive(rule, nowSec)) continue;
-    // A rule that only names a myTeamSpeak id cannot be evaluated - profiles carry no such id - so it
-    // is left out rather than guessed at.
-    if (rule.uid === '' && rule.ip === '' && rule.name === '') continue;
-    const compiled: CompiledBanRule = {
-      rule,
-      uid: rule.uid,
-      ipRe: compilePattern(rule.ip),
-      nameRe: compilePattern(rule.name),
-    };
-    if (rule.uid !== '') {
-      const list = index.byUid.get(rule.uid);
-      if (list) list.push(compiled);
-      else index.byUid.set(rule.uid, [compiled]);
-    } else {
-      index.withoutUid.push(compiled);
+    try {
+      const covers = compileRule(rule);
+      for (let from = 0; from < profiles.length; from += PROFILES_PER_ANSWER) {
+        const covered: number[] = [];
+        const end = Math.min(from + PROFILES_PER_ANSWER, profiles.length);
+        for (let i = from; i < end; i++) if (covers(profiles[i])) covered.push(i);
+        answer({ covered, rule: end === profiles.length ? 'done' : undefined });
+      }
+    } catch {
+      // A pattern can also need more memory than a comparison may have ("Maximum call stack size exceeded").
+      answer({ covered: [], rule: 'failed' });
     }
   }
-  return index;
 }
 
-function ruleCovers(c: CompiledBanRule, profile: Pick<ClientDbProfile, 'uid' | 'nickname' | 'lastIp'>): boolean {
-  // Same "all set fields must match" rule as TeamSpeak. A rule that also names a myTeamSpeak id can
-  // only be decided by the server, so it never counts as a match here.
-  if (c.rule.mytsid !== '') return false;
-  if (c.uid !== '' && c.uid !== profile.uid) return false;
-  if (c.ipRe !== undefined && !(c.ipRe && profile.lastIp !== '' && c.ipRe.test(profile.lastIp))) return false;
-  if (c.nameRe !== undefined && !(c.nameRe && c.nameRe.test(profile.nickname))) return false;
-  return true;
+export interface BanCheckResult {
+  /** For each profile the active rules that cover it. */
+  matches: Ban[][];
+  /** Rules whose pattern takes too long or too much memory; whether they cover somebody is not known. */
+  unchecked: Ban[];
+  /** Rules that were not tried at all: the ones before them took too long, or see `error`. */
+  untried: Ban[];
+  /** No worker started; `matches` then only holds what was known before. */
+  error?: Error;
 }
 
-/** Every active ban rule that covers the profile (empty = not banned). */
-export function findBanMatches(
-  index: BanIndex,
-  profile: Pick<ClientDbProfile, 'uid' | 'nickname' | 'lastIp'>,
-): Ban[] {
-  const hits: Ban[] = [];
-  for (const c of index.byUid.get(profile.uid) ?? []) if (ruleCovers(c, profile)) hits.push(c.rule);
-  for (const c of index.withoutUid) if (ruleCovers(c, profile)) hits.push(c.rule);
-  return hits;
+// The timers of the browser and of Node; this package has the types of neither.
+declare function setInterval(tick: () => void, ms: number): unknown;
+declare function clearInterval(timer: unknown): void;
+
+/**
+ * Which active ban rules cover which profiles. What is not through at `until` (as Date.now() counts) is left untried.
+ * `stop` ends the check; its result then never comes.
+ */
+export function checkBans(
+  rules: Ban[], profiles: BanProfile[], startWorker: StartBanWorker, until = Date.now() + CHECK_LIMIT_MS,
+): { result: Promise<BanCheckResult>; stop: () => void } {
+  const matches: Ban[][] = profiles.map(() => []);
+  const unchecked: Ban[] = [];
+  const byUid = new Map<string, Ban[]>();
+  const withPattern: Ban[] = [];
+  for (const rule of rules) {
+    // Profiles carry no myTeamSpeak id, so only the server can decide about a rule that names one.
+    if (!isBanActive(rule) || rule.mytsid !== '') continue;
+    if (rule.ip !== '' || rule.name !== '') withPattern.push(rule);
+    else if (rule.uid !== '') byUid.set(rule.uid, [...(byUid.get(rule.uid) ?? []), rule]);
+  }
+  profiles.forEach((p, i) => matches[i].push(...(byUid.get(p.uid) ?? [])));
+
+  const values = profiles.map(({ uid, nickname, lastIp }) => ({ uid, nickname, lastIp }));
+  let stop = () => {};
+  const result = new Promise<BanCheckResult>((resolve) => {
+    /** Checks these rules with a new worker, or ends the whole check when there is nothing more to do. */
+    const run = (queue: Ban[]) => {
+      if (queue.length === 0 || profiles.length === 0 || unchecked.length >= MAX_UNCHECKED || Date.now() >= until) {
+        resolve({ matches, unchecked, untried: profiles.length === 0 ? [] : queue });
+        return;
+      }
+      let current = 0;
+      let up = false;
+      let silent = 0;
+      let ended = false;
+      const goOn = () => {
+        stop();
+        run(queue.slice(current));
+      };
+      const giveUpRule = () => {
+        unchecked.push(queue[current++]);
+        goOn();
+      };
+      let endWorker: () => void;
+      try {
+        endWorker = startWorker({ rules: queue, profiles: values }, ({ covered, rule }) => {
+          if (ended) return;
+          up = true;
+          silent = 0;
+          for (const i of covered) matches[i].push(queue[current]);
+          if (rule === 'failed') unchecked.push(queue[current]);
+          if (rule) current++;
+          if (current === queue.length || unchecked.length >= MAX_UNCHECKED) goOn();
+        }, (err) => {
+          if (ended) return;
+          if (up) {
+            giveUpRule();
+          } else {
+            stop();
+            resolve({ matches, unchecked, untried: queue, error: err });
+          }
+        });
+      } catch (err: any) {
+        resolve({ matches, unchecked, untried: queue, error: err });
+        return;
+      }
+      // Several ticks instead of one timeout: after a pause on this side the first tick comes before the answers that are waiting.
+      const timer = setInterval(() => {
+        if (Date.now() >= until) goOn();
+        else if (up && ++silent >= SILENT_TICKS) giveUpRule();
+      }, TICK_MS);
+      stop = () => {
+        ended = true;
+        clearInterval(timer);
+        endWorker();
+      };
+    };
+    run(withPattern);
+  });
+  return { result, stop: () => stop() };
 }

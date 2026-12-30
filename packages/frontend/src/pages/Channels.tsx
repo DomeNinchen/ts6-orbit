@@ -14,7 +14,6 @@ import { ClientTreeContext, type ClientTreeContextValue, type TreeActionKind } f
 import { ClientActionDialog, type ClientDialogKind } from '@/components/clients/ClientActionDialog';
 import { ClientServerGroupsDialog } from '@/components/clients/ClientServerGroupsDialog';
 import { ClientDbDetailDialog } from '@/components/client-database/ClientDbDetailDialog';
-import { useClientDbBanIndex } from '@/hooks/use-client-database';
 import { useChannelGroups } from '@/hooks/use-groups';
 import { channelsApi } from '@/api/channels.api';
 import { useServerStore } from '@/stores/server.store';
@@ -842,9 +841,8 @@ export default function Channels() {
 
 /** The client database's own profile dialog; its ban list and channel groups are read only while it is open. */
 function TreeProfileDialog({ cldbid, channels, onClose }: { cldbid: number; channels: any[]; onClose: () => void }) {
-  const { index } = useClientDbBanIndex();
   const { data: channelGroups } = useChannelGroups();
   return (
-    <ClientDbDetailDialog cldbid={cldbid} banIndex={index} channels={channels} channelGroups={Array.isArray(channelGroups) ? channelGroups : []} onClose={onClose} />
+    <ClientDbDetailDialog cldbid={cldbid} channels={channels} channelGroups={Array.isArray(channelGroups) ? channelGroups : []} onClose={onClose} />
   );
 }

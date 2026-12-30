@@ -1,16 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { findBanMatches, type BanIndex, type ClientDbProfile } from '@ts6/common';
+import type { ClientDbProfile } from '@ts6/common';
 import { Ban as BanIcon, Copy, FolderOpen, ImageOff, Trash2 } from 'lucide-react';
 import { copy } from '@/lib/copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { UncheckedBans } from '@/components/shared/UncheckedBans';
 import { ClientAvatar } from '@/components/clients/ClientAvatar';
 import { DeleteAvatarDialog, type AvatarOwner } from '@/components/clients/DeleteAvatarDialog';
 import { useAvatars } from '@/hooks/use-avatars';
+import { useBanCheck } from '@/hooks/use-ban-check';
 import { useClientDbDetails } from '@/hooks/use-client-database';
 import { useAuthStore } from '@/stores/auth.store';
 import { errorReason } from '@/lib/ts-errors';
@@ -20,7 +22,6 @@ import { formatDateTime } from './format';
 interface ClientDbDetailDialogProps {
   /** The profile to show; the dialog is open while this is set. */
   cldbid: number | null;
-  banIndex: BanIndex;
   channels: any[];
   channelGroups: any[];
   onClose: () => void;
@@ -47,7 +48,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups, onClose, onBan, onDelete }: ClientDbDetailDialogProps) {
+export function ClientDbDetailDialog({ cldbid, channels, channelGroups, onClose, onBan, onDelete }: ClientDbDetailDialogProps) {
   const { t } = useTranslation();
   const { data, isLoading, isError, error } = useClientDbDetails(cldbid);
   const canSeeFile = useAuthStore((s) => s.can('moderation.view'));
@@ -55,7 +56,8 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
   const avatars = useAvatars();
   const [avatarOwner, setAvatarOwner] = useState<AvatarOwner | null>(null);
 
-  const banMatches = useMemo(() => (data ? findBanMatches(banIndex, data.profile) : []), [data, banIndex]);
+  const { matchesOf, unchecked: uncheckedBans, untried: untriedBans, error: bansError } = useBanCheck(useMemo(() => (data ? [data.profile] : []), [data]));
+  const banMatches = data && matchesOf(data.profile);
   const channelName = (cid: number) => channels.find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`;
   const groupName = (cgid: number) => channelGroups.find((g: any) => Number(g.cgid) === cgid)?.name ?? `#${cgid}`;
   const unavailable = <span className="text-sm text-muted-foreground">{t('pages.clientDatabase.detail.unavailable')}</span>;
@@ -70,7 +72,7 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
           <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">
             <span className="break-all">{profile?.nickname || t('pages.clientDatabase.detail.title')}</span>
             {data?.online && <Badge variant="success">{t('common.online')}</Badge>}
-            {banMatches.length > 0 && <Badge variant="destructive">{t('pages.clientDatabase.detail.banned')}</Badge>}
+            {!!banMatches?.length && <Badge variant="destructive">{t('pages.clientDatabase.detail.banned')}</Badge>}
           </DialogTitle>
           <DialogDescription>{t('pages.clientDatabase.detail.subtitle', { id: cldbid })}</DialogDescription>
         </DialogHeader>
@@ -176,9 +178,13 @@ export function ClientDbDetailDialog({ cldbid, banIndex, channels, channelGroups
             </Section>
 
             <Section title={t('pages.clientDatabase.detail.bans')}>
-              {banMatches.length === 0 ? (
+              {bansError && <p className="text-sm text-destructive">{errorReason(bansError, t)}</p>}
+              {!bansError && !banMatches && <span className="text-sm text-muted-foreground">{t('common.loading')}</span>}
+              <UncheckedBans bans={uncheckedBans} untried={untriedBans} />
+              {banMatches?.length === 0 && uncheckedBans.length === 0 && untriedBans === 0 && (
                 <span className="text-sm text-muted-foreground">{t('pages.clientDatabase.detail.noBans')}</span>
-              ) : (
+              )}
+              {!!banMatches?.length && (
                 <ul className="space-y-2">
                   {banMatches.map((rule) => (
                     <li key={rule.banid} className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs space-y-0.5">

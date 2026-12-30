@@ -6649,6 +6649,12 @@
     }
   },
   "components": {
+    "uncheckedBans": {
+      "tooComplex_one": "Ban rule {{bans}} is left out here, because its pattern is too complex to check. Whether it covers somebody is not known here.",
+      "tooComplex_other": "Ban rules {{bans}} are left out here, because their patterns are too complex to check. Whether they cover somebody is not known here.",
+      "untried_one": "{{count}} ban rule was not checked, because the ones before it took too long.",
+      "untried_other": "{{count}} ban rules were not checked, because the ones before them took too long."
+    },
     "areaHeight": {
       "label": "Height",
       "auto": "Automatic",
@@ -8535,7 +8541,8 @@
       "blockWordWildcards": "At most {{detail}} * per entry.",
       "blockDomainInvalid": "This is not a site address like example.com.",
       "blockChannelInvalid": "This address names no channel. Use the @handle, the address with @handle or /channel/, or the exact channel name.",
-      "blockUrlInvalid": "This is not a link that starts with http:// or https://."
+      "blockUrlInvalid": "This is not a link that starts with http:// or https://.",
+      "banCheckFailed": "The browser could not start the check of the ban rules. Reload the page."
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",
