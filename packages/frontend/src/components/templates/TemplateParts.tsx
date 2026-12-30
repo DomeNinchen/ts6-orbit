@@ -1,4 +1,4 @@
-// What a new package and applying a template both show.
+// What a new package and deploying one both show.
 import { useTranslation } from 'react-i18next';
 import { SERVER_TEMPLATE_FORMAT } from '@ts6/common';
 import type { ServerTemplateFile } from '@ts6/common';

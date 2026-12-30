@@ -82,7 +82,7 @@ export function LibraryList({ queryKey, list, remove, empty, confirmDelete, acti
 function LibraryEntryInfo({ entry: e }: { entry: LibraryTemplate }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 basis-40">
       <p className="text-xs font-medium break-words">{e.name} <span className="text-muted-foreground font-normal">v{e.version}</span></p>
       {e.description && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{e.description}</p>}
       <p className="text-[10px] text-muted-foreground mt-0.5">

@@ -154,6 +154,9 @@ test('packages: copies of library entries that an admin puts together, changes a
     const composed = await send('POST', 'user-templates/packages/compose', pick);
     assert.deepEqual([composed.status, composed.body.file.channels.length, composed.body.file.musicBots[0].settings.volume], [200, 2, 30], JSON.stringify(composed.body));
     assert.doesNotMatch(JSON.stringify(composed.body), /LEAK|defaultChannel/);
+    // A form that is wrong says what is wrong with it, not that a file is.
+    const refused = async (...newMusicBots: object[]) => (await send('POST', 'user-templates/packages/compose', { newMusicBots })).body.code;
+    assert.deepEqual([await refused({ name: 'DJ', nickname: 'x' }), await refused({ name: 'Radio' }, { name: 'Radio' })], ['INVALID_NICKNAME', 'MUSIC_BOT_TWICE']);
     const changes = { channels: { [composed.body.file.channels[0].ref]: { name: 'Room', count: 2 } } };
     const kept = await send('POST', 'user-templates/packages', { name: 'Kept', ...pick, layout: { changes }, hash: composed.body.hash });
     assert.equal(kept.status, 201, JSON.stringify(kept.body));

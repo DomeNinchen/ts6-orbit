@@ -1,18 +1,35 @@
+import { useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, IndentDecrease, IndentIncrease, Trash2 } from 'lucide-react';
+import { PACKAGE_COUNT_MAX } from '@ts6/common';
 import type { ServerTemplateFile } from '@ts6/common';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Channel, Details, indent, Permissions } from '@/components/templates/ObjectView';
-import { changeChannel, changeList, channelRows, sameNames, type FullLayout, type LayoutChange } from '@/lib/package-layout';
+import { changeChannel, changeList, channelRows, instanceNames, isEmptyLayout, nameProblems, withChange, type FullLayout, type LayoutChange, type NameChange, type NamedList } from '@/lib/package-layout';
 
 const ICONS = { up: ArrowUp, down: ArrowDown, out: IndentDecrease, in: IndentIncrease, remove: Trash2 };
 type Lists = 'serverGroups' | 'channelGroups' | 'flows' | 'musicBots';
 
-/** What is in `file` as `layout` arranges it, to move and take out. It asks no API and stores nothing. */
-export function PackageEditor({ file, layout, onChange }: { file: ServerTemplateFile; layout: FullLayout; onChange: (layout: FullLayout) => void }) {
+/** What is in `file` as `layout` arranges it, to move and take out; with `naming` also to rename and multiply. It asks no API and stores nothing. */
+export function PackageEditor({ file, layout, onChange, naming = false, emptyText }: {
+  file: ServerTemplateFile; layout: FullLayout; onChange: (layout: FullLayout) => void; naming?: boolean; emptyText?: string;
+}) {
   const { t } = useTranslation();
   const channels = new Map(file.channels.map((c) => [c.ref, c]));
+  const problems = nameProblems(file, layout);
+  /** `times`: how many of the channel above there are. */
+  const names = (list: NamedList, ref: number, name: string, times = 1) => {
+    const problem = problems[list].get(ref);
+    const text = problem?.kind === 'sameName' && list !== 'channels' ? 'sameGroup' : problem?.kind;
+    return (
+      <>
+        {naming && <Naming name={name} change={layout.changes[list]?.[ref]} times={times} onChange={(c) => onChange(withChange(layout, list, ref, c))} />}
+        {problem && <p className="mt-1 text-xs text-destructive break-words" role="alert">{t(`pages.templates.packages.editor.${text}`, { name: problem.name, max: problem.max })}</p>}
+      </>
+    );
+  };
   const change = (key: Lists, item: number) => (what: LayoutChange) => onChange({ ...layout, [key]: changeList(layout[key], item, what) });
   const groups = (key: 'serverGroups' | 'channelGroups') => {
     const byRef = new Map(file[key].map((g) => [g.ref, g]));
@@ -23,6 +40,7 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
           return (
             <Item key={ref} name={name} can={{ up: i > 0, down: i < layout[key].length - 1, remove: true }} onChange={change(key, ref)}>
               <Details name={name}><Permissions perms={perms} open /></Details>
+              {names(key, ref, name)}
             </Item>
           );
         })}
@@ -36,12 +54,12 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
     </Part>
   );
   const rows = channelRows(layout.channels);
-  const clash = sameNames(layout.channels, (ref) => channels.get(ref)!.fields.channel_name);
-  const empty = !layout.server && [layout.serverGroups, layout.channelGroups, layout.channels, layout.musicBots, layout.flows].every((l) => l.length === 0);
+  const times = new Map([[0, 1]]);
+  for (const r of rows) times.set(r.ref, times.get(r.parent)! * (layout.changes.channels?.[r.ref]?.count ?? 1));
 
   return (
     <div className="space-y-5">
-      {empty && <p className="text-sm text-muted-foreground">{t('pages.templates.packages.editor.empty')}</p>}
+      {isEmptyLayout(layout) && <p className="text-sm text-muted-foreground">{emptyText ?? t('pages.templates.packages.editor.empty')}</p>}
       {groups('serverGroups')}
       {groups('channelGroups')}
       <Part title={t('nav.items.channels')} count={rows.length} hint={t('pages.templates.packages.editor.channels')}>
@@ -51,7 +69,7 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
             <Item key={r.ref} name={c.fields.channel_name} depth={r.depth} can={{ up: r.above !== undefined, down: r.below !== undefined, out: r.parent !== 0, in: r.above !== undefined, remove: true }}
               onChange={(what) => onChange({ ...layout, channels: changeChannel(layout.channels, r.ref, what) })}>
               <Channel channel={c} />
-              {clash.has(r.ref) && <p className="mt-1 text-xs text-destructive" role="alert">{t('pages.templates.packages.editor.sameName', { name: c.fields.channel_name })}</p>}
+              {names('channels', r.ref, c.fields.channel_name, times.get(r.parent))}
             </Item>
           );
         })}
@@ -63,6 +81,33 @@ export function PackageEditor({ file, layout, onChange }: { file: ServerTemplate
       )}
     </div>
   );
+}
+
+/** Another name and a number for one deploy, with the names that come out of it. */
+function Naming({ name, change = {}, times, onChange }: { name: string; change?: NameChange; times: number; onChange: (change: NameChange) => void }) {
+  const { t } = useTranslation();
+  const { name: other = name, count = 1 } = change;
+  return (
+    <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap gap-2">
+        <label className="min-w-32 flex-1">{t('common.name')}<Input aria-label={t('pages.templates.packages.editor.rename', { name })} value={other} onChange={(e) => onChange({ name: e.target.value })} /></label>
+        <label className="w-20">{t('pages.templates.packages.editor.count')}<CountInput label={t('pages.templates.packages.editor.countOf', { name })} value={count} onChange={(n) => onChange({ count: n })} /></label>
+      </div>
+      {count > 1 && <p className="break-words">{t('pages.templates.packages.editor.names', { names: instanceNames(name, change).join(', ') })}</p>}
+      {times > 1 && <p>{t('pages.templates.packages.editor.times', { times })}</p>}
+    </div>
+  );
+}
+
+/** Keeps what is typed until it is a number that can be used, and goes back to the last one that was when it is left. */
+function CountInput({ label, value, onChange }: { label: string; value: number; onChange: (count: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const type = (typed: string) => {
+    setText(typed);
+    const count = Number(typed);
+    if (Number.isInteger(count) && count >= 1 && count <= PACKAGE_COUNT_MAX) onChange(count);
+  };
+  return <Input type="number" min={1} max={PACKAGE_COUNT_MAX} step={1} aria-label={label} aria-invalid={text !== String(value)} value={text} onChange={(e) => type(e.target.value)} onBlur={() => setText(String(value))} />;
 }
 
 function Part({ title, count, hint, children }: { title: string; count: number; hint?: ReactNode; children: ReactNode }) {
