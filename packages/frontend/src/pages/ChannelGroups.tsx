@@ -278,8 +278,8 @@ export default function ChannelGroups() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-12 gap-4">
-          <Card className="card-hero col-span-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <Card className="card-hero lg:col-span-4">
             <CardHeader className="pb-2 space-y-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('pages.channelGroups.selectClient')}</CardTitle>
               <div className="relative">
@@ -315,7 +315,7 @@ export default function ChannelGroups() {
             </CardContent>
           </Card>
 
-          <Card className="card-hero col-span-8">
+          <Card className="card-hero lg:col-span-8">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {selectedClient ? t('pages.channelGroups.clientChannelGroupsHeading', { name: selectedClient.name }) : t('pages.channelGroups.selectAClient')}

@@ -107,9 +107,9 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
   const typeLabel = sgtype ? t(`pages.permissions.automatic.types.${sgtype}`) : '';
 
   return (
-    <div className="grid grid-cols-12 gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* Permission picker */}
-      <Card className="card-hero col-span-5">
+      <Card className="card-hero lg:col-span-5">
         <CardHeader className="pb-2 space-y-2">
           <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {t('pages.permissions.automatic.pickerTitle')}
@@ -130,18 +130,17 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
               {visible.map((p) => {
                 const on = selected.has(p.permsid);
                 return (
-                  <div
+                  <label
                     key={p.permsid}
-                    onClick={() => toggle(p.permsid)}
                     title={p.permdesc || p.permsid}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
                       on ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                   >
-                    <Checkbox checked={on} onCheckedChange={() => toggle(p.permsid)} onClick={(e) => e.stopPropagation()} />
+                    <Checkbox checked={on} onCheckedChange={() => toggle(p.permsid)} />
                     <span className="truncate font-mono-data">{p.permsid}</span>
-                  </div>
+                  </label>
                 );
               })}
               {visible.length === 0 && (
@@ -153,7 +152,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
       </Card>
 
       {/* Action, type and values */}
-      <Card className="card-hero col-span-7">
+      <Card className="card-hero lg:col-span-7">
         <CardHeader className="pb-2 space-y-3">
           <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {t('pages.permissions.automatic.title')}

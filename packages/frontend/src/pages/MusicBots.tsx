@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { LiveBadge, LiveThumbnail, useLiveEndNotice, useLiveErrorToast } from '@/components/shared/Live';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { UserSentence } from '@/components/shared/UserAvatar';
+import { RowButton } from '@/components/shared/RowButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -1561,6 +1562,8 @@ function LibraryTab() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [ytUrl, setYtUrl] = useState('');
   const [urlInfo, setUrlInfo] = useState<{ type: 'video' | 'playlist'; items: YouTubeSearchResult[] } | null>(null);
+  // Only a playlist has checkboxes. A label around the row of a single video would press its download button.
+  const UrlRow = urlInfo?.type === 'playlist' ? 'label' : 'div';
   const [selectedUrlIds, setSelectedUrlIds] = useState<Set<string>>(new Set());
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
 
@@ -1810,14 +1813,13 @@ function LibraryTab() {
               </div>
               <ScrollArea className="max-h-60">
                 {urlInfo.items.map((item) => (
-                  <div
+                  <UrlRow
                     key={item.id}
                     className={`flex items-center gap-3 px-2 py-1.5 rounded-sm transition-colors ${
                       urlInfo.type === 'playlist'
                         ? `cursor-pointer ${selectedUrlIds.has(item.id) ? 'bg-primary/10' : 'hover:bg-muted/50'}`
                         : 'hover:bg-muted/50'
                     }`}
-                    onClick={() => urlInfo.type === 'playlist' && toggleUrlSelect(item.id)}
                   >
                     {urlInfo.type === 'playlist' && (
                       <input
@@ -1842,7 +1844,7 @@ function LibraryTab() {
                         <Download className="h-3 w-3 mr-1" /> {t('pages.musicBots.libraryTab.download')}
                       </Button>
                     )}
-                  </div>
+                  </UrlRow>
                 ))}
               </ScrollArea>
             </div>
@@ -2087,11 +2089,12 @@ function PlaylistsTab() {
               className={`flex items-center gap-2 p-2.5 rounded-md cursor-pointer transition-colors ${
                 selectedId === pl.id ? 'bg-primary/10 border border-primary/30 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50 border border-transparent'
               }`}
+              role="presentation"
               onClick={() => setSelectedId(pl.id)}
             >
               <ListMusic className={`h-4 w-4 shrink-0 ${selectedId === pl.id ? 'text-primary' : 'text-muted-foreground'}`} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{pl.name}</p>
+                <RowButton aria-pressed={selectedId === pl.id} className="block w-full text-sm font-medium">{pl.name}</RowButton>
                 <p className="text-[10px] text-muted-foreground">{t('pages.musicBots.shared.songsCount', { count: pl.songCount })}</p>
               </div>
               <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive shrink-0"

@@ -272,11 +272,9 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
                       // TeamSpeak deletes only a stopped server; the wrapper keeps the hint reachable by keyboard and hover.
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span tabIndex={0} aria-label={t('pages.virtualServers.deleteStopFirst')} data-testid={`vs-delete-${configId}-${vs.virtualserver_id}`}>
-                            <Button variant="outline" size="sm" disabled className="pointer-events-none">
-                              <Trash2 className="h-3 w-3 mr-1" /> {t('common.delete')}
-                            </Button>
-                          </span>
+                          <Button variant="outline" size="sm" aria-disabled className="cursor-default opacity-50 hover:bg-transparent hover:text-inherit" data-testid={`vs-delete-${configId}-${vs.virtualserver_id}`}>
+                            <Trash2 className="h-3 w-3 mr-1" /> {t('common.delete')}
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent>{t('pages.virtualServers.deleteStopFirst')}</TooltipContent>
                       </Tooltip>
