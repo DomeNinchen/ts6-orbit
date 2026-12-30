@@ -10,7 +10,7 @@ const run = async (bad: string, code: string) => {
   const [shown, asked]: [string[], string[]] = [[], []];
   const steps = await runJobs(jobs, ({ target }) => {
     asked.push(target.key);
-    return target.key === bad ? Promise.reject(refused(code)) : Promise.resolve({ passwords: answer.passwords ?? [] } as unknown as ServerTemplateApplyResult);
+    return target.key === bad ? Promise.reject(refused(code)) : Promise.resolve({} as ServerTemplateApplyResult);
   }, (s) => shown.push(status(s)));
   return { steps, shown, asked };
 };
