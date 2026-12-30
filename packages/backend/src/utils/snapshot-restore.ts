@@ -88,6 +88,8 @@ export interface RestoreOptions {
   otherServer?: boolean | string;
   /** Takes the outcomes as they come, so that a caller still has them when TeamSpeak stops answering midway. */
   into?: SnapshotRestoreOutcome[];
+  /** The first of several new channels goes below the ones that are there, not above them. */
+  append?: boolean;
 }
 
 /**

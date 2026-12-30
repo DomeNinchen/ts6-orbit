@@ -1,6 +1,6 @@
 // Packages (#714): a server template file kept in the library, put together from its entries. Everything here
 // works on the file alone; the routes are in user-templates.routes.ts.
-import { FLOW_TEMPLATE_OBJECT_TYPES, SERVER_TEMPLATE_FIRST_REF, SERVER_TEMPLATE_FORMAT, SERVER_TEMPLATE_FORMAT_VERSION } from '@ts6/common';
+import { FLOW_TEMPLATE_OBJECT_TYPES, PACKAGE_COUNT_MAX, SERVER_TEMPLATE_FIRST_REF, SERVER_TEMPLATE_FORMAT, SERVER_TEMPLATE_FORMAT_VERSION } from '@ts6/common';
 import type { FlowTemplateFile, MusicBotTemplate, PackageLayout, PackageSaveResult, ServerTemplateChannel, ServerTemplateFile, ServerTemplateGroup, ServerTemplatePerms } from '@ts6/common';
 import { AppError } from '../middleware/error-handler.js';
 
@@ -73,10 +73,41 @@ function arrangeChannels(channels: ServerTemplateChannel[], wanted: PackageLayou
   return out;
 }
 
+type Changes = Record<number, { name?: string; count?: number }> | undefined;
+/** The names of the instances of one object. */
+function instances(changes: Changes, ref: number, name: string): string[] {
+  const { name: other = name, count = 1 } = changes?.[ref] ?? {};
+  if (typeof other !== 'string' || !Number.isInteger(count) || count < 1 || count > PACKAGE_COUNT_MAX) throw new AppError(400, `A name must be a text and the number of instances 1 to ${PACKAGE_COUNT_MAX}`);
+  return Array.from({ length: count }, (_, i) => (i === 0 ? other.trim() : `${other.trim()} ${i + 1}`));
+}
+
+const multiplyGroups = (groups: ServerTemplateGroup[], changes: Changes, next: () => number) =>
+  groups.flatMap((g) => instances(changes, g.ref, g.name).map((name, i) => ({ ...g, ref: i === 0 ? g.ref : next(), name })));
+
+/** Each instance has everything below the channel, with instances of its own. */
+function multiplyChannels(channels: ServerTemplateChannel[], changes: Changes, next: () => number): ServerTemplateChannel[] {
+  const below = new Map<number, ServerTemplateChannel[]>();
+  for (const c of channels) below.set(c.parent, [...below.get(c.parent) ?? [], c]);
+  const out: ServerTemplateChannel[] = [];
+  const add = (c: ServerTemplateChannel, parent: number, first: boolean) => instances(changes, c.ref, c.fields.channel_name).forEach((channel_name, i) => {
+    const original = first && i === 0;
+    const { default: isDefault, ...rest } = c;
+    const ref = original ? c.ref : next();
+    out.push({ ...rest, ref, parent, fields: { ...c.fields, channel_name }, ...(original && isDefault ? { default: true as const } : {}) });
+    if (out.length > 5000) throw new AppError(400, 'These are more than 5000 channels');
+    for (const sub of below.get(c.ref) ?? []) add(sub, ref, original);
+  });
+  for (const c of below.get(0) ?? []) add(c, 0, true);
+  return out;
+}
+
 export function arrangePackage(file: ServerTemplateFile, layout: PackageLayout): ServerTemplateFile {
+  const next = refs(file);
+  const { changes } = layout;
   const out: ServerTemplateFile = {
-    ...file, serverGroups: arrangeGroups(file.serverGroups, layout.serverGroups), channelGroups: arrangeGroups(file.channelGroups, layout.channelGroups),
-    channels: arrangeChannels(file.channels, layout.channels),
+    ...file, serverGroups: multiplyGroups(arrangeGroups(file.serverGroups, layout.serverGroups), changes?.serverGroups, next),
+    channelGroups: multiplyGroups(arrangeGroups(file.channelGroups, layout.channelGroups), changes?.channelGroups, next),
+    channels: multiplyChannels(arrangeChannels(file.channels, layout.channels), changes?.channels, next),
   };
   if (file.flows) out.flows = pick(file.flows, layout.flows, (_f, i) => i);
   if (file.musicBots) out.musicBots = pick(file.musicBots, layout.musicBots, (_b, i) => i);

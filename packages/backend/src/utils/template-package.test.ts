@@ -104,4 +104,19 @@ describe('arrangePackage', () => {
       assert.throws(() => arrangePackage(file, { channels }), { statusCode: 400 });
     }
   });
+
+  it('renames and multiplies, each instance with everything below it and numbers of its own', () => {
+    const out = arrangePackage(file, { changes: { serverGroups: { [R + 1]: { name: ' Team ', count: 3 } }, channelGroups: { [R + 1]: { name: 'never' } }, channels: { [R + 5]: { count: 2 }, [R + 6]: { name: 'Seat', count: 2 } } } });
+    assert.deepEqual(out.serverGroups.map((g) => g.name), ['Team', 'Team 2', 'Team 3', 'B', 'C', 'D']);
+    assert.deepEqual(out.serverGroups.slice(0, 3).map((g) => g.perms), Array(3).fill(file.serverGroups[0].perms));
+    assert.deepEqual(out.channelGroups[0].name, 'Host', 'numbers of groups and channels are counted apart in a file');
+    const depth = new Map([[0, '']]);
+    assert.deepEqual(out.channels.map((c) => { const path = `${depth.get(c.parent)}/${c.fields.channel_name}`; depth.set(c.ref, path); return path; }),
+      ['/One', '/One/Seat', '/One/Seat 2', '/One 2', '/One 2/Seat', '/One 2/Seat 2', '/Two']);
+    const refs = [...out.serverGroups, ...out.channels].map((o) => o.ref);
+    assert.equal(new Set(refs).size, refs.length);
+    assert.deepEqual([file.serverGroups[0].name, file.channels.length], ['A', 3], 'the package itself stays');
+    for (const change of [{ count: 0 }, { count: 51 }, { count: 1.5 }, { name: 5 as any }]) assert.throws(() => arrangePackage(file, { changes: { channels: { [R + 5]: change } } }), { statusCode: 400 });
+    assert.throws(() => arrangePackage(pack({ channels: [1, 2, 3].map((n) => channel(n, n - 1, `C${n}`)) }), { changes: { channels: { [R + 1]: { count: 50 }, [R + 2]: { count: 50 }, [R + 3]: { count: 50 } } } }), /5000/);
+  });
 });

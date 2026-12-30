@@ -71,19 +71,38 @@ export interface PackageLayout {
   musicBots?: number[];
   /** Whether the server settings stay. */
   server?: boolean;
+  /** By ref: another name, and how many of it there are to be ("Name", "Name 2", "Name 3"; a channel with everything below it). */
+  changes?: Partial<Record<'serverGroups' | 'channelGroups' | 'channels', Record<number, { name?: string; count?: number }>>>;
+}
+export const PACKAGE_COUNT_MAX = 50;
+
+/** What a deploy or a package is put together from: a package, entries of the library, and music bots as the create form sends them. */
+export interface PackageSource {
+  packageId?: number;
+  entryIds?: number[];
+  /** Name, settings and radio station count; identity, passwords and default channel belong to one server. */
+  newMusicBots?: Array<Record<string, unknown>>;
+}
+
+/** POST /user-templates/packages/compose: the file as it is now, for the preview; nothing is saved. */
+export interface PackageComposition {
+  file: ServerTemplateFile;
+  /** Goes with the layout and the deploy, which are refused when the file has changed since. */
+  hash: string;
 }
 
 /** POST /user-templates/packages and PUT …/packages/:id. A package is a copy: later changes of the library do not reach it. */
-export interface PackageSaveRequest {
+export interface PackageSaveRequest extends Omit<PackageSource, 'packageId'> {
   name?: string;
   description?: string;
   /** Entries of the library to put in. One of the same kind and name in the package is replaced where it stands. */
   entryIds?: number[];
   /** POST: a server template file to start with. */
   file?: unknown;
-  /** PUT: applied before `entryIds`, to the package as it was at `version`. */
+  /** PUT: applied before `entryIds`, to the package as it was at `version`. POST: applied to what was put together, as `hash` names it. */
   layout?: PackageLayout;
   version?: string;
+  hash?: string;
 }
 
 export interface PackageSaveResult {
@@ -127,11 +146,21 @@ export interface ServerTemplateExport {
   };
 }
 
-/** POST …/template/apply on the empty virtual server. */
-export interface ServerTemplateApplyRequest {
-  /** The file's content, or in its place a package of the library. */
+/**
+ * full: a group or channel of the same name is set to what the template says. add: it stays as it is, and so do the order
+ * and the default channel. Neither deletes anything, and a flow or music bot of the same name always stays.
+ */
+export type ServerTemplateMode = 'full' | 'add';
+
+/** POST …/template/apply. */
+export interface ServerTemplateApplyRequest extends PackageSource {
+  /** The content of a file, in place of the parts of a PackageSource. */
   template?: unknown;
-  packageId?: number;
+  /** The composition's, with the layout made for it. */
+  hash?: string;
+  layout?: PackageLayout;
+  /** Left out: full. */
+  mode?: ServerTemplateMode;
   /** Also the server settings in the file. Off unless asked for. */
   server?: boolean;
   flows?: boolean;
@@ -167,8 +196,6 @@ export interface ServerTemplateApplyResult extends Omit<SnapshotRestoreResult, '
   musicBots: ServerTemplateMusicBotOutcome[];
   /** Refs of the channels that need a password, or the decision to have none: the file only says that there was one. */
   passwords: number[];
-  /** The one channel the empty server came with and the template does not have: it stays. */
-  leftover: string[];
   /** In a preview. */
   check?: Omit<SnapshotMigrateCheck, 'leftOut'>;
   /** Why it ended early; what is listed was done. */

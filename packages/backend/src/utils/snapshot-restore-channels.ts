@@ -221,7 +221,7 @@ async function restoreLocked(
       if (params.channel_flag_permanent !== '1' && params.channel_flag_semi_permanent !== '1') params.channel_flag_permanent = 1;
       const below = c.order === 0 ? 0 : now(c.order);
       // left out, it goes to the end: a position next to a channel under another parent is refused (779)
-      if (typeof below === 'number' && (below === 0 || live.get(below)?.pid === parent)) params.channel_order = below;
+      if (typeof below === 'number' && (below === 0 ? !opts.append : live.get(below)?.pid === parent)) params.channel_order = below;
       if (password === 'set') params.channel_password = choice.password;
 
       let newId: number;

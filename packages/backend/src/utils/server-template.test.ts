@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { flowToTemplate } from '@ts6/common';
-import type { ServerTemplateFile } from '@ts6/common';
+import type { ServerTemplateFile, ServerTemplateMode } from '@ts6/common';
 import { compareSnapshots, readSnapshot, type ParsedSnapshot, type SnapshotChannel } from './ts-snapshot.js';
 import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate, templateSnapshot } from './server-template.js';
 import { fakePrisma, listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
@@ -110,7 +110,7 @@ describe('applyServerTemplate', () => {
     ...source, server: { virtualserver_name: 'New', virtualserver_maxclients: '20', virtualserver_default_server_group: '8' }, channels, channelGroups: new Map(),
     serverGroups: new Map([[70, { id: 70, name: 'Team', perms: new Map([['i_client_talk_power', perm(40)], ['b_old', perm(1)], ['i_icon_id', perm(5000)]]) }]]),
   });
-  const apply = async (template: ServerTemplateFile, live: ParsedSnapshot, dryRun = true) => {
+  const apply = async (template: ServerTemplateFile, live: ParsedSnapshot, dryRun = true, mode: ServerTemplateMode = 'full') => {
     const sent: Array<[string, any]> = [];
     const client: Parameters<typeof applyServerTemplate>[0] = { executeJsonBody: listCommand((sid, command, row) => client.execute(sid, command, row)), execute: async (_sid: number, command: string, p: any = {}): Promise<any> => {
       if (command === 'servergrouplist') return [...live.serverGroups.values()].map((g) => ({ sgid: String(g.id), name: g.name, type: '1' }));
@@ -121,7 +121,7 @@ describe('applyServerTemplate', () => {
       const id = ({ channelcreate: 'cid', servergroupadd: 'sgid', channelgroupadd: 'cgid' } as Record<string, string>)[command];
       return id ? { [id]: String(100 + sent.length) } : [];
     } };
-    return { ...await applyServerTemplate(client, fakePrisma(), 1, 1, template, async () => live, { dryRun, username: 'x', server: true, channels: [{ id: 1000002, password: 'new' }] }), sent };
+    return { ...await applyServerTemplate(client, fakePrisma(), 1, 1, template, async () => live, { dryRun, username: 'x', server: true, mode, channels: [{ id: 1000002, password: 'new' }] }), sent };
   };
   const there = new Map([channel(4, 0, 0, 'Second'), channel(5, 0, 4, 'First', { channel_maxclients: '5' }), channel(6, 5, 0, 'Below'), channel(3, 0, 5, 'Default Channel', { channel_flag_default: '1' })]);
 
@@ -130,7 +130,7 @@ describe('applyServerTemplate', () => {
     const { result, sent, aligned } = await apply(template, target(there));
     assert.deepEqual(sent, []);
     assert.deepEqual(result.outcomes.filter((o) => o.status === 'ready').map((o) => o.name), ['Admin', 'Chef']);
-    assert.deepEqual([result.leftover, result.passwords], [['Default Channel'], [1000002]]);
+    assert.deepEqual(result.passwords, [1000002]);
     assert.deepEqual(result.changes.map((c) => [c.name, c.key, c.to === null || typeof c.to === 'string' ? c.to : c.to.value]), [
       ['Team', 'i_client_talk_power', 40], ['Team', 'b_old', null], // its own picture is none of the template's business
       ['First', 'i_channel_needed_join_power', 7], ['Second', 'channel_description', ' Lobby https://b.de'],
@@ -170,9 +170,27 @@ describe('applyServerTemplate', () => {
     assert.ok(!result.changes.some((c) => c.key === 'channel_flag_password'));
   });
 
-  it('refuses a server with more than one channel that the template does not have', async () => {
+  it('leaves what a server has besides, and only puts the channels of the template in their order among it', async () => {
     const { template } = await exported();
-    await assert.rejects(apply(template, target(new Map([channel(1, 0, 0, 'X'), channel(2, 0, 1, 'Y')]))), { code: 'TARGET_NOT_EMPTY', details: 'X, Y' });
+    const live = target(new Map([channel(1, 0, 0, 'X'), channel(4, 0, 1, 'Second'), channel(2, 0, 4, 'Y'), channel(5, 0, 2, 'First'), channel(3, 0, 5, 'Z')]));
+    const { sent, result } = await apply(template, live, false);
+    assert.deepEqual(sent.filter(([, p]) => 'channel_order' in p), [['channeledit', { cid: 4, channel_order: 5 }]]);
+    assert.ok(!sent.some(([command, p]) => command.includes('del') && !command.endsWith('delperm') || [1, 2, 3].includes(p.cid)), JSON.stringify(sent));
+    assert.equal(result.outcomes.find((o) => o.name === 'Below')?.status, 'created');
+
+    // With nothing of the template there: at the end, not above what is there.
+    const others = await apply(template, target(new Map([channel(1, 0, 0, 'X'), channel(2, 0, 1, 'Y')])), false);
+    assert.deepEqual(others.sent.filter(([command]) => command === 'channelcreate').map(([, p]) => [p.channel_name, p.channel_order === undefined]).slice(0, 2), [['First', true], ['Second', false]]);
+    const fresh = await apply(template, target(new Map([channel(1, 0, 0, 'Default Channel')])), false);
+    assert.equal(fresh.sent.find(([command]) => command === 'channelcreate')?.[1].channel_order, 0);
+  });
+
+  it('only adds when asked to: a group or channel of the same name stays as it is', async () => {
+    const { template } = await exported();
+    const { sent, result } = await apply(template, target(there), false, 'add');
+    assert.deepEqual([result.changes.filter((c) => c.kind !== 'server'), result.passwords], [[], []]);
+    assert.ok(!sent.some(([command, p]) => p.sgid === 70 || p.cid <= 6 || command === 'channeledit'), JSON.stringify(sent));
+    assert.deepEqual(result.outcomes.filter((o) => o.status === 'created').map((o) => o.name), ['Admin', 'Chef']);
   });
 
   it('points a flow at the ids of the target and names what is left to fill in', async () => {

@@ -21,6 +21,7 @@ import axios from 'axios';
 import multer from 'multer';
 import { nextMinor } from '../utils/template-package.js';
 import { withAvatars } from '../utils/user-avatar.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
 
 // The real limit is the TS server's own i_client_max_avatar_filesize
 // permission (server-configurable, no fixed official value) - enforced
@@ -237,10 +238,26 @@ export async function deployMusicBot(req: Request, file: MusicBotTemplate, targe
   return createFromSettings(req, file.settings as BotSettings, avatar, { ...target, autoplayRadioStationId: await stationOnTarget(req.app.locals.prisma, file.station, target.serverConfigId) });
 }
 
+/** What the form for a new bot sends, as a saved one. */
+export async function musicBotFromForm(prisma: PrismaClient, form: Record<string, unknown>): Promise<{ name: string } & MusicBotTemplate> {
+  const name = typeof form?.name === 'string' ? form.name.trim() : '';
+  if (!name) throw new AppError(400, 'name is required');
+  const stationId = Number(form.autoplayRadioStationId);
+  const station = Number.isInteger(stationId) && stationId > 0
+    ? await prisma.radioStation.findUnique({ where: { id: stationId }, select: { name: true, url: true, genre: true, imageUrl: true } }) : null;
+  const bot = { name, settings: settingsOf({ ...form, nickname: form.nickname || name }), station, avatar: null };
+  checkMusicBots([bot]);
+  return bot;
+}
+
 /** For bots of a file from outside: refuses settings the form would refuse, and drops the song, a number of the manager the file comes from. */
 export function readForeignMusicBots(bots: ServerTemplateFile['musicBots']): void {
+  for (const { settings } of bots ?? []) settings.autoplaySongId = null;
+  checkMusicBots(bots);
+}
+
+function checkMusicBots(bots: ServerTemplateFile['musicBots']): void {
   for (const { name, settings: s, avatar } of bots ?? []) {
-    s.autoplaySongId = null;
     try {
       requireNickname(s.nickname);
       if (s.volume != null && (!Number.isInteger(s.volume) || (s.volume as number) < 0 || (s.volume as number) > 100)) throw new AppError(400, 'volume must be a whole number between 0 and 100');
@@ -254,7 +271,7 @@ export function readForeignMusicBots(bots: ServerTemplateFile['musicBots']): voi
       if (s.clientPlatform != null && !(CLIENT_PLATFORMS as readonly unknown[]).includes(s.clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(', ')}`);
       if (avatar && !AVATAR_MIME_TYPES.includes(avatar.mimeType)) throw new AppError(400, `Unsupported image type: ${avatar.mimeType}`);
     } catch (err) {
-      throw new AppError(400, `The music bot "${name}" in the file is not valid`, (err as Error).message, 'TEMPLATE_INVALID');
+      throw new AppError(400, `The music bot "${name}" is not valid`, (err as Error).message, 'TEMPLATE_INVALID');
     }
   }
 }

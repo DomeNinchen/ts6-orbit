@@ -22,6 +22,7 @@ import type {
 import { BACKUP_KINDS } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
+import { patient } from './patient-client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { migrationNames } from '../db-migrate.js';
 import { clearPending, readPending, readResult, sha256File, writePending, type PendingRestore } from '../db-restore.js';
@@ -452,8 +453,10 @@ async function takeTsSnapshots(prisma: PrismaClient, pool: ConnectionPool, folde
   const out: BackupTsSnapshot[] = [];
   const configs = await prisma.tsServerConfig.findMany({ where: { enabled: true, ...(only ? { id: only.configId } : {}) }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
   for (const config of configs) {
-    const client = pool.tryGetClient(config.id);
-    if (!client) continue; // no WebQuery on this connection
+    const found = pool.tryGetClient(config.id);
+    if (!found) continue; // no WebQuery on this connection
+    // Somebody waits for the one before a change, and it may come right after the commands of a preview.
+    const client = only ? patient(found, [2000, 4000]) : found;
     let servers: Array<{ virtualserver_id: string | number; virtualserver_name?: string }>;
     try {
       servers = await client.execute(0, 'serverlist');

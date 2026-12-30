@@ -26,6 +26,8 @@ import { messageOf } from '../utils/snapshot-restore.js';
 import { createFlowWithSubflows, flowAsTemplate } from './bots.routes.js';
 import { deployMusicBot, readForeignMusicBots } from './music-bots.routes.js';
 import { readLiveServer } from '../utils/id-references.js';
+import { patient } from '../utils/patient-client.js';
+import { composeArranged } from './user-templates.routes.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { followDeployedChannels, tsText } from '../utils/portal-channels.js';
 import { widgetDataCache } from './widget-public.routes.js';
@@ -380,31 +382,26 @@ virtualServerRoutes.get('/:sid/template', requireRole('admin'), async (req: Requ
   } catch (err) { next(err); }
 });
 
-/** The file of the request, or the package of the library it names. */
-async function templateOf(req: Request, { template, packageId }: Partial<ServerTemplateApplyRequest>): Promise<ServerTemplateFile> {
-  if (packageId === undefined) {
-    const file = readServerTemplate(template);
-    readForeignMusicBots(file.musicBots);
-    return file;
-  }
-  const row = Number.isInteger(packageId) ? await (req.app.locals.prisma as PrismaClient).userTemplate.findUnique({ where: { id: packageId } }) : null;
-  if (row?.kind !== 'package') throw new AppError(404, 'Template not found');
-  return readServerTemplate(JSON.parse(row.file));
+/** The file of the request, or what it names of the library with the changes made to it. */
+async function templateOf(req: Request, body: Partial<ServerTemplateApplyRequest>): Promise<ServerTemplateFile> {
+  if (body.template === undefined) return composeArranged(req.app.locals.prisma, body);
+  const file = readServerTemplate(body.template);
+  readForeignMusicBots(file.musicBots);
+  return file;
 }
 
 /** The names a saved flow may know its objects by, as they are on the virtual server now. */
-async function namesOn(req: Request, configId: number, voicePort: number) {
-  const now = await readSource(req, { type: 'live' }, 'target');
-  const bots = await (req.app.locals.prisma as PrismaClient).musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { id: true, name: true } });
+async function namesOn(prisma: PrismaClient, now: ParsedSnapshot, configId: number, voicePort: number) {
+  const bots = await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { id: true, name: true } });
   return {
     servergroup: byName([...now.serverGroups.values()]), channelgroup: byName([...now.channelGroups.values()]),
     channel: byName([...now.channels.values()].map((c) => ({ id: c.id, name: c.fields.channel_name }))), bot: byName(bots),
   };
 }
 
-// Puts such a file on this virtual server, which has to be empty. dryRun = the preview. A run takes a backup
-// first, creates what is missing, sets same-named groups and channels to the template, and adds the music bots and the
-// flows switched off.
+// Puts such a file, or parts of the library, on this virtual server. dryRun = the preview. A run takes a backup first,
+// creates what is missing, sets same-named groups and channels to the template (mode full), and adds the music bots and the
+// flows switched off. It waits where TeamSpeak's flood protection turns it away.
 virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = Number.parseInt(String(req.params.configId));
@@ -415,20 +412,23 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     if (!Array.isArray(channels) || !channels.every((c) => Number.isInteger(c?.id) && c.newName === undefined && (c.password === undefined || typeof c.password === 'string') && (c.noPassword === undefined || typeof c.noPassword === 'boolean'))) {
       throw new AppError(400, 'Channels are named by id, password and noPassword');
     }
+    if (body.mode !== undefined && body.mode !== 'full' && body.mode !== 'add') throw new AppError(400, 'mode must be full or add');
     const template = await templateOf(req, body);
+    const client = patient(getClient(req));
+    const live = async () => { const answer = await client.execute(sid, 'serversnapshotcreate'); return readSnapshot((Array.isArray(answer) ? answer[0] : answer) ?? {}); };
     const { prisma } = req.app.locals;
     const username = req.user?.username ?? 'unknown';
-    const apply = (dryRun: boolean) => applyServerTemplate(getClient(req), prisma, configId, sid, template, () => readSource(req, { type: 'live' }, 'target'), { dryRun, username, server: body.server === true, channels });
+    const apply = (dryRun: boolean) => applyServerTemplate(client, prisma, configId, sid, template, live, { dryRun, username, server: body.server === true, mode: body.mode, channels });
     const files = body.flows === true ? template.flows ?? [] : [];
     const names = new Set((files.length ? await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid }, select: { name: true } }) : []).map((f: { name: string }) => f.name));
 
     const bots = body.musicBots === true ? template.musicBots ?? [] : [];
-    const { port: voicePort } = bots.length || files.length ? await readLiveServer(getClient(req), sid) : { port: 0 };
+    const { port: voicePort } = bots.length || files.length ? await readLiveServer(client, sid) : { port: 0 };
     const botNames = new Set((bots.length ? await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { name: true } }) : []).map((b: { name: string }) => b.name));
 
     const preview = await apply(true);
     if (body.dryRun === true) {
-      const { leftOut: _none, ...check } = await checkMigration(getClient(req), sid, preview.snap, preview.result.outcomes, preview.aligned);
+      const { leftOut: _none, ...check } = await checkMigration(client, sid, preview.snap, preview.result.outcomes, preview.aligned);
       const flows = files.map((f): ServerTemplateFlowOutcome => ({ name: f.name, status: names.has(f.name) ? 'skipped' : 'ready', open: [] }));
       const musicBots = bots.map((b): ServerTemplateMusicBotOutcome => ({ name: b.name, status: botNames.has(b.name) ? 'skipped' : 'ready' }));
       const result: ServerTemplateApplyResult = { dryRun: true, ...preview.result, flows, musicBots, check };
@@ -452,7 +452,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
         } catch (err) { musicBots.push({ name: bot.name, status: 'failed', message: messageOf(err) }); }
       }
       // Without the names the settings are listed as still to fill in.
-      const named = files.length && !done.stopped ? await namesOn(req, configId, voicePort).catch(() => ({})) : {};
+      const named = files.length && !done.stopped ? await live().then((now) => namesOn(prisma, now, configId, voicePort)).catch(() => ({})) : {};
       const flows: ServerTemplateFlowOutcome[] = [];
       for (const file of files) {
         if (names.has(file.name)) { flows.push({ name: file.name, status: 'skipped', open: [] }); continue; }

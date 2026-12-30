@@ -18,7 +18,7 @@ type Choices = Pick<SnapshotMigrateRequest, 'groups' | 'channels'>;
 /** Previews (dryRun) or creates everything that is not on the target yet: groups first, channel permissions may need them. */
 export async function migrate(
   client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot,
-  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string; from?: string },
+  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string; from?: string; append?: boolean },
 ): Promise<SnapshotRestoreOutcome[]> {
   const allGroups = (['serverGroup', 'channelGroup'] as const).flatMap((kind) => [...(kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).keys()]
     .map((id) => ({ kind, id, ...groups.find((g) => g.kind === kind && g.id === id) })));
