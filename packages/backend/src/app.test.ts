@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 
-// See change-log-policy.test.ts: importing the app creates the music folders at MUSIC_DIR.
+// Nothing may land in /data/music, the default of MUSIC_DIR. It is read at import, so the import comes after this.
 const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-app-test-'));
 process.env.MUSIC_DIR ||= musicDir;
 const { createApp } = await import('./app.js');

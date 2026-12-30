@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { withBotRoutes } from './bot-routes.test-helpers.js';
 
-// Importing the music routes creates the music folders at MUSIC_DIR, /data/music by default - a temp dir instead.
+// Nothing may land in /data/music, the default of MUSIC_DIR. It is read at import, so the import comes after this.
 let tempMusicDir: string | null = null;
 if (!process.env.MUSIC_DIR) {
   tempMusicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-music-duplicate-test-'));
