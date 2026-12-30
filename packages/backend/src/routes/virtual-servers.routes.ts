@@ -242,7 +242,7 @@ async function readSource(req: Request, source: SnapshotCompareSource | undefine
 /** The backup before restoring or migrating; without one nothing happens, unless the dialog says so. */
 async function backupFirst(req: Request, configId: number, sid: number, username: string): Promise<string | undefined> {
   try {
-    return await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, username);
+    return await ensureBulkBackup(req.app.locals.prisma, req.app.locals.connectionPool, configId, sid, username, Date.now(), true);
   } catch (err) {
     const reason = err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message;
     throw new AppError(409, 'The backup before restoring failed, so nothing was restored', reason, 'BACKUP_FAILED');

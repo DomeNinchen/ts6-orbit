@@ -12,6 +12,12 @@ export const targetName = ({ connection, name }: ServerTarget) => `${connection}
 export const errorCode = (error: any): unknown => error?.response?.data?.code;
 export const isPackageChanged = (error: unknown) => errorCode(error) === 'PACKAGE_CHANGED';
 
+/** Done only when TeamSpeak refused none of it: a group that came without some of its permissions is not. */
+export function shownStatus({ status, result: r }: Pick<DeployStep, 'status' | 'result'>): DeployStep['status'] | 'partly' {
+  const partly = r && (r.stopped || r.outcomes.some((o) => o.permFailures?.length) || [...r.outcomes, ...r.changes, ...r.flows, ...r.musicBots].some((o) => o.status === 'failed'));
+  return partly ? 'partly' : status;
+}
+
 /**
  * One job after another; `show` gets all of them at every change. One that fails does not stop the next, except when what is
  * deployed was changed meanwhile: then every other one would be refused as well.

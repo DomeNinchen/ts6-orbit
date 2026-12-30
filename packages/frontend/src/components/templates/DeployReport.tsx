@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { changeValue } from '@/components/snapshot/ResetDialog';
 import { ResultView } from '@/components/snapshot/RestoreGroupsDialog';
 import { NameList, RightsView, Section } from '@/components/snapshot/TransferParts';
-import { targetName, type DeployStep } from '@/lib/deploy';
+import { shownStatus, targetName, type DeployStep } from '@/lib/deploy';
 import { pathOf } from '@/lib/transfer-outcomes';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -21,7 +21,6 @@ const isReady = (o: { status: string }) => o.status === 'ready';
 /** How much a run would do. */
 export const workOf = (r: ServerTemplateApplyResult) => [...r.outcomes, ...r.flows, ...r.musicBots].filter(isReady).length + r.changes.length + r.passwords.length;
 
-const incomplete = (r?: ServerTemplateApplyResult) => !!r && (!!r.stopped || [...r.outcomes, ...r.changes, ...r.flows, ...r.musicBots].some((o) => o.status === 'failed'));
 
 /** One card for each virtual server. `children`: what there is to say about its result; `failed`: more about its error. */
 export function DeploySteps({ steps, testId, children, failed }: {
@@ -32,7 +31,7 @@ export function DeploySteps({ steps, testId, children, failed }: {
     <div className="space-y-3" data-testid={testId}>
       {steps.map((step) => {
         const { target, status, result, error, request } = step;
-        const shown = incomplete(result) ? 'partly' : status;
+        const shown = shownStatus(step);
         return (
           <Section key={target.key} title={targetName(target)}>
             <Badge variant={BADGE[shown]}>{t(`pages.templates.deploy.status.${shown}`)}</Badge>

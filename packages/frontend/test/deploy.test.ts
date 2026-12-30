@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ServerTemplateApplyResult } from '@ts6/common';
-import { runJobs, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
+import { runJobs, shownStatus, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
 
 const jobs = ['a', 'b', 'c'].map((key) => ({ target: { key }, request: {} }) as unknown as DeployJob);
 const refused = (code: string) => Object.assign(new Error(code), { response: { data: { code } } });
@@ -27,4 +27,12 @@ test('runJobs: what was changed meanwhile goes to no further server', async () =
   assert.deepEqual(asked, ['a', 'b']);
   assert.equal(shown.at(-1), 'done failed failed');
   assert.equal((steps[2].error as Error).message, 'PACKAGE_CHANGED', 'says why it was left out');
+});
+
+test('shownStatus: a server whose group came without some of its permissions is not simply done', () => {
+  const of = (result: object) => shownStatus({ status: 'done', result: { outcomes: [], changes: [], flows: [], musicBots: [], ...result } as unknown as ServerTemplateApplyResult });
+  assert.equal(of({ outcomes: [{ status: 'created' }] }), 'done');
+  assert.equal(of({ outcomes: [{ status: 'created', permFailures: [{ perm: 'x', message: 'no' }] }] }), 'partly');
+  assert.equal(of({ flows: [{ status: 'failed' }] }), 'partly');
+  assert.equal(of({ stopped: 'no answer' }), 'partly');
 });

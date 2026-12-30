@@ -12,7 +12,7 @@ import { Passwords, Section, type PasswordChoices } from '@/components/snapshot/
 import { DeployPreview, DeployResult, DeploySteps, workOf } from '@/components/templates/DeployReport';
 import { Option } from '@/components/templates/TemplateParts';
 import { Button } from '@/components/ui/button';
-import { errorCode, holdPage, isPackageChanged, runJobs, targetName, type DeployJob, type DeployStep } from '@/lib/deploy';
+import { errorCode, holdPage, isPackageChanged, runJobs, shownStatus, targetName, type DeployJob, type DeployStep } from '@/lib/deploy';
 import type { FullLayout } from '@/lib/package-layout';
 import { keyOf } from '@/lib/transfer-outcomes';
 
@@ -123,7 +123,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
           <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.hint')}</p>
         </Section>
       )}
-      <Progress steps={{ check: check.steps, run: results }[phase ?? 'run']} />
+      <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => void deployAll()} confirmLabel={t('pages.templates.deploy.run.confirm')}
         title={t('pages.templates.deploy.run.confirmTitle', { count: ready.length })} description={t(`pages.templates.deploy.run.${settings.mode}`)}>
         <div className="max-h-60 space-y-2 overflow-y-auto text-sm" data-testid="deploy-confirm">
@@ -170,10 +170,19 @@ function HowSection({ layout, settings, onChange, disabled }: { layout: FullLayo
   );
 }
 
-function Progress({ steps }: { steps: DeployStep[] }) {
+/** Says also when it is over: a screen reader is told nothing of the results themselves. */
+function Progress({ phase, checked, results }: { phase: DeployPhase; checked: DeployStep[]; results: DeployStep[] }) {
   const { t } = useTranslation();
+  const isCheck = phase === 'check' || (phase === null && checked.length > 0);
+  const steps = isCheck ? checked : results;
   const at = steps.findIndex((s) => s.status === 'running');
-  return <p className="text-sm empty:hidden" role="status">{at >= 0 && t('pages.templates.deploy.progress', { at: at + 1, total: steps.length, name: targetName(steps[at].target) })}</p>;
+  const count = (status: string) => steps.filter((s) => shownStatus(s) === status).length;
+  const over = () => (isCheck ? t('pages.templates.deploy.check.over') : t('pages.templates.deploy.run.over', { done: count('done'), partly: count('partly'), failed: count('failed') }));
+  return (
+    <p className="text-sm empty:hidden" role="status">
+      {at >= 0 ? t('pages.templates.deploy.progress', { at: at + 1, total: steps.length, name: targetName(steps[at].target) }) : phase === null && steps.length > 0 && over()}
+    </p>
+  );
 }
 
 function TargetNames({ steps }: { steps: DeployStep[] }) {

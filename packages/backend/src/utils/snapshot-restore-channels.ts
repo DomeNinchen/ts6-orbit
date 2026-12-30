@@ -95,6 +95,12 @@ async function restoreLocked(
     const parent = !c ? undefined : c.pid === 0 ? 0 : now(c.pid);
     return parent === undefined ? undefined : [...live].find(([, l]) => l.pid === parent && l.name === c!.fields.channel_name)?.[0];
   };
+  /** The place right above the next channel of the snapshot that is under this parent. Only for the first one there, so the places as they were read still hold. */
+  const aboveNext = (c: SnapshotChannel, parent: number): number | undefined => {
+    const next = snapshotOrder(snap, [...snap.channels.values()].filter((x) => x.pid === c.pid && x.id !== c.id).map((x) => x.id)).map(now).find((id) => typeof id === 'number' && live.get(id)?.pid === parent);
+    const row = rows.find((r) => Number(r.cid) === next);
+    return row && Number(row.channel_order);
+  };
   const referencesNow = (id: number, newId?: number) => referencesTo(refs, 'channel', ids.former('channel', id, (x) => live.has(x)), newId);
   const outcomes = opts.into ?? [];
   // Another server's clients are not this one's.
@@ -219,9 +225,10 @@ async function restoreLocked(
       for (const f of CHANNEL_CREATE_FIELDS) if (c.fields[f] !== '' && c.fields[f] !== undefined && !atDefault(c.fields, f)) params[f] = c.fields[f];
       // A channel that is neither permanent nor semi-permanent would vanish the moment it is empty.
       if (params.channel_flag_permanent !== '1' && params.channel_flag_semi_permanent !== '1') params.channel_flag_permanent = 1;
-      const below = c.order === 0 ? 0 : now(c.order);
+      const first = opts.append ? aboveNext(c, parent) : 0;
+      const below = c.order === 0 ? first : now(c.order);
       // left out, it goes to the end: a position next to a channel under another parent is refused (779)
-      if (typeof below === 'number' && (below === 0 ? !opts.append : live.get(below)?.pid === parent)) params.channel_order = below;
+      if (typeof below === 'number' && (below === 0 || live.get(below)?.pid === parent)) params.channel_order = below;
       if (password === 'set') params.channel_password = choice.password;
 
       let newId: number;
@@ -256,5 +263,6 @@ async function restoreLocked(
       try { await client.execute(sid, 'clientmove', { clid: me.clid, cid: me.cid }); } catch (err) { if (codeOf(err) !== ALREADY_THERE) console.warn(`[SnapshotRestore] Could not move the query client back: ${messageOf(err)}`); }
     }
   }
+  if (stopped !== undefined) opts.onStopped?.(stopped);
   return outcomes;
 }

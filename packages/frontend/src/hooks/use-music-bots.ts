@@ -58,10 +58,14 @@ export function useMusicBot(id: number | null) {
   });
 }
 
+/** The dialog tells it, also once it is closed: without this query-client.ts would tell it a second time. */
+const toldByDialog = () => undefined;
+
 export function useCreateMusicBot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: any) => musicBotsApi.create(data),
+    onError: toldByDialog,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['music-bots'] }),
   });
 }
@@ -78,6 +82,7 @@ export function useUpdateMusicBot() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => musicBotsApi.update(id, data),
+    onError: toldByDialog,
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: ['music-bots'] });
       qc.invalidateQueries({ queryKey: ['music-bot', id] });

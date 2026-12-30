@@ -57,6 +57,8 @@ test('before-bulk backups have their own count: they never push out scheduled on
   assert.deepEqual(scheduledToDelete(all, stem, 3, null, day(8)), []);
   // ...and keeping 2 before-bulk ones drops the two oldest of those only.
   assert.deepEqual(scheduledToDelete(all, stem, 2, null, day(8), 'before-bulk').sort(), [bulk[0], bulk[1]].sort());
+  // A deploy to many servers: none of today's goes, however many there are.
+  assert.deepEqual(scheduledToDelete(all, stem, 2, null, day(5), 'before-bulk', 1), [bulk[0]]);
 });
 
 test('the backup threshold for deletions is part of valid settings, 1 to 500', () => {

@@ -84,7 +84,8 @@
       "musicOperator": "Music Operator",
       "custom": "Custom role",
       "portal": "Self-service portal"
-    }
+    },
+    "retry": "Try again"
   },
   "nav": {
     "collapse": "Collapse",
@@ -1199,7 +1200,7 @@
       },
       "bulk": {
         "title": "Backup before deletions",
-        "description": "Before someone deletes a server or channel group, a channel or many client profiles, the manager takes a backup: the database plus a snapshot of that virtual server, even when snapshots are switched off above. The newest 10 are kept, apart from the scheduled ones. A snapshot does not bring back bans, icons, kicks or moves, so those have no backup step.",
+        "description": "Before someone deletes a server or channel group, a channel or many client profiles, or deploys a template, the manager takes a backup: the database plus a snapshot of that virtual server, even when snapshots are switched off above. The newest 10 and all of the last 24 hours are kept, apart from the scheduled ones. A snapshot does not bring back bans, icons, kicks or moves, so those have no backup step.",
         "thresholdLabel": "Back up from this many profiles at once",
         "thresholdHint": "{{min}} to {{max}}. Below it the dialog shows the last backup and \"Back up now\".",
         "saved": "Threshold saved"
@@ -2001,7 +2002,8 @@
           "names": "Correct the marked names in the contents first.",
           "outdated": "Something was changed since the last check. Please check again.",
           "nothing": "There is nothing to do on this server.",
-          "notDeployed": "Nothing is deployed to this server. Check again once the reason is out of the way."
+          "notDeployed": "Nothing is deployed to this server. Check again once the reason is out of the way.",
+          "over": "Check finished."
         },
         "status": {
           "waiting": "waiting",
@@ -2024,7 +2026,8 @@
           "full": "Groups and channels of the same name lose the permissions and settings they have on these servers. Nothing is deleted. A backup of each server is taken first:",
           "add": "What is on these servers stays as it is, only what is missing is added. A backup of each server is taken first:",
           "leftOut": "Left out, because the check failed or there is nothing to do:",
-          "withoutBackup": "Deploy to this server without a backup"
+          "withoutBackup": "Deploy to this server without a backup",
+          "over": "Deploy finished. Done: {{done}}, done in part: {{partly}}, failed: {{failed}}."
         }
       }
     },
