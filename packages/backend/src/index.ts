@@ -49,6 +49,7 @@ import { startGrantNarrowing } from './utils/vs-access.js';
 import { startTemporaryGroupJob } from './utils/temporary-groups.js';
 import { startSupportQueueJob } from './utils/support-queue.js';
 import { loadRoleTable } from './utils/role-table.js';
+import { runSteps } from './utils/run-steps.js';
 import type { JwtPayload } from '@ts6/common';
 import jwt from 'jsonwebtoken';
 import fs from 'fs';
@@ -290,45 +291,44 @@ async function main() {
     console.log(`[TS6 Orbit] Environment: ${config.nodeEnv}`);
   });
 
-  // Graceful shutdown
+  // Graceful shutdown. A step that fails does not keep the later ones from saving what they hold.
   const shutdown = async () => {
     console.log('\n[TS6 Orbit] Shutting down...');
-    // First: flow executions finishing during its grace period still need the music bots and connections they act with.
-    await botEngine.destroy();
-    // Ends the streams and says `quit` to TeamSpeak for each listener, instead of dropping the connections.
-    await consoleEvents.destroy();
-    // Stops listening; sessions stay open in the database, the next start finds them again.
-    await tsLoginJournal.destroy();
-    await raid.stop();
-    await rankSystem.stop();
-    await telegramBot.stop();
-    geoIp.destroy();
-    await ipBans.destroy();
-    await voiceBotManager.stopAll();
-    (app.locals.bandwidthSampler as BandwidthSampler).destroy();
     const history = app.locals.userHistorySampler as UserHistorySampler;
-    history.destroy();
-    // The bandwidth/ping windows still being filled are written out now;
-    // after the database connection is closed there would be no way to.
-    await history.flush();
-    // A removal in progress finishes (and writes its change-log row) before the batch is flushed.
-    await temporaryGroups.stop();
-    await supportQueues.stop();
-    await moderation.stop();
-    await portalChannels.stop();
-    // Change-log rows still waiting for their batch.
-    await flushChangeLog(prisma);
-    connectionPool.destroy();
-    wsAudience.stop();
-    grantNarrowing.stop();
-    wss.close();
-    server.close();
-    await prisma.$disconnect();
-    process.exit(0);
+    const ok = await runSteps('[TS6 Orbit] Shutdown', {
+      // First: flow executions finishing during its grace period still need the music bots and connections they act with.
+      'bot flows': () => botEngine.destroy(),
+      // Ends the streams and says `quit` to TeamSpeak for each listener, instead of dropping the connections.
+      'console events': () => consoleEvents.destroy(),
+      // Stops listening; sessions stay open in the database, the next start finds them again.
+      'login journal': () => tsLoginJournal.destroy(),
+      'raid protection': () => raid.stop(),
+      'rank system': () => rankSystem.stop(),
+      'Telegram bot': () => telegramBot.stop(),
+      GeoIP: () => geoIp.destroy(),
+      'IP bans': () => ipBans.destroy(),
+      'music bots': () => voiceBotManager.stopAll(),
+      'bandwidth samples': () => (app.locals.bandwidthSampler as BandwidthSampler).destroy(),
+      'user history': () => history.destroy(),
+      // The bandwidth/ping windows still being filled are written out now;
+      // after the database connection is closed there would be no way to.
+      'writing the user history': () => history.flush(),
+      // A removal in progress finishes (and writes its change-log row) before the batch is flushed.
+      'temporary groups': () => temporaryGroups.stop(),
+      'support queues': () => supportQueues.stop(),
+      moderation: () => moderation.stop(),
+      'portal channels': () => portalChannels.stop(),
+      // Change-log rows still waiting for their batch.
+      'writing the change log': () => flushChangeLog(prisma),
+      connections: () => connectionPool.destroy(),
+      'live updates': () => { wsAudience.stop(); grantNarrowing.stop(); wss.close(); server.close(); },
+      database: () => prisma.$disconnect(),
+    });
+    process.exit(ok ? 0 : 1);
   };
 
-  process.on('SIGTERM', shutdown);
-  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', () => void shutdown());
+  process.on('SIGINT', () => void shutdown());
 }
 
 main().catch((err) => {
