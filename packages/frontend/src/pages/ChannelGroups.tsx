@@ -32,7 +32,7 @@ import { OnlineDot } from '@/components/shared/OnlineDot';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
-import { readGroupExport } from '@/lib/group-import';
+import { useGroupImport } from '@/hooks/use-group-import';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -85,7 +85,7 @@ export default function ChannelGroups() {
     revealSearchTarget(`cgroup-${cgid}`);
   });
   const [exporting, setExporting] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const { importing, importFile } = useGroupImport('channel', createGroup.mutateAsync);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
@@ -117,51 +117,6 @@ export default function ChannelGroups() {
       toast.error(t('pages.channelGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
-    }
-  };
-
-  const handleImportFile = async (file: File) => {
-    if (!c || !s) return;
-    setImporting(true);
-    try {
-      const exported = readGroupExport(await file.text(), t, 'channel');
-      let imported = 0;
-      let permCount = 0;
-      let permFailed = 0;
-      const skipped: string[] = [];
-      for (const g of exported) {
-        let cgid: number;
-        try {
-          const created = await createGroup.mutateAsync(g.name);
-          cgid = Number(created?.[0]?.cgid ?? created?.cgid);
-        } catch (err) {
-          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
-          continue;
-        }
-        imported++;
-        for (const p of g.permissions || []) {
-          try {
-            await permissionsApi.addChannelGroupPerm(c, s, cgid, p);
-            permCount++;
-          } catch {
-            permFailed++;
-          }
-        }
-      }
-
-      if (imported === 0) {
-        toast.error(t('pages.channelGroups.importFailed', { reason: skipped[0] || t('pages.channelGroups.importFailedNoGroups') }));
-        return;
-      }
-      let msg = t('pages.channelGroups.importSummary', { imported, total: exported.length, permCount });
-      if (permFailed > 0) msg += t('pages.channelGroups.importPermSkipped', { count: permFailed });
-      if (skipped.length > 0) msg += t('pages.channelGroups.importSkippedList', { list: skipped.join(', ') });
-      if (skipped.length > 0 || permFailed > 0) toast.warning(msg);
-      else toast.success(msg);
-    } catch (err) {
-      toastError(err);
-    } finally {
-      setImporting(false);
     }
   };
 
@@ -268,7 +223,7 @@ export default function ChannelGroups() {
               type="file"
               accept="application/json"
               className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportFile(f); e.target.value = ''; }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
             />
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus className="h-4 w-4 mr-1" /> {t('pages.channelGroups.createGroup')}
