@@ -1027,7 +1027,7 @@ Production dependencies of the backend and of the web interface, including indir
   - Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **wrappy** 1.0.2 - ISC - https://github.com/npm/wrappy (backend)
   - Copyright (c) Isaac Z. Schlueter and Contributors
-- **ws** 8.23.1 - MIT - https://github.com/websockets/ws (backend)
+- **ws** 8.23.4 - MIT - https://github.com/websockets/ws (backend)
   - Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
   - Copyright (c) 2013 Arnout Kazemier and contributors
   - Copyright (c) 2016 Luigi Pinca and contributors

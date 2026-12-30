@@ -102,6 +102,8 @@ export function attachWsAudience(wss: WebSocketServer, prisma: PrismaClient): { 
   };
 
   wss.on('connection', (socket, req) => {
+    // An 'error' nobody listens to would end the process; the library closes the socket itself.
+    socket.on('error', (err) => console.warn(`[WsAudience] Socket closed after an error: ${err.message}`));
     const userId = (req as UpgradeRequest).wsUserId;
     if (userId === undefined) {
       socket.close(1008, 'Unknown user');
