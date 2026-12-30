@@ -9,7 +9,7 @@ import type { SnapshotMigrateChannelChoice, SnapshotRestoreChannelChoice, Snapsh
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import { acquireChannelCreateLock } from './channel-create-lock.js';
-import { CLIENT_GONE, codeOf, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
+import { clientFinder, codeOf, isGone, isStopped, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
 import { referencesTo, type QueryClient } from './id-references.js';
 import type { CurrentId } from './restored-ids.js';
 
@@ -96,39 +96,49 @@ async function restoreLocked(
   };
   const referencesNow = (id: number, newId?: number) => referencesTo(refs, 'channel', ids.former('channel', id, (x) => live.has(x)), newId);
   const outcomes = opts.into ?? [];
-  // The snapshot names clients by their database id, which is somebody else on another server.
+  // Another server's clients are not this one's.
   const clientsOf = (id: number) => (foreign ? [] : [...new Set([...(snap.channelGroupMembers.get(id)?.keys() ?? []), ...(snap.channelClientPerms.get(id)?.keys() ?? [])])]);
   const base = (c: SnapshotChannel) => {
     const inSnapshot = clientsOf(c.id).length;
     return { kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid, ...(inSnapshot ? { clients: { inSnapshot } } : {}) };
   };
 
+  const clientNow = clientFinder(client, sid, snap);
   let channelGroups: Set<number> | undefined;
   /** Gives the clients of the snapshot's channel their channel group and permissions in the new one again. */
   const restoreClients = async (oldId: number, cid: number): Promise<SnapshotRestoreOutcome['clients']> => {
     const cldbids = clientsOf(oldId);
     if (!cldbids.length) return undefined;
-    channelGroups ??= new Set((await client.execute(sid, 'channelgrouplist')).map((r: Record<string, string>) => Number(r.cgid)));
     const failures: SnapshotRestorePermFailure[] = [];
     let restored = 0;
     let missing = 0;
-    for (const cldbid of cldbids) {
-      const failed = (what: string, message: string) => failures.push({ perm: `${snap.clients.get(cldbid)?.name || `#${cldbid}`}: ${what}`, message });
-      const failedBefore = failures.length;
-      let gone = false;
-      const run = async (what: string, command: string, params: Record<string, unknown>) => {
-        if (gone) return;
-        try { await client.execute(sid, command, { cid, cldbid, ...params }); } catch (err) { if (codeOf(err) === CLIENT_GONE) gone = true; else failed(what, messageOf(err)); }
-      };
-      const cgid = snap.channelGroupMembers.get(oldId)?.get(cldbid);
-      if (cgid !== undefined) {
-        const what = snap.channelGroups.get(cgid)?.name ?? `#${cgid}`;
-        const group = channelGroups.has(cgid) ? cgid : ids.current(source.uid, 'channelGroup', cgid, (x) => channelGroups!.has(x));
-        if (typeof group === 'number') await run(what, 'setclientchannelgroup', { cgid: group });
-        else failed(what, group === 'ambiguous' ? 'This channel group was brought back more than once' : 'This channel group is not on the server');
+    try {
+      channelGroups ??= new Set((await client.execute(sid, 'channelgrouplist')).map((r: Record<string, string>) => Number(r.cgid)));
+      for (const before of cldbids) {
+        const failed = (what: string, failure: Omit<SnapshotRestorePermFailure, 'perm'>) => failures.push({ perm: `${snap.clients.get(before)?.name ?? ''} (#${before}): ${what}`, ...failure });
+        const failedBefore = failures.length;
+        const run = async (what: string, command: string, params: Record<string, unknown>) => {
+          try { await client.execute(sid, command, { cid, ...params }); } catch (err) { if (isGone(err) || isStopped(err)) throw err; failed(what, { message: messageOf(err) }); }
+        };
+        try {
+          const cldbid = await clientNow(before);
+          const cgid = snap.channelGroupMembers.get(oldId)?.get(before);
+          if (cgid !== undefined) {
+            const what = snap.channelGroups.get(cgid)?.name ?? `#${cgid}`;
+            const group = channelGroups.has(cgid) ? cgid : ids.current(source.uid, 'channelGroup', cgid, (x) => channelGroups!.has(x));
+            if (typeof group === 'number') await run(what, 'setclientchannelgroup', { cldbid, cgid: group });
+            else failed(what, { message: '', reason: group === 'ambiguous' ? 'group-ambiguous' : 'group-missing' });
+          }
+          for (const [perm, v] of snap.channelClientPerms.get(oldId)?.get(before) ?? []) await run(perm, 'channelclientaddperm', { cldbid, permsid: perm, permvalue: v.value });
+          if (failures.length === failedBefore) restored++;
+        } catch (err) {
+          if (!isGone(err)) throw err;
+          missing++;
+        }
       }
-      for (const [perm, v] of snap.channelClientPerms.get(oldId)?.get(cldbid) ?? []) await run(perm, 'channelclientaddperm', { permsid: perm, permvalue: v.value });
-      if (gone) missing++; else if (failures.length === failedBefore) restored++;
+    } catch (err) {
+      // The channel stays, and what was done until here is told.
+      failures.push({ perm: '', message: messageOf(err), reason: 'stopped' });
     }
     return { inSnapshot: cldbids.length, restored, missing, ...(failures.length ? { failures } : {}) };
   };

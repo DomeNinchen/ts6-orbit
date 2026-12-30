@@ -122,6 +122,12 @@ export interface SnapshotSwitchResult {
 export interface SnapshotRestorePermFailure {
   perm: string;
   message: string;
+  /**
+   * The manager's own reason, for the interface to translate. group-missing: a client's channel group is not on
+   * the server. group-ambiguous: it was brought back more than once. stopped: TeamSpeak refused or did not answer something every client needs
+   * (`message`), so the clients after it were not tried.
+   */
+  reason?: 'group-missing' | 'group-ambiguous' | 'stopped';
 }
 
 export interface SnapshotRestoreOutcome {
@@ -152,7 +158,7 @@ export interface SnapshotRestoreOutcome {
    * Groups: members in the snapshot; with `members`, how many were added again / are no longer in the client
    * database / failed. Channel groups: in the channels that are on the server; kept = has another channel group there by now.
    */
-  members?: { inSnapshot: number; added?: number; missing?: number; failed?: number; kept?: number };
+  members?: { inSnapshot: number; added?: number; missing?: number; failed?: number; kept?: number; /** Why the first one failed. */ message?: string };
   /**
    * Channels: clients with a channel group or permissions of their own in it. A run gives them back: how many
    * have everything again / are no longer in the client database, and what TeamSpeak refused.

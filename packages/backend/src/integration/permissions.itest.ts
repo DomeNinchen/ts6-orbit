@@ -136,19 +136,23 @@ for (const [name, expected, changesOf, action = 'poke', extra] of CASES) {
       assert.equal(r.status, 200, JSON.stringify(r.body));
       predicted = r.body.after;
     }
+    const made: typeof changes = [];
+    let added = false;
     try {
-      for (const c of changes) await make(c);
+      for (const c of changes) { await make(c); made.push(c); }
       assert.deepEqual(seen(await explain()), seen(predicted), 'the values after the change are the ones it foretold');
       const answer = await send(action, extra?.() ?? {});
+      added = action === 'group-add' && answer.id === 0;
       assert.ok(answer.id === 0 || answer.id === NO_RIGHT, `TeamSpeak answered ${answer.id}`);
       assert.deepEqual([answer.id === 0 ? 'allowed' : 'denied', predicted.verdict], [expected, expected], 'TeamSpeak, and the manager');
       if (answer.id === NO_RIGHT) {
         const failed = permNames.get(answer.failedPermid!);
+        assert.ok(failed, `TeamSpeak names no permission: ${JSON.stringify(answer)}`);
         assert.ok(predicted.checks.some((c: any) => !c.ok && [c.have.permission, c.need?.permission].includes(failed)), `TeamSpeak names ${failed}`);
       }
     } finally {
-      for (const c of [...changes].reverse()) await make(c, true);
-      if (action === 'group-add' && expected === 'allowed') await q('servergroupdelclient', { sgid: extra!().sgid, cldbid: users.target.cldbid });
+      for (const c of made.reverse()) await make(c, true);
+      if (added) await q('servergroupdelclient', { sgid: extra!().sgid, cldbid: users.target.cldbid });
       if (action === 'kick-channel' || action === 'move') await backInPlace();
     }
   }, undefined, { path: 'servers/:configId/vs/:sid/permissions', router: permissionRoutes, locals: { connectionPool: { getClient: () => ts } } }));

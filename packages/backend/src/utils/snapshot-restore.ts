@@ -17,10 +17,13 @@ import { loadReferences, readLiveServer, referencesTo, type QueryClient, type Re
 import { RestoredIds, type RestoreSource } from './restored-ids.js';
 
 const DUPLICATE = 1282;
-export const CLIENT_GONE = 512;
+const CLIENT_GONE = 512;
 const ALREADY_MEMBER = 2561;
 
 export const codeOf = (err: unknown) => (err as { code?: number })?.code;
+export const isGone = (err: unknown) => codeOf(err) === CLIENT_GONE;
+/** No answer (-1), or the manager's address counts as a flood (524, 3329): asking on only makes it worse. */
+export const isStopped = (err: unknown) => [-1, 524, 3329].includes(codeOf(err) ?? 0);
 export const messageOf = (err: unknown) => {
   const e = err as { code?: number; message?: string; failedPermission?: string };
   return `${e.message ?? String(err)}${e.code !== undefined && e.code > 0 ? ` (${e.code}${e.failedPermission ? `, ${e.failedPermission}` : ''})` : ''}`;
@@ -56,6 +59,25 @@ export async function restoreBook(client: QueryClient, prisma: PrismaClient, con
   const source = { uid, name: foreign ? snap.server.virtualserver_name ?? '' : '' };
   const [ids, refs] = await Promise.all([RestoredIds.load(prisma, configId, sid, server.uid), foreign ? [] : loadReferences(prisma, configId, sid, server)]);
   return { ids, refs, foreign, source };
+}
+
+/**
+ * The database id a client of the snapshot has now; fails with isGone when it is not in the client database any more.
+ * Only the unique id tells who it is: a deployed snapshot gives every client a new database id, also on a server
+ * that was set up from it and shares the snapshot's server id, and so does coming back after a deletion.
+ */
+export function clientFinder(client: QueryClient, sid: number, snap: ParsedSnapshot): (cldbid: number) => Promise<number> {
+  const found = new Map<number, Promise<number>>();
+  const find = async (cldbid: number) => {
+    const cluid = snap.clients.get(cldbid)?.uid;
+    const [now] = cluid ? await client.execute(sid, 'clientgetdbidfromuid', { cluid }) : [];
+    if (!now) throw Object.assign(new Error('Unknown client'), { code: CLIENT_GONE });
+    return Number(now.cldbid);
+  };
+  return (cldbid) => {
+    if (!found.has(cldbid)) found.set(cldbid, find(cldbid));
+    return found.get(cldbid)!;
+  };
 }
 
 /** The name a choice creates the group under, or null when the replacement name is not usable. */
@@ -104,13 +126,14 @@ export async function restoreGroups(
     });
   };
 
+  const clientNow = clientFinder(client, sid, snap);
   const outcomes = opts.into ?? [];
   for (const choice of choices) {
     const kind = choice.kind;
     const group = (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(Number(choice.id));
     const base = { kind, oldId: Number(choice.id), name: group?.name ?? '', permissions: group?.perms.size ?? 0 };
     if (!group) { outcomes.push({ ...base, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
-    // The snapshot names members by their database id, which is somebody else on another server.
+    // Another server's clients are not this one's members.
     const held: Array<{ cid?: number; cldbid: number }> = foreign ? [] : kind === 'channelGroup' ? await heldIn(group.id) : (snap.serverGroupMembers.get(group.id) ?? []).map((cldbid) => ({ cldbid }));
     const members: SnapshotRestoreOutcome['members'] = foreign ? undefined : { inSnapshot: held.length };
     const name = nameFor(choice, group);
@@ -163,8 +186,9 @@ export async function restoreGroups(
 
     if (members && opts.members) {
       Object.assign(members, { added: 0, missing: 0, failed: 0, ...(kind === 'channelGroup' ? { kept: 0 } : {}) });
-      for (const { cid, cldbid } of held) {
+      for (const [i, { cid, cldbid: before }] of held.entries()) {
         try {
+          const cldbid = await clientNow(before);
           if (cid === undefined) await client.execute(sid, 'servergroupaddclient', { sgid: newId, cldbid });
           // A client has one channel group per channel: what it was given there since stays.
           else if ((await client.execute(sid, 'channelgroupclientlist', { cid, cldbid })).length) { members.kept!++; continue; }
@@ -172,8 +196,12 @@ export async function restoreGroups(
           members.added!++;
         } catch (err) {
           if (codeOf(err) === ALREADY_MEMBER) members.added!++;
-          else if (codeOf(err) === CLIENT_GONE) members.missing!++;
-          else members.failed!++;
+          else if (isGone(err)) members.missing!++;
+          else {
+            members.failed!++;
+            members.message ??= messageOf(err);
+            if (isStopped(err)) { members.failed! += held.length - i - 1; break; }
+          }
         }
       }
     }

@@ -14,11 +14,12 @@ n=${1:-1}
 name=ts6-orbit-test-$n
 query=$((10090 + n))
 docker rm -f -v "$name" >/dev/null 2>&1 || true
-# The host's network: TeamSpeak does not count quick queries from 127.0.0.1 as a flood.
+# The host's network: TeamSpeak does not count quick queries from 127.0.0.1 as a flood. The key is in this
+# public repository, so the WebQuery listens on nothing else.
 docker run -d --name "$name" --network host \
   -e TSSERVER_LICENSE_ACCEPTED=accept \
   -e TSSERVER_DEFAULT_PORT=$((9980 + n)) -e TSSERVER_FILE_TRANSFER_PORT=$((30040 + n)) \
-  -e TSSERVER_QUERY_HTTP_ENABLED=1 -e TSSERVER_QUERY_HTTP_PORT=$query \
+  -e TSSERVER_QUERY_HTTP_ENABLED=1 -e TSSERVER_QUERY_HTTP_PORT=$query -e TSSERVER_QUERY_HTTP_IP=127.0.0.1 \
   -e TSSERVER_QUERY_ADMIN_API_KEY=$key "$image" >/dev/null
 
 ready=
@@ -29,13 +30,13 @@ done
 
 # An expired version does not start any more, so say early and by name what will be the matter.
 ends=$(docker logs "$name" 2>&1 | sed -n 's/.*ending date *: //p' | head -n 1)
-if [ -n "$ends" ]; then
+if [[ -n "$ends" ]]; then
   days=$((($(date -d "$ends" +%s) - $(date -d "${TODAY:-now}" +%s)) / 86400))
   hint="the licence built into $image ends on $(date -d "$ends" +%F). Set a newer version in scripts/ts6-test-server.sh."
-  if [ "$days" -lt 0 ]; then echo "::error::$hint"; exit 1; fi
-  if [ "$days" -le 14 ]; then echo "::warning::$hint"; fi
+  if [[ "$days" -lt 0 ]]; then echo "::error::$hint"; exit 1; fi
+  if [[ "$days" -le 14 ]]; then echo "::warning::$hint"; fi
 fi
-if [ -z "$ready" ]; then
+if [[ -z "$ready" ]]; then
   docker logs "$name" 2>&1 | tail -n 30
   echo "::error::TeamSpeak ($image) did not answer within 30 seconds. ${ends:+Its licence ends on $ends.}"
   exit 1

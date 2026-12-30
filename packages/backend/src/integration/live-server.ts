@@ -16,14 +16,15 @@ export const raiseFloodLimits = () => ts.execute(SID, 'serveredit', {
 export interface Answer { id: number; failedPermid?: number }
 
 /** A TeamSpeak user of its own: connected, with a way to send commands and get TeamSpeak's answer to each. */
-export async function connectUser(nickname: string) {
+export async function connectUser(nickname: string, identity = generateIdentity(8)) {
   const client = new Ts3Client();
   client.on('error', () => {}); // a lost connection shows in the command that gets no answer
-  await client.connect({ host: '127.0.0.1', port: 9981, identity: generateIdentity(8), nickname });
+  await client.connect({ host: '127.0.0.1', port: 9981, identity, nickname });
   const clid = client.getClientId();
   const [info] = await ts.execute(SID, 'clientinfo', { clid });
   let sent = 0;
   return {
+    identity,
     clid,
     cldbid: Number(info.client_database_id),
     send: (command: string, params: Record<string, string | number>) => new Promise<Answer>((resolve, reject) => {

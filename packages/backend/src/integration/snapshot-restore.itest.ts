@@ -91,31 +91,35 @@ test('groups and channels that were deleted are the same again after a restore',
   });
 });
 
-test('what a client got since stays, and a client that is gone is counted as such', async () => {
+test('what a client got since stays, one that is gone is counted as such, one that came back is found again', async () => {
   const operator = await operatorGroup();
   const cgid = await channelGroup('IT Guests');
   const stays = await channel({ channel_name: 'IT stays' });
   const goes = await channel({ channel_name: 'IT goes' });
   const guest = await connectUser('Guest who leaves');
-  for (const cid of [stays, goes]) for (const who of [anna, guest]) await q('setclientchannelgroup', { cid, cgid, cldbid: who.cldbid });
+  const back = await connectUser('Guest who returns');
+  for (const cid of [stays, goes]) for (const who of [anna, guest, back]) await q('setclientchannelgroup', { cid, cgid, cldbid: who.cldbid });
   const file = await snapshot();
   await q('channelgroupdel', { cgid, force: 1 });
   await q('channeldelete', { cid: goes, force: 1 });
   await q('setclientchannelgroup', { cid: stays, cgid: operator, cldbid: anna.cldbid });
-  await guest.close();
-  await q('clientdbdelete', { cldbid: guest.cldbid });
+  for (const who of [guest, back]) { await who.close(); await q('clientdbdelete', { cldbid: who.cldbid }); }
+  const again = await connectUser('Guest who returns', back.identity);
+  assert.notEqual(again.cldbid, back.cldbid, 'a new database id');
 
   await restoring(async (restore) => {
     const request = { source: { type: 'file', snapshot: file }, members: true };
     // The channel alone: its channel group is not on the server, and the result says so.
     const [alone] = (await restore({ ...request, channels: [{ id: goes }] })).outcomes;
-    assert.deepEqual([alone.status, alone.clients.inSnapshot, alone.clients.restored], ['created', 2, 0]);
-    assert.match(alone.clients.failures[0].perm, /Anna: IT Guests/);
+    assert.deepEqual([alone.status, alone.clients.inSnapshot, alone.clients.restored], ['created', 3, 0]);
+    assert.deepEqual(new Map(alone.clients.failures.map((f: any) => [f.perm, f.reason])), new Map([[`Anna (#${anna.cldbid}): IT Guests`, 'group-missing'], [`Guest who returns (#${back.cldbid}): IT Guests`, 'group-missing']]));
     // The group after it: also in the channel that came back under another id.
     const [group] = (await restore({ ...request, groups: [{ kind: 'channelGroup', id: cgid }] })).outcomes;
-    assert.deepEqual([group.status, group.members], ['created', { inSnapshot: 4, added: 1, missing: 2, failed: 0, kept: 1 }]);
+    assert.deepEqual([group.status, group.members], ['created', { inSnapshot: 6, added: 3, missing: 2, failed: 0, kept: 1 }]);
+    assert.equal((await q('channelgroupclientlist', { cldbid: again.cldbid, cgid: group.newId })).length, 2);
     const held = await q('channelgroupclientlist', { cldbid: anna.cldbid });
-    assert.deepEqual(held.filter((h: any) => [stays, alone.newId].includes(Number(h.cid))).map((h: any) => [Number(h.cid), Number(h.cgid)]).sort(),
-      [[stays, operator], [alone.newId, group.newId]].sort());
+    assert.deepEqual(new Map(held.filter((h: any) => [stays, alone.newId].includes(Number(h.cid))).map((h: any) => [Number(h.cid), Number(h.cgid)])),
+      new Map([[stays, operator], [alone.newId, group.newId]]));
   });
+  await again.close();
 });
