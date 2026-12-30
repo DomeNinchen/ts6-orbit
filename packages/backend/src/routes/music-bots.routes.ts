@@ -15,11 +15,11 @@ import { DESCRIPTION_PLACEHOLDERS } from '../voice/description-template.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LOUDNESS_TARGET_MIN, LOUDNESS_TARGET_MAX } from '../voice/audio/loudness.js';
 import { mayUseMusicBot } from '../utils/vs-access.js';
-import { CLIENT_PLATFORMS, REQUEST_LIMIT_COUNT_MAX, REQUEST_LIMIT_MINUTES_MAX, type ClientPlatform } from '@ts6/common';
+import { CLIENT_PLATFORMS, REQUEST_LIMIT_COUNT_MAX, REQUEST_LIMIT_MINUTES_MAX, type ClientPlatform, type MusicBotTemplate, type ServerTemplateFile } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
-import { nextMinor } from './user-templates.routes.js';
+import { nextMinor } from '../utils/template-package.js';
 import { withAvatars } from '../utils/user-avatar.js';
 
 // The real limit is the TS server's own i_client_max_avatar_filesize
@@ -206,7 +206,7 @@ async function createFromSettings(req: Request, settings: BotSettings, avatar: R
 // (router-wide); saving needs access to the bot, deploying access to the target virtual server; replace/delete is for the
 // creator or an admin. Before /:id so "templates" is never read as a bot id.
 
-type MusicTemplateFile = { settings: BotSettings; station: { name: string; url: string; genre: string | null; imageUrl: string | null } | null; avatar: { mimeType: string; base64: string } | null };
+type MusicTemplateFile = MusicBotTemplate & { settings: BotSettings };
 const TEMPLATE_LIST = { id: true, name: true, description: true, version: true, createdById: true, createdByName: true, createdAt: true, updatedAt: true } as const;
 
 async function musicTemplate(req: Request, raw: unknown, own: boolean) {
@@ -229,6 +229,34 @@ async function usableTarget(req: Request, serverConfigId: unknown, voicePort: un
     throw new AppError(403, 'No access to this virtual server');
   }
   return target;
+}
+
+/** A new, independent bot from a saved one (also from a package, #714). */
+export async function deployMusicBot(req: Request, file: MusicBotTemplate, target: { name: string; serverConfigId: number; voicePort: number }): Promise<{ id: number }> {
+  const avatar = file.avatar ? { data: new Uint8Array(Buffer.from(file.avatar.base64, 'base64')), mimeType: file.avatar.mimeType } : undefined;
+  return createFromSettings(req, file.settings as BotSettings, avatar, { ...target, autoplayRadioStationId: await stationOnTarget(req.app.locals.prisma, file.station, target.serverConfigId) });
+}
+
+/** For bots of a file from outside: refuses settings the form would refuse, and drops the song, a number of the manager the file comes from. */
+export function readForeignMusicBots(bots: ServerTemplateFile['musicBots']): void {
+  for (const { name, settings: s, avatar } of bots ?? []) {
+    s.autoplaySongId = null;
+    try {
+      requireNickname(s.nickname);
+      if (s.volume != null && (!Number.isInteger(s.volume) || (s.volume as number) < 0 || (s.volume as number) > 100)) throw new AppError(400, 'volume must be a whole number between 0 and 100');
+      if (s.descriptionTemplate != null && typeof s.descriptionTemplate !== 'string') throw new AppError(400, 'descriptionTemplate must be a text');
+      if (s.autoplayMode != null && !['none', 'song', 'radio'].includes(s.autoplayMode as string)) throw new AppError(400, 'autoplayMode must be none, song or radio');
+      if (s.idlePauseMinutes != null) requireIdlePauseMinutes(s.idlePauseMinutes);
+      requireVoteSkip(s.voteSkipEnabled, s.voteSkipPercent, s.voteSkipMinVotes, s.voteSkipHint);
+      for (const key of ['fairQueue', 'keepReconnecting']) if (s[key] != null && typeof s[key] !== 'boolean') throw new AppError(400, `${key} must be true or false`);
+      requireLoudness(s.normalizeLoudness, s.loudnessTargetLufs);
+      requireRequestLimits(s.requestLimitCount, s.requestLimitMinutes, s.requestQueueMax, undefined);
+      if (s.clientPlatform != null && !(CLIENT_PLATFORMS as readonly unknown[]).includes(s.clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(', ')}`);
+      if (avatar && !AVATAR_MIME_TYPES.includes(avatar.mimeType)) throw new AppError(400, `Unsupported image type: ${avatar.mimeType}`);
+    } catch (err) {
+      throw new AppError(400, `The music bot "${name}" in the file is not valid`, (err as Error).message, 'TEMPLATE_INVALID');
+    }
+  }
 }
 
 musicBotRoutes.get('/templates', async (req: Request, res: Response, next) => {
@@ -271,11 +299,7 @@ musicBotRoutes.post('/templates/:templateId/deploy', async (req: Request, res: R
     const { name, serverConfigId, voicePort } = req.body ?? {};
     if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
     const target = await usableTarget(req, serverConfigId, voicePort);
-    const file: MusicTemplateFile = JSON.parse(row.file);
-    const result = await createFromSettings(req, file.settings, file.avatar ? { data: new Uint8Array(Buffer.from(file.avatar.base64, 'base64')), mimeType: file.avatar.mimeType } : undefined, {
-      name: name.trim(), ...target, autoplayRadioStationId: await stationOnTarget(req.app.locals.prisma, file.station, target.serverConfigId),
-    });
-    res.status(201).json({ id: result.id });
+    res.status(201).json({ id: (await deployMusicBot(req, JSON.parse(row.file), { name: name.trim(), ...target })).id });
   } catch (err) { next(err); }
 });
 

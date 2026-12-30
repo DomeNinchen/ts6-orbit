@@ -114,3 +114,60 @@ test('library: groups and a channel tree from the snapshot of a server, as valid
     assert.equal((await send('DELETE', `user-templates/server-groups/${group.id}`)).status, 204);
   }, (db) => db.exec("INSERT INTO User (id, username, displayName, role, updatedAt) VALUES (1, 'testadmin', 'Admin', 'admin', '2026-01-01')"), { path: '', router: both, locals: { connectionPool } });
 });
+
+test('packages: copies of library entries that an admin puts together, changes and takes from a file', async () => {
+  const snapshot = JSON.parse(fs.readFileSync(new URL('../utils/__fixtures__/snapshots/a.json', import.meta.url), 'utf8'));
+  const connectionPool = { getClient: () => ({ execute: async () => [snapshot] }) };
+  await withBotRoutes(async ({ prisma, send }) => {
+    const from = { serverConfigId: 1, virtualServerId: 1 };
+    await send('POST', 'user-templates/server-groups', { ...from, ids: [9] });
+    await send('POST', 'user-templates/channels', { ...from, ids: [2] });
+    const [group, tree] = await prisma.userTemplate.findMany({ orderBy: { id: 'asc' } });
+
+    const made = await send('POST', 'user-templates/packages', { name: ' Clan ', description: 'x', entryIds: [group.id, tree.id] });
+    assert.deepEqual([made.status, made.body.name, made.body.version, made.body.entries.map((e: any) => e.status)], [201, 'Clan', '1.0.0', ['added', 'added']]);
+    const url = `user-templates/packages/${made.body.id}`;
+    const stored = async () => readServerTemplate(JSON.parse((await send('GET', url)).body.file));
+    const first = await stored();
+    assert.deepEqual([first.name, first.serverGroups.map((g) => g.name), first.channels.map((c) => c.fields.channel_name)], ['Clan', ['Fixture Moderators'], ['Fixture Parent', 'Fixture Child']]);
+    const other = await send('POST', 'user-templates/packages', { name: 'Other', entryIds: [group.id] });
+
+    // The library changes, then the package: neither reaches the other, nor the second package.
+    const changed = JSON.parse(group.file);
+    changed.serverGroups[0].perms.i_client_talk_power = 7;
+    await prisma.userTemplate.update({ where: { id: group.id }, data: { file: JSON.stringify(changed) } });
+    assert.deepEqual(await stored(), first);
+    const layout = { serverGroups: [], channels: [{ ref: first.channels[1].ref, parent: 0 }] };
+    const saved = await send('PUT', url, { layout, version: '1.0.0' });
+    assert.deepEqual([saved.status, saved.body.version], [200, '1.1.0'], JSON.stringify(saved.body));
+    assert.deepEqual([(await stored()).serverGroups, (await stored()).channels.map((c) => [c.fields.channel_name, c.parent])], [[], [['Fixture Child', 0]]]);
+    assert.equal((await prisma.userTemplate.findUniqueOrThrow({ where: { id: tree.id } })).file, tree.file);
+    assert.equal(JSON.parse((await send('GET', `user-templates/packages/${other.body.id}`)).body.file).serverGroups[0].perms.i_client_talk_power, 42);
+
+    // Somebody else's older view of it is refused; adding goes to whatever it is now, and the entry as it is now.
+    assert.deepEqual([(await send('PUT', url, { layout, version: '1.0.0' })).body.code, (await send('PUT', url, { layout })).status], ['PACKAGE_CHANGED', 409]);
+    await send('PUT', url, { entryIds: [group.id] });
+    assert.equal((await stored()).serverGroups[0].perms.i_client_talk_power, 7);
+
+    // From a file: read like one that is applied, without its secrets and the number of a song elsewhere.
+    const file: any = { ...await stored(), musicBots: [{ name: 'DJ', settings: { nickname: 'DJ Orbit', autoplayMode: 'song', autoplaySongId: 5 }, station: null, avatar: null }],
+      flows: [{ format: 'ts6-flow-template', formatVersion: 1, id: 'f', name: 'F', version: '1.0.0', inputs: [], secrets: [], flow: { nodes: [node('h', 'action_httpRequest', { url: 'https://api.example/', method: 'GET', headers: { Authorization: 'Bearer LEAK' } })], edges: [] } }] };
+    const taken = await send('POST', 'user-templates/packages', { name: 'File', file });
+    assert.equal(taken.status, 201, JSON.stringify(taken.body));
+    const { file: text } = await prisma.userTemplate.findUniqueOrThrow({ where: { id: taken.body.id } });
+    assert.doesNotMatch(text, /LEAK/);
+    assert.equal(JSON.parse(text).musicBots[0].settings.autoplaySongId, null);
+    file.musicBots[0].settings.volume = 500;
+    assert.match((await send('POST', 'user-templates/packages', { name: 'File', file })).body.details, /volume/);
+
+    const before = await prisma.userTemplate.count();
+    for (const bad of [{}, { name: ' ' }, { name: 'x', entryIds: ['x'] }, { name: 'x', file: { format: 'x' } }]) assert.equal((await send('POST', 'user-templates/packages', bad)).status, 400);
+    for (const bad of [{ layout: 5 }, { layout: { flows: 'x' } }, { layout: { channels: [{ ref: 1 }] } }]) assert.equal((await send('PUT', url, { ...bad, version: '1.2.0' })).status, 400);
+    assert.equal((await send('POST', 'user-templates/packages', { name: 'x', entryIds: [made.body.id] })).status, 404, 'a package is no entry');
+    for (const [method, path] of [['GET', 'user-templates/packages'], ['POST', 'user-templates/packages'], ['GET', url], ['PUT', url], ['DELETE', url]]) {
+      assert.equal((await send(method, path, method === 'GET' ? undefined : { name: 'x' }, true)).status, 403);
+    }
+    assert.equal(await prisma.userTemplate.count(), before);
+    assert.equal((await send('DELETE', url)).status, 204);
+  }, (db) => db.exec("INSERT INTO User (id, username, displayName, role, updatedAt) VALUES (1, 'testadmin', 'Admin', 'admin', '2026-01-01')"), { path: '', router: both, locals: { connectionPool } });
+});

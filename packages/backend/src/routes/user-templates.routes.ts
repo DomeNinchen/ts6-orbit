@@ -4,15 +4,17 @@ import { AppError } from '../middleware/error-handler.js';
 import { assertServerAccess, flowAsTemplate } from './bots.routes.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { withAvatars } from '../utils/user-avatar.js';
-import { objectTemplate } from '../utils/server-template.js';
+import { objectTemplate, readServerTemplate } from '../utils/server-template.js';
+import { addEntries, arrangePackage, emptyPackage, linkFlows, nextMinor } from '../utils/template-package.js';
+import { readForeignMusicBots } from './music-bots.routes.js';
 import { readSnapshot } from '../utils/ts-snapshot.js';
 import { bulkIds, sendBulk } from '../utils/bulk.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { checkFlowTemplate, LIBRARY_PATHS, parseFlowTemplate, stripFlowSecrets, templateNodes, type BulkOutcome, type FlowTemplateFile, type LibrarySaveRequest, type SnapshotObjectKind } from '@ts6/common';
+import { checkFlowTemplate, LIBRARY_PATHS, parseFlowTemplate, stripFlowSecrets, templateNodes, type BulkOutcome, type FlowTemplateFile, type LibrarySaveRequest, type PackageLayout, type PackageSaveRequest, type PackageSaveResult, type SnapshotObjectKind } from '@ts6/common';
 
 /**
  * The template library: flows (#556), server groups, channel groups and channels (#714; at the end) saved once for the
- * whole instance, independent of the original and its server. The music bots' part is in music-bots.routes.ts.
+ * whole instance, independent of the original and its server, and packages of them. The music bots' part is in music-bots.routes.ts.
  * Saving a flow needs bots.manage (like an export) and is built here from the flow, never sent by the client, so the secrets
  * are always emptied. Deploying is the existing POST /api/bots/import with the stored file (admin only).
  * Taking a file into the library is admin only too (like an import). Only the creator or an admin replaces or deletes.
@@ -35,17 +37,16 @@ async function ownEntry(req: Request, raw: unknown, kind?: string) {
   return row;
 }
 
-/** Next minor version (1.2.3 -> 1.3.0), so a deploy of the replaced entry shows as an update of earlier deploys. */
-export const nextMinor = (v: string) => {
-  const [major, minor] = v.split(/[.+-]/).map((n) => Number.parseInt(n) || 0);
-  return `${major}.${minor + 1}.0`;
-};
-
-/** Stores a checked file, as a new entry or in place of `replace`. Secrets are emptied once more on the way in. */
-async function store(req: Request, template: FlowTemplateFile, replace?: { id: number; file: string }) {
+/** Empties the secrets in a flow and lists them with what is to fill in after an import. */
+function withoutSecrets(template: FlowTemplateFile): void {
   for (const t of stripFlowSecrets(templateNodes(template))) {
     if (!template.secrets.some((s) => s.node === t.node && s.field === t.field)) template.secrets.push(t);
   }
+}
+
+/** Stores a checked file, as a new entry or in place of `replace`. Secrets are emptied once more on the way in. */
+async function store(req: Request, template: FlowTemplateFile, replace?: { id: number; file: string }) {
+  withoutSecrets(template);
   if (replace) {
     const old = JSON.parse(replace.file) as FlowTemplateFile;
     template.id = old.id;
@@ -61,7 +62,7 @@ async function store(req: Request, template: FlowTemplateFile, replace?: { id: n
 }
 
 /** List, read and delete work the same for every kind; `may` are the permissions they need. */
-function entryRoutes(path: string, kind: string, ...may: ReturnType<typeof requirePermission>[]) {
+function entryRoutes(path: string, kind: string, ...may: Array<ReturnType<typeof requirePermission>>) {
   userTemplateRoutes.get(path, ...may, async (req: Request, res: Response, next) => {
     try {
       const { prisma } = req.app.locals;
@@ -160,3 +161,60 @@ for (const kind of Object.keys(LIBRARY_PATHS) as SnapshotObjectKind[]) {
     } catch (err) { next(err); }
   });
 }
+
+/**
+ * Packages (#714): server templates kept here, put together from entries of the library, admin only. A package holds a copy
+ * of what was put in, so neither the library nor another package changes with it.
+ */
+entryRoutes('/packages', 'package', requireRole('admin'));
+
+const isRefs = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((n) => Number.isInteger(n)));
+function readLayout(raw: unknown): PackageLayout {
+  const l = raw as PackageLayout;
+  if (l === null || typeof l !== 'object' || ![l.serverGroups, l.channelGroups, l.flows, l.musicBots].every(isRefs) || (l.server !== undefined && typeof l.server !== 'boolean')
+    || !(l.channels === undefined || (Array.isArray(l.channels) && l.channels.every((c) => Number.isInteger(c?.ref) && Number.isInteger(c?.parent))))) {
+    throw new AppError(400, 'layout: groups, flows and music bots are lists of numbers, channels name ref and parent, server is true or false');
+  }
+  return l;
+}
+
+/** Creates a package, or a new version of `old`: arranged as asked for, then with the entries put in. */
+async function savePackage(req: Request, old?: { id: number; name: string; description: string | null; version: string; file: string }): Promise<PackageSaveResult> {
+  const prisma: PrismaClient = req.app.locals.prisma;
+  const { name = old?.name, description = old?.description ?? undefined, entryIds, file: raw, layout, version } = (req.body ?? {}) as PackageSaveRequest;
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) throw new AppError(400, 'A name of 1 to 100 characters is required');
+  if (description !== undefined && typeof description !== 'string') throw new AppError(400, 'description must be a text');
+  const ids = entryIds === undefined ? [] : bulkIds(entryIds, 'entryIds');
+
+  let file = old ? readServerTemplate(JSON.parse(old.file)) : emptyPackage(name.trim());
+  if (!old && raw !== undefined) {
+    file = readServerTemplate(raw);
+    file.flows?.forEach(withoutSecrets);
+    readForeignMusicBots(file.musicBots);
+  }
+  if (old && layout !== undefined) {
+    if (version !== old.version) throw new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
+    file = arrangePackage(file, readLayout(layout));
+    linkFlows(file);
+  }
+  const rows = ids.length ? await prisma.userTemplate.findMany({ where: { id: { in: ids }, kind: { not: 'package' } } }) : [];
+  if (rows.length !== ids.length) throw new AppError(404, 'Template not found');
+  const entries = addEntries(file, ids.map((id) => rows.find((r) => r.id === id)!));
+  file.name = name.trim();
+  readServerTemplate(file); // what only shows in the whole: too much of something, two channels of one name side by side
+
+  const data = { name: file.name, description: description?.trim().slice(0, 2000) || null, version: old ? nextMinor(old.version) : '1.0.0', file: JSON.stringify(file) };
+  if (!old) return { ...await prisma.userTemplate.create({ data: { ...data, kind: 'package', createdById: req.user!.id, createdByName: req.user!.username }, select: { id: true, name: true, version: true } }), entries };
+  // Only on top of the version it was made from: somebody may have saved meanwhile.
+  const { count } = await prisma.userTemplate.updateMany({ where: { id: old.id, version: old.version }, data });
+  if (count === 0) throw new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
+  return { id: old.id, name: data.name, version: data.version, entries };
+}
+
+userTemplateRoutes.post('/packages', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try { res.status(201).json(await savePackage(req)); } catch (err) { next(err); }
+});
+
+userTemplateRoutes.put('/packages/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try { res.json(await savePackage(req, await entry(req, req.params.id, 'package'))); } catch (err) { next(err); }
+});

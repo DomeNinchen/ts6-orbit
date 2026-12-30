@@ -193,9 +193,19 @@ export async function objectTemplate(snap: ParsedSnapshot, kind: SnapshotObjectK
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isText = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
+/** Why it is not a saved music bot; its settings are checked where a bot is made of them (music-bots.routes.ts). */
+function musicBotProblem(b: unknown): string | null {
+  if (!isObj(b) || !isText(b.name, 100) || !(b.name as string).trim()) return 'the name must have 1-100 characters.';
+  if (!isObj(b.settings)) return 'the settings are missing.';
+  const { station: s, avatar: a } = b;
+  if (s !== null && !(isObj(s) && isText(s.name, 500) && isText(s.url, 2000) && [s.genre, s.imageUrl].every((v) => v === null || isText(v, 2000)))) return 'the radio station is not valid.';
+  if (a !== null && !(isObj(a) && isText(a.mimeType, 100) && typeof a.base64 === 'string')) return 'the picture is not valid.';
+  return null;
+}
 const isInt = (v: unknown): v is number => Number.isInteger(v) && Math.abs(v as number) <= 0xffffffff;
 /** More than any real server has; keeps a made-up file from running for hours. */
-const LIMIT = { groups: 500, channels: 5000, flows: 200, text: 20_000 };
+const LIMIT = { groups: 500, channels: 5000, flows: 200, musicBots: 100, text: 20_000 };
 
 /** The file, or a 400 naming what is wrong with it: it may come from anybody. */
 export function readServerTemplate(raw: unknown): ServerTemplateFile {
@@ -258,6 +268,10 @@ export function readServerTemplate(raw: unknown): ServerTemplateFile {
   if (raw.flows !== undefined) {
     if (!Array.isArray(raw.flows) || raw.flows.length > LIMIT.flows) errors.push(`"flows" must be a list of at most ${LIMIT.flows}.`);
     else raw.flows.forEach((f, i) => { const check = checkFlowTemplate(f); if (!check.ok) errors.push(`flows ${i + 1}: ${check.errors[0]}`); });
+  }
+  if (raw.musicBots !== undefined) {
+    if (!Array.isArray(raw.musicBots) || raw.musicBots.length > LIMIT.musicBots) errors.push(`"musicBots" must be a list of at most ${LIMIT.musicBots}.`);
+    else raw.musicBots.forEach((b, i) => { const problem = musicBotProblem(b); if (problem) errors.push(`musicBots ${i + 1}: ${problem}`); });
   }
   if (errors.length) fail();
   return raw as unknown as ServerTemplateFile;
@@ -413,14 +427,19 @@ export async function applyServerTemplate(
   return { result, ids, snap, aligned };
 }
 
-/** One of the template's flows with the ids of this server, and what is left to fill in or look at. */
-export function flowForServer(file: FlowTemplateFile, ids: Ids) {
+/** What a flow's setting can name on this server, by input type; two of the same name are none. */
+export type NamedObjects = Partial<Record<string, Map<string, number | null>>>;
+export const byName = (list: Array<{ id: number; name: string }>) => list.reduce((map, o) => map.set(o.name, map.has(o.name) ? null : o.id), new Map<string, number | null>());
+
+/** One of the template's flows with the ids of this server, and what is left to fill in or look at. `named`: for the settings that only have names. */
+export function flowForServer(file: FlowTemplateFile, ids: Ids, named: NamedObjects = {}) {
   const idOf: Partial<Record<string, Map<number, number>>> = Object.fromEntries(KINDS.map((kind) => [FLOW_TYPE[kind], ids[kind]]));
-  const values = Object.fromEntries(file.inputs.filter((i) => FLOW_TEMPLATE_OBJECT_TYPES.includes(i.type))
-    .map((i) => [i.key, (i.default ?? '').split(',').map((ref) => idOf[i.type]?.get(Number(ref))).filter(Boolean).join(',')]));
+  const found = new Map(file.inputs.filter((i) => FLOW_TEMPLATE_OBJECT_TYPES.includes(i.type))
+    .map((i) => [i.key, i.default ? i.default.split(',').map((ref) => idOf[i.type]?.get(Number(ref))) : (i.names ?? []).map((name) => named[i.type]?.get(name))]));
+  const values = Object.fromEntries([...found].map(([key, list]) => [key, list.filter(Boolean).join(',')]));
   const { flowData, subflows, missing } = templateToFlowData(file, values);
   // A list that lost one of its groups or channels is incomplete, whether the setting is required or not.
-  const lacking = file.inputs.filter((i) => missing.includes(i.key) || (FLOW_TEMPLATE_OBJECT_TYPES.includes(i.type) && !!i.default && i.default.split(',').some((ref) => !idOf[i.type]?.has(Number(ref)))));
+  const lacking = file.inputs.filter((i) => missing.includes(i.key) || found.get(i.key)?.some((id) => !id));
   for (const graph of [flowData, ...subflows.map((s) => s.flow)]) for (const kind of KINDS) switchFlowIds(graph, FLOW_TYPE[kind], ids[kind]);
   const nodes = templateNodes({ flow: flowData, subflows });
   const labels = new Map(nodes.map((n) => [n.id, n.label || n.type]));

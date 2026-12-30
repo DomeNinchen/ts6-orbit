@@ -45,8 +45,53 @@ export interface ServerTemplateFile {
     defaultChannelGroup?: number;
     defaultChannelAdminGroup?: number;
   };
-  /** Their object inputs name groups and channels by ref in `default`. */
+  /** Their object inputs name groups and channels by ref in `default`; one from the library may only have `names`. */
   flows?: FlowTemplateFile[];
+  /** Since #714; managers from before leave them out. */
+  musicBots?: Array<{ name: string } & MusicBotTemplate>;
+}
+
+/** A saved music bot (#556): never its identity, passwords, default channel, playlists or exempt groups. */
+export interface MusicBotTemplate {
+  settings: Record<string, unknown>;
+  /** The autoplay station; the target takes its own one with this address or adds it. */
+  station: { name: string; url: string; genre: string | null; imageUrl: string | null } | null;
+  avatar: { mimeType: string; base64: string } | null;
+}
+
+/** What is in a package and in which order; a list that is missing stays as it is, and what a list does not name is taken out. */
+export interface PackageLayout {
+  /** Refs. An order other than the one before is kept in the permission i_group_sort_id, which TeamSpeak sorts groups by. */
+  serverGroups?: number[];
+  channelGroups?: number[];
+  /** In any order, except that the channels with the same parent stand in theirs. */
+  channels?: Array<{ ref: number; parent: number }>;
+  /** Places in the file's lists, from 0. */
+  flows?: number[];
+  musicBots?: number[];
+  /** Whether the server settings stay. */
+  server?: boolean;
+}
+
+/** POST /user-templates/packages and PUT …/packages/:id. A package is a copy: later changes of the library do not reach it. */
+export interface PackageSaveRequest {
+  name?: string;
+  description?: string;
+  /** Entries of the library to put in. One of the same kind and name in the package is replaced where it stands. */
+  entryIds?: number[];
+  /** POST: a server template file to start with. */
+  file?: unknown;
+  /** PUT: applied before `entryIds`, to the package as it was at `version`. */
+  layout?: PackageLayout;
+  version?: string;
+}
+
+export interface PackageSaveResult {
+  id: number;
+  name: string;
+  version: string;
+  /** What became of `entryIds`; skipped: another one of this kind and name came before it in the same request. */
+  entries: Array<{ id: number; kind: SnapshotObjectKind | 'flow' | 'musicBot'; name: string; status: 'added' | 'replaced' | 'skipped' }>;
 }
 
 /** The template library (#714): a server group, a channel group or a channel with its subchannels, as a server template file with just that. */
@@ -84,11 +129,13 @@ export interface ServerTemplateExport {
 
 /** POST …/template/apply on the empty virtual server. */
 export interface ServerTemplateApplyRequest {
-  /** The file's content. */
-  template: unknown;
+  /** The file's content, or in its place a package of the library. */
+  template?: unknown;
+  packageId?: number;
   /** Also the server settings in the file. Off unless asked for. */
   server?: boolean;
   flows?: boolean;
+  musicBots?: boolean;
   /** For each channel in the result's `passwords` one, or `noPassword`; `id` is its ref. */
   channels?: SnapshotMigrateChannelChoice[];
   /** Preview only: nothing is changed and no backup is taken. */
@@ -111,9 +158,13 @@ export interface ServerTemplateFlowOutcome {
   open: FlowTemplateTarget[];
 }
 
+/** skipped: the virtual server has a music bot of this name. */
+export type ServerTemplateMusicBotOutcome = Omit<ServerTemplateFlowOutcome, 'open'>;
+
 export interface ServerTemplateApplyResult extends Omit<SnapshotRestoreResult, 'resets'> {
   changes: ServerTemplateChange[];
   flows: ServerTemplateFlowOutcome[];
+  musicBots: ServerTemplateMusicBotOutcome[];
   /** Refs of the channels that need a password, or the decision to have none: the file only says that there was one. */
   passwords: number[];
   /** The one channel the empty server came with and the template does not have: it stays. */
