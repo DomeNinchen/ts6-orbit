@@ -175,7 +175,7 @@ async function main() {
   // Where an address is, for the connection journal's country column: a database file on this machine.
   const geoIp = new GeoIpService(prisma);
   app.locals.geoIp = geoIp;
-  geoIp.start().catch((err) => console.error(`[GeoIP] Could not start, addresses are shown without a country: ${err.message}`));
+  void geoIp.start();
   // Addresses the web interface turns away (and the ban lists of the TeamSpeak servers, for the journal's badges).
   // Started before the listener opens, so no request gets in ahead of the list.
   // The roles as the admin set them up, loaded before the listener opens like the ban list below.

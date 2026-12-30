@@ -153,8 +153,13 @@ export class GeoIpService {
   /** Where an uploaded file is put until it has been looked at. */
   get uploadDir() { return this.dir; }
 
+  /** Never rejects: without the folder the settings and the monthly check still work, and a download tries to create it again. */
   async start(): Promise<void> {
-    fs.mkdirSync(this.dir, { recursive: true });
+    try {
+      fs.mkdirSync(this.dir, { recursive: true });
+    } catch (err: any) {
+      console.error(`[GeoIP] The folder for the database cannot be created, addresses are shown without a country: ${err.message}`);
+    }
     await this.loadSettings();
     await this.loadInstalled();
     if (this.destroyed) return;
