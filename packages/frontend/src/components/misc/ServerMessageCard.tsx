@@ -75,7 +75,11 @@ export function ServerMessageCard() {
       setReport({ outcomes });
       // Trying again must not reach the others twice.
       const missed = outcomes.filter((o) => o.status !== 'ok');
-      if (missed.length > 0) return setPicked(new Set(missed.map((o) => keyOf(o.configId, o.sid))));
+      if (missed.length > 0) {
+        // The report below is gone when the server was switched meanwhile.
+        toast.warning(t('pages.misc.messageMissed', { count: missed.length }), { description: missed.map((o) => o.name).join(', ') });
+        return setPicked(new Set(missed.map((o) => keyOf(o.configId, o.sid))));
+      }
       toast.success(t('pages.misc.messageSentTo', { count: outcomes.length }));
       setText('');
     },

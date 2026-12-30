@@ -2359,6 +2359,8 @@
       "messageSendTo_other": "An {{count}} Server senden",
       "messageSentTo_one": "Nachricht an {{count}} Server gesendet",
       "messageSentTo_other": "Nachricht an {{count}} Server gesendet",
+      "messageMissed_one": "Nachricht hat {{count}} Server nicht erreicht",
+      "messageMissed_other": "Nachricht hat {{count}} Server nicht erreicht",
       "messageNoServers": "Keine Verbindung mit WebQuery vorhanden.",
       "identity": "Identität",
       "identityDescription": "Der Nickname, unter dem deine manuellen Aktionen über diese App (z. B. das Umbenennen eines Channels) in TeamSpeaks eigenen Logs erscheinen. Getrennt von einer serverbezogenen Bot-Identität, die nur Bot-Flow-Aktionen betrifft.",

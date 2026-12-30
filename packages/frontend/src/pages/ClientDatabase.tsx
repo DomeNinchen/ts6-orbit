@@ -313,12 +313,12 @@ export default function ClientDatabase() {
 
   // From the global search: ?cldbid= opens that profile's details, ?q= (&mode=uid) runs that search.
   const [preset, setPreset] = useState<ClientDbSearchParams | null>(null);
-  useAddressTarget('cldbid', true, (value) => {
+  useAddressTarget('cldbid', !!selectedSid, (value) => {
     const cldbid = Number(value);
     if (Number.isInteger(cldbid) && cldbid > 0) setDetailId(cldbid);
   });
   const [addressParams] = useAddressSearchParams();
-  useAddressTarget('q', true, (query) => {
+  useAddressTarget('q', !!selectedSid, (query) => {
     const params: ClientDbSearchParams = { mode: addressParams.get('mode') === 'uid' ? 'uid' : 'name', query };
     setPreset(params);
     runSearch(params);

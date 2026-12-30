@@ -45,6 +45,8 @@ export default function ConnectionJournal() {
   const [filters, setFilters] = useState<JournalFilterState>(DEFAULT_FILTERS);
   // The lists go back to page one when this object changes, so it keeps its identity while nothing did.
   const scoped = useMemo(() => ({ ...filters, ...chosen }), [filters, chosen]);
+  // The lists keep their rows while other ones load; under another server's name they would be wrong.
+  const listOf = `${chosen.server}:${chosen.sid}`;
   // The address a ban dialog is open for.
   const [banTarget, setBanTarget] = useState<BanTarget | null>(null);
 
@@ -178,10 +180,10 @@ export default function ConnectionJournal() {
         )}
 
         <TabsContent value="journal" className="mt-4">
-          <JournalList filters={scoped} onFilterIp={(ip) => patch({ ip })} onBan={setBanTarget} />
+          <JournalList key={listOf} filters={scoped} onFilterIp={(ip) => patch({ ip })} onBan={setBanTarget} />
         </TabsContent>
         <TabsContent value="by-ip" className="mt-4">
-          <JournalByIp filters={scoped} onFilterIp={showAddress} onBan={setBanTarget} />
+          <JournalByIp key={listOf} filters={scoped} onFilterIp={showAddress} onBan={setBanTarget} />
         </TabsContent>
         <TabsContent value="bans" className="mt-4">
           <BansTab onFilterIp={showAddress} />

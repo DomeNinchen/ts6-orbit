@@ -2359,6 +2359,8 @@
       "messageSendTo_other": "Send to {{count}} servers",
       "messageSentTo_one": "Message sent to {{count}} server",
       "messageSentTo_other": "Message sent to {{count}} servers",
+      "messageMissed_one": "Message did not reach {{count}} server",
+      "messageMissed_other": "Message did not reach {{count}} servers",
       "messageNoServers": "There is no connection with WebQuery.",
       "identity": "Identity",
       "identityDescription": "The nickname your manual actions through this app (e.g. renaming a channel) show as in TeamSpeak's own logs. Separate from any per-server Bot Identity, which only covers bot-flow actions.",

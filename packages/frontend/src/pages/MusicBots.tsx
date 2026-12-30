@@ -15,7 +15,7 @@ import {
   useDescriptionPlaceholders, useUploadBotAvatar, useDeleteBotAvatar,
   useVideoStreamStatus, useStartVideoStream, useSetStreamSource, useQueueVideo,
 } from '@/hooks/use-music-bots';
-import { useSongs, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
+import { useSongs, songTooLarge, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
 import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlayRadio, useRadioLibrary, useSaveLibraryStation, useDeleteLibraryStation, useSetRadioPresetHidden } from '@/hooks/use-radio-stations';
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
 import { useAllServers, useServers, useVirtualServers, serverCapabilities } from '@/hooks/use-servers';
@@ -1594,17 +1594,13 @@ function LibraryTab() {
     const files = e.target.files;
     if (!files || !configId) return;
     Array.from(files).forEach((file) => {
-      const tooLarge = () => toast.error(t('pages.musicBots.libraryTab.uploadFileTooLarge', { name: file.name, limit: MUSIC_UPLOAD_MAX_MB }));
-      if (file.size > MUSIC_UPLOAD_MAX_MB * 1024 * 1024) return tooLarge();
+      if (file.size > MUSIC_UPLOAD_MAX_MB * 1024 * 1024) return songTooLarge(file.name);
       const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
       const mediaType = VIDEO_ONLY_EXTENSIONS.includes(ext) ? 'video' : 'audio';
       const formData = new FormData();
       formData.append('file', file);
       formData.append('mediaType', mediaType);
-      uploadSong.mutate({ configId, formData }, {
-        onSuccess: () => toast.success(t('pages.musicBots.libraryTab.uploadedFile', { name: file.name })),
-        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name }), { description: errorReason(err, t) }),
-      });
+      uploadSong.mutate({ configId, formData, name: file.name });
     });
     e.target.value = '';
   };

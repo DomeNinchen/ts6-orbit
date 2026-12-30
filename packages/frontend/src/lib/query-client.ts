@@ -1,9 +1,21 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/auth.store';
 import { useBulkResultStore } from '../stores/bulk-result.store';
+import { toastError } from './toast-error';
 import { onUserChange } from './user-change';
 
+/** Changes whose page was left, or built anew for another server, before the answer came: the page's own callbacks no longer run. */
+const leftBehind = new WeakSet<object>();
+const mutationCache = new MutationCache({
+  // Without this a change that failed would look like one that worked.
+  onError: (err, _variables, _result, mutation) => { if (leftBehind.has(mutation) && !mutation.options.onError) toastError(err); },
+});
+mutationCache.subscribe((event) => {
+  if (event.type === 'observerRemoved' && event.mutation.state.status === 'pending' && !event.observer.hasListeners()) leftBehind.add(event.mutation);
+});
+
 export const queryClient = new QueryClient({
+  mutationCache,
   defaultOptions: {
     queries: {
       retry: 1,
