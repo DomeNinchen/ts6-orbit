@@ -32,7 +32,7 @@ import { OnlineDot } from '@/components/shared/OnlineDot';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
-import { brokenGroup } from '@/lib/group-import';
+import { readGroupExport } from '@/lib/group-import';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -124,40 +124,12 @@ export default function ChannelGroups() {
     if (!c || !s) return;
     setImporting(true);
     try {
-      let payload: any;
-      try {
-        payload = JSON.parse(await file.text());
-      } catch {
-        toast.error(t('pages.channelGroups.invalidJson'));
-        return;
-      }
-      if (payload?.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.channelGroups.notValidGroupExport'));
-        return;
-      }
-      if (payload.groupType !== 'channel') {
-        toast.error(payload.groupType === 'server'
-          ? t('pages.channelGroups.wrongExportTypeServer')
-          : t('pages.channelGroups.notValidChannelExport'));
-        return;
-      }
-      if (payload.groups.length === 0) {
-        toast.error(t('pages.channelGroups.emptyExportFile'));
-        return;
-      }
-      const broken = brokenGroup(payload.groups);
-      if (broken) {
-        toast.error(broken.name === undefined
-          ? t('pages.channelGroups.importGroupWithoutName', { number: broken.number })
-          : t('pages.channelGroups.importPermissionsNoList', { name: broken.name }));
-        return;
-      }
-
+      const exported = readGroupExport(await file.text(), t, 'channel');
       let imported = 0;
       let permCount = 0;
       let permFailed = 0;
       const skipped: string[] = [];
-      for (const g of payload.groups) {
+      for (const g of exported) {
         let cgid: number;
         try {
           const created = await createGroup.mutateAsync(g.name);
@@ -181,7 +153,7 @@ export default function ChannelGroups() {
         toast.error(t('pages.channelGroups.importFailed', { reason: skipped[0] || t('pages.channelGroups.importFailedNoGroups') }));
         return;
       }
-      let msg = t('pages.channelGroups.importSummary', { imported, total: payload.groups.length, permCount });
+      let msg = t('pages.channelGroups.importSummary', { imported, total: exported.length, permCount });
       if (permFailed > 0) msg += t('pages.channelGroups.importPermSkipped', { count: permFailed });
       if (skipped.length > 0) msg += t('pages.channelGroups.importSkippedList', { list: skipped.join(', ') });
       if (skipped.length > 0 || permFailed > 0) toast.warning(msg);

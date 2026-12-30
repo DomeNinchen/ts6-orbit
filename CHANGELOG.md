@@ -166,7 +166,7 @@ Versions at the end of the month: **backend 4.44.7 · frontend 4.52.5 · sidecar
 
 ### Bug Fixes
 
-- Fixed the import on the pages **Server Groups** and **Channel Groups** ending without any message when the file is damaged, sometimes after a part of its groups had been created; such a file is now refused as a whole, with the reason. *frontend 4.52.5* [#758](https://github.com/DomeNinchen/ts6-orbit/pull/758)
+- Fixed the import on the pages **Server Groups** and **Channel Groups** ending without any message when the file is damaged, sometimes after a part of its groups had been created; such a file is now refused as a whole, with the reason, also in the comparison on the page **Permissions**. *frontend 4.52.5* [#758](https://github.com/DomeNinchen/ts6-orbit/pull/758)
 - Fixed the backend ending at its start when the folder for the GeoIP database cannot be created; it now starts without countries and says why in its log. *backend 4.44.7* [#758](https://github.com/DomeNinchen/ts6-orbit/pull/758)
 - Fixed the last change log entries and statistics getting lost when something went wrong while the backend was shutting down. *backend 4.44.7* [#758](https://github.com/DomeNinchen/ts6-orbit/pull/758)
 - Fixed the whole backend restarting when the flow action **Voice Play** met a title it could not play on an idle music bot, for example a song whose file was deleted, or a live stream still waiting in the queue; the action now fails, and the flow's log names the title and the reason. *backend 4.44.4* [#754](https://github.com/DomeNinchen/ts6-orbit/pull/754)

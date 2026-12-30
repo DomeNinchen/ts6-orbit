@@ -40,7 +40,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
-import { brokenGroup } from '@/lib/group-import';
+import { readGroupExport } from '@/lib/group-import';
 
 export default function ServerGroups() {
   const { t } = useTranslation();
@@ -183,40 +183,12 @@ export default function ServerGroups() {
     if (!selectedConfigId || !selectedSid) return;
     setImporting(true);
     try {
-      let payload: any;
-      try {
-        payload = JSON.parse(await file.text());
-      } catch {
-        toast.error(t('pages.serverGroups.invalidJson'));
-        return;
-      }
-      if (payload?.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.serverGroups.notValidGroupExport'));
-        return;
-      }
-      if (payload.groupType !== 'server') {
-        toast.error(payload.groupType === 'channel'
-          ? t('pages.serverGroups.wrongExportTypeChannel')
-          : t('pages.serverGroups.notValidServerExport'));
-        return;
-      }
-      if (payload.groups.length === 0) {
-        toast.error(t('pages.serverGroups.emptyExportFile'));
-        return;
-      }
-      const broken = brokenGroup(payload.groups);
-      if (broken) {
-        toast.error(broken.name === undefined
-          ? t('pages.serverGroups.importGroupWithoutName', { number: broken.number })
-          : t('pages.serverGroups.importPermissionsNoList', { name: broken.name }));
-        return;
-      }
-
+      const exported = readGroupExport(await file.text(), t, 'server');
       let imported = 0;
       let permCount = 0;
       let permFailed = 0;
       const skipped: string[] = [];
-      for (const g of payload.groups) {
+      for (const g of exported) {
         let sgid: number;
         try {
           const created = await createGroup.mutateAsync(g.name);
@@ -240,7 +212,7 @@ export default function ServerGroups() {
         toast.error(t('pages.serverGroups.importFailed', { reason: skipped[0] || t('pages.serverGroups.importFailedNoGroups') }));
         return;
       }
-      let msg = t('pages.serverGroups.importSummary', { imported, total: payload.groups.length, permCount });
+      let msg = t('pages.serverGroups.importSummary', { imported, total: exported.length, permCount });
       if (permFailed > 0) msg += t('pages.serverGroups.importPermSkipped', { count: permFailed });
       if (skipped.length > 0) msg += t('pages.serverGroups.importSkippedList', { list: skipped.join(', ') });
       if (skipped.length > 0 || permFailed > 0) toast.warning(msg);

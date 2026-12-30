@@ -5885,7 +5885,6 @@
       "channelFallback": "Channel #{{id}}",
       "serverGroupFallback": "Servergruppe #{{id}}",
       "channelGroupFallback": "Channel-Gruppe #{{id}}",
-      "notValidGroupExport": "Keine gültige Gruppen-Exportdatei",
       "failedToReadFile": "Datei konnte nicht gelesen werden - prüfe, ob es sich um einen gültigen Export handelt",
       "notValidPermissionExport": "Keine gültige Berechtigungs-Exportdatei",
       "fileContainsNoGroups": "Die Datei enthält keine Gruppen",
