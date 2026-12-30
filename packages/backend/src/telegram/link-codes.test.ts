@@ -46,6 +46,10 @@ test('a user can make only a few codes per window; revoke drops the open one', (
 test('api address and token checks', () => {
   assert.equal(normalizeApiBaseUrl(''), 'https://api.telegram.org');
   assert.equal(normalizeApiBaseUrl('http://127.0.0.1:8081/'), 'http://127.0.0.1:8081');
+  assert.equal(normalizeApiBaseUrl('https://x//bot//'), 'https://x//bot');
+  const t0 = performance.now();
+  assert.equal(normalizeApiBaseUrl(`https://x/${'/'.repeat(200_000)}y`)?.length, 200_011);
+  assert.ok(performance.now() - t0 < 1000);
   assert.equal(normalizeApiBaseUrl('ftp://x'), null);
   assert.equal(normalizeApiBaseUrl('https://user:pw@x'), null);
   assert.equal(normalizeApiBaseUrl('https://x/?a=1'), null);

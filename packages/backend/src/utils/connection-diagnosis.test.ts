@@ -49,6 +49,7 @@ test('sidecar step: not configured, healthy, wrong answer, nothing listening', a
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 
   assert.equal((await sidecarStep(url)).status, 'ok');
+  assert.equal((await sidecarStep(`${url}//`)).status, 'ok');
   body = '<html>';
   assert.equal((await sidecarStep(url)).cause, 'unexpected-response');
 

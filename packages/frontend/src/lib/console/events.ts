@@ -135,7 +135,7 @@ export function fileStamp(date: Date = new Date()): string {
 }
 
 export function exportFileName(context: EventExportContext, extension: 'txt' | 'json'): string {
-  const server = context.serverName.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'server';
+  const server = context.serverName.replace(/[^\w.-]+/g, '_').replace(/^_+|(?<!_)_+$/g, '') || 'server';
   return `ts6-events-${server}-vs${context.sid}-${fileStamp()}.${extension}`;
 }
 

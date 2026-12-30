@@ -56,16 +56,16 @@ function parseOverview(helpText) {
   const listed = new Set();
   const aliases = new Map();
   for (const line of helpText.split(/\r?\n/)) {
-    const match = /^\s{2,}([a-z0-9_]+)\s+\|\s*(.*)$/.exec(line);
+    const match = /^\s{2,}([a-z0-9_]+)\s+\|\s*(\S.*)?$/.exec(line);
     if (!match) continue;
     listed.add(match[1]);
-    const alias = /^alias for ([a-z0-9_]+)/i.exec(match[2].trim());
+    const alias = /^alias for ([a-z0-9_]+)/i.exec(match[2] ?? '');
     if (alias) aliases.set(match[1], alias[1].toLowerCase());
   }
   return { listed, aliases };
 }
 
-const HEADING = /^(Usage|Permissions|Description|Parameters|Example|Examples):\s*(.*)$/;
+const HEADING = /^(Usage|Permissions|Description|Parameters|Example|Examples):\s*(\S.*)?$/;
 
 function splitSections(text) {
   const sections = {};
@@ -319,8 +319,8 @@ function parseParamFacts(text) {
 function applyParameterFacts(command, parameterLines) {
   const entries = [];
   for (const line of parameterLines) {
-    const entry = /^\s{2}(-?[A-Za-z0-9_]+)\s*:\s*(.*)$/.exec(line);
-    if (entry) entries.push({ name: entry[1], text: entry[2] });
+    const entry = /^\s{2}(-?[A-Za-z0-9_]+)\s*:\s*(\S.*)?$/.exec(line);
+    if (entry) entries.push({ name: entry[1], text: entry[2] ?? '' });
   }
   for (const { name, text } of entries) {
     const param = command.params.find((candidate) => candidate.name === name);
@@ -453,7 +453,7 @@ function parseManual(html) {
   while ((block = enumBlock.exec(html))) {
     const values = [];
     let next = 0;
-    const option = /<p class="enum_option_name">\s*([A-Za-z0-9_]+)\s*(?:=\s*(-?\d+))?\s*,?\s*<\/p>/g;
+    const option = /<p class="enum_option_name">\s*([A-Za-z0-9_]+)\s*(?:=\s*(-?\d+)\s*)?(?:,\s*)?<\/p>/g;
     let match;
     while ((match = option.exec(block[2]))) {
       const value = match[2] !== undefined ? Number(match[2]) : next;
