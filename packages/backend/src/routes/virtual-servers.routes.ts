@@ -12,19 +12,19 @@ import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts
 import type {
   BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
   SnapshotRestoreOutcome, SnapshotRestoreRequest, SnapshotRestoreResult,
-  ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFile, ServerTemplateFlowOutcome, ServerTemplateMusicBotOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
+  ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFlowOutcome, ServerTemplateMusicBotOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
 } from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
 import { checkMigration, migrate, restoreAll, undecidedPasswords } from '../utils/snapshot-migration.js';
-import { applyServerTemplate, byName, exportServerTemplate, flowForServer, readServerTemplate } from '../utils/server-template.js';
+import { applyServerTemplate, byName, exportServerTemplate, flowForServer } from '../utils/server-template.js';
 import { assertSecretFields } from '../utils/bot-secrets.js';
 import { calledSubflowIds } from '../utils/subflows.js';
 import { messageOf } from '../utils/snapshot-restore.js';
 import { createFlowWithSubflows, flowAsTemplate } from './bots.routes.js';
-import { deployMusicBot, readForeignMusicBots } from './music-bots.routes.js';
+import { deployMusicBot } from './music-bots.routes.js';
 import { readLiveServer } from '../utils/id-references.js';
 import { patient } from '../utils/patient-client.js';
 import { composeArranged } from './user-templates.routes.js';
@@ -382,14 +382,6 @@ virtualServerRoutes.get('/:sid/template', requireRole('admin'), async (req: Requ
   } catch (err) { next(err); }
 });
 
-/** The file of the request, or what it names of the library with the changes made to it. */
-async function templateOf(req: Request, body: Partial<ServerTemplateApplyRequest>): Promise<ServerTemplateFile> {
-  if (body.template === undefined) return composeArranged(req.app.locals.prisma, body);
-  const file = readServerTemplate(body.template);
-  readForeignMusicBots(file.musicBots);
-  return file;
-}
-
 /** The names a saved flow may know its objects by, as they are on the virtual server now. */
 async function namesOn(prisma: PrismaClient, now: ParsedSnapshot, configId: number, voicePort: number) {
   const bots = await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { id: true, name: true } });
@@ -399,7 +391,7 @@ async function namesOn(prisma: PrismaClient, now: ParsedSnapshot, configId: numb
   };
 }
 
-// Puts such a file, or parts of the library, on this virtual server. dryRun = the preview. A run takes a backup first,
+// Puts a package, or parts of the library, on this virtual server, with the changes made to it. dryRun = the preview. A run takes a backup first,
 // creates what is missing, sets same-named groups and channels to the template (mode full), and adds the music bots and the
 // flows switched off. It waits where TeamSpeak's flood protection turns it away.
 virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (req: Request, res: Response, next) => {
@@ -413,7 +405,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
       throw new AppError(400, 'Channels are named by id, password and noPassword');
     }
     if (body.mode !== undefined && body.mode !== 'full' && body.mode !== 'add') throw new AppError(400, 'mode must be full or add');
-    const template = await templateOf(req, body);
+    const template = await composeArranged(req.app.locals.prisma, body);
     const client = patient(getClient(req));
     const live = async () => { const answer = await client.execute(sid, 'serversnapshotcreate'); return readSnapshot((Array.isArray(answer) ? answer[0] : answer) ?? {}); };
     const { prisma } = req.app.locals;

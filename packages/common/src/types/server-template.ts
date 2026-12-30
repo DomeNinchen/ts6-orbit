@@ -154,8 +154,6 @@ export type ServerTemplateMode = 'full' | 'add';
 
 /** POST …/template/apply. */
 export interface ServerTemplateApplyRequest extends PackageSource {
-  /** The content of a file, in place of the parts of a PackageSource. */
-  template?: unknown;
   /** The composition's, with the layout made for it. */
   hash?: string;
   layout?: PackageLayout;
