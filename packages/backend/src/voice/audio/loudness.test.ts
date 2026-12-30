@@ -80,6 +80,15 @@ function sineFile(dir: string, name: string, volume: number): string {
   return file;
 }
 
+test("a database error while a station is measured in the background is logged, not thrown at the process", async () => {
+  let reads = 0;
+  const findUnique = async () => { if (++reads > 1) throw new Error("database is locked"); return null; };
+  const store = new LoudnessStore({ audioLoudness: { findUnique } } as any);
+  assert.equal(await store.filterFor({ id: "r", title: "r", filePath: "", source: "radio", streamUrl: "https://example.com/r" }, -16), null);
+  await new Promise((r) => setTimeout(r, 20)); // an unhandled rejection would fail the test here
+  assert.equal(reads, 2);
+});
+
 test("real ffmpeg: measuring, storing, reusing, and re-measuring a replaced file", { skip: !hasFfmpeg }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loudness-"));
   try {

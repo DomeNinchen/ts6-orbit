@@ -1917,11 +1917,11 @@ export class FlowRunner {
       source: (song.source as 'local' | 'youtube' | 'url') || 'local',
       sourceUrl: song.sourceUrl || undefined,
     });
-    const startIfIdle = () => {
-      if (bot.status === 'connected') {
-        const first = bot.queue.next();
-        if (first) bot.play(first);
-      }
+    const startIfIdle = async () => {
+      const first = bot.status === 'connected' ? bot.queue.next() : null;
+      if (!first) return;
+      // With its title: it can be one that was already waiting in the queue
+      try { await bot.playItem(first); } catch (err: any) { throw new Error(`Voice Play: "${first.title}" cannot be played: ${err.message}`, { cause: err }); }
     };
 
     const blocklist = await loadBlocklist(this.prisma, bot.currentConfig.serverConfigId);
@@ -1951,7 +1951,7 @@ export class FlowRunner {
       if (blocked > 0) await this.log(ctx, ctx.run.node ?? null, 'warn', `Voice Play: ${blocked} of ${playlist.songs.length} titles of "${playlist.name}" are blocked on this server and were left out`);
       const tracks = allowed.map((ps) => songItem(ps.song));
       if (switchMode) bot.switchSchedule({ tracks });
-      else { bot.queue.addMany(tracks); startIfIdle(); }
+      else { bot.queue.addMany(tracks); await startIfIdle(); }
       return;
     }
 
@@ -1960,7 +1960,7 @@ export class FlowRunner {
     if (!song) throw new NothingDone(`Voice Play: ${songId ? `song ${songId} not found` : 'no song, playlist or radio station chosen'}, nothing done`);
     blocklist.check(songFacts(song));
     if (switchMode) bot.switchSchedule({ tracks: [songItem(song)] });
-    else { bot.queue.add(songItem(song)); startIfIdle(); }
+    else { bot.queue.add(songItem(song)); await startIfIdle(); }
   }
 
   private async executeVoiceStop(data: any, ctx: ExecutionContext): Promise<void> {

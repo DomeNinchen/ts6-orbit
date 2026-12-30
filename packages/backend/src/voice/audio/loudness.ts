@@ -131,9 +131,9 @@ export class LoudnessStore {
 
   /** Measures a radio station (one minute of it) unless that is already stored or running. */
   async measureStream(url: string): Promise<LoudnessMeasurement | null> {
-    const row = await this.storedForStream(url);
-    if (row) return row;
     return this.once(url, async () => {
+      const row = await this.storedForStream(url);
+      if (row) return row;
       const m = await measureStream(url);
       if (m) await this.save(url, m, null);
       return m;

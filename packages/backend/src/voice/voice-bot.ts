@@ -62,6 +62,8 @@ const IDLE_PLAYBACK_GAP_MS = 30_000;
  * longer stall drops the backlog of send slots - never audio - and continues.
  */
 const MAX_CATCHUP_MS = 200;
+/** How long the queue waits before it goes on behind a title that could not be started. */
+const GO_ON_MS = 1000;
 
 /** How much decoded song audio a bot buffers ahead of playback (5 s of 48 kHz stereo PCM). */
 const SONG_BUFFER_BYTES = 5 * 48000 * 2 * 2;
@@ -238,6 +240,8 @@ export class VoiceBot extends EventEmitter {
   private _pausedStream: QueueItem | null = null;
   /** A schedule switched to this station while requests were still queued: it starts once the queue has run out. */
   private pendingStation: QueueItem | null = null;
+  /** The title the nickname and description name right now. */
+  private shown: QueueItem | null = null;
   /** What a lost connection cut off, where (seconds), and whether it was the queue's current track; until something else is played. */
   private cutOff: { item: QueueItem; at: number; queued: boolean } | null = null;
   /** pause() is in force; the status alone does not tell once an error has replaced it. */
@@ -744,9 +748,11 @@ export class VoiceBot extends EventEmitter {
   }
 
   private async fetchAndUpdateIcy(streamUrl: string): Promise<void> {
+    const station = this._nowPlaying;
     try {
       const title = await fetchIcyMetadata(streamUrl);
-      if (!title || title === this.lastStreamTitle || !this._nowPlaying) return;
+      // An answer that comes late must not name what plays by now
+      if (!title || title === this.lastStreamTitle || !this._nowPlaying || this._nowPlaying !== station) return;
       this.lastStreamTitle = title;
 
       // Parse "Artist - Title" format
@@ -904,8 +910,6 @@ export class VoiceBot extends EventEmitter {
     this._status = 'playing';
     this.emit('statusChange', this._status);
     this.emit('nowPlaying', item);
-    this.updateNowPlayingNickname(item.title);
-    this.updateDescription();
 
     try {
       // Decoding while playing gives no frame count up front: the length comes from the song's metadata
@@ -919,11 +923,43 @@ export class VoiceBot extends EventEmitter {
       this.songDuration = duration;
       await this.startSong(item.filePath, startSec);
     } catch (err) {
-      this._status = 'connected';
-      this._nowPlaying = null;
-      this.emit('statusChange', this._status);
+      this.cannotPlay(item);
       throw err;
     }
+  }
+
+  /** A title that could not be started, or a station that broke off: nothing of it stays behind, and the queue goes on. */
+  private cannotPlay(item: QueueItem): void {
+    this.stopIcyPolling();
+    this.stopPlayback();
+    this.client.sendVoiceStop();
+    this._nowPlaying = null;
+    this._status = 'connected';
+    this.emit('statusChange', this._status);
+    this.goOnAfter(item);
+  }
+
+  /** Not at once: a row of such titles (a music folder that is gone) would start one ffmpeg right after the other. */
+  private goOnAfter(item: QueueItem): void {
+    if (this._status !== 'connected') return; // what played before still does
+    const epoch = this.loopEpoch;
+    const before = this.queue.current;
+    this.cutOff = { item, at: 0, queued: true }; // for a connection lost meanwhile
+    setTimeout(() => {
+      if (epoch !== this.loopEpoch || this._status !== 'connected') return;
+      const { current } = this.queue;
+      if (!current || current === before) this.playNextInQueue(); // else somebody is starting another one
+    }, GO_ON_MS);
+  }
+
+  /** Only once a title plays: TeamSpeak's default flood limit refuses a nickname change per second, which a row of broken titles would make. */
+  private showOnServer(): void {
+    const item = this._nowPlaying;
+    if (!item || item === this.shown) return; // resumed, or another place in it
+    this.shown = item;
+    this.updateNowPlayingNickname(item.title);
+    this.updateDescription();
+    this.emit('started', item);
   }
 
   /** Goes on with what a lost connection cut off, a song where it was; false when there was nothing or nothing is left of it. True as well for a person's pause, which outlasts the connection: no autoplay then. */
@@ -969,6 +1005,8 @@ export class VoiceBot extends EventEmitter {
     if (isLive) {
       const live = await this.config.getLiveSettings?.();
       if (live && !live.liveAudioEnabled) {
+        if (this._nowPlaying === item) this.cannotPlay(item); // paused, or a retry
+        else this.goOnAfter(item);
         throw new AppError(400, 'Live streams are switched off - an admin can allow them for this server connection under Settings -> Streaming', undefined, 'LIVE_DISABLED');
       }
       if (!opts.continuing) item.liveEndsAt = live?.liveMaxMinutes ? Date.now() + live.liveMaxMinutes * 60_000 : undefined;
@@ -983,8 +1021,6 @@ export class VoiceBot extends EventEmitter {
     this.streamStartTime = Date.now();
     this.emit('statusChange', this._status);
     this.emit('nowPlaying', item);
-    this.updateNowPlayingNickname(item.title);
-    this.updateDescription();
     if (isLive) this.startLiveInfoPolling(item);
     else this.startIcyPolling(item.streamUrl);
 
@@ -997,6 +1033,7 @@ export class VoiceBot extends EventEmitter {
       this.streamKill = stream.kill;
       this.streamChunks = [];
       this.streamChunksSize = 0;
+      this.showOnServer();
 
       const epoch = ++this.loopEpoch;
       let framesSent = 0;
@@ -1013,12 +1050,7 @@ export class VoiceBot extends EventEmitter {
       stream.process.on('close', () => {
         if (epoch !== this.loopEpoch) return;
         if (isLive) { this.liveDropped(item, opts.liveRetry ?? 0, performance.now() - startTime); return; }
-        this.client.sendVoiceStop();
-        this._isStreaming = false;
-        this.streamKill = null;
-        this._nowPlaying = null;
-        this._status = 'connected';
-        this.emit('statusChange', this._status);
+        this.cannotPlay(item);
         this.emit('trackEnd', item);
       });
 
@@ -1089,11 +1121,7 @@ export class VoiceBot extends EventEmitter {
     } catch (err) {
       if (before !== this.loopEpoch) return; // something newer plays now; this attempt no longer matters
       if (opts.liveRetry) { this.liveDropped(item, opts.liveRetry, 0, err as Error); return; }
-      this._isStreaming = false;
-      this.streamKill = null;
-      this._status = 'connected';
-      this._nowPlaying = null;
-      this.emit('statusChange', this._status);
+      this.cannotPlay(item);
       throw err;
     }
   }
@@ -1174,7 +1202,7 @@ export class VoiceBot extends EventEmitter {
     this.held = false;
     this._status = 'playing';
     this.emit('statusChange', this._status);
-    this.startSong(item.filePath, this.songPosition).catch((err) => this.emit('error', err));
+    this.startSong(item.filePath, this.songPosition).catch((err) => { this.cannotPlay(item); this.emit('error', err); });
   }
 
   seek(seconds: number): void {
@@ -1186,7 +1214,7 @@ export class VoiceBot extends EventEmitter {
     const target = Math.max(0, this.songDuration > 0 ? Math.min(seconds, this.songDuration) : seconds);
 
     if (this._status === 'playing') {
-      this.startSong(item.filePath, target).catch((err) => this.emit('error', err));
+      this.startSong(item.filePath, target).catch((err) => { this.cannotPlay(item); this.emit('error', err); });
     } else {
       this.songOffset = target;
       this.songFramesSent = 0;
@@ -1423,6 +1451,7 @@ export class VoiceBot extends EventEmitter {
         if (err) return reject(err);
         resolve();
         if (epoch !== this.loopEpoch) return;
+        this.showOnServer();
         nextDue = performance.now();
         this.playbackTimer = setTimeout(tick, 0);
       };
@@ -1480,6 +1509,7 @@ export class VoiceBot extends EventEmitter {
     // Whatever was paused is over now (a new track, Stop, a disconnect): there is nothing left to resume
     this._pausedStream = null;
     this.cutOff = null;
+    this.shown = null;
     this.held = false;
     this._idlePaused = false;
     this.stopDecoder();
