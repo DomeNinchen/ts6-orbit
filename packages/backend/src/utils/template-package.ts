@@ -95,7 +95,7 @@ function multiplyChannels(channels: ServerTemplateChannel[], changes: Changes, n
     const { default: isDefault, ...rest } = c;
     const ref = original ? c.ref : next();
     out.push({ ...rest, ref, parent, fields: { ...c.fields, channel_name }, ...(original && isDefault ? { default: true as const } : {}) });
-    if (out.length > 5000) throw new AppError(400, 'These are more than 5000 channels');
+    if (out.length > 5000) throw new AppError(400, 'These are more than 5000 channels', undefined, 'TOO_MANY_CHANNELS');
     for (const sub of below.get(c.ref) ?? []) add(sub, ref, original);
   });
   for (const c of below.get(0) ?? []) add(c, 0, true);

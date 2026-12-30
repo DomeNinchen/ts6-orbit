@@ -100,6 +100,8 @@ const REASON_KEYS: Record<number | string, string> = {
   TEMPLATE_INVALID: 'errors.reason.templateInvalid',
   PACKAGE_CHANGED: 'errors.reason.packageChanged',
   PACKAGE_INVALID: 'errors.reason.packageInvalid',
+  MUSIC_BOT_TWICE: 'errors.reason.musicBotTwice',
+  TOO_MANY_CHANNELS: 'errors.reason.tooManyChannels',
   PACKAGE_TOO_LARGE: 'errors.reason.packageTooLarge',
   UNDO_NOT_FOUND: 'errors.reason.undoNotFound',
   UNDO_NOT_YOURS: 'errors.reason.undoNotYours',

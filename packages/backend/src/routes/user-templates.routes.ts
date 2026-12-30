@@ -195,7 +195,7 @@ async function putIn(prisma: PrismaClient, file: ServerTemplateFile, { entryIds,
   const entries = addEntries(file, ids.map((id) => rows.find((r) => r.id === id)!));
   for (const form of newMusicBots) {
     const bot = await musicBotFromForm(prisma, form);
-    if (file.musicBots?.some((b) => b.name === bot.name)) throw new AppError(400, `There is a music bot named "${bot.name}" in it already`);
+    if (file.musicBots?.some((b) => b.name === bot.name)) throw new AppError(400, 'There is a music bot of this name in it already', bot.name, 'MUSIC_BOT_TWICE');
     (file.musicBots ??= []).push(bot);
   }
   return entries;
