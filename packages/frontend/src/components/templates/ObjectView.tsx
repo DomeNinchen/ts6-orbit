@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import type { ServerTemplateChannel, ServerTemplateFile, ServerTemplatePerms, SnapshotObjectKind } from '@ts6/common';
@@ -7,6 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { changeValue, fieldValue } from '@/components/snapshot/ResetDialog';
+
+/** Deeper than six levels stands no further to the right, so that a phone still has room for it. */
+export const indent = (depth: number) => ({ marginLeft: `${Math.min(depth, 6) * 0.75}rem` });
 
 /** What a library entry holds: the permissions of a group, or the channel tree with settings and permissions. */
 export function ObjectView({ kind, entry, onClose }: { kind: SnapshotObjectKind; entry: LibraryTemplate; onClose: () => void }) {
@@ -30,8 +35,7 @@ export function ObjectView({ kind, entry, onClose }: { kind: SnapshotObjectKind;
         {[...file?.serverGroups ?? [], ...file?.channelGroups ?? []].map((g) => <Permissions key={g.ref} perms={g.perms} open />)}
         {file && file.channels.length > 0 && (
           <ul className="space-y-2">
-            {/* Deeper than six levels stands no further to the right, so that a phone still has room for it. */}
-            {file.channels.map((c) => <li key={c.ref} style={{ marginLeft: `${Math.min(depth.get(c.ref) ?? 0, 6) * 0.75}rem` }}><Channel channel={c} /></li>)}
+            {file.channels.map((c) => <li key={c.ref} style={indent(depth.get(c.ref) ?? 0)}><Channel channel={c} /></li>)}
           </ul>
         )}
       </DialogContent>
@@ -39,23 +43,29 @@ export function ObjectView({ kind, entry, onClose }: { kind: SnapshotObjectKind;
   );
 }
 
-function Channel({ channel: c }: { channel: ServerTemplateChannel }) {
-  const { t } = useTranslation();
-  const { channel_name: name, ...fields } = c.fields;
+/** One object to unfold. What is in it is only built then: a package can hold a whole server. */
+export function Details({ name, children }: { name: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <details className="rounded-md border border-border px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium break-words">
-        {name} {c.password && <Badge variant="outline" className="ml-1 text-[10px]">{t('components.objectLibrary.hadPassword')}</Badge>}
-      </summary>
-      <div className="mt-2 space-y-2">
-        <Rows rows={Object.entries(fields).map(([f, v]) => [t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f }), fieldValue(t, f, v)])} />
-        <Permissions perms={c.perms} />
-      </div>
+    <details className="rounded-md border border-border px-3 py-2" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-sm font-medium break-words">{name}</summary>
+      {open && <div className="mt-2 space-y-2">{children}</div>}
     </details>
   );
 }
 
-function Permissions({ perms, open }: { perms: ServerTemplatePerms; open?: boolean }) {
+export function Channel({ channel: c }: { channel: ServerTemplateChannel }) {
+  const { t } = useTranslation();
+  const { channel_name: name, ...fields } = c.fields;
+  return (
+    <Details name={<>{name} {c.password && <Badge variant="outline" className="ml-1 text-[10px]">{t('components.objectLibrary.hadPassword')}</Badge>}</>}>
+      <Rows rows={Object.entries(fields).map(([f, v]) => [t(`pages.snapshotCompare.fields.${f}`, { defaultValue: f }), fieldValue(t, f, v)])} />
+      <Permissions perms={c.perms} />
+    </Details>
+  );
+}
+
+export function Permissions({ perms, open }: { perms: ServerTemplatePerms; open?: boolean }) {
   const { t } = useTranslation();
   const rows = Object.entries(perms).map(([perm, v]) => [perm, changeValue(t, { key: perm, to: typeof v === 'number' ? { value: v, negated: false, skip: false } : { value: v.value, negated: !!v.negated, skip: !!v.skip } })]);
   return (

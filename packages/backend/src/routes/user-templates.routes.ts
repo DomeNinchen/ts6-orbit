@@ -181,6 +181,11 @@ export function readLayout(raw: unknown): PackageLayout {
 
 const PACKAGE_CHANGED = () => new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
 
+/** What only shows in the whole: too much of something, two channels of one name side by side. */
+function checkPackage(file: ServerTemplateFile): ServerTemplateFile {
+  try { return readServerTemplate(file); } catch (err) { throw new AppError(400, 'The package cannot be used like this', (err as AppError).details, 'PACKAGE_INVALID'); }
+}
+
 /** Puts entries of the library and new music bots into the file (in place). */
 async function putIn(prisma: PrismaClient, file: ServerTemplateFile, { entryIds, newMusicBots = [] }: PackageSource): Promise<PackageSaveResult['entries']> {
   const ids = entryIds === undefined ? [] : bulkIds(entryIds, 'entryIds');
@@ -205,7 +210,7 @@ export async function composePackage(prisma: PrismaClient, source: PackageSource
     file = readServerTemplate(JSON.parse(row.file));
   }
   await putIn(prisma, file, source);
-  return { file: readServerTemplate(file), hash: templateHash(file) };
+  return { file: checkPackage(file), hash: templateHash(file) };
 }
 
 /** The composition with the changes that were made to it in the preview. */
@@ -214,8 +219,13 @@ export async function composeArranged(prisma: PrismaClient, source: PackageSourc
   if (source.hash !== undefined && source.hash !== hash) throw PACKAGE_CHANGED();
   if (source.layout === undefined) return file;
   if (source.hash === undefined) throw new AppError(400, 'A layout needs the hash of the composition it was made for');
-  return readServerTemplate(arrangePackage(file, readLayout(source.layout)));
+  const arranged = arrangePackage(file, readLayout(source.layout));
+  linkFlows(arranged);
+  return checkPackage(arranged);
 }
+
+/** Downloaded it has to fit into a request again, which may have 10 MB. */
+const PACKAGE_MAX_BYTES = 9 * 1024 * 1024;
 
 /** Creates a package, or a new version of `old`: arranged as asked for, then with the entries put in. */
 async function savePackage(req: Request, old?: { id: number; name: string; description: string | null; version: string; file: string }): Promise<PackageSaveResult> {
@@ -239,7 +249,8 @@ async function savePackage(req: Request, old?: { id: number; name: string; descr
   if (!old && layout !== undefined) file = await composeArranged(prisma, { entryIds: source.entryIds, newMusicBots: source.newMusicBots, layout, hash });
   else entries = await putIn(prisma, file, source);
   file.name = name.trim();
-  readServerTemplate(file); // what only shows in the whole: too much of something, two channels of one name side by side
+  checkPackage(file);
+  if (Buffer.byteLength(JSON.stringify(file)) > PACKAGE_MAX_BYTES) throw new AppError(400, 'The package would be larger than 9 MB, most of it the pictures of its music bots', undefined, 'PACKAGE_TOO_LARGE');
 
   const data = { name: file.name, description: description?.trim().slice(0, 2000) || null, version: old ? nextMinor(old.version) : '1.0.0', file: JSON.stringify(file) };
   if (!old) return { ...await prisma.userTemplate.create({ data: { ...data, kind: 'package', createdById: req.user!.id, createdByName: req.user!.username }, select: { id: true, name: true, version: true } }), entries };

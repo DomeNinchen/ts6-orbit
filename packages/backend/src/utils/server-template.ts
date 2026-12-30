@@ -47,7 +47,7 @@ const LOCAL_NUMBERS: Record<string, string[]> = {
 const CLIENT_UID = /(?<![A-Za-z0-9+])(?:[A-Za-z0-9+/]{43}|[A-Za-z0-9+/]{27})=(?![A-Za-z0-9+/=])/g;
 
 /** Empties what names one client, song, radio station or queue (in place), and lists it with the settings to fill in again. */
-function withoutLocalNumbers(file: FlowTemplateFile): void {
+export function withoutLocalNumbers(file: FlowTemplateFile): void {
   const emptied = (node: string, field: string) => { if (!file.secrets.some((s) => s.node === node && s.field === field)) file.secrets.push({ node, field }); };
   for (const n of templateNodes(file)) {
     for (const field of LOCAL_NUMBERS[n.type] ?? []) {

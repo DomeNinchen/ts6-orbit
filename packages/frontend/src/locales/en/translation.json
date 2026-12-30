@@ -1898,41 +1898,83 @@
       "cleanupRanks": "Rank system switched off (the counted times stay)"
     },
     "templates": {
-      "description": "Groups, channels, music bots and bot flows saved for this whole instance. The entries stay when the original or its server is removed. Changes are made on the page of the original, then saved again.",
+      "description": "Groups, channels, music bots and bot flows saved for this whole instance. The entries stay when the original or its server is removed. To change a saved group, channel, music bot or bot flow, change the original on its page and save it again.",
       "view": "View",
       "confirmDelete": "Delete \"{{name}}\" from the library? What is on your servers stays.",
       "empty": {
         "serverGroup": "Nothing saved yet. Tick groups on the page Server Groups and choose \"Save to templates\".",
         "channelGroup": "Nothing saved yet. Tick groups on the page Channel Groups and choose \"Save to templates\".",
         "channel": "Nothing saved yet. Tick channels on the page Channels and choose \"Save to templates\"."
+      },
+      "packages": {
+        "title": "Packages",
+        "one": "Package",
+        "hint": "A package puts groups, channels, music bots and bot flows together, to set up empty virtual servers with. It keeps its own copies: changes in the library or on a server do not reach it.",
+        "empty": "No packages yet. Create one, or tick entries on the other tabs and choose \"Add to package\".",
+        "new": "New package",
+        "open": "Open",
+        "confirmDelete": "Delete the package \"{{name}}\"? The entries of the library and what is on your servers stay.",
+        "saved": "Package \"{{name}}\" saved (v{{version}})",
+        "saveFailed": "Could not save the package",
+        "reloaded": "It is shown as it is now. Please make your changes again.",
+        "start": {
+          "label": "Starts with",
+          "hint": "Entries of the library can be added at any time.",
+          "empty": "Nothing (empty package)",
+          "server": "The selected virtual server",
+          "file": "A server template file",
+          "noServer": "The selected virtual server cannot be used: {{reason}}",
+          "read": "Read the server",
+          "reading": "Reading..."
+        },
+        "editor": {
+          "hint": "Move and remove what is in the package. Nothing changes before you press \"Save\".",
+          "empty": "This package is empty. Tick entries on the other tabs and choose \"Add to package\".",
+          "sort": "TeamSpeak sorts groups by the permission i_group_sort_id. A new order is written into it.",
+          "channels": "A channel is moved and removed with everything below it.",
+          "up": "Move up: {{name}}",
+          "down": "Move down: {{name}}",
+          "in": "One level in: {{name}}",
+          "out": "One level out: {{name}}",
+          "remove": "Remove: {{name}}",
+          "sameName": "Two channels named \"{{name}}\" stand on the same level, which TeamSpeak does not allow. Move or remove one of them."
+        },
+        "leave": {
+          "title": "Close without saving?",
+          "description": "Your changes to this package will be lost.",
+          "confirm": "Discard changes"
+        },
+        "add": {
+          "button": "Add to package",
+          "hint": "The package keeps its own copies of these entries. An object of the same kind and name that is in the package already is replaced, a channel only at the top level.",
+          "done": "Added to the package \"{{name}}\"",
+          "replaced": "Replaced in the package:",
+          "skipped": "Not added, because another entry of the same kind and name was added just before:"
+        }
       }
     },
     "serverTemplates": {
       "title": "Server templates",
-      "description": "Saves the groups, channels, permissions and bot flows of a virtual server as a file, to set up new, empty virtual servers with. The file holds no clients, passwords or IDs.",
       "create": {
-        "title": "Create a template",
         "from": "From the selected server:",
-        "withServer": "Also the server settings (without name, password and icon)",
-        "run": "Create template",
-        "running": "Creating...",
-        "name": "Name of the template",
-        "download": "Download"
+        "withServer": "Also the server settings (without name, password and icon)"
       },
       "contents": {
-        "title": "In the template:",
+        "title": "In the package:",
         "serverGroups_one": "{{count}} server group",
         "serverGroups_other": "{{count}} server groups",
         "channelGroups_one": "{{count}} channel group",
         "channelGroups_other": "{{count}} channel groups",
         "channels_one": "{{count}} channel",
         "channels_other": "{{count}} channels",
+        "musicBots_one": "{{count}} music bot",
+        "musicBots_other": "{{count}} music bots",
         "flows_one": "{{count}} bot flow",
         "flows_other": "{{count}} bot flows",
         "server": "server settings"
       },
       "leftOut": {
-        "title": "Not in the template",
+        "title": "Not in the package",
         "members_one": "{{count}} server group membership",
         "members_other": "{{count}} server group memberships",
         "channelMembers_one": "{{count}} client's channel group",
@@ -1952,12 +1994,15 @@
         "texts": "Descriptions, messages and the conditions of bot flows come along as text. Read them through before you pass the file on."
       },
       "apply": {
-        "title": "Apply a template",
+        "title": "Set up an empty virtual server",
         "target": "To the selected server:",
         "hint": "The virtual server has to be empty: apart from the channel that TeamSpeak creates itself, it may not have one that is not in the template. Groups and channels of the same name get the permissions and settings of the template, the rest is created. A template brings permissions along: only use files you trust.",
-        "pickFile": "Choose a template",
+        "pickPackage": "Choose a package",
+        "pickFile": "Choose a file",
         "notTemplate": "This file is not a server template.",
         "withServer": "Also apply the server settings",
+        "withMusicBots_one": "Create {{count}} music bot (not connected)",
+        "withMusicBots_other": "Create {{count}} music bots (not connected)",
         "withFlows_one": "Add {{count}} bot flow (switched off)",
         "withFlows_other": "Add {{count}} bot flows (switched off)",
         "checkHint": "The check changes nothing. It shows what would be created and changed.",
@@ -1980,9 +2025,13 @@
         "failed_one": "{{count}} failed",
         "failed_other": "{{count}} failed"
       },
+      "musicBots": {
+        "title": "Music bots",
+        "hint": "New music bots get an identity of their own and are not connected. If the server needs a password, enter it in the bot first."
+      },
       "flows": {
         "title": "Bot flows",
-        "hint": "New flows are switched off. Enter credentials and music bots again before you switch them on.",
+        "hint": "New flows are switched off. Before you switch them on, enter credentials again, and music bots that were not found by their name.",
         "ready": "will be created",
         "created": "created",
         "skipped": "already there",
@@ -8555,6 +8604,9 @@
       "migrationRunning": "A transfer onto this virtual server is still running. Its result is in the change log once it is done.",
       "targetNotEmpty": "This virtual server is not empty. These channels are not in the template: {{detail}}. To bring something onto a server that is already set up, use the migration assistant.",
       "queryGroup": "\"{{names}}\" is a group for query logins, so it is not deleted. Without it the manager would have no rights on this server any more.",
+      "packageChanged": "Somebody else changed this package in the meantime, so nothing was saved.",
+      "packageInvalid": "The package cannot be saved like this",
+      "packageTooLarge": "The package would be larger than 9 MB. The pictures of its music bots take most of the space: remove a music bot, or save it without its picture.",
       "templateInvalid": "This file is not a valid server template: {{detail}}",
       "passwordsUndecided": "Every channel that had a password needs a new one, or the tick \"without a password\": {{detail}}",
       "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",

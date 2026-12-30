@@ -56,6 +56,22 @@ describe('addEntries', () => {
     assert.deepEqual([file.musicBots![0].settings.nickname, file.musicBots!.length, file.flows![0].version], ['New name', 1, '2.0.0']);
   });
 
+  it('replaces a whole tree also in a file that lists its channels level by level', () => {
+    const file = pack({ channels: [channel(1, 0, 'Games'), channel(2, 0, 'Talk'), channel(3, 1, 'Chess'), channel(4, 2, 'Lobby')] });
+    addEntries(file, [entry('channel', 'Talk', pack({ channels: [channel(1, 0, 'Talk'), channel(2, 1, 'Quiet')] }))]);
+    assert.deepEqual(tree(file), [[1, 0, 'Games'], [3, 1, 'Chess'], [2, 0, 'Talk'], [5, 2, 'Quiet']]);
+  });
+
+  it('lists what a flow loses on its way as still to fill in', () => {
+    const file = emptyPackage('P');
+    const lost = flow('F', [{ key: 'servergroup1', type: 'servergroup', label: 'x', default: '6', multiple: true, required: false, targets: [{ node: 'g', field: 'groupId' }] }]);
+    lost.flow!.nodes.push({ id: 'v', type: 'action_voicePlay', position: { x: 0, y: 0 }, config: { songId: '12' } } as any);
+    addEntries(file, [entry('flow', 'F', lost)]);
+    const { flowData, open } = flowForServer(file.flows![0], { serverGroup: new Map(), channelGroup: new Map(), channel: new Map() });
+    assert.deepEqual(open.map((o) => o.field), ['groupId', 'songId']);
+    assert.equal(flowData.nodes.find((n: any) => n.id === 'v')!.config.songId, '');
+  });
+
   it('links a flow to the objects it knows by name, whichever comes first; the rest is looked up on the server', () => {
     const file = emptyPackage('P');
     const input = (key: string, type: string, names: string[]) => ({ key, type, label: key, default: '12', names, targets: [{ node: 'g', field: key }] });

@@ -109,7 +109,7 @@ function getNavSections(t: TFunction) {
         { to: '/icons', icon: ImageIcon, label: t('nav.items.icons'), ...needsWebQuery },
         { to: '/messages', icon: Mail, label: t('nav.items.messages'), visible: may('messages.manage'), ...needsWebQuery },
         // The library of the whole instance, not the selected server's.
-        { to: '/templates', icon: LibraryBig, label: t('nav.items.templates'), visible: (ctx: NavContext) => visibleTemplateTabs(ctx.can).length > 0 },
+        { to: '/templates', icon: LibraryBig, label: t('nav.items.templates'), visible: (ctx: NavContext) => visibleTemplateTabs(ctx.can, ctx.isAdmin).length > 0 },
       ],
     },
     {
