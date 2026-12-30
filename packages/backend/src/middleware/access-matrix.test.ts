@@ -46,7 +46,7 @@ routerProto.use = function (...args: any[]) {
   if (typeof args[0] === 'string') for (const h of args.slice(1)) nestedPath.set(h, args[0]);
   return originalRouterUse.apply(this, args);
 };
-// See change-log-policy.test.ts: importing the app creates the music folders at MUSIC_DIR.
+// Nothing may land in /data/music, the default of MUSIC_DIR. It is read at import, so the import comes after this.
 let tempMusicDir: string | null = null;
 if (!process.env.MUSIC_DIR) {
   tempMusicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-access-matrix-'));

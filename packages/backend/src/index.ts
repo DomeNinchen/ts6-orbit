@@ -22,6 +22,7 @@ import { startBackupScheduler } from './utils/backups.js';
 import { startUpdateChecker } from './utils/update-check.js';
 import { startCpuSampler } from './utils/system-status.js';
 import { captureConsole, rememberSecret } from './utils/recent-errors.js';
+import { createMediaDirs } from './voice/audio/media-dirs.js';
 import { scanMusicLibrary } from './voice/audio/music-library-scan.js';
 import { startPlayedSongCleanup } from './voice/audio/played-song-cleanup.js';
 import { startJournalPruner } from './utils/connection-journal.js';
@@ -68,6 +69,8 @@ async function main() {
     }
     console.warn('[WARN] JWT_SECRET is using the default development value. Set JWT_SECRET in production!');
   }
+
+  createMediaDirs();
 
   // Configure yt-dlp cookie file: env var takes priority, then saved file from data dir
   const cookiePath = process.env.YT_COOKIE_FILE;
