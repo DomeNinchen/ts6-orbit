@@ -44,7 +44,7 @@ const TIMESTAMP_FIELDS: ReadonlySet<string> = new Set(['client_created', 'client
 const DURATION_SECONDS_FIELDS: ReadonlySet<string> = new Set(['instance_uptime', 'virtualserver_uptime', 'seconds_empty', 'time_left']);
 const DURATION_MILLISECONDS_FIELDS: ReadonlySet<string> = new Set(['client_idle_time', 'connection_connected_time']);
 
-const BYTES_FIELD = /_bytes_|_bytes$/;
+const BYTES_FIELD = /_bytes(?:_|$)/;
 const BANDWIDTH_FIELD = /_bandwidth_/;
 
 /** The values of the manual's enumeration a field or parameter takes, if it has one. */

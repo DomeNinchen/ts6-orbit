@@ -333,7 +333,7 @@ function applyParameterFacts(command, parameterLines) {
       // "{1-3}" plus a named list of exactly those values: the names say more than the range does.
       delete param.range;
     }
-    if (facts.default !== undefined) param.default = facts.default;
+    if ('default' in facts) param.default = facts.default;
   }
 }
 
