@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.42.1 · frontend 4.52.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.42.1 · frontend 4.52.1 · sidecar
 
 ### Improvements
 
+- **The log of a bot flow says when an action is done** — Every action that went through now gets a second line, **Action done**. An action that had nothing to act on, e.g. because its music bot or playlist was deleted, leaves a warning with the reason instead of nothing at all. If the backend is cut off in the middle, the message of the interrupted run says whether its last action was **finished** (it has happened) or only **started** (TeamSpeak may have carried it out or not, so check there before **Run again**). *backend 4.43.0* [#PRNO](https://github.com/DomeNinchen/ts6-orbit/pull/PRNO)
 - **New music bots are ready about five times faster** — Creating or duplicating a music bot includes the search for a TeamSpeak identity of its own, which now takes a few seconds instead of half a minute and more. Raising the security level of a bot by hand is faster by the same factor. *backend 4.42.1, frontend 4.52.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - **A restored channel gets its clients' channel groups and permissions back** — A channel brought back in the **Snapshot comparison** comes with its storage quota and with the channel groups and own permissions clients had in it. Bringing a channel group back with its members ticked also gives it back to its clients in the channels that still exist; whoever has another channel group there by now keeps that one. Clients are found by their unique ID, group members too, so this also works after a whole snapshot was put on the server and gave everybody a new database ID. The result says how many clients were added again and how many are no longer in the client database. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
 - **A proxy in the environment no longer comes between the manager and TeamSpeak** — With `HTTP_PROXY` or `HTTPS_PROXY` set for the backend, its queries to the TeamSpeak server went through that proxy too, and the connection failed when the proxy could not reach the server. The backend now always connects directly to TeamSpeak, to the addresses in bot flows and to pictures from the web. *backend 4.41.1* [#740](https://github.com/DomeNinchen/ts6-orbit/pull/740)

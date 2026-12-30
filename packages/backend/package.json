@@ -1,6 +1,6 @@
 {
   "name": "@ts6/backend",
-  "version": "4.42.1",
+  "version": "4.43.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "tsx --test --test-force-exit \"src/**/*.test.ts\"",
-    "test:ts6": "tsx --test --test-force-exit --test-concurrency=1 \"src/**/*.itest.ts\""
+    "test:ts6": "tsx --test --test-force-exit --test-concurrency=1 \"src/**/*.itest.ts\"",
+    "test:two-bots": "tsx --test --test-force-exit src/integration/two-music-bots.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.0",
