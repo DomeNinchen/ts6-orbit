@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import {
-  buildBanIndex,
-  toBan,
   type ClientDbBanRequest,
   type ClientDbGroupsOverview,
   type ClientDbListPage,
@@ -80,14 +78,6 @@ export function useClientDbDetails(cldbid: number | null) {
     staleTime: 0,
     retry: false,
   });
-}
-
-/** The server's ban rules, prepared for matching profiles against them (shares the Bans page's query). */
-export function useClientDbBanIndex() {
-  const { data, isLoading, error } = useBans();
-  const rules = useMemo(() => (Array.isArray(data) ? data.map((row) => toBan(row)) : []), [data]);
-  const index = useMemo(() => buildBanIndex(rules), [rules]);
-  return { rules, index, isLoading, error: data ? null : error };
 }
 
 /** Database ids of the clients connected right now (the live list refreshes every few seconds). */

@@ -69,7 +69,7 @@ export interface ConnectionJournalEntryDto {
 export interface JournalBanState {
   /** The web interface turns this address away. */
   web: { id: number; /** ISO 8601, null = until lifted. */ expiresAt: string | null } | null;
-  /** A ban on the row's TeamSpeak virtual server covers this client (by address, unique ID or nickname); null = not a TeamSpeak row, or the ban list could not be read. */
+  /** A ban on the row's TeamSpeak virtual server covers this client (by address, unique ID or nickname); null = not a TeamSpeak row, or not known: the ban list could not be read, the check did not start, or bans were left out (`uncheckedBans`, `untriedBans`). */
   ts: boolean | null;
 }
 
@@ -133,6 +133,10 @@ export interface ConnectionJournalPage {
   total: number;
   page: number;
   pageSize: number;
+  /** TeamSpeak bans that `ban.ts` leaves out because their pattern takes too long or too much memory; missing when there are none. */
+  uncheckedBans?: Array<{ banid: number; serverName: string | null }>;
+  /** How many more bans were not tried, because the ones before them took too long; missing when there are none. */
+  untriedBans?: number;
 }
 
 /** One address in the "by address" view. */
