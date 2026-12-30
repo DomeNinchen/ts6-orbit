@@ -33,7 +33,8 @@ export function BackupLine({ name }: { name?: string }) {
 }
 
 /** What would go (a preview), or what became of it. */
-export function CleanupList({ result: { dryRun, items, kept, references } }: { result: ServerCleanupResult }) {
+export function CleanupList({ result }: { result: ServerCleanupResult }) {
+  const { dryRun, items, kept, references, loginsUnknown } = result;
   const { t } = useTranslation();
   const channels = new Map(items.filter((i) => i.kind === 'channel').map((c) => [c.id, c]));
   const pathOf = (i: ServerCleanupItem): string => { const above = i.kind === 'channel' ? channels.get(i.parent ?? 0) : undefined; return above ? `${pathOf(above)} / ${i.name}` : i.name; };
@@ -67,6 +68,8 @@ export function CleanupList({ result: { dryRun, items, kept, references } }: { r
         );
       })}
       {dryRun && people > 0 && <p className="text-amber-800 dark:text-amber-500">{t('pages.templates.cleanup.list.people', { count: people })}</p>}
+      {dryRun && <FilesGone results={[result]} />}
+      {dryRun && loginsUnknown && <p className="text-amber-800 dark:text-amber-500">{t('pages.templates.cleanup.list.logins')}</p>}
       {kept.length > 0 && (
         <details>
           <summary className="cursor-pointer">{t('pages.templates.cleanup.list.kept', { count: kept.length })}</summary>
@@ -87,7 +90,11 @@ export function CleanupList({ result: { dryRun, items, kept, references } }: { r
   );
 }
 
-export const isTyped = (typed: string, name: string) => typed.trim() === name.trim();
+/** TeamSpeak deletes a channel with its files, and no snapshot has them. */
+export function FilesGone({ results }: { results: ServerCleanupResult[] }) {
+  const { t } = useTranslation();
+  return results.some((r) => r.items.some((i) => i.kind === 'channel' && i.action === 'delete')) && <p className="text-sm text-amber-800 dark:text-amber-500">{t('pages.templates.cleanup.list.files')}</p>;
+}
 
 /** `connection`: named too where several servers are asked for, which may have one name. */
 export function TypeServerName({ id, name, connection, value, onChange, disabled }: { id: string; name: string; connection?: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {

@@ -419,7 +419,9 @@ export async function applyServerTemplate(
       while (above !== 0 && !order.includes(at(above) ?? 0)) above = snap.channels.get(above)!.order;
       const below = above === 0 ? 0 : at(above)!;
       if (id < 0) {
-        const next = below === 0 && !empty ? order.findIndex((x) => placed.has(x)) : order.indexOf(below) + 1;
+        // The first one goes right above the next of the template that is there, as snapshot-restore-channels.ts does it.
+        const following = snapshotOrder(snap, [...snap.channels.values()].filter((x) => x.pid === c.pid).map((x) => x.id)).map(at).find((x) => x !== undefined && order.includes(x));
+        const next = below === 0 && !empty ? order.indexOf(following ?? 0) : order.indexOf(below) + 1;
         order.splice(next < 0 ? order.length : next, 0, id);
         placed.add(id);
         continue;

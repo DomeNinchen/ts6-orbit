@@ -318,6 +318,7 @@ test('a server is cleaned up only after its name was typed, and only what was li
   const list = page.getByTestId('cleanup-list');
   await expect(list).toContainText('Bravo leftovers');
   await expect(list).not.toContainText('Bravo stays');
+  await expect(list, 'files are only lost with channels').not.toContainText('files');
 
   await page.getByTestId('cleanup-run').click();
   const dialog = page.getByRole('dialog');
@@ -329,6 +330,8 @@ test('a server is cleaned up only after its name was typed, and only what was li
   await dialog.getByTestId('cleanup-name').fill('Bravo server');
   await go.click();
   await expect(page.getByTestId('cleanup-result')).toContainText('Bravo leftovers');
+  await expect(page.getByTestId('cleanup-result'), 'the focus goes to the result').toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'Clean-up finished' })).toBeVisible();
 
   const [info] = await bravo.ts.execute(SID, 'serverinfo');
   const left = await bravo.ts.execute(SID, 'servergrouplist');

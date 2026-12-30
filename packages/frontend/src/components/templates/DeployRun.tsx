@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Rocket, SearchCheck } from 'lucide-react';
+import { isTypedName } from '@ts6/common';
 import type { CleanupScope, PackageSource, ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateMode } from '@ts6/common';
 import { serversApi } from '@/api/servers.api';
 import { useServerTargets } from '@/hooks/use-server-targets';
@@ -9,7 +10,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ServerTargets } from '@/components/shared/ServerTargets';
 import { withTicks } from '@/components/shared/TickGroup';
 import { Passwords, Section, type PasswordChoices } from '@/components/snapshot/TransferParts';
-import { CleanupScopes, isTyped, ON_SERVER, TypeServerName } from '@/components/templates/CleanupParts';
+import { CleanupScopes, FilesGone, ON_SERVER, TypeServerName } from '@/components/templates/CleanupParts';
 import { DeployPreview, DeployResult, DeploySteps, workOf } from '@/components/templates/DeployReport';
 import { Option } from '@/components/templates/TemplateParts';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
   const scopes = clear?.length ? clear : undefined;
   const checkKey = JSON.stringify([base, scopes, targets.map((s) => s.key)]);
   const checked = content && check.of === checkKey ? check.steps : [];
+  const outdated = check.of !== '' && check.of !== checkKey;
 
   const outcomes = [...new Map(checked.flatMap((s) => s.result?.outcomes ?? []).map((o) => [keyOf(o), o])).values()];
   const refs = new Set(checked.flatMap((s) => s.result?.passwords ?? []));
@@ -110,7 +112,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
                   <SearchCheck className="h-4 w-4 mr-1" /> {t(phase === 'check' ? 'pages.serverMigration.checking' : 'pages.serverMigration.check')}
                 </Button>
                 {content.nameProblem && <p className="text-xs text-destructive">{t('pages.templates.deploy.check.names')}</p>}
-                {check.of !== '' && check.of !== checkKey && <p className="text-xs text-amber-800 dark:text-amber-500" role="status">{t('pages.templates.deploy.check.outdated')}</p>}
+                {outdated && <p className="text-xs text-amber-800 dark:text-amber-500" role="status">{t('pages.templates.deploy.check.outdated')}</p>}
               </Section>
             </>
           )}
@@ -130,15 +132,22 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
           </Button>
           {undecided > 0 && <p className="text-xs text-muted-foreground">{t('pages.serverMigration.passwords.open', { count: undecided })}</p>}
           {!busy && ready.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.nothing')}</p>}
-          <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.hint')}</p>
+          <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.hint')}{clearing.length > 0 && ` ${t('pages.templates.deploy.clear.keepOpen')}`}</p>
         </Section>
       )}
-      <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />
+      {(busy || !outdated) && <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />}
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => void deployAll()} confirmLabel={t(clearing.length ? 'pages.templates.deploy.clear.run' : 'pages.templates.deploy.run.confirm')}
-        destructive={clearing.length > 0} confirmDisabled={!clearing.every((s) => isTyped(typed[s.target.key] ?? '', s.cleared!.serverName))}
+        destructive={clearing.length > 0} confirmDisabled={!clearing.every((s) => isTypedName(typed[s.target.key] ?? '', s.cleared!.serverName))}
         title={t('pages.templates.deploy.run.confirmTitle', { count: ready.length })} description={t(clearing.length ? 'pages.templates.deploy.clear.confirm' : `pages.templates.deploy.run.${settings.mode}`)}>
         <div className="max-h-60 space-y-2 overflow-y-auto p-1 text-sm" data-testid="deploy-confirm">
           <TargetNames steps={ready} />
+          {clearing.length > 0 && (
+            <>
+              <FilesGone results={clearing.map((s) => s.cleared!)} />
+              {settings.mode === 'full' && <p>{t('pages.templates.deploy.clear.full')}</p>}
+              <p>{t('pages.templates.deploy.clear.keepOpen')}</p>
+            </>
+          )}
           {clearing.map(({ target, cleared }) => (
             <TypeServerName key={target.key} id={`clear-${target.key}`} name={cleared!.serverName} connection={target.connection} value={typed[target.key] ?? ''} onChange={(v) => setTyped((old) => ({ ...old, [target.key]: v }))} />
           ))}

@@ -46,8 +46,16 @@ export interface ServerCleanupResult {
   hash: string;
   items: ServerCleanupItem[];
   kept: ServerCleanupKept[];
+  /** The list of query logins or API keys could not be read: only the groups of the connected ones are known. */
+  loginsUnknown?: boolean;
   /** Settings and flows of the manager that name something on the list: they stay and lead nowhere afterwards. */
   references: Array<SnapshotGroupReference & { kind: SnapshotObjectKind; name: string }>;
   backup?: string;
   stopped?: string;
 }
+
+/** The typed name is the one of the server. Several spaces in a row look like one on a page. */
+export const isTypedName = (typed: string, name: string): boolean => {
+  const plain = (s: string) => s.trim().replace(/\s+/g, ' ');
+  return plain(typed) === plain(name);
+};

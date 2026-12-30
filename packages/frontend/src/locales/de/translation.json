@@ -2036,7 +2036,11 @@
           "cleared": "Vorher geleert",
           "would": "Vor dem Ausrollen geleert",
           "confirm": "Was die Prüfung aufgelistet hat, wird auf diesen Servern zuerst gelöscht. Vorher wird von jedem Server eine Sicherung erstellt; ohne sie wird nichts gelöscht. Gib zur Bestätigung den Namen jedes Servers ein:",
-          "run": "Leeren und ausrollen"
+          "run": "Leeren und ausrollen",
+          "full": "Gleichnamige Gruppen und Channels, die dann noch da sind, verlieren ihre bisherigen Rechte und Einstellungen.",
+          "keepOpen": "Lass die Seite offen, bis das Ausrollen fertig ist: Sonst kann ein Server geleert sein, ohne dass etwas auf ihn ausgerollt wurde.",
+          "changed": "Dieses Paket oder ein Eintrag der Bibliothek darin wurde geändert, während der Server geleert wurde.",
+          "emptied": "Dieser Server wurde geleert, aber das Ausrollen darauf ist fehlgeschlagen. Prüfe und rolle noch einmal aus, oder hole aus der Sicherung zurück, was da war."
         }
       },
       "cleanup": {
@@ -2055,7 +2059,7 @@
           "channelGroups": "Alle Channel-Gruppen",
           "permissions": "Rechte der Gruppen und Channels, die bleiben",
           "musicBots": "Musik-Bots dieses Servers",
-          "hint": "Nutzer, ihre Dateien und Bans bleiben, ebenso Rechte, die einzelne Nutzer haben. Auch Bot-Flows bleiben."
+          "hint": "Nutzer und Bans bleiben, ebenso Rechte, die einzelne Nutzer haben, und Bot-Flows. Die Dateien in einem gelöschten Channel werden mit ihm gelöscht."
         },
         "list": {
           "button": "Auflisten, was wegfällt",
@@ -2114,7 +2118,11 @@
           "kept_one": "{{count}} wird nicht gelöscht",
           "kept_other": "{{count}} werden nicht gelöscht",
           "references_one": "{{count}} Einstellung des Managers nennt etwas aus dieser Liste und führt danach ins Leere",
-          "references_other": "{{count}} Einstellungen des Managers nennen etwas aus dieser Liste und führen danach ins Leere"
+          "references_other": "{{count}} Einstellungen des Managers nennen etwas aus dieser Liste und führen danach ins Leere",
+          "files": "Die Dateien in den gelöschten Channels gehen mit verloren, und keine Sicherung bringt sie zurück.",
+          "logins": "Diese Verbindung darf nicht lesen, welche Nutzer einen Query-Login oder API-Schlüssel haben. Verschont werden nur Gruppen von Query-Logins, die gerade verbunden sind.",
+          "ready_one": "Die Liste ist fertig: {{count}} Eintrag.",
+          "ready_other": "Die Liste ist fertig: {{count}} Einträge."
         },
         "kept": {
           "default": "TeamSpeak braucht es als Standard",
@@ -2132,7 +2140,8 @@
           "running": "Wird aufgeräumt...",
           "result": "Ergebnis für {{name}}",
           "stopped": "TeamSpeak hat nicht mehr geantwortet, darum endete das Aufräumen vorzeitig: {{reason}}",
-          "backup": "Sicherung davor: {{name}}. Gruppen und Channels lassen sich daraus hier zurückholen:"
+          "backup": "Sicherung davor: {{name}}. Gruppen und Channels lassen sich daraus hier zurückholen:",
+          "over": "Aufräumen abgeschlossen. Fertig: {{done}}, fehlgeschlagen oder nicht angerührt: {{left}}."
         }
       }
     },
@@ -8771,7 +8780,7 @@
       "avatarUnreadable": "Diese Datei ist kein lesbares PNG-, JPEG- oder WebP-Bild.",
       "otherServer": "Der andere Server konnte nicht gelesen werden: {{detail}}",
       "apiKeyScope": "Der API-Schlüssel dieser Verbindung darf diesen Befehl nicht ausführen: Sein Geltungsbereich ist zu klein. Erstelle einen Schlüssel mit dem Geltungsbereich „manage“ und trage ihn in der Verbindung ein.",
-      "migrationRunning": "Auf diesen virtuellen Server läuft noch eine Übertragung. Ihr Ergebnis steht im Änderungsprotokoll, sobald sie fertig ist.",
+      "migrationRunning": "Etwas anderes ändert diesen virtuellen Server gerade noch, zum Beispiel ein Ausrollen, eine Migration oder ein Snapshot. Das Ergebnis steht im Änderungsprotokoll, sobald es fertig ist.",
       "queryGroup": "„{{names}}“ ist eine Gruppe für Query-Logins und wird deshalb nicht gelöscht. Ohne sie hätte der Manager auf diesem Server keine Rechte mehr.",
       "packageChanged": "Dieses Paket oder ein Eintrag der Bibliothek darin wurde in der Zwischenzeit geändert, deshalb ist nichts passiert.",
       "packageInvalid": "Das lässt sich so nicht verwenden: {{detail}}",
@@ -8806,9 +8815,9 @@
       "blockChannelInvalid": "Diese Adresse nennt keinen Kanal. Nimm das @Handle, die Adresse mit @Handle oder /channel/ oder den genauen Kanalnamen.",
       "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt.",
       "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu.",
-      "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht.",
+      "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht. Bitte neu auflisten.",
       "cleanupChanged": "Auf dem virtuellen Server hat sich seit der Liste etwas geändert, darum wurde nichts gelöscht. Bitte neu auflisten.",
-      "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht."
+      "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht: {{detail}}"
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",

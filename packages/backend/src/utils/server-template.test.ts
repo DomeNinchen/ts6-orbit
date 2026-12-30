@@ -195,6 +195,9 @@ describe('applyServerTemplate', () => {
     assert.equal((await apply(template, lobby, false)).sent.find(([command]) => command === 'channelcreate')?.[1].channel_order, 1);
     // A new one in the middle: C is not right below it yet.
     assert.deepEqual(moves(await apply(template, target(new Map([channel(1, 0, 0, 'Lobby'), channel(6, 0, 1, 'C'), channel(5, 0, 6, 'A')])))), ['C below B']);
+    // The ones that are there stand the other way round: the check names the one that the run moves.
+    const turned = target(new Map([channel(1, 0, 0, 'Lobby'), channel(6, 0, 1, 'C'), channel(5, 0, 6, 'B')]));
+    assert.deepEqual([moves(await apply(template, turned)), moves(await apply(template, turned, false))], [['C below B'], ['C below B']]);
   });
 
   it('leaves a channel that was moved under another one since where it is, and orders the rest without it', async () => {

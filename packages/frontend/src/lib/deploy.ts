@@ -44,6 +44,9 @@ export async function deployTo(api: Api, { target: { configId, sid }, request, c
   return api.applyTemplate(configId, sid, { ...request, skipBackup: true });
 }
 
+/** Cleared as it was asked for, and then the deploy failed: the server is worse off than before. */
+export const isEmptied = ({ status, cleared }: Pick<DeployStep, 'status' | 'cleared'>): boolean => status === 'failed' && cleared?.dryRun === false && cleared.items.every((i) => i.status === 'done');
+
 /** Done only when TeamSpeak refused none of it: a group that came without some of its permissions is not. */
 export function shownStatus({ status, result: r }: Pick<DeployStep, 'status' | 'result'>): DeployStep['status'] | 'partly' {
   const partly = r && (r.stopped || r.outcomes.some((o) => o.permFailures?.length) || [...r.outcomes, ...r.changes, ...r.flows, ...r.musicBots].some((o) => o.status === 'failed'));

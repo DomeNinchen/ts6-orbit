@@ -70,6 +70,11 @@ test('before a deletion: one backup with only this server\'s snapshot, shared by
     const later = await ensureBulkBackup(prisma, pool, 1, 1, 'mod', now + 1000 + REUSE_MS + 1000);
     assert.notEqual(later, fresh);
     assert.equal(listBackups().length, 3);
+
+    // A fresh one that comes while another is being written is one of its own: the snapshot of the other may be too old.
+    const [joined, own] = await Promise.all([ensureBulkBackup(prisma, pool, 1, 1, 'mod', now + 2 * REUSE_MS + 5000), ensureBulkBackup(prisma, pool, 1, 1, 'mod', now + 2 * REUSE_MS + 5000, true)]);
+    assert.notEqual(own, joined);
+    assert.equal(listBackups().length, 5);
   } finally {
     process.env.DATABASE_URL = oldUrl;
     fs.rmSync(dir, { recursive: true, force: true });

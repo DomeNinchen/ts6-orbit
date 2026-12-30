@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ListChecks, Trash2 } from 'lucide-react';
-import type { CleanupScope, ServerCleanupResult } from '@ts6/common';
+import { isTypedName, type CleanupScope, type ServerCleanupResult } from '@ts6/common';
 import { serversApi } from '@/api/servers.api';
 import { useServerTargets, type ServerTarget } from '@/hooks/use-server-targets';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Section } from '@/components/snapshot/TransferParts';
-import { BackupLine, CleanupList, CleanupScopes, isTyped, TypeServerName } from '@/components/templates/CleanupParts';
+import { BackupLine, CleanupList, CleanupScopes, FilesGone, TypeServerName } from '@/components/templates/CleanupParts';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { errorCode, holdPage, targetName } from '@/lib/deploy';
+import { holdPage, targetName } from '@/lib/deploy';
 import { errorReason } from '@/lib/ts-errors';
 
 /** Clears a virtual server (#714): it is chosen here, not taken from the selector at the top, and nothing goes that was not listed. */
@@ -39,14 +39,26 @@ export function CleanupTab() {
   const run = useMutation({
     mutationFn: ({ at, hash, confirmName }: { at: ServerTarget; hash: string; confirmName: string }) => holdPage(() => serversApi.cleanup(at.configId, at.sid, { scopes, hash, confirmName })),
     onSuccess: (result, { at }) => setDone({ target: at, result }),
-    onSettled: (_result, error) => {
+    onSettled: () => {
       setTyped(null);
-      // With the name mistyped the list is still the right one; otherwise the server is not as it was listed any more.
-      if (errorCode(error) !== 'CONFIRM_NAME') setListed(null);
+      setListed(null); // the server is not as it was listed any more
       void qc.invalidateQueries();
     },
   });
   const busy = list.isPending || run.isPending;
+
+  // The button that had the focus is gone with the list.
+  const outcome = useRef<HTMLDivElement>(null);
+  const over = run.isSuccess || run.isError;
+  useEffect(() => { if (over) outcome.current?.focus(); }, [over]);
+  const progress = () => {
+    if (list.isPending) return t('pages.templates.cleanup.list.loading');
+    if (run.isPending) return t('pages.templates.cleanup.run.running');
+    if (plan) return t('pages.templates.cleanup.list.ready', { count: plan.items.length });
+    if (!done) return null;
+    const count = done.result.items.filter((i) => i.status === 'done').length;
+    return t('pages.templates.cleanup.run.over', { done: count, left: done.result.items.length - count });
+  };
 
   return (
     <div className="space-y-5">
@@ -79,6 +91,7 @@ export function CleanupTab() {
         {listed && !plan && <p className="text-xs text-amber-800 dark:text-amber-500" role="status">{t('pages.templates.cleanup.list.outdated')}</p>}
       </Section>
 
+      <p className="text-sm empty:hidden" role="status">{progress()}</p>
       {plan && target && (
         <Section title={t('pages.templates.cleanup.list.title', { name: targetName(target) })}>
           <CleanupList result={plan} />
@@ -89,21 +102,22 @@ export function CleanupTab() {
           )}
         </Section>
       )}
-      {run.isError && <p className="text-sm text-destructive break-words" role="alert">{errorReason(run.error, t)}</p>}
-      {done && (
-        <div data-testid="cleanup-result">
+      <div ref={outcome} tabIndex={-1} className="outline-none empty:hidden" data-testid="cleanup-result">
+        {run.isError && <p className="text-sm text-destructive break-words" role="alert">{errorReason(run.error, t)}</p>}
+        {done && (
           <Section title={t('pages.templates.cleanup.run.result', { name: targetName(done.target) })}>
             {done.result.stopped && <p className="text-sm text-destructive break-words" role="alert">{t('pages.templates.cleanup.run.stopped', { reason: done.result.stopped })}</p>}
             <CleanupList result={done.result} />
             <BackupLine name={done.result.backup} />
           </Section>
-        </div>
-      )}
+        )}
+      </div>
 
       {plan && target && (
         <ConfirmDialog open={typed !== null} onOpenChange={(open) => !open && !run.isPending && setTyped(null)} destructive title={t('pages.templates.cleanup.confirm.title', { name: plan.serverName })}
           description={t('pages.templates.cleanup.confirm.description', { count: plan.items.length })} confirmLabel={t('pages.templates.cleanup.run.button')}
-          confirmDisabled={!isTyped(typed ?? '', plan.serverName)} loading={run.isPending} onConfirm={() => run.mutate({ at: target, hash: plan.hash, confirmName: typed! })}>
+          confirmDisabled={!isTypedName(typed ?? '', plan.serverName)} loading={run.isPending} onConfirm={() => run.mutate({ at: target, hash: plan.hash, confirmName: typed! })}>
+          <FilesGone results={[plan]} />
           <TypeServerName id="cleanup-confirm" name={plan.serverName} value={typed ?? ''} onChange={setTyped} disabled={run.isPending} />
         </ConfirmDialog>
       )}
