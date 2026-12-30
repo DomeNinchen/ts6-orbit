@@ -54,7 +54,7 @@ musicLibraryRoutes.use(requirePermission('music.manage'));
 musicLibraryRoutes.get('/songs', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const mediaType = req.query.mediaType === 'audio' || req.query.mediaType === 'video' ? req.query.mediaType : undefined;
     const songs = await prisma.song.findMany({
       where: { serverConfigId: configId, ...(mediaType ? { mediaType } : {}) },
@@ -69,7 +69,7 @@ musicLibraryRoutes.get('/songs', async (req: Request, res: Response, next) => {
 musicLibraryRoutes.post('/scan', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const result = await scanMusicLibrary(prisma, configId, { recoverYouTubeTitles: true });
     res.json(result);
   } catch (err) { next(err); }
@@ -83,7 +83,7 @@ musicLibraryRoutes.post('/scan', async (req: Request, res: Response, next) => {
 musicLibraryRoutes.post('/upload', (req, _res, next) => { allowSlowBody(req); next(); }, upload.single('file'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const file = req.file;
     if (!file) throw new AppError(400, 'No file uploaded');
 
@@ -137,9 +137,9 @@ musicLibraryRoutes.post('/upload', (req, _res, next) => { allowSlowBody(req); ne
 musicLibraryRoutes.delete('/songs/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     // Only a song of the server in the URL - the access check upstream was for that one
-    const song = await prisma.song.findFirst({ where: { id, serverConfigId: parseInt(req.params.configId as string) } });
+    const song = await prisma.song.findFirst({ where: { id, serverConfigId: Number.parseInt(req.params.configId as string) } });
     if (!song) throw new AppError(404, 'Song not found');
 
     await prisma.song.delete({ where: { id } });
@@ -171,7 +171,7 @@ musicLibraryRoutes.post('/youtube/search', async (req: Request, res: Response, n
 musicLibraryRoutes.post('/youtube/download', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const { url } = req.body;
     if (!url) throw new AppError(400, 'url is required');
 
@@ -219,7 +219,7 @@ musicLibraryRoutes.post('/youtube/info', async (req: Request, res: Response, nex
 musicLibraryRoutes.post('/youtube/download-batch', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const { urls } = req.body;
     if (!Array.isArray(urls) || urls.length === 0) throw new AppError(400, 'urls array is required');
 

@@ -40,7 +40,7 @@ function sendError(res: Response, httpStatus: number, body: ConsoleErrorBody): v
 
 consoleRoutes.post('/execute', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
+    const configId = Number.parseInt(String(req.params.configId));
     const { sid, line, confirm } = (req.body ?? {}) as { sid?: unknown; line?: unknown; confirm?: unknown };
 
     if (!Number.isInteger(sid) || (sid as number) < 0) {
@@ -112,7 +112,7 @@ function parseEventRequest(query: Request['query']): EventRequest {
 // A GET, but not a cacheable one: it opens a listener and holds it until the browser lets go.
 consoleRoutes.get('/events', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
+    const configId = Number.parseInt(String(req.params.configId));
     const request = parseEventRequest(req.query);
     if (!request.ok) return sendError(res, 400, { code: 'INVALID_REQUEST', error: request.error });
 
@@ -156,8 +156,8 @@ const AUDIT_STATUSES: readonly ConsoleAuditStatus[] = ['pending', 'ok', 'error']
 // it is an admin's overview of everything the console did, on every server.
 consoleRoutes.get('/log', async (req: Request, res: Response, next) => {
   try {
-    const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit ?? '50')) || 50));
-    const beforeRaw = req.query.before !== undefined ? parseInt(String(req.query.before)) : undefined;
+    const limit = Math.min(200, Math.max(1, Number.parseInt(String(req.query.limit ?? '50')) || 50));
+    const beforeRaw = req.query.before !== undefined ? Number.parseInt(String(req.query.before)) : undefined;
     const status = String(req.query.status ?? '');
     const search = String(req.query.search ?? '').trim();
 
@@ -165,7 +165,7 @@ consoleRoutes.get('/log', async (req: Request, res: Response, next) => {
     const log = await listAudit(prisma, {
       limit,
       before: beforeRaw !== undefined && Number.isInteger(beforeRaw) ? beforeRaw : undefined,
-      serverConfigId: req.query.thisServer === '1' ? parseInt(String(req.params.configId)) : undefined,
+      serverConfigId: req.query.thisServer === '1' ? Number.parseInt(String(req.params.configId)) : undefined,
       status: (AUDIT_STATUSES as readonly string[]).includes(status) ? (status as ConsoleAuditStatus) : undefined,
       dangerOnly: req.query.dangerOnly === '1',
       search: search || undefined,

@@ -93,7 +93,7 @@ export function isValidRaidRetention(value: unknown): value is number {
 
 export async function getRaidRetentionDays(prisma: PrismaClient): Promise<number> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY_RETENTION } });
-  const value = row ? Number(row.value) : NaN;
+  const value = row ? Number(row.value) : Number.NaN;
   return isValidRaidRetention(value) ? value : RAID_RETENTION_DEFAULT_DAYS;
 }
 

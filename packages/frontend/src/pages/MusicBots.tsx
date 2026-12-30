@@ -470,7 +470,7 @@ function TabServerSelect({ configId, onChange }: { configId: number | null; onCh
   const { t } = useTranslation();
   const { data: servers } = useServers();
   return (
-    <Select value={String(configId || '')} onValueChange={(v) => onChange(parseInt(v))}>
+    <Select value={String(configId || '')} onValueChange={(v) => onChange(Number.parseInt(v))}>
       <SelectTrigger className="w-48" aria-label={t('pages.musicBots.botsTab.serverLabel')}><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
       <SelectContent>
         {(Array.isArray(servers) ? servers : []).map((s: any) => (
@@ -546,7 +546,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
           </Button>
           <div className="flex-1" />
           {tab === 'songs' && (
-            <Select value={String(configId || '')} onValueChange={(v) => setServerId(parseInt(v))}>
+            <Select value={String(configId || '')} onValueChange={(v) => setServerId(Number.parseInt(v))}>
               <SelectTrigger className="w-36 h-7 text-xs"><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
               <SelectContent>
                 {serverList.map((s: any) => (
@@ -737,7 +737,7 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
   const sameConnection = serverConfigId === String(bot.serverConfigId);
   const sameVirtualServer = sameConnection && voicePort === (bot.voicePort ?? 9987);
 
-  const submit = () => duplicate.mutate({ id: bot.id, data: { name: name.trim(), serverConfigId: parseInt(serverConfigId), voicePort } }, {
+  const submit = () => duplicate.mutate({ id: bot.id, data: { name: name.trim(), serverConfigId: Number.parseInt(serverConfigId), voicePort } }, {
     onSuccess: () => { toast.success(t('pages.musicBots.botsTab.duplicate.done', { name: name.trim() })); onClose(); },
     onError: (err: any) => toast.error(t('pages.musicBots.botsTab.duplicate.failed'), { description: errorReason(err, t) }),
   });
@@ -766,7 +766,7 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
           </div>
           <div>
             <Label className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
-            <Input type="number" value={voicePort} onChange={(e) => setVoicePort(parseInt(e.target.value) || 9987)} placeholder="9987" />
+            <Input type="number" value={voicePort} onChange={(e) => setVoicePort(Number.parseInt(e.target.value) || 9987)} placeholder="9987" />
           </div>
           {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
           {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
@@ -845,8 +845,8 @@ function BotsTab() {
     autoStart: form.autoStart,
     descriptionTemplate: form.descriptionTemplate || undefined,
     autoplayMode: form.autoplayMode,
-    autoplaySongId: form.autoplayMode === 'song' && form.autoplaySongId ? parseInt(form.autoplaySongId) : undefined,
-    autoplayRadioStationId: form.autoplayMode === 'radio' && form.autoplayRadioStationId ? parseInt(form.autoplayRadioStationId) : undefined,
+    autoplaySongId: form.autoplayMode === 'song' && form.autoplaySongId ? Number.parseInt(form.autoplaySongId) : undefined,
+    autoplayRadioStationId: form.autoplayMode === 'radio' && form.autoplayRadioStationId ? Number.parseInt(form.autoplayRadioStationId) : undefined,
     idlePauseMinutes: form.idlePauseEnabled ? form.idlePauseMinutes : 0,
     voteSkipEnabled: form.voteSkipEnabled,
     voteSkipPercent: Number(form.voteSkipPercent),
@@ -869,7 +869,7 @@ function BotsTab() {
 
   // Scoped to whichever server this bot belongs to (or is being created for),
   // for the autoplay song/station pickers below.
-  const autoplayServerConfigId = editBot ? editBot.serverConfigId : (parseInt(form.serverConfigId) || null);
+  const autoplayServerConfigId = editBot ? editBot.serverConfigId : (Number.parseInt(form.serverConfigId) || null);
   const { data: autoplaySongs, error: autoplaySongsError } = useSongs(autoplayServerConfigId);
   const { data: autoplayStations, error: autoplayStationsError } = useRadioStations(autoplayServerConfigId);
 
@@ -924,7 +924,7 @@ function BotsTab() {
   if (error) return <LoadError error={error} />;
 
   const handleCreate = () => {
-    const configId = parseInt(form.serverConfigId);
+    const configId = Number.parseInt(form.serverConfigId);
     if (!configId) { toast.error(t('pages.musicBots.botsTab.selectServerError')); return; }
     createBot.mutate({
       name: form.name,
@@ -1054,7 +1054,7 @@ function BotsTab() {
             )}
             <div>
               <Label className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
-              <Input type="number" value={form.voicePort} onChange={(e) => setForm({ ...form, voicePort: parseInt(e.target.value) || 9987 })} placeholder="9987" />
+              <Input type="number" value={form.voicePort} onChange={(e) => setForm({ ...form, voicePort: Number.parseInt(e.target.value) || 9987 })} placeholder="9987" />
             </div>
             <div>
               <Label className="text-xs">{t('pages.musicBots.botsTab.nicknameLabel')}</Label>
@@ -1706,7 +1706,7 @@ function LibraryTab() {
         <Label className="text-xs text-muted-foreground">{t('pages.musicBots.shared.playOn')}</Label>
         <Select
           value={selectedBotId ? String(selectedBotId) : ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(Number.parseInt(v))}
         >
           <SelectTrigger className="w-auto min-w-44 max-w-full">
             <SelectValue placeholder={botsLoaded && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
@@ -2314,7 +2314,7 @@ function RadioTab() {
         <Label className="text-xs text-muted-foreground">{t('pages.musicBots.shared.playOn')}</Label>
         <Select
           value={selectedBotId ? String(selectedBotId) : ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(Number.parseInt(v))}
         >
           <SelectTrigger className="w-auto min-w-48 max-w-full">
             <SelectValue placeholder={botsLoaded && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
@@ -2550,7 +2550,7 @@ function VideoTab() {
             <Label className="shrink-0">{t('pages.musicBots.videoTab.selectBotLabel')}</Label>
             <Select
               value={selectedBotId ? String(selectedBotId) : ''}
-              onValueChange={(v) => setSelectedBotId(parseInt(v))}
+              onValueChange={(v) => setSelectedBotId(Number.parseInt(v))}
             >
               <SelectTrigger className="w-full min-w-0 max-w-64">
                 <SelectValue placeholder={t('pages.musicBots.videoTab.chooseBotPlaceholder')} />
@@ -2597,7 +2597,7 @@ function QueueTab() {
       {/* Bot selector */}
       <div className="flex items-center gap-3">
         <Label className="text-xs text-muted-foreground">{t('pages.musicBots.queueTab.botLabel')}</Label>
-        <Select value={selectedBot ? String(selectedBot) : ''} onValueChange={(v) => setSelectedBot(parseInt(v))}>
+        <Select value={selectedBot ? String(selectedBot) : ''} onValueChange={(v) => setSelectedBot(Number.parseInt(v))}>
           <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder={t('pages.musicBots.queueTab.selectBotPlaceholder')} /></SelectTrigger>
           <SelectContent>
             {bots.map((b) => (

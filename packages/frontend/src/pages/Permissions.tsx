@@ -809,8 +809,8 @@ export default function Permissions() {
   const selectedIntCount = selectedPerms.size - selectedBoolCount;
 
   const applyMultiValues = useCallback(() => {
-    const intVal = parseInt(multiIntValue);
-    const hasInt = !isNaN(intVal);
+    const intVal = Number.parseInt(multiIntValue);
+    const hasInt = !Number.isNaN(intVal);
     setChanges((prev) => {
       const next = new Map(prev);
       for (const permsid of selectedPerms) {
@@ -2038,8 +2038,8 @@ export default function Permissions() {
                                                 placeholder="—"
                                                 onFocus={setPivotHere}
                                                 onChange={(e) => {
-                                                  const val = parseInt(e.target.value);
-                                                  if (!isNaN(val)) {
+                                                  const val = Number.parseInt(e.target.value);
+                                                  if (!Number.isNaN(val)) {
                                                     setComparePermValue(key, perm.permsid, val, effective?.permnegated || 0, effective?.permskip || 0);
                                                   } else if (e.target.value === '') {
                                                     removeComparePerm(key, perm.permsid);
@@ -2171,8 +2171,8 @@ export default function Permissions() {
                                         placeholder={isMixed ? t('pages.permissions.mixed') : '—'}
                                         title={mixedTitle}
                                         onChange={(e) => {
-                                          const val = parseInt(e.target.value);
-                                          if (!isNaN(val)) {
+                                          const val = Number.parseInt(e.target.value);
+                                          if (!Number.isNaN(val)) {
                                             setPermValue(perm.permsid, val, effective?.permnegated || 0, effective?.permskip || 0);
                                           } else if (e.target.value === '') {
                                             clearPermValue(perm.permsid);

@@ -366,7 +366,7 @@ export class VoiceBot extends EventEmitter {
     });
 
     this.client.on('ts3error', (params: Record<string, string>) => {
-      const id = parseInt(params.id || '0');
+      const id = Number.parseInt(params.id || '0');
       if (id === 0) return; // success answer to a command sent with a return_code
       const msg = params.msg || 'unknown error';
       // extra_msg tells what "banned" means: 'flood prevention, please try
@@ -2248,7 +2248,7 @@ export class VoiceBot extends EventEmitter {
     });
 
     this.signaling.on('joinStreamRequest', (params: Record<string, string>) => {
-      const viewerClid = parseInt(params.clid) || 0;
+      const viewerClid = Number.parseInt(params.clid) || 0;
       const streamId = params.id || this._activeStreamId;
       if (!streamId || !viewerClid || this.isOtherStream(streamId)) return;
       console.log(`[VoiceBot ${this.config.id}] Viewer join request: clid=${viewerClid}`);
@@ -2257,7 +2257,7 @@ export class VoiceBot extends EventEmitter {
 
     this.signaling.on('streamClientLeft', (params: Record<string, string>) => {
       if (this.isOtherStream(params.id)) return;
-      const clid = parseInt(params.clid) || 0;
+      const clid = Number.parseInt(params.clid) || 0;
       this._awaitingAnswer.delete(clid);
       if (this._viewers.has(clid)) {
         console.log(`[VoiceBot ${this.config.id}] Viewer left: clid=${clid}`);

@@ -11,8 +11,8 @@ export function requireServerAccess() {
     // Admins have access to all servers
     if (req.user?.role === 'admin') return next();
 
-    const configId = parseInt(req.params.configId as string);
-    if (isNaN(configId)) {
+    const configId = Number.parseInt(req.params.configId as string);
+    if (Number.isNaN(configId)) {
       res.status(400).json({ error: 'Invalid server config ID' });
       return;
     }

@@ -28,8 +28,8 @@ function scope(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
     raid: req.app.locals.raidProtection as RaidProtectionService,
-    serverConfigId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 
@@ -145,7 +145,7 @@ raidProtectionRoutes.post('/stop', requirePermission('clients.kick'), async (req
 raidProtectionRoutes.get('/incidents', requirePermission('clients.kick'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, serverConfigId, sid } = scope(req);
-    const limit = Math.min(INCIDENTS_MAX, Math.max(1, parseInt(String(req.query.limit ?? '50')) || 50));
+    const limit = Math.min(INCIDENTS_MAX, Math.max(1, Number.parseInt(String(req.query.limit ?? '50')) || 50));
     const rows = await prisma.raidIncident.findMany({ where: { serverConfigId, sid }, orderBy: { startedAt: 'desc' }, take: limit });
     res.json(rows.map((r) => forViewer(req, toIncidentEntry(r))));
   } catch (err) { next(err); }

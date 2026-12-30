@@ -38,9 +38,9 @@ clientDatabaseRoutes.use(requirePermission('clients.database'));
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 /** Largest block one listing request may ask for. */
 const LIST_BLOCK_MAX = 200;
@@ -146,7 +146,7 @@ async function attachClientInfo(req: Request, sid: number, profiles: ClientDbPro
   const prisma: PrismaClient = req.app.locals.prisma;
   const where = {
     source: 'ts',
-    serverConfigId: parseInt(String(req.params.configId)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
     virtualServerId: sid,
     uid: { in: [...new Set(offline.map((p) => p.uid))] },
     clientVersion: { not: null },

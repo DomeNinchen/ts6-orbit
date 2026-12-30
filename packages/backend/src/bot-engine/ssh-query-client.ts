@@ -471,7 +471,7 @@ export class SshQueryClient extends EventEmitter {
 
     // Parse "error id=N msg=..."
     const parsed = parseQueryResponse(line.substring(6))[0] || {};
-    const errorId = parseInt(parsed.id || '0');
+    const errorId = Number.parseInt(parsed.id || '0');
 
     if (errorId === 0) {
       // Success

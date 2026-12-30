@@ -177,7 +177,7 @@ export function animationConfig(d: AnimatedChannelActionData): AnimationConfig {
     text: d.text,
     style: d.style || 'scroll',
     // parseFloat: the editor offers 0.5 s and 0.25 s.
-    intervalSeconds: parseFloat(d.intervalSeconds) || 3,
+    intervalSeconds: Number.parseFloat(d.intervalSeconds) || 3,
     // ?? keeps a prefix cleared on purpose; only a missing one gets the default, as in the editor.
     prefix: d.prefix ?? '[cspacer]',
     timezone: d.timezone,

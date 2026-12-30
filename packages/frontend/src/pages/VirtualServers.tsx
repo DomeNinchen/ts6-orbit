@@ -179,7 +179,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
       virtualserver_maxclients: form.maxclients,
       virtualserver_autostart: form.autostart ? 1 : 0,
     };
-    if (form.port.trim()) payload.virtualserver_port = parseInt(form.port, 10);
+    if (form.port.trim()) payload.virtualserver_port = Number.parseInt(form.port, 10);
 
     createVirtual.mutate(payload, {
       onSuccess: () => {
@@ -377,7 +377,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
             </div>
             <div>
               <Label className="text-xs">{t('pages.serverStats.slots')}</Label>
-              <Input type="number" min={1} value={form.maxclients} onChange={(e) => setForm({ ...form, maxclients: parseInt(e.target.value) || 1 })} />
+              <Input type="number" min={1} value={form.maxclients} onChange={(e) => setForm({ ...form, maxclients: Number.parseInt(e.target.value) || 1 })} />
             </div>
             <div>
               <Label className="text-xs">{t('pages.virtualServers.portOptional')}</Label>

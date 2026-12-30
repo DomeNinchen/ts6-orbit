@@ -34,13 +34,13 @@ dashboardOverviewRoutes.get('/', async (req: Request, res: Response, next) => {
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
 
 dashboardRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const client = getClient(req);
 
     const sampler: BandwidthSampler = req.app.locals.bandwidthSampler;
@@ -102,8 +102,8 @@ dashboardRoutes.get('/', async (req: Request, res: Response, next) => {
 // data source; the frontend does not append points of its own.
 dashboardRoutes.get('/bandwidth-history', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const sampler: BandwidthSampler = req.app.locals.bandwidthSampler;
     res.json(await sampler.getHistory(configId, sid));
   } catch (err) { next(err); }
@@ -116,8 +116,8 @@ dashboardRoutes.get('/bandwidth-history', async (req: Request, res: Response, ne
 // stay on the admin-only Statistics -> History tab.
 dashboardRoutes.get('/user-history', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     if (!Number.isInteger(configId) || !Number.isInteger(sid)) {
       throw new AppError(400, 'Invalid server or virtual server id');
     }
@@ -157,8 +157,8 @@ function parseGroupsQuery(value: unknown): Array<{ sgid: number; limit: number }
 // nickname are listed, the rest only counted. One clientlist and one channellist, however many groups.
 dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const wanted = parseGroupsQuery(req.query.groups);
     if (wanted.length === 0) { res.json([]); return; }
 
@@ -201,8 +201,8 @@ dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) 
 // opens just the plain dashboard reads to the other roles.
 dashboardRoutes.get('/online-filter', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     res.json(await getOnlineCountFilter(req.app.locals.prisma, configId, sid, scopeOf(req)));
   } catch (err) { next(err); }
 });
@@ -210,8 +210,8 @@ dashboardRoutes.get('/online-filter', async (req: Request, res: Response, next) 
 // PUT /online-filter?scope=dashboard|widgets — replaces that filter.
 dashboardRoutes.put('/online-filter', async (req: Request, res: Response, next) => {
   try {
-    const configId = parseInt(String(req.params.configId));
-    const sid = parseInt(String(req.params.sid));
+    const configId = Number.parseInt(String(req.params.configId));
+    const sid = Number.parseInt(String(req.params.sid));
     const scope = scopeOf(req);
     const filter = parseOnlineCountFilter(req.body);
     if (!filter) throw new AppError(400, 'Expected { excludedGroups: positive integer[], excludeMusicBots: boolean }');

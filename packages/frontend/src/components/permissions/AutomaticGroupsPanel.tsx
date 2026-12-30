@@ -80,7 +80,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
       if (action === 'add') {
         return permissionsApi.automaticGroupsAdd(configId, sid, type, entries.map(([permsid, e]) => ({
           permsid,
-          permvalue: parseInt(e.value, 10),
+          permvalue: Number.parseInt(e.value, 10),
           permnegated: e.negated ? 1 : 0,
           permskip: e.skip ? 1 : 0,
         })));

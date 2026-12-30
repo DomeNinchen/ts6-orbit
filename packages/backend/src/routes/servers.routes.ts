@@ -103,7 +103,7 @@ serverRoutes.get('/:configId', requireServerAccess(), async (req: Request, res: 
   try {
     const prisma = req.app.locals.prisma;
     const server = await prisma.tsServerConfig.findUnique({
-      where: { id: parseInt(String(req.params.configId)) },
+      where: { id: Number.parseInt(String(req.params.configId)) },
     });
     if (!server) throw new AppError(404, 'Server config not found');
 
@@ -126,7 +126,7 @@ serverRoutes.get('/:configId', requireServerAccess(), async (req: Request, res: 
 serverRoutes.put('/:configId', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     const data: any = {};
 
     const fields = ['name', 'host', 'webqueryPort', 'apiKey', 'useHttps', 'sshPort', 'sshUsername', 'sshPassword', 'enabled', 'botQueryName', 'pingHost', 'queryNickname', 'recordUserHistory', 'recordConnectionJournal'];
@@ -189,7 +189,7 @@ serverRoutes.put('/:configId', requireRole('admin'), async (req: Request, res: R
 serverRoutes.delete('/:configId', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     // Read before the delete cascades them away: their cached data must not outlive the connection.
     const widgets = await prisma.widget.findMany({ where: { serverConfigId: id }, select: { token: true } });
     await prisma.tsServerConfig.delete({ where: { id } });
@@ -214,7 +214,7 @@ const streamSettingsResponse = (values: StreamDefaults) => ({
 // Video tab starts from these values. Changing them stays with the admin.
 serverRoutes.get('/:configId/stream-settings', requireServerAccess(), requirePermission('music.manage'), async (req: Request, res: Response, next) => {
   try {
-    res.json(streamSettingsResponse(await getStreamDefaults(req.app.locals.prisma, parseInt(String(req.params.configId)))));
+    res.json(streamSettingsResponse(await getStreamDefaults(req.app.locals.prisma, Number.parseInt(String(req.params.configId)))));
   } catch (err) { next(err); }
 });
 
@@ -222,7 +222,7 @@ serverRoutes.get('/:configId/stream-settings', requireServerAccess(), requirePer
 serverRoutes.put('/:configId/stream-settings', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     const changes = parseStreamDefaults(req.body);
     if (!(await prisma.tsServerConfig.findUnique({ where: { id }, select: { id: true } }))) throw new AppError(404, 'Server config not found');
     const saved = await setStreamDefaults(prisma, id, changes);
@@ -242,11 +242,11 @@ serverRoutes.put('/:configId/stream-settings', requireRole('admin'), async (req:
 serverRoutes.get('/:configId/identity', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const pool: ConnectionPool = req.app.locals.connectionPool;
-    const client = pool.getClient(parseInt(String(req.params.configId)));
+    const client = pool.getClient(Number.parseInt(String(req.params.configId)));
     // whoami at sid=0 (no virtual server context) comes back mostly blank -
     // client_nickname included - so this needs a real virtual server context
     // the same way the Bot Identity provisioning flow already does.
-    const sid = req.query.sid ? parseInt(String(req.query.sid)) : 1;
+    const sid = req.query.sid ? Number.parseInt(String(req.query.sid)) : 1;
     const result = await client.execute(sid, 'whoami');
     res.json(Array.isArray(result) ? result[0] : result);
   } catch (err) { next(err); }
@@ -261,7 +261,7 @@ serverRoutes.put('/:configId/identity', requireRole('admin'), async (req: Reques
     const { nickname, sid } = req.body;
     if (!nickname) throw new AppError(400, 'A nickname is required');
 
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     const pool: ConnectionPool = req.app.locals.connectionPool;
     // clientupdate at sid=0 (no virtual server context) fails with "invalid
     // serverID" - needs a real virtual server context, same as whoami above.
@@ -291,7 +291,7 @@ serverRoutes.post('/:configId/test', requireRole('admin'), async (req: Request, 
   try {
     const prisma = req.app.locals.prisma;
     const server = await prisma.tsServerConfig.findUnique({
-      where: { id: parseInt(String(req.params.configId)) },
+      where: { id: Number.parseInt(String(req.params.configId)) },
     });
     if (!server) throw new AppError(404, 'Server config not found');
     // Nothing to test over WebQuery: say so, rather than reporting a failed connection.
@@ -312,7 +312,7 @@ serverRoutes.post('/:configId/test', requireRole('admin'), async (req: Request, 
 serverRoutes.post('/:configId/diagnose', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     const server = await prisma.tsServerConfig.findUnique({ where: { id } });
     if (!server) throw new AppError(404, 'Server config not found');
 
@@ -392,7 +392,7 @@ serverRoutes.post('/:configId/bot-identity', requireRole('admin'), async (req: R
     const { name } = req.body;
     if (!name) throw new AppError(400, 'A display name is required');
 
-    const id = parseInt(String(req.params.configId));
+    const id = Number.parseInt(String(req.params.configId));
     const prisma = req.app.locals.prisma;
     const server = await prisma.tsServerConfig.findUnique({ where: { id } });
     if (!server) throw new AppError(404, 'Server config not found');

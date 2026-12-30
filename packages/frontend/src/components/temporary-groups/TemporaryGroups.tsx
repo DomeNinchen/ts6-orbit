@@ -90,7 +90,7 @@ export const DEFAULT_DEADLINE: DeadlineInput = { mode: 'for', amount: '30', unit
 /** The duration the "for" fields describe, or NaN. */
 function durationOf(input: DeadlineInput): number {
   const amount = Number(input.amount.replace(',', '.'));
-  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * UNIT_MS[input.unit]) : NaN;
+  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * UNIT_MS[input.unit]) : Number.NaN;
 }
 
 /** What the inputs mean right now: the body for the backend and the resulting expiry, or the span from now that is not allowed. */
@@ -99,7 +99,7 @@ export function resolveDeadline(input: DeadlineInput, now: number): { body: Temp
     const durationMs = durationOf(input);
     return tempGroupDurationProblem(durationMs) ? { problem: durationMs } : { body: { durationMs }, expiresAt: tempGroupExpiry(now, durationMs) };
   }
-  const at = input.until ? new Date(input.until).getTime() : NaN;
+  const at = input.until ? new Date(input.until).getTime() : Number.NaN;
   return tempGroupDurationProblem(at - now) ? { problem: at - now } : { body: { expiresAt: new Date(at).toISOString() }, expiresAt: at };
 }
 

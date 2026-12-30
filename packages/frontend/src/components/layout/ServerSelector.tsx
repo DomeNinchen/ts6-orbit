@@ -80,7 +80,7 @@ export function ServerSelector() {
           <span className="text-muted-foreground text-xs lounge:text-sidebar-foreground/50">/</span>
           <Select
             value={selectedSid?.toString() || ''}
-            onValueChange={(v) => setSid(parseInt(v))}
+            onValueChange={(v) => setSid(Number.parseInt(v))}
           >
             <SelectTrigger aria-label={t('components.serverSelector.selectVirtualServer')} className="w-[160px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
               <SelectValue placeholder={t('components.serverSelector.selectVirtualServer')} />

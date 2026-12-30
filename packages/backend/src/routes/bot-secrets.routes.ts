@@ -20,8 +20,8 @@ const HOSTS_MAX = 20;
 function scope(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
-    serverConfigId: parseInt(String(req.params.configId)),
-    virtualServerId: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    virtualServerId: Number.parseInt(String(req.params.sid)),
   };
 }
 

@@ -15,8 +15,8 @@ export const portalAdminRoutes: Router = Router({ mergeParams: true });
 function scope(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
-    serverConfigId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 
@@ -72,7 +72,7 @@ portalAdminRoutes.get('/links',requireRole('admin'), async (req: Request, res: R
 portalAdminRoutes.delete('/links/:id', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, serverConfigId, sid } = scope(req);
-    const id = parseInt(String(req.params.id));
+    const id = Number.parseInt(String(req.params.id));
     const { count } = await prisma.portalUser.deleteMany({ where: { id, serverConfigId, sid } });
     if (!count) throw new AppError(404, 'Link not found');
     res.status(204).send();

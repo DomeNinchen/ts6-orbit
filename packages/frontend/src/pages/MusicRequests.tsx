@@ -68,7 +68,7 @@ export default function MusicRequests() {
                     </p>
                 </div>
                 {connectedBots.length > 0 ? (
-                    <Select value={botId ? String(botId) : ''} onValueChange={(v) => setChosenBotId(parseInt(v))}>
+                    <Select value={botId ? String(botId) : ''} onValueChange={(v) => setChosenBotId(Number.parseInt(v))}>
                         <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder={t('pages.musicRequests.botPlaceholder')} /></SelectTrigger>
                         <SelectContent>
                             {connectedBots.map((b) => (

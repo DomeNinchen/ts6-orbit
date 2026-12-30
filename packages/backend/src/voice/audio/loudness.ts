@@ -57,7 +57,7 @@ export function parseEbur128Summary(stderr: string): LoudnessMeasurement | null 
   const lufs = summary.match(/I:\s+(-?[\d.]+|-inf) LUFS/);
   const peak = summary.match(/True peak:\s+Peak:\s+(-?[\d.]+|-inf) dBFS/);
   if (!lufs || !peak) return null;
-  const num = (s: string) => (s === "-inf" ? -Infinity : parseFloat(s));
+  const num = (s: string) => (s === "-inf" ? -Infinity : Number.parseFloat(s));
   return { lufs: num(lufs[1]), truePeakDb: num(peak[1]) };
 }
 

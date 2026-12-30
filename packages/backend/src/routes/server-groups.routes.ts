@@ -10,9 +10,9 @@ export const serverGroupRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 // The group list (names, ids, types) is also what the Music Bots permission tab
 // offers its operators; a group's members and permissions are admin-only.
@@ -24,7 +24,7 @@ serverGroupRoutes.get('/', requirePermission('groups.view'), async (req: Request
 // kick, ban or move members of. Readable with the group list; only an admin changes them.
 serverGroupRoutes.get('/protected', requirePermission('groups.view'), async (req: Request, res: Response, next) => {
   try {
-    const ids = await protectedGroupIds(req.app.locals.prisma, parseInt(String(req.params.configId)), getSid(req));
+    const ids = await protectedGroupIds(req.app.locals.prisma, Number.parseInt(String(req.params.configId)), getSid(req));
     res.json({ sgids: [...ids].sort((a, b) => a - b) });
   } catch (err) { next(err); }
 });
@@ -33,7 +33,7 @@ serverGroupRoutes.put('/:sgid/protected', requireRole('admin'), async (req: Requ
   try {
     const [sgid] = targetIds([req.params.sgid], 'sgid');
     if (typeof req.body?.protected !== 'boolean') throw new AppError(400, 'protected must be true or false');
-    const where = { serverConfigId: parseInt(String(req.params.configId)), sid: getSid(req), sgid };
+    const where = { serverConfigId: Number.parseInt(String(req.params.configId)), sid: getSid(req), sgid };
     const prisma = req.app.locals.prisma;
     if (req.body.protected) {
       await prisma.protectedServerGroup.upsert({ where: { serverConfigId_sid_sgid: where }, create: where, update: {} });
@@ -63,7 +63,7 @@ serverGroupRoutes.delete('/:sgid', requirePermission('groups.edit'), async (req:
     // A deleted group protects nobody; drop its rows so the lists stay what the server has.
     const sgid = Number(req.params.sgid);
     if (Number.isInteger(sgid)) {
-      const where = { serverConfigId: parseInt(String(req.params.configId)), sid: getSid(req), sgid };
+      const where = { serverConfigId: Number.parseInt(String(req.params.configId)), sid: getSid(req), sgid };
       await req.app.locals.prisma.protectedServerGroup.deleteMany({ where });
       // Deadlines still running stay: a restore brings the members back under a new id, and only a row that is there can be
       // switched to it. Without one they end by themselves (2560). A punishment stays on its moderation case (#703) anyway.

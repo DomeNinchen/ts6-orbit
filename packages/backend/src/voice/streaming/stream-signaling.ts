@@ -199,13 +199,13 @@ export class StreamSignaling extends EventEmitter {
     const p = parsed.params;
     const stream: ActiveStream = {
       id: p.id || '',
-      clid: parseInt(p.clid) || 0,
+      clid: Number.parseInt(p.clid) || 0,
       name: p.name || '',
-      type: parseInt(p.type) || 0,
-      access: parseInt(p.access) || 0,
-      mode: parseInt(p.mode) || 0,
-      bitrate: parseInt(p.bitrate) || 0,
-      viewerLimit: parseInt(p.viewer_limit) || 0,
+      type: Number.parseInt(p.type) || 0,
+      access: Number.parseInt(p.access) || 0,
+      mode: Number.parseInt(p.mode) || 0,
+      bitrate: Number.parseInt(p.bitrate) || 0,
+      viewerLimit: Number.parseInt(p.viewer_limit) || 0,
       audio: p.audio === '1',
       startedAt: Date.now(),
     };
@@ -228,7 +228,7 @@ export class StreamSignaling extends EventEmitter {
     this.emit('signalingMessage', {
       type: 'stream_stopped',
       streamId,
-      clid: parseInt(parsed.params.clid) || stream?.clid,
+      clid: Number.parseInt(parsed.params.clid) || stream?.clid,
       raw: JSON.stringify(parsed),
       stream,
     } as SignalingMessage);
@@ -264,7 +264,7 @@ export class StreamSignaling extends EventEmitter {
             type: 'offer',
             sdp: args.offer || args.sdp,
             isReconnect: cmd === 'reconnectOffer',
-            clid: parseInt(p.clid) || undefined,
+            clid: Number.parseInt(p.clid) || undefined,
             streamId: p.id || p.stream_id,
             raw: dataStr,
           } as SignalingMessage);
@@ -273,7 +273,7 @@ export class StreamSignaling extends EventEmitter {
           this.emit('signalingMessage', {
             type: 'answer',
             sdp: args.answer || args.sdp,
-            clid: parseInt(p.clid) || undefined,
+            clid: Number.parseInt(p.clid) || undefined,
             streamId: p.id || p.stream_id,
             raw: dataStr,
           } as SignalingMessage);
@@ -284,7 +284,7 @@ export class StreamSignaling extends EventEmitter {
             candidate: args.sdp || args.candidate,
             sdpMid: args.mid || args.sdp_mid,
             sdpMlineIndex: args.mLine ?? args.sdp_mline_index,
-            clid: parseInt(p.clid) || undefined,
+            clid: Number.parseInt(p.clid) || undefined,
             streamId: p.id || p.stream_id,
             raw: dataStr,
           } as SignalingMessage);
@@ -293,7 +293,7 @@ export class StreamSignaling extends EventEmitter {
           this.emit('signalingMessage', {
             type: 'reconnect',
             isReconnect: true,
-            clid: parseInt(p.clid) || undefined,
+            clid: Number.parseInt(p.clid) || undefined,
             streamId: p.id || p.stream_id,
             raw: dataStr,
           } as SignalingMessage);
@@ -306,21 +306,21 @@ export class StreamSignaling extends EventEmitter {
 
   private handleJoinStreamResponse(parsed: any): void {
     const p = parsed.params;
-    const decision = parseInt(p.decision) || 0;
+    const decision = Number.parseInt(p.decision) || 0;
     logStreamSignaling(`<- notifyrespondjoinstreamrequest clid=${p.clid ?? '-'} id=${p.id ?? p.stream_id ?? '-'} decision=${decision} ${summarizeSdp(p.offer)}`);
 
     if (decision === 1 && p.offer) {
       this.emit('signalingMessage', {
         type: 'offer',
         sdp: p.offer,
-        clid: parseInt(p.clid) || undefined,
+        clid: Number.parseInt(p.clid) || undefined,
         streamId: p.id || p.stream_id,
         raw: JSON.stringify(p),
       } as SignalingMessage);
     } else {
       this.emit('signalingMessage', {
         type: 'join_response',
-        clid: parseInt(p.clid) || undefined,
+        clid: Number.parseInt(p.clid) || undefined,
         streamId: p.id || p.stream_id,
         raw: JSON.stringify(p),
       } as SignalingMessage);
@@ -333,13 +333,13 @@ export class StreamSignaling extends EventEmitter {
 
     const stream: ActiveStream = {
       id: p.id,
-      clid: parseInt(p.clid) || 0,
+      clid: Number.parseInt(p.clid) || 0,
       name: p.name || '',
-      type: parseInt(p.type) || 0,
-      access: parseInt(p.accessibility) || parseInt(p.access) || 0,
-      mode: parseInt(p.mode) || 0,
-      bitrate: parseInt(p.bitrate) || 0,
-      viewerLimit: parseInt(p.viewer_limit) || 0,
+      type: Number.parseInt(p.type) || 0,
+      access: Number.parseInt(p.accessibility) || Number.parseInt(p.access) || 0,
+      mode: Number.parseInt(p.mode) || 0,
+      bitrate: Number.parseInt(p.bitrate) || 0,
+      viewerLimit: Number.parseInt(p.viewer_limit) || 0,
       audio: p.audio === '1',
       startedAt: Date.now(),
     };

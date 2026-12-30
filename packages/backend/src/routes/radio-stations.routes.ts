@@ -16,7 +16,7 @@ radioStationRoutes.use(requirePermission('music.manage'));
 radioStationRoutes.get('/', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const stations = await prisma.radioStation.findMany({
       where: { serverConfigId: configId },
       orderBy: { name: 'asc' },
@@ -29,7 +29,7 @@ radioStationRoutes.get('/', async (req: Request, res: Response, next) => {
 radioStationRoutes.post('/', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const configId = parseInt(req.params.configId as string);
+    const configId = Number.parseInt(req.params.configId as string);
     const data = await parseStationBody(req.body);
     const imageUrl = typeof req.body.imageUrl === 'string' && req.body.imageUrl ? req.body.imageUrl : null;
 
@@ -45,9 +45,9 @@ radioStationRoutes.post('/', async (req: Request, res: Response, next) => {
 radioStationRoutes.delete('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     // Only a station of the server in the URL - the access check upstream was for that one
-    const { count } = await prisma.radioStation.deleteMany({ where: { id, serverConfigId: parseInt(req.params.configId as string) } });
+    const { count } = await prisma.radioStation.deleteMany({ where: { id, serverConfigId: Number.parseInt(req.params.configId as string) } });
     if (count === 0) throw new AppError(404, 'Radio station not found');
     res.json({ success: true });
   } catch (err) { next(err); }

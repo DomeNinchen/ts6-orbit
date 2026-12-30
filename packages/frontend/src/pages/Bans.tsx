@@ -59,7 +59,7 @@ export default function Bans() {
   if (error && !data) return <LoadError error={error} />;
 
   const handleAdd = () => {
-    const params: any = { time: parseInt(banDuration), banreason: banReason };
+    const params: any = { time: Number.parseInt(banDuration), banreason: banReason };
     params[banType] = banValue;
     addBan.mutate(params, {
       onSuccess: () => { toast.success(t('pages.bans.added')); setShowAdd(false); setBanValue(''); setBanReason(''); },

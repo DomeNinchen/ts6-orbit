@@ -24,7 +24,7 @@ export function normalizeVariableValue(value: string, type: VariableType): { ok:
     case 'text':
       return { ok: true, value };
     case 'number': {
-      const n = value.trim() === '' ? NaN : Number(value);
+      const n = value.trim() === '' ? Number.NaN : Number(value);
       return Number.isFinite(n) ? { ok: true, value: String(n) } : { ok: false, error: `expected a number, got ${quote(value)}` };
     }
     case 'boolean': {
@@ -51,5 +51,5 @@ export function typedVariableValue(value: string, type: VariableType): unknown {
   }
   // Exactly the rule from before types (an empty value is 0), so existing conditions keep their meaning.
   const n = Number(value);
-  return isNaN(n) ? value : n;
+  return Number.isNaN(n) ? value : n;
 }

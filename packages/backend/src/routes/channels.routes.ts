@@ -7,9 +7,9 @@ export const channelRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 channelRoutes.get('/', async (req: Request, res: Response, next) => {
   try {

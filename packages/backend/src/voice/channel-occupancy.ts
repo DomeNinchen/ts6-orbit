@@ -58,26 +58,26 @@ export class ChannelOccupancy {
     switch (cmd.name) {
       case 'notifycliententerview':
         for (const e of expandEntries(cmd)) {
-          const clid = parseInt(e.clid);
-          const cid = parseInt(e.ctid);
-          if (!clid || isNaN(cid)) continue;
-          this.known.set(clid, { cid, type: parseInt(e.client_type ?? '0') || 0 });
+          const clid = Number.parseInt(e.clid);
+          const cid = Number.parseInt(e.ctid);
+          if (!clid || Number.isNaN(cid)) continue;
+          this.known.set(clid, { cid, type: Number.parseInt(e.client_type ?? '0') || 0 });
           if (clid === ownClid) this.ownChannel = cid;
         }
         return true;
 
       case 'notifyclientleftview':
         for (const e of expandEntries(cmd)) {
-          const clid = parseInt(e.clid);
+          const clid = Number.parseInt(e.clid);
           if (clid) this.known.delete(clid);
         }
         return true;
 
       case 'notifyclientmoved':
         for (const e of expandEntries(cmd)) {
-          const clid = parseInt(e.clid);
-          const cid = parseInt(e.ctid);
-          if (!clid || isNaN(cid)) continue;
+          const clid = Number.parseInt(e.clid);
+          const cid = Number.parseInt(e.ctid);
+          if (!clid || Number.isNaN(cid)) continue;
           const client = this.known.get(clid);
           if (client) client.cid = cid;
           if (clid === ownClid) this.ownChannel = cid;

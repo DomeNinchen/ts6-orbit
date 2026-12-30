@@ -11,7 +11,7 @@ const UINT32 = 0x100000000;
 /** Normalize a ServerQuery-reported icon ID to its unsigned CRC32 value.
  * Returns 0 for "no icon" and for anything unparsable. */
 export function normalizeIconId(raw: number | string | null | undefined): number {
-  const value = typeof raw === 'number' ? raw : parseInt(String(raw ?? ''), 10);
+  const value = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? ''), 10);
   if (!Number.isFinite(value) || value === 0) return 0;
   return value < 0 ? value + UINT32 : value;
 }

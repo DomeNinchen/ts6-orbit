@@ -205,7 +205,7 @@ export class ExecutionContext {
   private applyFilter(value: string, filter: string): string {
     switch (filter) {
       case 'uptime': {
-        const totalSec = parseInt(value, 10) || 0;
+        const totalSec = Number.parseInt(value, 10) || 0;
         const d = Math.floor(totalSec / 86400);
         const h = Math.floor((totalSec % 86400) / 3600);
         const m = Math.floor((totalSec % 3600) / 60);
@@ -215,8 +215,8 @@ export class ExecutionContext {
         parts.push(`${m}m`);
         return parts.join(' ');
       }
-      case 'round': return String(Math.round(parseFloat(value) || 0));
-      case 'floor': return String(Math.floor(parseFloat(value) || 0));
+      case 'round': return String(Math.round(Number.parseFloat(value) || 0));
+      case 'floor': return String(Math.floor(Number.parseFloat(value) || 0));
       default: return value;
     }
   }
@@ -432,9 +432,9 @@ export class ExecutionContext {
   async incrementVariable(name: string, amount: string, scope: VariableScope = 'flow', nodeType?: VariableType): Promise<string> {
     return this.updateVariable(name, (current, type) => {
       // Text keeps the old, forgiving rule: what is not a number counts as 0.
-      if (type === 'text') return String((parseFloat(current) || 0) + (parseFloat(amount) || 0));
+      if (type === 'text') return String((Number.parseFloat(current) || 0) + (Number.parseFloat(amount) || 0));
       if (type !== 'number') throw new VariableTypeError(`Variable '${name}' is ${type}: only a number can be increased`);
-      const by = amount.trim() === '' ? NaN : Number(amount);
+      const by = amount.trim() === '' ? Number.NaN : Number(amount);
       if (!Number.isFinite(by)) throw new VariableTypeError(`Variable '${name}' (number): expected a number to add, got ${JSON.stringify(amount)}`);
       return String((Number(current) || 0) + by);
     }, scope, nodeType);
@@ -507,7 +507,7 @@ export class ExecutionContext {
     for (const [key, val] of Object.entries(this.eventData)) {
       // Try to convert numeric strings to numbers for expression evaluation
       const num = Number(val);
-      event[key] = isNaN(num) ? val : num;
+      event[key] = Number.isNaN(num) ? val : num;
     }
 
     // Build var namespace from DB
@@ -541,7 +541,7 @@ export class ExecutionContext {
     const time: Record<string, any> = {};
     for (const [k, v] of Object.entries(tv)) {
       const num = Number(v);
-      time[k] = isNaN(num) ? v : num;
+      time[k] = Number.isNaN(num) ? v : num;
     }
 
     if (!this.strict) return { event, var: vars, global, temp, time };

@@ -82,7 +82,7 @@ export default function Instance() {
   // holding a real number count as changes.
   const changes: Record<string, number> = {};
   for (const [k, v] of Object.entries(editFields)) {
-    const n = parseInt(v, 10);
+    const n = Number.parseInt(v, 10);
     if (Number.isFinite(n)) changes[k] = n;
   }
   const hasChanges = Object.keys(changes).length > 0;

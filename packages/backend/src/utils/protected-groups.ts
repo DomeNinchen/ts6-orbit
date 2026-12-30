@@ -27,7 +27,7 @@ function groupIds(value: unknown): number[] {
 
 /** Positive whole numbers only - anything else would let one request name targets the check never saw. */
 export function targetIds(values: unknown[], label: string): number[] {
-  const ids = values.map((v) => (typeof v === 'number' ? v : /^\d+$/.test(String(v)) ? Number(v) : NaN));
+  const ids = values.map((v) => (typeof v === 'number' ? v : /^\d+$/.test(String(v)) ? Number(v) : Number.NaN));
   if (ids.length === 0 || ids.some((n) => !Number.isInteger(n) || n <= 0)) throw new AppError(400, `${label} must be positive whole numbers`);
   return ids;
 }
@@ -39,8 +39,8 @@ function refuse(names: string[]): never {
 function context(req: Request) {
   return {
     prisma: req.app.locals.prisma as PrismaClient,
-    configId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    configId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 

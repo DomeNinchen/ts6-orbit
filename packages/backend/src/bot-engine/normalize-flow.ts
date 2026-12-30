@@ -99,7 +99,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'supportEnqueue', label, queueId: config.queueId ? String(config.queueId) : '' };
     } else if (nodeType === 'action_kick') {
       type = 'action';
-      data = { actionType: 'kick', label, reasonId: parseInt(config.reasonid) || 5, reasonMsg: config.reason || '' };
+      data = { actionType: 'kick', label, reasonId: Number.parseInt(config.reasonid) || 5, reasonMsg: config.reason || '' };
     } else if (nodeType === 'action_ban') {
       type = 'action';
       data = { actionType: 'ban', label, duration: config.time || 0, reason: config.reason || '' };
@@ -157,12 +157,12 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'httpRequest', label, url: config.url || '', method: config.method || 'GET', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined, ...(n.testResponse ? { testResponse: n.testResponse } : {}) };
     } else if (nodeType === 'action_afkMover') {
       type = 'action';
-      data = { actionType: 'afkMover', label, afkChannelId: config.afkChannelId || '', idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 300, exemptGroupIds: config.exemptGroupIds || '', exemptChannelIds: config.exemptChannelIds || '',
+      data = { actionType: 'afkMover', label, afkChannelId: config.afkChannelId || '', idleThresholdSeconds: Number.parseInt(config.idleThresholdSeconds) || 300, exemptGroupIds: config.exemptGroupIds || '', exemptChannelIds: config.exemptChannelIds || '',
         // Only when set: an unchanged flow keeps its normalized shape (and so its approval key).
         ...(MUTED_ONLY.includes(config.mutedOnly) && { mutedOnly: config.mutedOnly }) };
     } else if (nodeType === 'action_idleKicker') {
       type = 'action';
-      data = { actionType: 'idleKicker', label, idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 1800, reason: config.reason || '', exemptGroupIds: config.exemptGroupIds || '' };
+      data = { actionType: 'idleKicker', label, idleThresholdSeconds: Number.parseInt(config.idleThresholdSeconds) || 1800, reason: config.reason || '', exemptGroupIds: config.exemptGroupIds || '' };
     } else if (nodeType === 'action_pokeGroup') {
       type = 'action';
       data = { actionType: 'pokeGroup', label, groupId: config.groupId || '', message: config.message || '' };
@@ -213,7 +213,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { nodeType: 'variable', label, operation: config.operation || 'set', variableName: config.name || config.varName || '', scope: config.scope === 'global' ? 'global' : 'flow', ...(config.varType && config.varType !== 'text' && { varType: config.varType }), value: config.value || config.varValue || '', storeAs: config.storeAs || 'variableValue' };
     } else if (nodeType === 'action_generateCode') {
       type = 'action';
-      data = { actionType: 'generateCode', label, length: parseInt(config.length, 10) || 5, storeAs: config.storeAs || 'code', numericOnly: config.numericOnly !== false, };
+      data = { actionType: 'generateCode', label, length: Number.parseInt(config.length, 10) || 5, storeAs: config.storeAs || 'code', numericOnly: config.numericOnly !== false, };
     } else if (nodeType === 'action_countOnlineInGroups') {
       type = 'action';
       data = { actionType: 'countOnlineInGroups', label, groupIds: config.groupIds || '', excludeChannelIds: config.excludeChannelIds || '', storeAs: config.storeAs || 'onlineCount',
@@ -232,16 +232,16 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'serverName', label, name: config.name || '' };
     } else if (nodeType === 'action_inactiveChannels') {
       type = 'action';
-      data = { actionType: 'inactiveChannels', label, parentChannelIds: String(config.parentChannelIds ?? ''), inactiveDays: parseFloat(config.inactiveDays) || 0,
+      data = { actionType: 'inactiveChannels', label, parentChannelIds: String(config.parentChannelIds ?? ''), inactiveDays: Number.parseFloat(config.inactiveDays) || 0,
         includePermanent: isOn(config.includePermanent), protectedChannelIds: String(config.protectedChannelIds ?? ''), dryRun: !isOff(config.dryRun) };
     } else if (nodeType === 'action_channelPool') {
       type = 'action';
       data = { actionType: 'channelPool', label, parentChannelId: String(config.parentChannelId ?? ''), nameTemplate: String(config.nameTemplate ?? ''),
-        minFree: parseInt(config.minFree) || 1, maxChannels: parseInt(config.maxChannels) || 10, channelKind: config.channelKind === 'permanent' ? 'permanent' : 'semi',
-        maxClients: parseInt(config.maxClients) || 0, removeExtra: !isOff(config.removeExtra) };
+        minFree: Number.parseInt(config.minFree) || 1, maxChannels: Number.parseInt(config.maxChannels) || 10, channelKind: config.channelKind === 'permanent' ? 'permanent' : 'semi',
+        maxClients: Number.parseInt(config.maxClients) || 0, removeExtra: !isOff(config.removeExtra) };
     } else if (nodeType === 'action_inactiveClients') {
       type = 'action';
-      data = { actionType: 'inactiveClients', label, inactiveDays: parseFloat(config.inactiveDays) || 0, exemptGroupIds: String(config.exemptGroupIds ?? ''), dryRun: !isOff(config.dryRun) };
+      data = { actionType: 'inactiveClients', label, inactiveDays: Number.parseFloat(config.inactiveDays) || 0, exemptGroupIds: String(config.exemptGroupIds ?? ''), dryRun: !isOff(config.dryRun) };
     } else if (nodeType === 'action_listMembership') {
       type = 'action';
       data = { actionType: 'listMembership', label, listName: config.listName || '', scope: config.scope === 'global' ? 'global' : 'flow', operation: config.operation || 'add', value: config.value || '' };
@@ -250,18 +250,18 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { nodeType: 'log', label, level: config.level || 'info', message: config.message || '' };
     } else if (nodeType === 'rateLimit') {
       type = 'rateLimit';
-      data = { nodeType: 'rateLimit', label, key: String(config.key ?? ''), limit: parseInt(config.limit) || 1, windowSeconds: parseInt(config.windowSeconds) || 60 };
+      data = { nodeType: 'rateLimit', label, key: String(config.key ?? ''), limit: Number.parseInt(config.limit) || 1, windowSeconds: Number.parseInt(config.windowSeconds) || 60 };
     } else if (nodeType === 'switch') {
       type = 'switch';
       data = { nodeType: 'switch', label, cases: (Array.isArray(config.cases) ? config.cases : []).slice(0, SWITCH_MAX_CASES).map((c: unknown) => String(c ?? '')) };
     } else if (nodeType === 'debounce') {
       type = 'debounce';
-      data = { nodeType: 'debounce', label, key: String(config.key ?? ''), waitSeconds: Math.min(Math.max(1, parseInt(config.waitSeconds) || 10), DEBOUNCE_MAX_SECONDS) };
+      data = { nodeType: 'debounce', label, key: String(config.key ?? ''), waitSeconds: Math.min(Math.max(1, Number.parseInt(config.waitSeconds) || 10), DEBOUNCE_MAX_SECONDS) };
     } else if (nodeType === 'approval') {
       type = 'approval';
       data = {
         nodeType: 'approval', label, text: String(config.text ?? ''),
-        timeoutMinutes: Math.min(Math.max(APPROVAL_MIN_MINUTES, parseInt(config.timeoutMinutes) || APPROVAL_DEFAULT_MINUTES), APPROVAL_MAX_MINUTES),
+        timeoutMinutes: Math.min(Math.max(APPROVAL_MIN_MINUTES, Number.parseInt(config.timeoutMinutes) || APPROVAL_DEFAULT_MINUTES), APPROVAL_MAX_MINUTES),
         approverRoles: String(config.approverRoles ?? ''), notifyGroupIds: String(config.notifyGroupIds ?? ''),
         notifyMode: config.notifyMode === 'poke' ? 'poke' : 'message',
       };
@@ -282,12 +282,12 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       const params: Record<string, string> = {};
       if (config.params && typeof config.params === 'object') for (const [k, v] of Object.entries(config.params)) params[k] = String(v ?? '');
       data = {
-        nodeType: 'subflowCall', label, subflowId: parseInt(config.subflowId) || 0, params, storeAs: String(config.storeAs || 'subflow'),
-        timeoutSeconds: Math.min(Math.max(1, parseInt(config.timeoutSeconds) || SUBFLOW_DEFAULT_TIMEOUT_SECONDS), SUBFLOW_MAX_TIMEOUT_SECONDS),
+        nodeType: 'subflowCall', label, subflowId: Number.parseInt(config.subflowId) || 0, params, storeAs: String(config.storeAs || 'subflow'),
+        timeoutSeconds: Math.min(Math.max(1, Number.parseInt(config.timeoutSeconds) || SUBFLOW_DEFAULT_TIMEOUT_SECONDS), SUBFLOW_MAX_TIMEOUT_SECONDS),
       };
     } else if (nodeType === 'loop') {
       type = 'loop';
-      const maxIterations = config.maxIterations ? parseInt(config.maxIterations, 10) : undefined;
+      const maxIterations = config.maxIterations ? Number.parseInt(config.maxIterations, 10) : undefined;
       data = { nodeType: 'loop', label, arrayVariable: config.arrayVariable || '', itemVariable: config.itemVariable || 'item', maxIterations: maxIterations && maxIterations > 0 ? maxIterations : undefined };
     } else {
       // Pass through unknown types
@@ -296,7 +296,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
     }
 
     // Retry (RetrySetting): only on single-step actions, 2..RETRY_MAX_ATTEMPTS; 1 or anything else means none.
-    const attempts = Math.min(parseInt(config.retryAttempts) || 1, RETRY_MAX_ATTEMPTS);
+    const attempts = Math.min(Number.parseInt(config.retryAttempts) || 1, RETRY_MAX_ATTEMPTS);
     if (RETRY_EDITOR_TYPES.includes(nodeType) && attempts > 1) data.retryAttempts = attempts;
 
     return { id: n.id, type, position, data } as FlowNode;

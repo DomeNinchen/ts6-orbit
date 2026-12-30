@@ -26,8 +26,8 @@ function scope(req: Request) {
     pool: req.app.locals.connectionPool as ConnectionPool,
     ranks: req.app.locals.rankSystem as RankSystemService,
     botEngine: req.app.locals.botEngine as BotEngine | undefined,
-    serverConfigId: parseInt(String(req.params.configId)),
-    sid: parseInt(String(req.params.sid)),
+    serverConfigId: Number.parseInt(String(req.params.configId)),
+    sid: Number.parseInt(String(req.params.sid)),
   };
 }
 
@@ -202,8 +202,8 @@ const cldbidOf = (req: Request) => {
 rankSystemRoutes.get('/members', requirePermission('ranks.manage'), async (req: Request, res: Response, next) => {
   try {
     const { prisma, serverConfigId, sid } = scope(req);
-    const pageSize = Math.min(RANK_MEMBERS_PAGE_MAX, Math.max(1, parseInt(String(req.query.pageSize ?? '50')) || 50));
-    const page = Math.max(0, parseInt(String(req.query.page ?? '0')) || 0);
+    const pageSize = Math.min(RANK_MEMBERS_PAGE_MAX, Math.max(1, Number.parseInt(String(req.query.pageSize ?? '50')) || 50));
+    const page = Math.max(0, Number.parseInt(String(req.query.page ?? '0')) || 0);
     const search = String(req.query.search ?? '').trim().slice(0, 100);
     const where: any = { serverConfigId, sid, excluded: false };
     if (search) {

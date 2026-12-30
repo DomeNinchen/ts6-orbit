@@ -960,7 +960,7 @@ export class Ts3Client extends EventEmitter {
       case "notifyclientleftview":
         if (
           parsed.params.clid &&
-          parseInt(parsed.params.clid) === this.clientId
+          Number.parseInt(parsed.params.clid) === this.clientId
         ) {
           this.cleanup();
         }
@@ -976,7 +976,7 @@ export class Ts3Client extends EventEmitter {
         // Only a refused clientinit is fatal: reject the connect promise and disconnect.
         // Once connected, an error (e.g. 2568 for a message the bot may not send)
         // ends just that one command, never the connection (#543).
-        const errId = parseInt(parsed.params.id || "0");
+        const errId = Number.parseInt(parsed.params.id || "0");
         if (this.state !== "connected" && errId !== 0) {
           const errMsg = parsed.params.msg || "unknown error";
           // 3329 "banned" covers real bans and the flood protection; extra_msg is what tells them apart
@@ -1137,7 +1137,7 @@ export class Ts3Client extends EventEmitter {
 
   private handleInitServer(params: Record<string, string>): void {
     if (this.state === "connected") return; // sent again because our ACK came too late
-    this.clientId = parseInt(params.aclid) || 0;
+    this.clientId = Number.parseInt(params.aclid) || 0;
     this.emit("debug", `Connected! ClientId=${this.clientId}`);
 
     // Stopped while the server was letting it in: leave, or the session stays behind and blocks the next one
@@ -1165,7 +1165,7 @@ export class Ts3Client extends EventEmitter {
     // Each channellist message may contain one or multiple channel entries (pipe-separated)
     const entries = parsed.groups ?? [parsed.params];
     for (const entry of entries) {
-      const cid = parseInt(entry.cid);
+      const cid = Number.parseInt(entry.cid);
       const name = entry.channel_name;
       if (cid && name) {
         this.channelMap.set(name, cid);
@@ -1183,8 +1183,8 @@ export class Ts3Client extends EventEmitter {
 
     // Support both channel ID (numeric) and channel name
     let cid: number | undefined;
-    const asNum = parseInt(target);
-    if (!isNaN(asNum) && String(asNum) === target) {
+    const asNum = Number.parseInt(target);
+    if (!Number.isNaN(asNum) && String(asNum) === target) {
       // Numeric value → treat as channel ID directly
       cid = asNum;
     } else {

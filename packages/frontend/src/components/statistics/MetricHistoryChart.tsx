@@ -373,7 +373,7 @@ const QUALITY_COLOR = {
   ping: 'hsl(var(--chart-4))',
 };
 
-const formatPercent = (value: number) => `${parseFloat(value.toFixed(2))} %`;
+const formatPercent = (value: number) => `${Number.parseFloat(value.toFixed(2))} %`;
 
 function QualityChart({ data, tz }: { data: QualityHistoryResponse; tz: HistoryTimeZone }) {
   const { t, i18n } = useTranslation();
@@ -431,7 +431,7 @@ function QualityChart({ data, tz }: { data: QualityHistoryResponse; tz: HistoryT
               type="number"
               domain={[0, lossScale.max]}
               ticks={lossScale.ticks}
-              tickFormatter={(v: number) => `${parseFloat(v.toFixed(2))} %`}
+              tickFormatter={(v: number) => `${Number.parseFloat(v.toFixed(2))} %`}
               tick={AXIS_TICK}
               axisLine={false}
               tickLine={false}

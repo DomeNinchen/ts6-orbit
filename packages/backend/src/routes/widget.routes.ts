@@ -109,7 +109,7 @@ function settingsOf(body: any): Record<string, unknown> {
 const pathTaken = (err: any) => err?.code === 'P2002' ? new AppError(409, 'This path is already used by another widget', undefined, 'PUBLIC_PATH_TAKEN') : err;
 
 async function findWidget(req: Request) {
-  const id = parseInt(String(req.params.id));
+  const id = Number.parseInt(String(req.params.id));
   const existing = Number.isInteger(id) ? await req.app.locals.prisma.widget.findUnique({ where: { id } }) : null;
   if (!existing) throw new AppError(404, 'Widget not found');
   await assertAccess(req, existing.serverConfigId, existing.virtualServerId);

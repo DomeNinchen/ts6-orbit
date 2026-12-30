@@ -45,7 +45,7 @@ export default function ServerLogs() {
   const [addLevel, setAddLevel] = useState('4');
   const [addMsg, setAddMsg] = useState('');
 
-  const linesNum = parseInt(lines);
+  const linesNum = Number.parseInt(lines);
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['logs', c, s, lines, instance, beginPos],
     queryFn: () => logsApi.get(c!, s!, { lines: linesNum, beginPos, instance }),
@@ -53,7 +53,7 @@ export default function ServerLogs() {
   });
 
   const addEntry = useMutation({
-    mutationFn: () => logsApi.add(c!, s!, parseInt(addLevel), addMsg.trim()),
+    mutationFn: () => logsApi.add(c!, s!, Number.parseInt(addLevel), addMsg.trim()),
     onSuccess: () => {
       toast.success(t('pages.serverLogs.entryAdded'));
       setShowAddEntry(false);

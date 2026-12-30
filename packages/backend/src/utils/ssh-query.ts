@@ -54,8 +54,8 @@ export function sshExecute(
 ): Promise<Record<string, string>[]> {
   return sshExecuteFor(
     req.app,
-    parseInt(String(req.params.configId)),
-    parseInt(String(req.params.sid)),
+    Number.parseInt(String(req.params.configId)),
+    Number.parseInt(String(req.params.sid)),
     command,
     params,
   );

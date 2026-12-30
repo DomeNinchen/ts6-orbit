@@ -49,8 +49,8 @@ musicBotRoutes.use(requirePermission('music.manage'));
 musicBotRoutes.param('id', async (req: Request, res: Response, next, idParam) => {
   try {
     if (req.user!.role === 'admin') return next();
-    const id = parseInt(idParam);
-    if (isNaN(id)) return next(new AppError(400, 'Invalid bot id'));
+    const id = Number.parseInt(idParam);
+    if (Number.isNaN(id)) return next(new AppError(400, 'Invalid bot id'));
     const prisma = req.app.locals.prisma;
     const bot = await prisma.musicBot.findUnique({ where: { id }, select: { serverConfigId: true, voicePort: true } });
     if (!bot) return next(new AppError(404, 'Music bot not found'));
@@ -292,7 +292,7 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const dbBot = await prisma.musicBot.findUnique({
       where: { id },
       include: { serverConfig: { select: { id: true, name: true, host: true } } },
@@ -333,7 +333,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
     if (clientPlatform != null && !CLIENT_PLATFORMS.includes(clientPlatform)) throw new AppError(400, `clientPlatform must be one of: ${CLIENT_PLATFORMS.join(", ")}`);
     // The ':id' check above cannot cover a bot that does not exist yet
     if (req.user!.role !== 'admin') {
-      const target = { serverConfigId: parseInt(serverConfigId), voicePort: voicePort != null ? parseInt(voicePort) : 9987 }; // 9987: the schema default
+      const target = { serverConfigId: Number.parseInt(serverConfigId), voicePort: voicePort != null ? Number.parseInt(voicePort) : 9987 }; // 9987: the schema default
       if (!(await mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, target))) {
         throw new AppError(403, 'No access to this server');
       }
@@ -341,18 +341,18 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
 
     const result = await manager.createBot({
       name,
-      serverConfigId: parseInt(serverConfigId),
+      serverConfigId: Number.parseInt(serverConfigId),
       nickname,
       serverPassword,
       defaultChannel,
       channelPassword,
-      voicePort: voicePort != null ? parseInt(voicePort) : undefined,
-      volume: volume != null ? parseInt(volume) : undefined,
+      voicePort: voicePort != null ? Number.parseInt(voicePort) : undefined,
+      volume: volume != null ? Number.parseInt(volume) : undefined,
       autoStart: autoStart ?? false,
       descriptionTemplate: descriptionTemplate || undefined,
       autoplayMode: autoplayMode || undefined,
-      autoplaySongId: autoplaySongId != null ? parseInt(autoplaySongId) : undefined,
-      autoplayRadioStationId: autoplayRadioStationId != null ? parseInt(autoplayRadioStationId) : undefined,
+      autoplaySongId: autoplaySongId != null ? Number.parseInt(autoplaySongId) : undefined,
+      autoplayRadioStationId: autoplayRadioStationId != null ? Number.parseInt(autoplayRadioStationId) : undefined,
       idlePauseMinutes: idlePauseMinutes ?? undefined,
       voteSkipEnabled: voteSkipEnabled ?? undefined,
       voteSkipPercent: voteSkipPercent ?? undefined,
@@ -381,7 +381,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const src = await prisma.musicBot.findUnique({ where: { id: parseInt(req.params.id as string) } });
+    const src = await prisma.musicBot.findUnique({ where: { id: Number.parseInt(req.params.id as string) } });
     if (!src) throw new AppError(404, 'Music bot not found');
     const { name, serverConfigId = src.serverConfigId, voicePort = src.voicePort } = req.body ?? {};
     if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
@@ -417,7 +417,7 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, keepReconnecting, normalizeLoudness, loudnessTargetLufs, clientPlatform, requestLimitCount, requestLimitMinutes, requestQueueMax, requestExemptGroups } = req.body;
     // The dialog always sends it: an old name it did not change must not block the other settings
     if (nickname != null && nickname !== manager.getBot(id)?.currentConfig.nickname) requireNickname(nickname);
@@ -431,7 +431,7 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     if (voicePort != null && req.user!.role !== 'admin') {
       // A new port can put the bot on another virtual server; the grant must cover that one too.
       const current = await prisma.musicBot.findUnique({ where: { id }, select: { serverConfigId: true } });
-      if (!current || !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, { serverConfigId: current.serverConfigId, voicePort: parseInt(voicePort) }))) {
+      if (!current || !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, { serverConfigId: current.serverConfigId, voicePort: Number.parseInt(voicePort) }))) {
         throw new AppError(403, 'No access to this virtual server');
       }
     }
@@ -444,8 +444,8 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
         ...(serverPassword !== undefined && { serverPassword }),
         ...(defaultChannel !== undefined && { defaultChannel }),
         ...(channelPassword !== undefined && { channelPassword }),
-        ...(voicePort != null && { voicePort: parseInt(voicePort) }),
-        ...(volume != null && { volume: parseInt(volume) }),
+        ...(voicePort != null && { voicePort: Number.parseInt(voicePort) }),
+        ...(volume != null && { volume: Number.parseInt(volume) }),
         ...(autoStart != null && { autoStart }),
         ...(idlePauseMinutes != null && { idlePauseMinutes }),
         ...(voteSkipEnabled != null && { voteSkipEnabled }),
@@ -467,8 +467,8 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
         // theirs instead of leaving a stale reference behind.
         ...(autoplayMode != null && {
           autoplayMode,
-          autoplaySongId: autoplayMode === 'song' ? (autoplaySongId != null ? parseInt(autoplaySongId) : null) : null,
-          autoplayRadioStationId: autoplayMode === 'radio' ? (autoplayRadioStationId != null ? parseInt(autoplayRadioStationId) : null) : null,
+          autoplaySongId: autoplayMode === 'song' ? (autoplaySongId != null ? Number.parseInt(autoplaySongId) : null) : null,
+          autoplayRadioStationId: autoplayMode === 'radio' ? (autoplayRadioStationId != null ? Number.parseInt(autoplayRadioStationId) : null) : null,
         }),
       },
     });
@@ -482,8 +482,8 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
         ...(serverPassword !== undefined && { serverPassword: serverPassword || undefined }),
         ...(defaultChannel !== undefined && { defaultChannel: defaultChannel || undefined }),
         ...(channelPassword !== undefined && { channelPassword: channelPassword || undefined }),
-        ...(voicePort != null && { serverPort: parseInt(voicePort) }),
-        ...(volume != null && { volume: parseInt(volume) }),
+        ...(voicePort != null && { serverPort: Number.parseInt(voicePort) }),
+        ...(volume != null && { volume: Number.parseInt(volume) }),
         ...(idlePauseMinutes != null && { idlePauseMinutes }),
         ...(descriptionTemplate !== undefined && { descriptionTemplate: descriptionTemplate || undefined }),
         // Takes effect from the next track (or seek/resume), never in the middle of one
@@ -525,7 +525,7 @@ function identityRaiseError(err: unknown): unknown {
 musicBotRoutes.put('/:id/identity', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
     const identity = readIdentity(req.body?.identity);
     await manager.replaceIdentity(id, identity);
@@ -537,7 +537,7 @@ musicBotRoutes.put('/:id/identity', async (req: Request, res: Response, next) =>
 musicBotRoutes.get('/:id/identity/raise', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
     res.json(manager.getIdentityRaiseStatus(id));
   } catch (err) { next(err); }
@@ -547,7 +547,7 @@ musicBotRoutes.get('/:id/identity/raise', async (req: Request, res: Response, ne
 musicBotRoutes.post('/:id/identity/raise', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
     res.status(202).json(manager.startIdentityRaise(id, Number(req.body?.targetLevel)));
   } catch (err) { next(identityRaiseError(err)); }
@@ -557,7 +557,7 @@ musicBotRoutes.post('/:id/identity/raise', async (req: Request, res: Response, n
 musicBotRoutes.delete('/:id/identity/raise', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
     res.json(await manager.cancelIdentityRaise(id));
   } catch (err) { next(err); }
@@ -568,7 +568,7 @@ musicBotRoutes.post('/:id/avatar', avatarUpload.single('file'), async (req: Requ
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     if (!req.file) throw new AppError(400, 'file is required');
 
     const dbBot = await prisma.musicBot.findUnique({ where: { id } });
@@ -602,7 +602,7 @@ musicBotRoutes.post('/:id/avatar', avatarUpload.single('file'), async (req: Requ
 musicBotRoutes.get('/:id/avatar', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const dbBot = await prisma.musicBot.findUnique({ where: { id }, select: { avatarData: true, avatarMimeType: true } });
     if (!dbBot?.avatarData) throw new AppError(404, 'No avatar set');
     res.setHeader('Content-Type', dbBot.avatarMimeType || 'image/png');
@@ -615,7 +615,7 @@ musicBotRoutes.delete('/:id/avatar', async (req: Request, res: Response, next) =
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
 
     await prisma.musicBot.update({ where: { id }, data: { avatarData: null, avatarMimeType: null } });
 
@@ -630,7 +630,7 @@ musicBotRoutes.delete('/:id/avatar', async (req: Request, res: Response, next) =
 musicBotRoutes.delete('/:id', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     await manager.removeBot(id);
     res.json({ success: true });
   } catch (err) { next(err); }
@@ -693,7 +693,7 @@ function requireLoudness(enabled: unknown, target: unknown): void {
 // POST /:id/start — Start bot
 musicBotRoutes.post('/:id/start', async (req: Request, res: Response, next) => {
   const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-  const id = parseInt(req.params.id as string);
+  const id = Number.parseInt(req.params.id as string);
   try {
     await manager.startBot(id);
     res.json({ success: true });
@@ -704,7 +704,7 @@ musicBotRoutes.post('/:id/start', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/stop', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     await manager.stopBot(id);
     res.json({ success: true });
   } catch (err) { next(err); }
@@ -713,7 +713,7 @@ musicBotRoutes.post('/:id/stop', async (req: Request, res: Response, next) => {
 // POST /:id/restart — Restart bot
 musicBotRoutes.post('/:id/restart', async (req: Request, res: Response, next) => {
   const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-  const id = parseInt(req.params.id as string);
+  const id = Number.parseInt(req.params.id as string);
   try {
     if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
     await manager.restartBot(id);
@@ -728,7 +728,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { songId } = req.body;
     if (!songId) throw new AppError(400, 'songId is required');
 
@@ -738,7 +738,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
       throw botNotConnected();
     }
 
-    const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
+    const song = await prisma.song.findFirst({ where: { id: Number.parseInt(songId), ...onCallersServers(req) } });
     if (!song) throw new AppError(404, 'Song not found');
     (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(songFacts(song));
 
@@ -773,7 +773,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/play-url', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { url, mode = 'now' } = req.body;
     if (!url) throw new AppError(400, 'url is required');
     if (mode !== 'now' && mode !== 'queue') throw new AppError(400, "mode must be 'now' or 'queue'");
@@ -824,7 +824,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { stationId } = req.body;
     if (!stationId) throw new AppError(400, 'stationId is required');
 
@@ -834,7 +834,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
       throw botNotConnected();
     }
 
-    const station = await prisma.radioStation.findFirst({ where: { id: parseInt(stationId), ...onCallersServers(req) } });
+    const station = await prisma.radioStation.findFirst({ where: { id: Number.parseInt(stationId), ...onCallersServers(req) } });
     if (!station) throw new AppError(404, 'Radio station not found');
     (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(stationFacts(station));
 
@@ -856,7 +856,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
 musicBotRoutes.post('/:id/pause', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.pause();
     res.json({ success: true });
@@ -867,7 +867,7 @@ musicBotRoutes.post('/:id/pause', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/resume', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.resume();
     res.json({ success: true });
@@ -878,7 +878,7 @@ musicBotRoutes.post('/:id/resume', async (req: Request, res: Response, next) => 
 musicBotRoutes.post('/:id/stop-playback', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.stopAudio();
     res.json({ success: true });
@@ -889,7 +889,7 @@ musicBotRoutes.post('/:id/stop-playback', async (req: Request, res: Response, ne
 musicBotRoutes.post('/:id/skip', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.skip();
     res.json({ success: true });
@@ -900,7 +900,7 @@ musicBotRoutes.post('/:id/skip', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/:id/previous', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.previous();
     res.json({ success: true });
@@ -911,10 +911,10 @@ musicBotRoutes.post('/:id/previous', async (req: Request, res: Response, next) =
 musicBotRoutes.post('/:id/seek', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { seconds } = req.body;
-    bot.seek(parseFloat(seconds) || 0);
+    bot.seek(Number.parseFloat(seconds) || 0);
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -924,9 +924,9 @@ musicBotRoutes.post('/:id/volume', async (req: Request, res: Response, next) => 
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const { volume } = req.body;
-    const vol = Math.max(0, Math.min(100, parseInt(volume) || 50));
+    const vol = Math.max(0, Math.min(100, Number.parseInt(volume) || 50));
 
     const bot = manager.getBot(id);
     if (bot) bot.setVolume(vol);
@@ -940,7 +940,7 @@ musicBotRoutes.post('/:id/volume', async (req: Request, res: Response, next) => 
 musicBotRoutes.get('/:id/state', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const progress = bot.playbackProgress;
@@ -973,7 +973,7 @@ const LIVE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
 musicBotRoutes.get('/:id/live-thumbnail', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const url = bot.liveThumbnailUrl(req.query.kind === 'video' ? 'video' : 'audio');
     if (!url) throw new AppError(404, 'No live preview picture');
@@ -1000,7 +1000,7 @@ musicBotRoutes.get('/:id/live-thumbnail', async (req: Request, res: Response, ne
 musicBotRoutes.get('/:id/queue', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     res.json({
       items: bot.queue.getAll(),
@@ -1016,11 +1016,11 @@ musicBotRoutes.post('/:id/queue', async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const { songId } = req.body;
-    const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
+    const song = await prisma.song.findFirst({ where: { id: Number.parseInt(songId), ...onCallersServers(req) } });
     if (!song) throw new AppError(404, 'Song not found');
     (await loadBlocklist(prisma, bot.currentConfig.serverConfigId)).check(songFacts(song));
 
@@ -1054,12 +1054,12 @@ musicBotRoutes.post('/:id/queue/playlist', async (req: Request, res: Response, n
   try {
     const prisma = req.app.locals.prisma;
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const { playlistId, clearFirst } = req.body;
     const playlist = await prisma.playlist.findUnique({
-      where: { id: parseInt(playlistId) },
+      where: { id: Number.parseInt(playlistId) },
       // A playlist can hold songs of any server; a non-admin gets only those of their own servers
       include: { songs: { where: { song: onCallersServers(req) }, include: { song: true }, orderBy: { position: 'asc' } } },
     });
@@ -1099,11 +1099,11 @@ musicBotRoutes.post('/:id/queue/playlist', async (req: Request, res: Response, n
 musicBotRoutes.delete('/:id/queue/:index', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     // By position, not id: the same song can be queued twice
-    bot.queue.removeAt(parseInt(req.params.index as string));
+    bot.queue.removeAt(Number.parseInt(req.params.index as string));
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -1112,7 +1112,7 @@ musicBotRoutes.delete('/:id/queue/:index', async (req: Request, res: Response, n
 musicBotRoutes.delete('/:id/queue', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.queue.clear();
     res.json({ success: true });
@@ -1123,7 +1123,7 @@ musicBotRoutes.delete('/:id/queue', async (req: Request, res: Response, next) =>
 musicBotRoutes.post('/:id/queue/shuffle', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     bot.queue.setShuffle(req.body.enabled ?? true);
     res.json({ success: true, shuffle: bot.queue.shuffle });
@@ -1134,7 +1134,7 @@ musicBotRoutes.post('/:id/queue/shuffle', async (req: Request, res: Response, ne
 musicBotRoutes.post('/:id/queue/repeat', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const mode = req.body.mode ?? 'off';
     // No 'queue' mode: played tracks leave the queue, so there is nothing to loop over
@@ -1149,10 +1149,10 @@ musicBotRoutes.post('/:id/queue/repeat', async (req: Request, res: Response, nex
 musicBotRoutes.post('/:id/queue/:index/play', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
-    const index = parseInt(req.params.index as string);
+    const index = Number.parseInt(req.params.index as string);
     const item = bot.queue.playNow(index);
     if (!item) throw new AppError(400, 'Invalid queue index');
 
@@ -1169,7 +1169,7 @@ musicBotRoutes.post('/:id/queue/:index/play', async (req: Request, res: Response
 musicBotRoutes.put('/:id/queue/move', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
 
     const { from, to } = req.body;
@@ -1189,7 +1189,7 @@ const allowedVideo = async (req: Request, bot: VoiceBot, source: unknown) =>
 musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { source, preset, framerate, bitrate, volume } = req.body;
     if (!source) throw new AppError(400, 'source is required');
@@ -1217,7 +1217,7 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
 musicBotRoutes.post('/:id/stream/stop', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     await bot.stopVideoStream();
     res.json({ success: true });
@@ -1228,7 +1228,7 @@ musicBotRoutes.post('/:id/stream/stop', async (req: Request, res: Response, next
 musicBotRoutes.post('/:id/stream/source', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { source } = req.body;
     if (!source) throw new AppError(400, 'source is required');
@@ -1241,7 +1241,7 @@ musicBotRoutes.post('/:id/stream/source', async (req: Request, res: Response, ne
 musicBotRoutes.get('/:id/stream/queue', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     res.json({ nowPlaying: bot.videoNowPlaying, queue: bot.videoQueue });
   } catch (err) { next(err); }
@@ -1251,7 +1251,7 @@ musicBotRoutes.get('/:id/stream/queue', async (req: Request, res: Response, next
 musicBotRoutes.post('/:id/stream/queue', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (!bot.videoStreaming) throw new AppError(409, 'No active video stream to queue behind');
     const { source, title } = req.body;
@@ -1265,7 +1265,7 @@ musicBotRoutes.post('/:id/stream/queue', async (req: Request, res: Response, nex
 musicBotRoutes.delete('/:id/stream/queue/:itemId', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (!bot.removeFromVideoQueue(req.params.itemId as string)) {
       throw new AppError(404, 'Queue entry not found');
@@ -1278,7 +1278,7 @@ musicBotRoutes.delete('/:id/stream/queue/:itemId', async (req: Request, res: Res
 musicBotRoutes.post('/:id/stream/skip', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (!bot.videoStreaming) throw new AppError(409, 'No active video stream');
     const next_ = await bot.skipVideo();
@@ -1290,7 +1290,7 @@ musicBotRoutes.post('/:id/stream/skip', async (req: Request, res: Response, next
 musicBotRoutes.get('/:id/stream/status', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     res.json(bot.videoStreamStatus);
   } catch (err) { next(err); }
@@ -1300,9 +1300,9 @@ musicBotRoutes.get('/:id/stream/status', async (req: Request, res: Response, nex
 musicBotRoutes.delete('/:id/stream/viewer/:clid', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
-    await bot.kickVideoViewer(parseInt(req.params.clid as string));
+    await bot.kickVideoViewer(Number.parseInt(req.params.clid as string));
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -1311,7 +1311,7 @@ musicBotRoutes.delete('/:id/stream/viewer/:clid', async (req: Request, res: Resp
 musicBotRoutes.post('/:id/stream/webrtc/offer', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const offer = await bot.getWebRtcOffer();
     if (!offer) throw new AppError(400, 'No active video stream');
@@ -1323,7 +1323,7 @@ musicBotRoutes.post('/:id/stream/webrtc/offer', async (req: Request, res: Respon
 musicBotRoutes.post('/:id/stream/webrtc/answer', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { sdp } = req.body;
     if (!sdp) throw new AppError(400, 'sdp is required');
@@ -1336,7 +1336,7 @@ musicBotRoutes.post('/:id/stream/webrtc/answer', async (req: Request, res: Respo
 musicBotRoutes.post('/:id/stream/webrtc/ice', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const bot = manager.getBot(parseInt(req.params.id as string));
+    const bot = manager.getBot(Number.parseInt(req.params.id as string));
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { candidate, sdpMid, sdpMLineIndex } = req.body;
     await bot.addWebRtcIceCandidate(candidate, sdpMid, sdpMLineIndex ?? 0);
@@ -1347,7 +1347,7 @@ musicBotRoutes.post('/:id/stream/webrtc/ice', async (req: Request, res: Response
 // GET /:id/player-widget-token — Get the public player widget token for this bot
 musicBotRoutes.get('/:id/player-widget-token', async (req: Request, res: Response, next) => {
   try {
-    const id = parseInt(req.params.id as string);
+    const id = Number.parseInt(req.params.id as string);
     const token = playerWidgetToken(id);
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     res.json({

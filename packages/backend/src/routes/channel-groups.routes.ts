@@ -7,9 +7,9 @@ export const channelGroupRoutes: Router = Router({ mergeParams: true });
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
-  return pool.getClient(parseInt(String(req.params.configId)));
+  return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
-const getSid = (req: Request) => parseInt(String(req.params.sid));
+const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
 
 // Channel groups (their members and permissions) are only used by admin pages
 // in the UI (Channel Groups, Tokens, Client Database, Advanced Settings), so the

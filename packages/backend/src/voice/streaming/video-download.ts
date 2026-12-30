@@ -130,7 +130,7 @@ function getVideoDurationSec(filePath: string): Promise<number | null> {
     let stdout = '';
     proc.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
     proc.on('close', (code) => {
-      const seconds = code === 0 ? parseFloat(stdout.trim()) : NaN;
+      const seconds = code === 0 ? Number.parseFloat(stdout.trim()) : Number.NaN;
       resolve(Number.isFinite(seconds) && seconds > 0 ? seconds : null);
     });
     proc.on('error', () => resolve(null));

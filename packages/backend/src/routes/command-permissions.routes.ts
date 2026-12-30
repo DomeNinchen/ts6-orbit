@@ -7,7 +7,7 @@ import { requireRole, requirePermission } from '../middleware/rbac.js';
 export const commandPermissionRoutes: Router = Router({ mergeParams: true });
 
 const getPrisma = (req: Request) => req.app.locals.prisma;
-const getConfigId = (req: Request) => parseInt(String(req.params.configId));
+const getConfigId = (req: Request) => Number.parseInt(String(req.params.configId));
 
 // Only the Music Bots page (its Permissions tab) reads this, and that page is
 // open to admins, bot operators and music operators - not to viewers.

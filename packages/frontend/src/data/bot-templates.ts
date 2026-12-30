@@ -1395,7 +1395,7 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
         const act = cfg.action === 'kick'
           ? makeNode(nAct, 'action_webquery', 'Kick', { command: 'clientkick', params: { clid, reasonid: '5', reasonmsg: message } }, 1500, y + 160)
           : cfg.action === 'ban'
-            ? makeNode(nAct, 'action_webquery', 'Ban', { command: 'banclient', params: { clid, time: String((parseInt(cfg.banMinutes) || 10) * 60), banreason: message } }, 1500, y + 160)
+            ? makeNode(nAct, 'action_webquery', 'Ban', { command: 'banclient', params: { clid, time: String((Number.parseInt(cfg.banMinutes) || 10) * 60), banreason: message } }, 1500, y + 160)
             : makeNode(nAct, 'action_webquery', 'Warn', { command: 'clientpoke', params: { clid, msg: message } }, 1500, y + 160);
         nodes.push(act);
         edges.push(makeEdge(eid(), nT, nF), makeEdge(eid(), nF, nRl, 'true', 'in'), makeEdge(eid(), nRl, nInfo, 'false', 'in'),

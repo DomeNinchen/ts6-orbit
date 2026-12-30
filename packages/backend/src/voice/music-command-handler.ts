@@ -180,7 +180,7 @@ export class MusicCommandHandler {
     // straight from `args`, so strip the wrapper once instead of at each
     // call site.
     const args = rawArgs.replace(/\[URL\](.*?)\[\/URL\]/gi, '$1');
-    const userClid = parseInt(data.invokerid || '0');
+    const userClid = Number.parseInt(data.invokerid || '0');
     if (!userClid) return;
 
     // Ignore messages from ourselves (the bot)
@@ -337,8 +337,8 @@ export class MusicCommandHandler {
     }
 
     // Argument — play station by ID
-    const stationId = parseInt(args);
-    if (isNaN(stationId)) {
+    const stationId = Number.parseInt(args);
+    if (Number.isNaN(stationId)) {
       this.reply(bot, userClid, 'Usage: !radio <id> — Use !radio to list stations.');
       return;
     }
@@ -469,8 +469,8 @@ export class MusicCommandHandler {
 
     // !queue remove <index>
     if (args.toLowerCase().startsWith('remove ')) {
-      const idx = parseInt(args.substring(7).trim()) - 1; // 1-based to 0-based
-      const removed = isNaN(idx) ? null : bot.queue.removeAt(idx);
+      const idx = Number.parseInt(args.substring(7).trim()) - 1; // 1-based to 0-based
+      const removed = Number.isNaN(idx) ? null : bot.queue.removeAt(idx);
       if (!removed) {
         this.reply(bot, userClid, `Invalid index. Queue has ${bot.queue.length} tracks.`);
         return;
@@ -481,7 +481,7 @@ export class MusicCommandHandler {
 
     // !queue play <index>
     if (args.toLowerCase().startsWith('play ')) {
-      const idx = parseInt(args.substring(5).trim()) - 1; // 1-based to 0-based
+      const idx = Number.parseInt(args.substring(5).trim()) - 1; // 1-based to 0-based
       const item = bot.queue.playNow(idx);
       if (!item) {
         this.reply(bot, userClid, `Invalid index. Queue has ${bot.queue.length} tracks.`);
@@ -699,8 +699,8 @@ export class MusicCommandHandler {
       return;
     }
 
-    const vol = parseInt(args);
-    if (isNaN(vol) || vol < 0 || vol > 100) {
+    const vol = Number.parseInt(args);
+    if (Number.isNaN(vol) || vol < 0 || vol > 100) {
       this.reply(bot, userClid, 'Usage: !vol <0-100>');
       return;
     }
