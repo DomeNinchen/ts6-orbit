@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { Card, CardContent } from '@/components/ui/card';
 
-/** The statistics page with all servers: a frame with the server's name around what it shows for each. */
-export function ServerFrames<T extends OverviewPanel>({ servers, children }: { servers: T[] | undefined; children: (server: T) => ReactNode }) {
+/** The statistics page with all servers and the system page: a frame with the server's name around what they show for each. `to` is where the name leads. */
+export function ServerFrames<T extends OverviewPanel>({ servers, to, children }: { servers: T[] | undefined; to?: string; children: (server: T) => ReactNode }) {
   const { t } = useTranslation();
   const { data: connections, error } = useServers();
   if (!servers) return <PageLoader />;
@@ -21,7 +21,7 @@ export function ServerFrames<T extends OverviewPanel>({ servers, children }: { s
       {servers.map((server) => (
         <Card key={`${server.configId}:${server.sid}`}>
           <CardContent className="space-y-4 p-4 sm:p-5 lounge:px-0 lounge:pb-0 lounge:pt-4">
-            <ServerHeading server={server} />
+            <ServerHeading server={server} to={to} />
             {children(server)}
           </CardContent>
         </Card>

@@ -112,7 +112,7 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
 
   const all = connection !== undefined;
   const heading = all && (
-    <div className="min-w-0"><ServerHeading server={{ configId, connection, sid: selectedConfigId === configId ? selectedSid : null, name: connection, state: 'unknown', stats: null }} /></div>
+    <div className="min-w-0"><ServerHeading server={{ configId, connection, sid: selectedConfigId === configId ? selectedSid : null, port: null, name: connection, state: 'unknown', stats: null }} /></div>
   );
   // On its own a connection without WebQuery never gets here (WebQueryRoute).
   if (!hasWebQuery) return <>{heading}<p className="text-sm text-muted-foreground">{t('pages.settings.connections.noWebQueryHint')}</p></>;

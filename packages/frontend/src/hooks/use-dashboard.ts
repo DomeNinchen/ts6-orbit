@@ -65,13 +65,13 @@ export interface OverviewPanel extends Omit<OverviewServer, 'state'> {
  * The servers of every connection for the overview, those that are not running or not reachable last;
  * undefined until the connections are known. Every connection is asked on its own, so a slow one only
  * keeps its own panel waiting. A failed read is a result here, not an error: otherwise a panel would
- * go back to loading with every new attempt.
+ * go back to loading with every new attempt. With `only`, just that connection is asked.
  */
-export function useServersOverview(): OverviewPanel[] | undefined {
+export function useServersOverview(only?: number | null): OverviewPanel[] | undefined {
   const { data: servers, isPending } = useServers();
   const queryClient = useQueryClient();
   // Without WebQuery there are no figures: such a connection has no dashboard either.
-  const connections: { id: number; name: string }[] = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery);
+  const connections: { id: number; name: string }[] = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery && (!only || s.id === only));
   const answers = useQueries({
     queries: connections.map(({ id, name }) => {
       const queryKey = ['dashboard-overview', id];
@@ -86,7 +86,7 @@ export function useServersOverview(): OverviewPanel[] | undefined {
   if (isPending) return undefined;
   const rank = (p: OverviewPanel) => (p.stats ? 0 : p.state === 'loading' ? 1 : 2);
   return connections
-    .flatMap(({ id, name }, i): OverviewPanel[] => (answers[i].data ?? [{ sid: null, name, state: 'loading' as const, stats: null }])
+    .flatMap(({ id, name }, i): OverviewPanel[] => (answers[i].data ?? [{ sid: null, port: null, name, state: 'loading' as const, stats: null }])
       .map((server) => ({ ...server, configId: id, connection: name })))
     .sort((a, b) => rank(a) - rank(b));
 }
