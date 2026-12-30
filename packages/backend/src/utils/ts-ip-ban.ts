@@ -108,7 +108,7 @@ export class TsBanLookup {
           client.execute(sid, 'banlist'),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ASK_TIMEOUT_MS).unref?.()),
         ]));
-        const index = buildBanIndex(rows.map(toBan));
+        const index = buildBanIndex(rows.map((row) => toBan(row)));
         this.cache.set(key, { at: Date.now(), ttl: CACHE_MS, index });
         return index;
       } catch {

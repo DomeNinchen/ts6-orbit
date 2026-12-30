@@ -115,14 +115,14 @@ const row = (rank: number, id1: number, id2: number, permsid: string, v: Val): W
 
 /** One client's overview rows (read in channel `cid`) as they would be after the changes. */
 function rewrite(rows: WhatIfRow[], cldbid: number, who: WhatIfWho, cid: number | undefined, before: number[], after: number[],
-  input: WhatIfInput, cg: { now: number; then: number } | undefined): WhatIfRow[] {
+  input: WhatIfInput, cg: { now: number; planned: number } | undefined): WhatIfRow[] {
   const { changes, groupPerms } = input;
   const groupEdits = changes.filter(isKind('group-perm'));
   const clientEdits = changes.filter(isKind('client-perm')).filter((e) => e.who === who);
-  const cgEdits = cg ? changes.filter(isKind('channel-group-perm')).filter((e) => e.cgid === cg.then) : [];
+  const cgEdits = cg ? changes.filter(isKind('channel-group-perm')).filter((e) => e.cgid === cg.planned) : [];
   const chEdits = changes.filter(isKind('channel-perm')).filter((e) => e.cid === cid);
   const ccEdits = changes.filter(isKind('channel-client-perm')).filter((e) => e.who === who && e.cid === cid);
-  const cgSwitched = !!cg && cg.now !== cg.then;
+  const cgSwitched = !!cg && cg.now !== cg.planned;
 
   const out = rows.filter((r) => {
     if (r.rank === 1) return after.includes(r.id1) && !groupEdits.some((e) => e.sgid === r.id1 && e.permsid === r.permsid);
@@ -138,15 +138,15 @@ function rewrite(rows: WhatIfRow[], cldbid: number, who: WhatIfWho, cid: number 
     }
   }
   if (cgSwitched && cid !== undefined) {
-    for (const p of input.channels!.groupPerms[cg!.then] ?? []) {
-      if (!cgEdits.some((e) => e.permsid === p.permsid)) out.push(row(4, cid, cg!.then, p.permsid, p));
+    for (const p of input.channels!.groupPerms[cg!.planned] ?? []) {
+      if (!cgEdits.some((e) => e.permsid === p.permsid)) out.push(row(4, cid, cg!.planned, p.permsid, p));
     }
   }
   for (const e of groupEdits) if (e.value && after.includes(e.sgid)) out.push(row(1, e.sgid, 0, e.permsid, e.value));
   for (const e of clientEdits) if (e.value) out.push(row(2, cldbid, 0, e.permsid, e.value));
   if (cid !== undefined) {
     for (const e of chEdits) if (e.value) out.push(row(3, cid, 0, e.permsid, e.value));
-    for (const e of cgEdits) if (e.value) out.push(row(4, cid, cg!.then, e.permsid, e.value));
+    for (const e of cgEdits) if (e.value) out.push(row(4, cid, cg!.planned, e.permsid, e.value));
     for (const e of ccEdits) if (e.value) out.push(row(5, cid, cldbid, e.permsid, e.value));
   }
   return out.sort((a, b) => a.rank - b.rank || a.id1 - b.id1); // as TeamSpeak reports them: of equal values the first one counts
@@ -177,7 +177,7 @@ export function evaluateWhatIf(input: WhatIfInput): WhatIfResult {
   const cgThen = (who: WhatIfWho, cid: number) =>
     changes.filter(isKind('channel-group-member')).find((c) => c.who === who && c.cid === cid)?.cgid ?? cgNow(who, cid);
   const cgOf = (who: WhatIfWho, cid: number | undefined) =>
-    channels && cid !== undefined ? { now: cgNow(who, cid), then: cgThen(who, cid) } : undefined;
+    channels && cid !== undefined ? { now: cgNow(who, cid), planned: cgThen(who, cid) } : undefined;
 
   const cids = channels?.cids;
   const forActor = (rows: WhatIfRow[] | undefined, cid: number | undefined) =>
