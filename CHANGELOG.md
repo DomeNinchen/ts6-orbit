@@ -175,7 +175,7 @@ Versions at the end of the month: **backend 4.49.0 · frontend 4.57.1 · sidecar
 
 ### Bug Fixes
 
-- Fixed the links in the result of a clean-up or a deploy: they opened the server in the selector at the top instead of the one the result is about, so the backup just taken, or the new music bot, was missing there. They now switch to that server, and the snapshot comparison opens with that backup chosen. *frontend 4.57.1*
+- Fixed the links in the result of a clean-up or a deploy: they opened the server in the selector at the top instead of the one the result is about, so the backup just taken, or the new music bot, was missing there. They now switch to that server, and the snapshot comparison opens with that backup chosen. *frontend 4.57.1* [#780](https://github.com/DomeNinchen/ts6-orbit/pull/780)
 - Fixed bringing groups and channels back from a snapshot, or deploying a whole snapshot, while a template or a migration was still being put onto the same virtual server: both changed it at the same time. The second one is now refused with the reason. *backend 4.48.0, frontend 4.56.0* [#777](https://github.com/DomeNinchen/ts6-orbit/pull/777)
 - Fixed putting a template onto a virtual server that has other channels: a new first channel went to the very end and pulled the other channels of the template down there, which the check did not say. It now goes right above them. *backend 4.48.0* [#777](https://github.com/DomeNinchen/ts6-orbit/pull/777)
 - Fixed putting a template onto a virtual server a second time after one of its channels was moved under another one: TeamSpeak refused to set the order every time. The moved channel now stays where it is. *backend 4.48.0* [#777](https://github.com/DomeNinchen/ts6-orbit/pull/777)
