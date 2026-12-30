@@ -16,6 +16,8 @@ export interface DeployStep extends DeployJob {
 
 export const targetName = ({ connection, name }: ServerTarget) => `${connection} / ${name}`;
 export const errorCode = (error: any): unknown => error?.response?.data?.code;
+/** The manager itself refused it. Otherwise nobody knows whether it still works on it: no answer in time, or a proxy answered. */
+export const isRefused = (error: any): boolean => error?.response?.data?.error !== undefined || errorCode(error) !== undefined;
 export const isPackageChanged = (error: unknown) => errorCode(error) === 'PACKAGE_CHANGED';
 
 type Cleared = (result: ServerCleanupResult) => void;
@@ -41,10 +43,10 @@ export async function deployTo(api: Api, { target: { configId, sid }, request, c
   cleared(result);
   if (result.items.some((i) => i.status !== 'done')) throw refusal('CLEAR_INCOMPLETE');
   // The clean-up has just taken the backup of what was there.
-  return api.applyTemplate(configId, sid, { ...request, skipBackup: true });
+  return { ...await api.applyTemplate(configId, sid, { ...request, skipBackup: true }), backup: result.backup };
 }
 
-/** Cleared as it was asked for, and then the deploy failed: the server is worse off than before. */
+/** Cleared as it was asked for, and then the deploy failed. */
 export const isEmptied = ({ status, cleared }: Pick<DeployStep, 'status' | 'cleared'>): boolean => status === 'failed' && cleared?.dryRun === false && cleared.items.every((i) => i.status === 'done');
 
 /** Done only when TeamSpeak refused none of it: a group that came without some of its permissions is not. */

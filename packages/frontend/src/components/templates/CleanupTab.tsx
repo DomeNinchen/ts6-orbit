@@ -33,7 +33,7 @@ export function CleanupTab() {
 
   const list = useMutation({
     mutationFn: (at: ServerTarget) => serversApi.cleanup(at.configId, at.sid, { scopes, dryRun: true }),
-    onMutate: () => { setDone(null); run.reset(); },
+    onMutate: () => { setListed(null); setDone(null); run.reset(); },
     onSuccess: (result) => setListed({ of: question, plan: result }),
   });
   const run = useMutation({

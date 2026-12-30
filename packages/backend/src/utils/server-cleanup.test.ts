@@ -70,8 +70,8 @@ test('nothing is deleted when the server is another one after the backup, and no
   await assert.rejects(run(async () => { throw new AppError(507, 'Not enough space', '1 MB free'); }), { code: 'CLEANUP_BACKUP_FAILED', details: 'Not enough space: 1 MB free' });
   await assert.rejects(cleanUp(target, [...scopes], { hash, confirmName: 'Another' }, async () => assert.fail('no backup for a wrong name')), { code: 'CONFIRM_NAME' });
   assert.deepEqual(sent, []);
-  const { backup, items } = await run(async () => 'b');
-  assert.deepEqual([backup, sent[0], items.map((i) => `${i.action} ${i.name}`)], ['b', 'channeldelete 2', ['delete Area', 'clear Guest']]);
+  const { backup, items } = await run(async () => { channels[1].channel_name = 'Area 12:01'; return 'b'; });
+  assert.deepEqual([backup, sent[0], items.map((i) => `${i.action} ${i.name}`)], ['b', 'channeldelete 2', ['delete Area 12:01', 'clear Guest']], 'a flow may rename a channel meanwhile');
 });
 
 test('the group of a user with an API key or a query login stays, connected or not', async () => {

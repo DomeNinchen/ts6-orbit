@@ -2040,7 +2040,8 @@
           "full": "Groups and channels of the same name that are still there lose the permissions and settings they have.",
           "keepOpen": "Leave the page open until the deploy is over: otherwise a server can be cleared without anything being deployed to it.",
           "changed": "This package, or an entry of the library in it, was changed while the server was being cleared.",
-          "emptied": "This server was cleared, but the deploy to it failed. Check and deploy again, or bring back what was there from the backup."
+          "emptied": "This server was cleared, but the deploy to it failed. Check and deploy again, or bring back what was there from the backup.",
+          "unknown": "This server was cleared. Whether the deploy arrived is not known: look at the change log before you deploy again or bring something back from the backup."
         }
       },
       "cleanup": {
@@ -2120,7 +2121,7 @@
           "references_one": "{{count}} setting of the manager names something on this list and leads nowhere afterwards",
           "references_other": "{{count}} settings of the manager name something on this list and lead nowhere afterwards",
           "files": "The files in the deleted channels go with them, and no backup brings them back.",
-          "logins": "This connection may not read which users have a query login or an API key. Only groups of query logins that are connected now are kept.",
+          "logins": "This connection may not read all query logins and API keys. So the list may hold groups that a user of one of them has the permissions from.",
           "ready_one": "The list is ready: {{count}} entry.",
           "ready_other": "The list is ready: {{count}} entries."
         },
@@ -2141,7 +2142,7 @@
           "result": "Result for {{name}}",
           "stopped": "TeamSpeak stopped answering, so the clean-up ended early: {{reason}}",
           "backup": "Backup taken before: {{name}}. Groups and channels can be brought back from it here:",
-          "over": "Clean-up finished. Done: {{done}}, failed or not touched: {{left}}."
+          "over": "Clean-up ended. Done: {{done}}, failed or not touched: {{left}}."
         }
       }
     },
@@ -8815,8 +8816,8 @@
       "blockChannelInvalid": "This address names no channel. Use the @handle, the address with @handle or /channel/, or the exact channel name.",
       "blockUrlInvalid": "This is not a link that starts with http:// or https://.",
       "banCheckFailed": "The browser could not start the check of the ban rules. Reload the page.",
-      "cleanupName": "The typed name is not the name of this virtual server, so nothing was deleted. Please list again.",
-      "cleanupChanged": "Something changed on the virtual server since the list was made, so nothing was deleted. Please list again.",
+      "cleanupName": "The typed name is not the name of this virtual server, so nothing was deleted. Please list or check again.",
+      "cleanupChanged": "Something changed on the virtual server since the list was made, so nothing was deleted. Please list or check again.",
       "cleanupBackupFailed": "The backup before the clean-up failed, so nothing was deleted: {{detail}}"
     },
     "ts": {

@@ -8,7 +8,7 @@ import { changeValue } from '@/components/snapshot/ResetDialog';
 import { ResultView } from '@/components/snapshot/RestoreGroupsDialog';
 import { NameList, RightsView, Section } from '@/components/snapshot/TransferParts';
 import { BackupLine, CleanupList } from '@/components/templates/CleanupParts';
-import { isEmptied, isPackageChanged, shownStatus, targetName, type DeployStep } from '@/lib/deploy';
+import { isEmptied, isPackageChanged, isRefused, shownStatus, targetName, type DeployStep } from '@/lib/deploy';
 import { pathOf } from '@/lib/transfer-outcomes';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -48,7 +48,7 @@ export function DeploySteps({ steps, testId, children, failed }: {
             {status === 'failed' && (
               <div className="space-y-2" role="alert">
                 <p className="text-sm text-destructive break-words">{isEmptied(step) && isPackageChanged(error) ? t('pages.templates.deploy.clear.changed') : errorReason(error, t)}</p>
-                {isEmptied(step) && <p className="text-sm font-medium">{t('pages.templates.deploy.clear.emptied')}</p>}
+                {isEmptied(step) && <p className="text-sm font-medium">{t(isRefused(error) ? 'pages.templates.deploy.clear.emptied' : 'pages.templates.deploy.clear.unknown')}</p>}
                 {failed(step)}
               </div>
             )}

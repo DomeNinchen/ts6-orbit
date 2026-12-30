@@ -2040,7 +2040,8 @@
           "full": "Gleichnamige Gruppen und Channels, die dann noch da sind, verlieren ihre bisherigen Rechte und Einstellungen.",
           "keepOpen": "Lass die Seite offen, bis das Ausrollen fertig ist: Sonst kann ein Server geleert sein, ohne dass etwas auf ihn ausgerollt wurde.",
           "changed": "Dieses Paket oder ein Eintrag der Bibliothek darin wurde geändert, während der Server geleert wurde.",
-          "emptied": "Dieser Server wurde geleert, aber das Ausrollen darauf ist fehlgeschlagen. Prüfe und rolle noch einmal aus, oder hole aus der Sicherung zurück, was da war."
+          "emptied": "Dieser Server wurde geleert, aber das Ausrollen darauf ist fehlgeschlagen. Prüfe und rolle noch einmal aus, oder hole aus der Sicherung zurück, was da war.",
+          "unknown": "Dieser Server wurde geleert. Ob das Ausrollen angekommen ist, ist nicht bekannt: Sieh im Änderungsprotokoll nach, bevor du noch einmal ausrollst oder etwas aus der Sicherung zurückholst."
         }
       },
       "cleanup": {
@@ -2120,7 +2121,7 @@
           "references_one": "{{count}} Einstellung des Managers nennt etwas aus dieser Liste und führt danach ins Leere",
           "references_other": "{{count}} Einstellungen des Managers nennen etwas aus dieser Liste und führen danach ins Leere",
           "files": "Die Dateien in den gelöschten Channels gehen mit verloren, und keine Sicherung bringt sie zurück.",
-          "logins": "Diese Verbindung darf nicht lesen, welche Nutzer einen Query-Login oder API-Schlüssel haben. Verschont werden nur Gruppen von Query-Logins, die gerade verbunden sind.",
+          "logins": "Diese Verbindung darf nicht alle Query-Logins und API-Schlüssel lesen. Auf der Liste können darum Gruppen stehen, aus denen einer dieser Nutzer seine Rechte hat.",
           "ready_one": "Die Liste ist fertig: {{count}} Eintrag.",
           "ready_other": "Die Liste ist fertig: {{count}} Einträge."
         },
@@ -2141,7 +2142,7 @@
           "result": "Ergebnis für {{name}}",
           "stopped": "TeamSpeak hat nicht mehr geantwortet, darum endete das Aufräumen vorzeitig: {{reason}}",
           "backup": "Sicherung davor: {{name}}. Gruppen und Channels lassen sich daraus hier zurückholen:",
-          "over": "Aufräumen abgeschlossen. Fertig: {{done}}, fehlgeschlagen oder nicht angerührt: {{left}}."
+          "over": "Aufräumen beendet. Fertig: {{done}}, fehlgeschlagen oder nicht angerührt: {{left}}."
         }
       }
     },
@@ -8815,8 +8816,8 @@
       "blockChannelInvalid": "Diese Adresse nennt keinen Kanal. Nimm das @Handle, die Adresse mit @Handle oder /channel/ oder den genauen Kanalnamen.",
       "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt.",
       "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu.",
-      "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht. Bitte neu auflisten.",
-      "cleanupChanged": "Auf dem virtuellen Server hat sich seit der Liste etwas geändert, darum wurde nichts gelöscht. Bitte neu auflisten.",
+      "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht. Bitte neu auflisten oder prüfen.",
+      "cleanupChanged": "Auf dem virtuellen Server hat sich seit der Liste etwas geändert, darum wurde nichts gelöscht. Bitte neu auflisten oder prüfen.",
       "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht: {{detail}}"
     },
     "ts": {

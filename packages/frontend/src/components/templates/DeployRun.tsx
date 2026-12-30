@@ -139,13 +139,12 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => void deployAll()} confirmLabel={t(clearing.length ? 'pages.templates.deploy.clear.run' : 'pages.templates.deploy.run.confirm')}
         destructive={clearing.length > 0} confirmDisabled={!clearing.every((s) => isTypedName(typed[s.target.key] ?? '', s.cleared!.serverName))}
         title={t('pages.templates.deploy.run.confirmTitle', { count: ready.length })} description={t(clearing.length ? 'pages.templates.deploy.clear.confirm' : `pages.templates.deploy.run.${settings.mode}`)}>
-        <div className="max-h-60 space-y-2 overflow-y-auto p-1 text-sm" data-testid="deploy-confirm">
+        <div className="max-h-[45vh] space-y-2 overflow-y-auto p-1 text-sm" data-testid="deploy-confirm">
           <TargetNames steps={ready} />
           {clearing.length > 0 && (
             <>
               <FilesGone results={clearing.map((s) => s.cleared!)} />
               {settings.mode === 'full' && <p>{t('pages.templates.deploy.clear.full')}</p>}
-              <p>{t('pages.templates.deploy.clear.keepOpen')}</p>
             </>
           )}
           {clearing.map(({ target, cleared }) => (

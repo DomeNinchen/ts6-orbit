@@ -106,9 +106,9 @@ export async function planCleanup({ client, prisma, configId, sid, live }: Clean
   const goingBots = new Set(items.filter((i) => i.kind === 'musicBot').map((i) => `music-bot:${i.id}:defaultChannel`));
   const references = items.flatMap(({ kind, id, name, action }) => (kind === 'musicBot' || action === 'clear' ? []
     : referencesTo(refs, kind, [id]).filter((r) => !goingBots.has(r.key)).map((r) => ({ ...r, kind, name }))));
-  // With the permissions that would go, not only their number.
+  // With the permissions that would go, not only their number. Without the names of channels: bot flows rename those all the time (clock, animation).
   const permsOf = ({ kind, id, action }: ServerCleanupItem) => (kind === 'musicBot' || action === 'delete' ? [] : [...now[`${kind}s` as const].get(id)?.perms ?? []]);
-  const hash = crypto.createHash('sha256').update(JSON.stringify(items.map((i) => [i.kind, i.id, i.name, i.action, permsOf(i)]))).digest('hex').slice(0, 16);
+  const hash = crypto.createHash('sha256').update(JSON.stringify(items.map((i) => [i.kind, i.id, i.kind === 'channel' ? '' : i.name, i.action, permsOf(i)]))).digest('hex').slice(0, 16);
   const loginsUnknown = logins.unknown && items.some((i) => i.kind === 'serverGroup');
   return { dryRun: true, serverName: String(info.virtualserver_name), hash, items, kept, references, ...(loginsUnknown ? { loginsUnknown } : {}) };
 }

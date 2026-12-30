@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ServerCleanupResult, ServerTemplateApplyResult } from '@ts6/common';
-import { deployTo, errorCode, isEmptied, runJobs, shownStatus, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
+import { deployTo, errorCode, isEmptied, isRefused, runJobs, shownStatus, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
 
 const jobs = ['a', 'b', 'c'].map((key) => ({ target: { key }, request: {} }) as unknown as DeployJob);
 const refused = (code: string) => Object.assign(new Error(code), { response: { data: { code } } });
@@ -54,6 +54,10 @@ test('deployTo: a server is only cleared when the deploy would go through, and o
 test('isEmptied: only a server that was cleared completely and then got no deploy', () => {
   const of = (status: DeployStep['status'], dryRun: boolean, item: string) => isEmptied({ status, cleared: { dryRun, items: [{ status: item }] } as ServerCleanupResult });
   assert.deepEqual([of('failed', false, 'done'), of('done', false, 'done'), of('failed', true, 'ready'), of('failed', false, 'failed'), isEmptied({ status: 'failed' })], [true, false, false, false, false]);
+});
+
+test('isRefused: a timeout or the answer of a proxy does not say that nothing happened', () => {
+  assert.deepEqual([refused('X'), { response: { data: { error: 'Internal server error' } } }, { code: 'ECONNABORTED' }, { response: { status: 504, data: '<html>' } }].map(isRefused), [true, true, false, false]);
 });
 
 test('shownStatus: a server whose group came without some of its permissions is not simply done', () => {

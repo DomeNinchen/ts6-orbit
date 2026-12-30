@@ -331,7 +331,7 @@ test('a server is cleaned up only after its name was typed, and only what was li
   await go.click();
   await expect(page.getByTestId('cleanup-result')).toContainText('Bravo leftovers');
   await expect(page.getByTestId('cleanup-result'), 'the focus goes to the result').toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Clean-up finished' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Clean-up ended' })).toBeVisible();
 
   const [info] = await bravo.ts.execute(SID, 'serverinfo');
   const left = await bravo.ts.execute(SID, 'servergrouplist');
