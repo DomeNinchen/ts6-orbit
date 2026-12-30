@@ -44,3 +44,21 @@ test('a long text of open braces is no work', async () => {
   assert.equal(await resolve(text, {}), text);
   assert.ok(performance.now() - t0 < 1000);
 });
+
+test('an expression compares and calculates, it defines nothing of its own', async () => {
+  const prisma = { botVariable: { findMany: async () => [{ name: 'n', value: '5', type: 'number' }] } };
+  const step: { conditionError?: string } = {};
+  const ctx = new ExecutionContext(prisma as any, 1, 1, 1, 1, 'event', { name: 'Bob', groups: '6,10' }, undefined, { step, placeholder: () => {}, vars: new Map() } as any);
+  const cases: [string, boolean][] = [
+    ['event.name == "Bob" and var.n >= 5', true],
+    ['event.name != "Bob" ? 1 : 0', false],
+    ['hasGroup(event.groups, "1") == 0 and hasGroup(event.groups, "10") == 1', true],
+    ['not (var.n * 2 > 10) or contains(event.name, "x")', true],
+    ['lower(event.name) in ["bob", "al"]', true],
+    ['var.n = 5', false],
+    ['x = 5', false],
+    ['f(x) = x + 1; f(2)', false],
+  ];
+  for (const [expression, expected] of cases) assert.equal(await ctx.evaluateCondition(expression), expected, expression);
+  assert.match(step.conditionError ?? '', /Unknown character "="/);
+});
