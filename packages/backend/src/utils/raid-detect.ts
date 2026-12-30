@@ -47,7 +47,7 @@ function v6Groups(ip: string): number[] | null {
   if (!net.isIPv6(ip)) return null;
   let text = ip.split('%')[0];
   // An embedded IPv4 tail (::ffff:1.2.3.4) becomes two groups.
-  const v4 = text.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  const v4 = text.match(/(?<!\d)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
   if (v4) {
     const [a, b, c, d] = v4.slice(1).map(Number);
     text = text.slice(0, -v4[0].length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;

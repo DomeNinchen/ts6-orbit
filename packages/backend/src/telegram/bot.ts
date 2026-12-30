@@ -44,7 +44,7 @@ const defaultSleep = (ms: number, signal: AbortSignal) => new Promise<void>((res
 
 /** "/start@MyBot CODE" -> { command: 'start', args: 'CODE' }; null for text that is no command. */
 export function parseCommand(text: string | undefined): { command: string; args: string } | null {
-  const m = text?.trim().match(/^\/([A-Za-z0-9_]{1,32})(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/);
+  const m = text?.trim().match(/^\/([A-Za-z0-9_]{1,32})(?:@[A-Za-z0-9_]+)?(?:\s([\s\S]*))?$/);
   return m ? { command: m[1].toLowerCase(), args: (m[2] ?? '').trim() } : null;
 }
 

@@ -114,7 +114,7 @@ function onlySecretRefs(value: string, rest: RegExp = /^\s*$/): boolean {
 }
 
 /** What may stand next to a vault reference in a kept header value: the scheme word of an Authorization header. */
-const HEADER_REF_REST = /^\s*(?:bearer|bot|basic|token)?\s*$/i;
+const HEADER_REF_REST = /^\s*(?:(?:bearer|bot|basic|token)\s*)?$/i;
 
 /** key=value pairs in a URL query or a form body whose key is secret-looking get an empty value. */
 function blankSecretPairs(text: string): string {
@@ -307,7 +307,7 @@ export function templateNodes(template: { flow: { nodes: FlowTemplateNode[] }; s
 }
 
 export function templateIdFromName(name: string): string {
-  const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+  const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
   return TEMPLATE_ID.test(slug) ? slug : 'flow';
 }
 

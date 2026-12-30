@@ -107,7 +107,7 @@ export function renameFlowSecrets<T>(flowData: T, map: Readonly<Record<string, s
 
 /** The host of an allowed-hosts entry, lower case ("https://", a path and a port are cut off), or null when it is none. */
 export function normalizeSecretHost(entry: string): string | null {
-  const h = entry.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/:?#].*$/, '').replace(/\.$/, '');
+  const h = entry.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/:?#].*/, '').replace(/\.$/, '');
   return /^(?=.{1,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(h) ? h : null;
 }
 

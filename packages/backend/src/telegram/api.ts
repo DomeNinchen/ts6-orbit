@@ -51,11 +51,8 @@ export interface TgUpdate {
 }
 
 export class TelegramApi {
-  private readonly base: string;
-
-  constructor(apiBaseUrl: string, private readonly token: string) {
-    this.base = apiBaseUrl.replace(/\/+$/, '');
-  }
+  /** `base` as normalizeApiBaseUrl() gives it, without a slash at the end. */
+  constructor(private readonly base: string, private readonly token: string) {}
 
   /** Calls a method with a JSON body; the result on ok=true, TelegramApiError otherwise. */
   async call<T>(method: string, params: Record<string, unknown> = {}, opts: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {

@@ -198,7 +198,7 @@ export async function sidecarStep(url: string | undefined): Promise<DiagnosisSte
   const started = Date.now();
   const took = () => Date.now() - started;
   try {
-    const res = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: AbortSignal.timeout(SIDECAR_TIMEOUT_MS) });
+    const res = await fetch(`${url.replace(/(?<!\/)\/+$/, '')}/health`, { signal: AbortSignal.timeout(SIDECAR_TIMEOUT_MS) });
     const body = res.ok ? (await res.json().catch(() => null)) as { status?: string } | null : null;
     if (body?.status === 'ok') return { id: 'sidecar', status: 'ok', cause: 'ok', durationMs: took() };
     return { id: 'sidecar', status: 'failed', cause: 'unexpected-response', detail: `HTTP ${res.status}`, durationMs: took() };
