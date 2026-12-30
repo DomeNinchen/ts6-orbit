@@ -364,6 +364,7 @@ authRoutes.put('/password', authMiddleware, async (req: Request, res: Response, 
     const prisma = req.app.locals.prisma;
     const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!user) throw new AppError(404, 'User not found');
+    if (!user.passwordHash) throw new AppError(400, 'This account signs in through single sign-on and has no password here');
 
     const valid = await bcrypt.compare(currentPassword, user.passwordHash);
     if (!valid) throw new AppError(401, 'Current password is incorrect');

@@ -264,13 +264,15 @@ export class FlowRunner {
     eventData: Record<string, string>,
     timezone?: string,
     rerun?: Rerun,
+    /** Called once the execution's row is written: from then on it cannot get lost any more. */
+    stored?: () => void,
   ): Promise<void> {
-    await this.track(flow.id, undefined, (run) => this.run(run, flow, triggerNodeId, triggerType, eventData, timezone, rerun));
+    await this.track(flow, undefined, (run) => this.run(run, flow, triggerNodeId, triggerType, eventData, timezone, rerun, stored));
   }
 
   /** Runs an execution's work: busy (`working`) and open to a cancel (`runs`) from before its row changes until it ends. */
-  private async track(flowId: number, executionId: number | undefined, work: (run: RunHandle) => Promise<void>): Promise<void> {
-    const run: RunHandle = { flowId, executionId, abort: new AbortController() };
+  private async track(flow: FlowInfo, executionId: number | undefined, work: (run: RunHandle) => Promise<void>): Promise<void> {
+    const run: RunHandle = { flowId: flow.id, flowName: flow.name, executionId, abort: new AbortController() };
     this.runs.add(run);
     this.working++;
     try {
@@ -351,7 +353,7 @@ export class FlowRunner {
    * backend was down well past the end of the Delay), it is interrupted instead.
    */
   async resume(flow: FlowInfo, row: WaitingExecution): Promise<void> {
-    await this.track(flow.id, row.id, async (run) => {
+    await this.track(flow, row.id, async (run) => {
       const late = Date.now() - (row.resumeAt?.getTime() ?? 0);
       let state: any;
       try { state = JSON.parse(row.state!); } catch { /* handled below */ }
@@ -377,6 +379,7 @@ export class FlowRunner {
     eventData: Record<string, string>,
     timezone?: string,
     rerun?: Rerun,
+    stored?: () => void,
   ): Promise<void> {
     const execution = await this.prisma.botExecution.create({
       data: {
@@ -388,6 +391,7 @@ export class FlowRunner {
         rerunOf: rerun?.of,
       },
     });
+    stored?.();
     run.executionId = execution.id;
     // The flow was switched off while the row was being written, too early for cancelFlow to find it.
     if (run.abort.signal.aborted) return void (await this.cancel(execution.id, run.abort.signal.reason.message));
@@ -539,7 +543,7 @@ export class FlowRunner {
     timezone?: string, forceBranches: ReadonlyMap<string, boolean | string> = new Map(),
   ): Promise<FlowTestReport> {
     const trace = new FlowTestTrace(forceBranches);
-    const ctx = this.contextFor({ flowId: flow.id, abort: new AbortController() }, flow, 0, triggerNodeId, triggerType, eventData, timezone, trace);
+    const ctx = this.contextFor({ flowId: flow.id, flowName: flow.name, abort: new AbortController() }, flow, 0, triggerNodeId, triggerType, eventData, timezone, trace);
     const report: FlowTestReport = { status: 'completed', triggerNodeId, triggerType, eventData, steps: trace.steps, variables: [], temp: [], reads: 0 };
     try {
       const triggerNode = flow.flowData.nodes.find((n) => n.id === triggerNodeId);
@@ -623,7 +627,7 @@ export class FlowRunner {
       if (count === 0) throw new ExecutionEnded('Cancelled before the approval was asked for');
       return tx.flowApproval.create({
         data: {
-          flowId: ctx.rootFlowId, executionId: ctx.executionId, nodeId: node.id, flowName: this.getFlow(ctx.rootFlowId)?.name ?? '',
+          flowId: ctx.rootFlowId, executionId: ctx.executionId, nodeId: node.id, flowName: ctx.run.flowName,
           triggeredBy: ctx.triggerType, context: JSON.stringify(context), approverRoles: data.approverRoles.trim(), expiresAt,
         },
       });
@@ -692,7 +696,7 @@ export class FlowRunner {
    * waitedMs is how long it waited, not counted against the time limit.
    */
   async continueAfterApproval(flow: FlowInfo, row: WaitingExecution, outcome: ApprovalOutcome, decidedBy: string, waitedMs: number): Promise<void> {
-    await this.track(flow.id, row.id, async (run) => {
+    await this.track(flow, row.id, async (run) => {
       let state: any;
       try { state = JSON.parse(row.state!); } catch { /* handled below */ }
       const nodeId = row.resumeNodeId;
@@ -1189,7 +1193,7 @@ export class FlowRunner {
   }
 
   private historyOrigin(ctx: ExecutionContext): ModerationOrigin {
-    return { serverConfigId: ctx.configId, sid: ctx.sid, source: 'flow', actor: this.getFlow(ctx.rootFlowId)?.name ?? `#${ctx.rootFlowId}` };
+    return { serverConfigId: ctx.configId, sid: ctx.sid, source: 'flow', actor: ctx.run.flowName };
   }
 
   private async executeKick(data: KickActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {

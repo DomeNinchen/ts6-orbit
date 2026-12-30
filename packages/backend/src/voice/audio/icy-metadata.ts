@@ -1,6 +1,6 @@
 import net from 'net';
 import tls from 'tls';
-import { isPrivateIP } from '../../utils/url-validator.js';
+import { isPrivateIP, publicOnlyLookup } from '../../utils/url-validator.js';
 
 /**
  * Fetch the current StreamTitle from an ICY/Shoutcast/Icecast radio stream.
@@ -42,7 +42,8 @@ interface IcyResult {
 function fetchIcySingle(streamUrl: string, timeoutMs: number): Promise<IcyResult> {
   return new Promise((resolve) => {
     let resolved = false;
-    const url = new URL(streamUrl);
+    const url = URL.parse(streamUrl);
+    if (!url || !['http:', 'https:'].includes(url.protocol)) return resolve({ title: null });
     const isHttps = url.protocol === 'https:';
     const host = url.hostname;
     const port = parseInt(url.port) || (isHttps ? 443 : 80);
@@ -57,18 +58,18 @@ function fetchIcySingle(streamUrl: string, timeoutMs: number): Promise<IcyResult
       `Connection: close\r\n` +
       `\r\n`;
 
-    // C4: Block private/reserved IPs
+    // C4: Block private/reserved IPs, on every hop: an address here, a name when it is looked up for the connection
     if (isPrivateIP(host)) {
       return resolve({ title: null });
     }
 
     let socket: net.Socket;
     if (isHttps) {
-      socket = tls.connect({ host, port }, () => {
+      socket = tls.connect({ host, port, lookup: publicOnlyLookup }, () => {
         socket.write(request);
       });
     } else {
-      socket = net.connect({ host, port }, () => {
+      socket = net.connect({ host, port, lookup: publicOnlyLookup }, () => {
         socket.write(request);
       });
     }
@@ -99,7 +100,7 @@ function fetchIcySingle(streamUrl: string, timeoutMs: number): Promise<IcyResult
         if (/\b30[12378]\b/.test(statusLine)) {
           const locMatch = headersRaw.match(/[Ll]ocation:\s*(.+)/);
           if (locMatch) {
-            return done({ title: null, redirect: locMatch[1].trim() });
+            return done({ title: null, redirect: URL.parse(locMatch[1].trim(), url.href)?.href });
           }
         }
 

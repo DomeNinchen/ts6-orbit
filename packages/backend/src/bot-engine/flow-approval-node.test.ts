@@ -96,7 +96,7 @@ async function fireAndWait(prisma: PrismaClient, engine: any, flowId: number) {
   const flow = engine.flows.get(flowId);
   // Only an approval this run asked for: an earlier run of the flow may still be waiting.
   const before = (await prisma.flowApproval.findFirst({ orderBy: { id: 'desc' } }))?.id ?? 0;
-  assert.equal(engine.executeFlow(flow, 't', 'webhook', { clid: '7', client_nickname: 'Bob' }), true);
+  assert.ok(engine.executeFlow(flow, 't', 'webhook', { clid: '7', client_nickname: 'Bob' }));
   return until(() => prisma.flowApproval.findFirst({ where: { flowId, id: { gt: before } }, include: { execution: true } }), (a) => a?.execution.status === 'awaiting_approval', 'the approval');
 }
 

@@ -52,7 +52,7 @@ async function until<T>(read: () => Promise<T> | T, ok: (v: T) => boolean, what:
 /** Starts the flow and returns the new execution once it is in `status`. */
 async function fire(prisma: PrismaClient, engine: any, flowId: number, status: string, event: Record<string, string> = { clid: '7' }) {
   const last = (await prisma.botExecution.findFirst({ orderBy: { id: 'desc' } }))?.id ?? 0;
-  assert.equal(engine.executeFlow(engine.flows.get(flowId), 't', 'webhook', event), true);
+  assert.ok(engine.executeFlow(engine.flows.get(flowId), 't', 'webhook', event));
   return (await until(() => prisma.botExecution.findFirst({ where: { id: { gt: last } } }), (x) => x?.status === status, `an execution ${status}`))!;
 }
 const row = (prisma: PrismaClient, id: number) => prisma.botExecution.findUniqueOrThrow({ where: { id } });
@@ -413,6 +413,71 @@ test('a signed webhook call is accepted once, in any spelling, also by the next 
     await pruneBotLogs(prisma);
     assert.equal(await prisma.usedWebhookSignature.count(), 2);
   });
+});
+
+test('a webhook call is answered once it is on record; one that did not start can be sent again as it is', async (t) => {
+  await withEngine(async ({ prisma, engine }) => {
+    const flow = await addFlow(prisma, engine, chain([n('wait', 'delay', { delay: 60_000 })]));
+    const ts = String(Math.floor(Date.now() / 1000));
+    const signature = 'sha256=' + createHmac('sha256', 's3cret').update(`${ts}.{}`).digest('hex');
+    const call = async () => {
+      const res: any = { statusCode: 200, headers: {}, status(c: number) { this.statusCode = c; return this; }, set(k: string, v: string) { this.headers[k] = v; return this; }, json(b: any) { this.body = b; return this; } };
+      await engine.handleWebhookRequest({ params: { path: ['x'] }, method: 'POST', headers: { 'x-webhook-signature': signature, 'x-webhook-timestamp': ts }, query: {}, body: {}, rawBody: Buffer.from('{}') }, res);
+      return [res.statusCode, res.body, res.headers['Retry-After']];
+    };
+
+    // The database refuses the signature, then the row, as when the disk is full: no 200 for a call that left nothing behind.
+    const { create } = prisma.botExecution, { create: sign } = prisma.usedWebhookSignature;
+    const full = async () => { throw new Error('database or disk is full'); };
+    t.mock.method(console, 'error', () => undefined);
+    for (const table of [prisma.usedWebhookSignature, prisma.botExecution] as any[]) {
+      table.create = full;
+      assert.deepEqual(await call(), [503, { error: 'The call could not be recorded, nothing ran' }, '5']);
+      (prisma.usedWebhookSignature as any).create = sign;
+    }
+    // One of two flows on the path is on record: the answer names the other one too.
+    const other = await addFlow(prisma, engine, chain([log('y')]));
+    (prisma.botExecution as any).create = (args: any) => (args.data.flowId === flow ? full() : create.call(prisma.botExecution, args));
+    assert.deepEqual(await call(), [200, { triggered: 1, dropped: 0, failed: 1 }, undefined]);
+    await engine.disableFlow(other);
+
+    // The flow is at its limit.
+    (prisma.botExecution as any).create = create;
+    engine.setMaxConcurrentPerFlow(0);
+    assert.deepEqual(await call(), [429, { triggered: 0, dropped: 1 }, '5']);
+
+    // The same call again, now that there is room - and the row is there when the caller gets its 200.
+    engine.setMaxConcurrentPerFlow(5);
+    let slow = 0;
+    (prisma.botExecution as any).create = async (args: any) => { await sleep(100); slow++; return create.call(prisma.botExecution, args); };
+    assert.deepEqual(await call(), [200, { triggered: 1, dropped: 0 }, undefined]);
+    assert.equal(slow, 1);
+    assert.equal(await prisma.botExecution.count({ where: { flowId: flow, status: { not: 'dropped' } } }), 1);
+    assert.equal((await call())[0], 404, 'once it ran, the same signature is refused');
+    (prisma.botExecution as any).create = create;
+    await engine.disableFlow(flow);
+  });
+});
+
+test('an approval asked for while the backend shuts down knows its flow; one decided then stays open for the next start', async () => {
+  await withEngine(async ({ prisma, engine }) => {
+    const asks = chain([n('slow', 'action_poke', { clid: '7', message: 'hi' }), n('ask', 'approval', { text: 'ok?', timeoutMinutes: 60 }), log('done')]);
+    asks.edges[2].sourcePort = 'approved';
+    const flow = await addFlow(prisma, engine, asks);
+    await fire(prisma, engine, flow, 'running');
+    const down = engine.destroy();
+    const approval = await until(() => prisma.flowApproval.findFirst(), (a) => !!a, 'the approval');
+    assert.equal(approval!.flowName, 'F');
+    await down;
+
+    // Not taken for a flow that was switched off, which would cancel the execution.
+    await assert.rejects(engine.decideApproval(approval!.id, 'approved', 'mod'), (err: any) => err.statusCode === 503 && err.code === 'APPROVAL_RESTARTING');
+    const next = startEngine(prisma).engine;
+    await next.enableFlow(flow);
+    assert.equal(await next.decideApproval(approval!.id, 'approved', 'mod'), 'ok');
+    await until(() => row(prisma, approval!.executionId), (r) => r.status === 'completed', 'the approved execution');
+    await next.stop();
+  }, (cmd) => (cmd === 'clientpoke' ? sleep(300) : []));
 });
 
 test('run again: same trigger data from the start, linked to the old one; refused with the reason where it may not', async () => {

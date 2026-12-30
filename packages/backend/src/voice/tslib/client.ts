@@ -155,8 +155,11 @@ export class Ts3Client extends EventEmitter {
   // Packet counters (one per packet type for outgoing)
   private packetCounter = new Uint16Array(9);
   private generationCounter = new Uint32Array(9);
-  // Incoming generation tracking
+  // Incoming generation tracking, with the newest packet id of each type
   private inGenerationCounter = new Uint32Array(9);
+  private inPacketId = new Uint16Array(9);
+  /** The server's commands, per packet type: the number of the next one to handle, and those that arrived before their turn. */
+  private inCommands = new Map<PacketType, { next: number; early: Map<number, [data: Buffer, flags: number]> }>();
 
   // Resend tracking
   private resendMap = new Map<number, ResendPacket>(); // packetId -> ResendPacket
@@ -239,6 +242,8 @@ export class Ts3Client extends EventEmitter {
     this.packetCounter.fill(0);
     this.generationCounter.fill(0);
     this.inGenerationCounter.fill(0);
+    this.inPacketId.fill(0);
+    this.inCommands.clear();
     this.fragmentBuffer = [];
     this.fragmenting = false;
     this.fragmentFlags = 0;
@@ -673,11 +678,15 @@ export class Ts3Client extends EventEmitter {
     this.statRecvBytes[kind] += raw.length;
 
     // Decrypt
-    const gen = this.inGenerationCounter[packetType] || 0;
+    const gen = this.incomingGeneration(packetType, packetId);
     const data = this.decryptPacket(raw, packetType, packetId, gen, flags);
     if (!data) {
       this.emit("debug", `Failed to decrypt packet type=${packetType} id=${packetId}`);
       return;
+    }
+    if (gen > this.inGenerationCounter[packetType] || (gen === this.inGenerationCounter[packetType] && packetId > this.inPacketId[packetType])) {
+      this.inGenerationCounter[packetType] = gen;
+      this.inPacketId[packetType] = packetId;
     }
 
     switch (packetType) {
@@ -687,7 +696,7 @@ export class Ts3Client extends EventEmitter {
       case PacketType.Command:
       case PacketType.CommandLow:
         this.sendAck(packetId, packetType === PacketType.Command ? PacketType.Ack : PacketType.AckLow);
-        this.handleCommandData(data, flags);
+        this.queueCommand(packetType, gen * 0x10000 + packetId, data, flags);
         break;
       case PacketType.Ack:
         this.handleAck(data);
@@ -702,6 +711,32 @@ export class Ts3Client extends EventEmitter {
       case PacketType.VoiceWhisper:
         this.emit("voice", data);
         break;
+    }
+  }
+
+  /**
+   * How often this packet's 16-bit id has started again at 0 by now, which is part of its key. An id far below the newest one
+   * means it just did; one far above it belongs to a late packet from before.
+   */
+  private incomingGeneration(packetType: PacketType, packetId: number): number {
+    const gen = this.inGenerationCounter[packetType];
+    const ahead = packetId - this.inPacketId[packetType];
+    if (ahead < -0x8000) return gen + 1;
+    return ahead > 0x8000 && gen > 0 ? gen - 1 : gen;
+  }
+
+  /**
+   * Handles the commands in the order the server numbered them and each one once: it sends a command again when our ack got
+   * lost, and packets can overtake each other on the way.
+   */
+  private queueCommand(packetType: PacketType, nth: number, data: Buffer, flags: number): void {
+    if (!this.inCommands.has(packetType)) this.inCommands.set(packetType, { next: 0, early: new Map() });
+    const queue = this.inCommands.get(packetType)!;
+    if (nth < queue.next) return;
+    queue.early.set(nth, [data, flags]);
+    for (let command; (command = queue.early.get(queue.next)); ) {
+      queue.early.delete(queue.next++);
+      this.handleCommandData(...command);
     }
   }
 
