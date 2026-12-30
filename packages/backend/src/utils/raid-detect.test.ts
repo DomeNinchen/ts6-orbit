@@ -65,6 +65,8 @@ test('subnet: groups by /24 and /64, other networks do not count', () => {
   assert.equal(subnetKey('2001:db8:1:2:aaaa::1'), '2001:db8:1:2::/64');
   assert.equal(subnetKey('2001:db8:1:2::'), '2001:db8:1:2::/64');
   assert.equal(subnetKey('::ffff:198.51.100.9'), '198.51.100.0/24');
+  assert.equal(subnetKey('64:ff9b::1.2.3.4'), '64:ff9b:0:0::/64');
+  assert.equal(subnetKey('1:2:3:4:5:6:255.255.255.255'), '1:2:3:4::/64');
   assert.equal(subnetKey('fe80::1%eth0'), 'fe80:0:0:0::/64');
   assert.equal(subnetKey('unknown'), null);
   assert.equal(subnetKey(null), null);

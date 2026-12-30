@@ -36,7 +36,7 @@ function usePlaceholderMarquee(el: React.RefObject<HTMLInputElement | null>, pla
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(input);
-    document.fonts?.ready.then(measure);
+    void document.fonts?.ready.then(measure);
     return () => observer.disconnect();
   }, [el, placeholder]);
 }

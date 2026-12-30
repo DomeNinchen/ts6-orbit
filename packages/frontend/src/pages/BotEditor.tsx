@@ -1184,24 +1184,12 @@ export default function BotEditor() {
     setConnectFrom({ nodeId, port });
   }, []);
 
-  // --- Input handle click: complete connection ---
-  const handleInputClick = useCallback((e: React.MouseEvent, nodeId: string, port: string) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (connectFrom && connectFrom.nodeId !== nodeId) {
-      const exists = edges.some((ed) => ed.source === connectFrom.nodeId && ed.sourcePort === connectFrom.port && ed.target === nodeId);
-      if (!exists) {
-        setEdges((prev) => [...prev, {
-          id: `edge_${Date.now()}`,
-          source: connectFrom.nodeId,
-          sourcePort: connectFrom.port,
-          target: nodeId,
-          targetPort: port,
-        }]);
-      }
-      setConnectFrom(null);
-    }
-  }, [connectFrom, edges]);
+  useEffect(() => {
+    if (!connectFrom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setConnectFrom(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [connectFrom]);
 
   const selectedNodeData = useMemo(() => nodes.find((n) => n.id === selectedNode), [nodes, selectedNode]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- exitsKey: the subflow exits read by getNodeMeta
@@ -1379,6 +1367,7 @@ export default function BotEditor() {
         <div className="flex-1 relative isolate min-w-0 overflow-hidden">
         <div
           ref={canvasRef}
+          role="presentation"
           className="absolute inset-0 bg-zinc-950/30 overflow-auto flow-canvas"
           style={{
             cursor: connectFrom ? 'crosshair' : 'default',
@@ -1543,6 +1532,10 @@ export default function BotEditor() {
               <div
                 key={node.id}
                 data-node-id={node.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={selectedNode === node.id}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedNode(node.id); } }}
                 className={cn(
                   'flow-node absolute rounded-lg border bg-card/95 backdrop-blur-xs shadow-xs select-none transition-shadow',
                   selectedNode === node.id ? 'border-primary-text ring-1 ring-primary/30 shadow-md' : unreached ? 'border-input' : 'border-border hover:border-muted-foreground/30',
@@ -1595,7 +1588,6 @@ export default function BotEditor() {
                         width: HANDLE_R * 2,
                         height: HANDLE_R * 2,
                       }}
-                      onClick={(e) => handleInputClick(e, node.id, port)}
                       title={t('pages.botEditor.inputPortTitle', { port })}
                     />
                   );
@@ -1625,6 +1617,7 @@ export default function BotEditor() {
                           'bg-primary-text hover:bg-foreground',
                         )}
                         style={{ width: HANDLE_R * 2, height: HANDLE_R * 2 }}
+                        role="presentation"
                         onMouseDown={(e) => handleOutputClick(e, node.id, port)}
                         title={t('pages.botEditor.outputPortTitle', { port })}
                       />

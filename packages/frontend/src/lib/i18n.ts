@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { byCodeUnit } from '@ts6/common';
 import { pruneUntranslated } from './i18n-resources';
 import { isPublicPagePath } from './public-page';
 
@@ -20,7 +21,7 @@ for (const path in localeModules) {
   if (code) resources[code] = { translation: pruneUntranslated(localeModules[path].default) };
 }
 
-export const SUPPORTED_LANGUAGES = Object.keys(resources).sort();
+export const SUPPORTED_LANGUAGES = Object.keys(resources).sort(byCodeUnit);
 export type SupportedLanguage = string;
 
 /** A language's own name for itself (e.g. "Deutsch" for de, "Français" for

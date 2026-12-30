@@ -19,3 +19,8 @@ test('names TS6 beta15 accepts pass', () => {
 test('existing paths are not held to the new-name rule', () => {
   assert.equal(checkRepositoryPath('/old:name/CON.txt'), null);
 });
+
+test('a device name counts with spaces behind it, and only as the whole first part', () => {
+  for (const name of ['con  .txt', 'CoN .a.b', 'conout$ .x']) assert.equal(checkFileName(name), 'windows-name', name);
+  for (const name of [' con.txt', 'con x.txt', 'com10.txt', 'conx .txt']) assert.equal(checkFileName(name), null, name);
+});

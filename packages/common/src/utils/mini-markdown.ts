@@ -15,8 +15,8 @@ export type MdBlock =
   | { type: 'paragraph'; lines: MdInline[][] }
   | { type: 'list'; ordered: boolean; items: MdInline[][] };
 
-// A marker needs text right inside it, so "5 * 3 * 2" stays as it is.
-const INLINE = /\*\*(?!\s)(.+?)(?<!\s)\*\*|\*(?!\s)(.+?)(?<!\s)\*|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+// A marker needs text right inside it, so "5 * 3 * 2" stays as it is. The text of a link has at most 1000 characters.
+const INLINE = /\*\*(?!\s)(.+?)(?<!\s)\*\*|\*(?!\s)(.+?)(?<!\s)\*|\[([^\]\n]{1,1000})\]\(([^)\s]+)\)/g;
 // Only web links; javascript:, data: and everything else stays text.
 const SAFE_HREF = /^https?:\/\/[^\s<>"'`]+$/i;
 
@@ -49,15 +49,15 @@ export function parseMiniMarkdown(source: string): MdBlock[] {
     const line = raw.trim();
     if (!line) { paragraph = list = null; continue; }
 
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const heading = /^(#{1,3})\s+(\S.*)$/.exec(line);
     if (heading) {
       blocks.push({ type: 'heading', level: heading[1].length as 1 | 2 | 3, content: parseMdInline(heading[2]) });
       paragraph = list = null;
       continue;
     }
 
-    const bullet = /^[-*]\s+(.+)$/.exec(line);
-    const numbered = /^\d{1,9}[.)]\s+(.+)$/.exec(line);
+    const bullet = /^[-*]\s+(\S.*)$/.exec(line);
+    const numbered = /^\d{1,9}[.)]\s+(\S.*)$/.exec(line);
     const item = bullet ?? numbered;
     if (item) {
       const ordered = !bullet;

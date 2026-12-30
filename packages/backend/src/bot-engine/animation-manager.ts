@@ -237,7 +237,7 @@ export class AnimationManager {
     };
 
     // Run first tick immediately
-    tick();
+    void tick();
 
     const timer = setInterval(tick, intervalMs);
     this.animations.set(key, { timer, frameIndex });

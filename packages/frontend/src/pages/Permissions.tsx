@@ -24,7 +24,9 @@ import { LoadError, LoadingSpinner, PageLoader } from '@/components/shared/Loadi
 import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { OnlineDot } from '@/components/shared/OnlineDot';
+import { RowButton } from '@/components/shared/RowButton';
 import { cn } from '@/lib/utils';
+import { readGroupExport } from '@/lib/group-import';
 import { errorReason } from '@/lib/ts-errors';
 import {
   Lock, Search, ChevronRight, ChevronDown, Shield, Users, Hash, User, UserCog, Save,
@@ -616,17 +618,11 @@ export default function Permissions() {
 
   const handleLoadFileTarget = useCallback(async (file: File) => {
     try {
-      const text = await file.text();
-      const payload = JSON.parse(text);
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.permissions.notValidGroupExport'));
-        return;
-      }
-      const loaded = payload.groups.map((g: any, i: number) => ({
+      const loaded = readGroupExport(await file.text(), t).map((g, i) => ({
         id: `file:${file.name}:${i}:${Date.now()}`,
         name: g.name,
         permissions: new Map<string, PermValue>(
-          (g.permissions || []).map((p: any) => [p.permsid, {
+          (g.permissions || []).map((p) => [p.permsid, {
             permsid: p.permsid, permvalue: Number(p.permvalue) || 0,
             permnegated: Number(p.permnegated) || 0, permskip: Number(p.permskip) || 0,
           }]),
@@ -1335,9 +1331,9 @@ export default function Permissions() {
       {automaticMode && isAdmin ? (
         <AutomaticGroupsPanel configId={c!} sid={s!} perms={allPerms} />
       ) : whyMode ? null : overviewMode ? (
-        <div className="grid grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Client picker */}
-          <Card className="card-hero col-span-3">
+          <Card className="card-hero lg:col-span-3">
             <CardHeader className="pb-2 space-y-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {t('pages.permissions.selectClient')}
@@ -1378,7 +1374,7 @@ export default function Permissions() {
           </Card>
 
           {/* Resolved permissions */}
-          <Card className="card-hero col-span-9">
+          <Card className="card-hero lg:col-span-9">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between gap-3">
                 <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -1484,9 +1480,9 @@ export default function Permissions() {
           </Card>
         </div>
       ) : findMode ? (
-        <div className="grid grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Permission picker */}
-          <Card className="card-hero col-span-3">
+          <Card className="card-hero lg:col-span-3">
             <CardHeader className="pb-2 space-y-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {t('pages.permissions.selectPermission')}
@@ -1531,7 +1527,7 @@ export default function Permissions() {
           </Card>
 
           {/* Results */}
-          <Card className="card-hero col-span-9">
+          <Card className="card-hero lg:col-span-9">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {findPermsid
@@ -1611,9 +1607,9 @@ export default function Permissions() {
           </Card>
         </div>
       ) : (
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Entity Selector */}
-        <Card className="card-hero col-span-3">
+        <Card className="card-hero lg:col-span-3">
           {layer === 'channel-client' ? (
             <>
               <CardHeader className="pb-2 space-y-2">
@@ -1728,6 +1724,7 @@ export default function Permissions() {
                             ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]'
                             : 'text-foreground hover:bg-muted/50',
                         )}
+                        role="presentation"
                         onClick={() => { setSelectedIds(new Set([ent.id])); setChanges(new Map()); setCompareChanges(new Map()); }}
                       >
                         <Checkbox
@@ -1736,12 +1733,12 @@ export default function Permissions() {
                           onClick={(e) => e.stopPropagation()}
                           aria-label={t('pages.permissions.selectForBulkEdit')}
                         />
-                        <span className="truncate flex items-center gap-1.5 flex-1">
+                        <RowButton aria-pressed={selectedIds.has(ent.id)} className="flex items-center gap-1.5 flex-1">
                           {layer === 'client' && showOffline && (
                             <OnlineDot online={ent.online} />
                           )}
                           {ent.name}
-                        </span>
+                        </RowButton>
                         {(layer === 'server-group' || layer === 'channel-group') && (
                           <IconImage iconId={ent.iconId} size={16} alt={t('pages.permissions.iconAlt', { name: ent.name })} />
                         )}
@@ -1759,7 +1756,7 @@ export default function Permissions() {
         </Card>
 
         {/* Permission Editor */}
-        <Card className="card-hero col-span-9">
+        <Card className="card-hero lg:col-span-9">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -2313,18 +2310,17 @@ export default function Permissions() {
               {addPermVisible.map((p) => {
                 const added = comparePermIds?.has(p.permsid) ?? false;
                 return (
-                  <div
+                  <label
                     key={p.permsid}
-                    onClick={() => toggleComparePerm(p.permsid)}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
                       added ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                     title={permTooltip(p)}
                   >
-                    <Checkbox checked={added} onCheckedChange={() => toggleComparePerm(p.permsid)} onClick={(e) => e.stopPropagation()} />
+                    <Checkbox checked={added} onCheckedChange={() => toggleComparePerm(p.permsid)} />
                     <span className={cn('truncate', permLabelMode === 'advanced' && 'font-mono-data')}>{permLabel(p)}</span>
-                  </div>
+                  </label>
                 );
               })}
               {addPermVisible.length === 0 && (

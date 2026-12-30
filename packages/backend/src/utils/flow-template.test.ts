@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addedCapabilities, checkFlowTemplate, compareSemver, flowCapabilities, flowDiff, flowTemplateUpdate, flowToTemplate, flowUrlHost, parseFlowTemplate, templateNodes, templateToFlowData,
+  addedCapabilities, checkFlowTemplate, compareSemver, flowCapabilities, flowDiff, flowTemplateUpdate, flowToTemplate, flowUrlHost, parseFlowTemplate, templateIdFromName, templateNodes, templateToFlowData,
   FLOW_TEMPLATE_FORMAT_VERSION, FLOW_TEMPLATE_MAX_BYTES, FLOW_TEMPLATE_MAX_NODES,
 } from '@ts6/common';
 
@@ -440,4 +440,9 @@ test('a password typed into the text of a WebQuery command is emptied, a vault r
   const { template } = flowToTemplate({ nodes: [{ id: 'a', type: 'action_webquery', config: { command }, x: 0, y: 0 }], edges: [] }, { name: 'X' });
   assert.equal(template.flow.nodes[0].config.command, command.replace('geheim', '').replace('{{ secret.pw }}', '{{secret.pw}}'));
   assert.deepEqual(template.secrets, [{ node: 'a', field: 'command' }]);
+});
+
+test('templateIdFromName: letters and digits, one dash between, none at the ends', () => {
+  const cases = { ' My Flow! ': 'my-flow', '--a--b--': 'a-b', 'Ä ö': 'a-o', 'ﬁ-': 'fi', '-': 'flow', '': 'flow', '漢字': 'flow', '1 & 2': '1-2' };
+  for (const [name, id] of Object.entries(cases)) assert.equal(templateIdFromName(name), id, name);
 });

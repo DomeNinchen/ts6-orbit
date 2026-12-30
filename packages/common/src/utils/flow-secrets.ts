@@ -4,6 +4,7 @@
 // and the body. Anywhere else (a message, a channel name, a log line, a variable) it is refused.
 
 import type { UserAvatarRef } from '../types/auth.js';
+import { byCodeUnit } from './compare.js';
 
 /** A secret's name: letters, digits, _ and -, like a global variable. */
 export const SECRET_NAME_PATTERN = /^[\w-]{1,100}$/;
@@ -91,7 +92,7 @@ export function flowSecretUsage(flowData: unknown): FlowSecretUsage {
       }
     }
   }
-  return { names: [...names].sort(), forbidden };
+  return { names: [...names].sort(byCodeUnit), forbidden };
 }
 
 /** A copy of the flow with each `{{secret.from}}` renamed by the map (an import's assignment); unmapped names stay. */
@@ -107,7 +108,7 @@ export function renameFlowSecrets<T>(flowData: T, map: Readonly<Record<string, s
 
 /** The host of an allowed-hosts entry, lower case ("https://", a path and a port are cut off), or null when it is none. */
 export function normalizeSecretHost(entry: string): string | null {
-  const h = entry.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/:?#].*$/, '').replace(/\.$/, '');
+  const h = entry.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/:?#].*/, '').replace(/\.$/, '');
   return /^(?=.{1,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(h) ? h : null;
 }
 

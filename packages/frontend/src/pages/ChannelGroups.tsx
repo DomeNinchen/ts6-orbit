@@ -32,6 +32,7 @@ import { OnlineDot } from '@/components/shared/OnlineDot';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
+import { useGroupImport } from '@/hooks/use-group-import';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -84,7 +85,7 @@ export default function ChannelGroups() {
     revealSearchTarget(`cgroup-${cgid}`);
   });
   const [exporting, setExporting] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const { importing, importFile } = useGroupImport('channel', createGroup.mutateAsync);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
@@ -116,70 +117,6 @@ export default function ChannelGroups() {
       toast.error(t('pages.channelGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
-    }
-  };
-
-  const handleImportFile = async (file: File) => {
-    if (!c || !s) return;
-    setImporting(true);
-    try {
-      let payload: any;
-      try {
-        payload = JSON.parse(await file.text());
-      } catch {
-        toast.error(t('pages.channelGroups.invalidJson'));
-        return;
-      }
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.channelGroups.notValidGroupExport'));
-        return;
-      }
-      if (payload.groupType !== 'channel') {
-        toast.error(payload.groupType === 'server'
-          ? t('pages.channelGroups.wrongExportTypeServer')
-          : t('pages.channelGroups.notValidChannelExport'));
-        return;
-      }
-      if (payload.groups.length === 0) {
-        toast.error(t('pages.channelGroups.emptyExportFile'));
-        return;
-      }
-
-      let imported = 0;
-      let permCount = 0;
-      let permFailed = 0;
-      const skipped: string[] = [];
-      for (const g of payload.groups) {
-        let cgid: number;
-        try {
-          const created = await createGroup.mutateAsync(g.name);
-          cgid = Number(created?.[0]?.cgid ?? created?.cgid);
-        } catch (err) {
-          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
-          continue;
-        }
-        imported++;
-        for (const p of g.permissions || []) {
-          try {
-            await permissionsApi.addChannelGroupPerm(c, s, cgid, p);
-            permCount++;
-          } catch {
-            permFailed++;
-          }
-        }
-      }
-
-      if (imported === 0) {
-        toast.error(t('pages.channelGroups.importFailed', { reason: skipped[0] || t('pages.channelGroups.importFailedNoGroups') }));
-        return;
-      }
-      let msg = t('pages.channelGroups.importSummary', { imported, total: payload.groups.length, permCount });
-      if (permFailed > 0) msg += t('pages.channelGroups.importPermSkipped', { count: permFailed });
-      if (skipped.length > 0) msg += t('pages.channelGroups.importSkippedList', { list: skipped.join(', ') });
-      if (skipped.length > 0 || permFailed > 0) toast.warning(msg);
-      else toast.success(msg);
-    } finally {
-      setImporting(false);
     }
   };
 
@@ -286,7 +223,7 @@ export default function ChannelGroups() {
               type="file"
               accept="application/json"
               className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportFile(f); e.target.value = ''; }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
             />
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus className="h-4 w-4 mr-1" /> {t('pages.channelGroups.createGroup')}
@@ -341,8 +278,8 @@ export default function ChannelGroups() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-12 gap-4">
-          <Card className="card-hero col-span-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <Card className="card-hero lg:col-span-4">
             <CardHeader className="pb-2 space-y-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('pages.channelGroups.selectClient')}</CardTitle>
               <div className="relative">
@@ -378,7 +315,7 @@ export default function ChannelGroups() {
             </CardContent>
           </Card>
 
-          <Card className="card-hero col-span-8">
+          <Card className="card-hero lg:col-span-8">
             <CardHeader className="pb-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {selectedClient ? t('pages.channelGroups.clientChannelGroupsHeading', { name: selectedClient.name }) : t('pages.channelGroups.selectAClient')}

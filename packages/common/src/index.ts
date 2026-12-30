@@ -44,6 +44,7 @@ export * from './utils/version-compare.js';
 export * from './utils/random-password.js';
 export * from './utils/mini-markdown.js';
 export * from './utils/spacer.js';
+export * from './utils/compare.js';
 export * from './types/flow-versions.js';
 export * from './utils/permission-overview.js';
 export * from './utils/permission-action.js';

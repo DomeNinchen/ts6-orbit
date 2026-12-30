@@ -26,6 +26,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** The order sort() has without a compare function, the same on every machine. */
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 function parseArgs(argv) {
   const args = { out: path.resolve(here, '../src/data/serverquery-catalog.ts') };
   for (let i = 2; i < argv.length; i++) {
@@ -53,16 +56,16 @@ function parseOverview(helpText) {
   const listed = new Set();
   const aliases = new Map();
   for (const line of helpText.split(/\r?\n/)) {
-    const match = /^\s{2,}([a-z0-9_]+)\s+\|\s*(.*)$/.exec(line);
+    const match = /^\s{2,}([a-z0-9_]+)\s+\|\s*(\S.*)?$/.exec(line);
     if (!match) continue;
     listed.add(match[1]);
-    const alias = /^alias for ([a-z0-9_]+)/i.exec(match[2].trim());
+    const alias = /^alias for ([a-z0-9_]+)/i.exec(match[2] ?? '');
     if (alias) aliases.set(match[1], alias[1].toLowerCase());
   }
   return { listed, aliases };
 }
 
-const HEADING = /^(Usage|Permissions|Description|Parameters|Example|Examples):\s*(.*)$/;
+const HEADING = /^(Usage|Permissions|Description|Parameters|Example|Examples):\s*(\S.*)?$/;
 
 function splitSections(text) {
   const sections = {};
@@ -316,8 +319,8 @@ function parseParamFacts(text) {
 function applyParameterFacts(command, parameterLines) {
   const entries = [];
   for (const line of parameterLines) {
-    const entry = /^\s{2}(-?[A-Za-z0-9_]+)\s*:\s*(.*)$/.exec(line);
-    if (entry) entries.push({ name: entry[1], text: entry[2] });
+    const entry = /^\s{2}(-?[A-Za-z0-9_]+)\s*:\s*(\S.*)?$/.exec(line);
+    if (entry) entries.push({ name: entry[1], text: entry[2] ?? '' });
   }
   for (const { name, text } of entries) {
     const param = command.params.find((candidate) => candidate.name === name);
@@ -441,7 +444,7 @@ function parseManual(html) {
       (match[2] === 'Yes' ? editable : readOnly).push(PROPERTY_NAME_CORRECTIONS[name] ?? name);
     }
     editable.push(...(PROPERTY_ADDITIONS[group] ?? []));
-    properties[group] = { editable: [...new Set(editable)].sort(), readOnly: [...new Set(readOnly)].sort() };
+    properties[group] = { editable: [...new Set(editable)].sort(byCodeUnit), readOnly: [...new Set(readOnly)].sort(byCodeUnit) };
   }
 
   const enums = {};
@@ -450,7 +453,7 @@ function parseManual(html) {
   while ((block = enumBlock.exec(html))) {
     const values = [];
     let next = 0;
-    const option = /<p class="enum_option_name">\s*([A-Za-z0-9_]+)\s*(?:=\s*(-?\d+))?\s*,?\s*<\/p>/g;
+    const option = /<p class="enum_option_name">\s*([A-Za-z0-9_]+)\s*(?:=\s*(-?\d+)\s*)?(?:,\s*)?<\/p>/g;
     let match;
     while ((match = option.exec(block[2]))) {
       const value = match[2] !== undefined ? Number(match[2]) : next;

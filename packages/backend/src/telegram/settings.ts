@@ -18,7 +18,7 @@ export function normalizeApiBaseUrl(value: unknown): string | null {
   try { url = new URL(text); } catch { return null; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   if (url.username || url.password || url.search || url.hash) return null;
-  return url.toString().replace(/\/+$/, '');
+  return url.toString().replace(/(?<!\/)\/+$/, '');
 }
 
 /** A token as BotFather gives it: "<bot id>:<secret>". Checked loosely - Telegram itself decides. */

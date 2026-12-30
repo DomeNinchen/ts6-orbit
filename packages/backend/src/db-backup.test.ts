@@ -29,6 +29,13 @@ test('only the oldest backups beyond the limit go, plus temp files of interrupte
   assert.deepEqual(backupsToDelete(names, '/d/ts6webui.db', 5), ['.ts6webui-2026-10-04T00-00-00-000Z-before-1.0.3.db.tmp']);
 });
 
+test('odd names keep the plain order of sort(), which no language setting changes', () => {
+  // localeCompare puts a before B and ä before z, and would delete another copy
+  const names = ['z', 'ä', 'a', 'B', '_', '10', '9'].map((x) => `ts6webui-2026-10-01T00-00-00-000Z-before-${x}.db`);
+  const order = ['10', '9', 'B', '_', 'a', 'z', 'ä'].map((x) => `ts6webui-2026-10-01T00-00-00-000Z-before-${x}.db`);
+  for (let keep = 1; keep <= 7; keep++) assert.deepEqual(backupsToDelete(names, '/d/ts6webui.db', keep), order.slice(0, 7 - keep));
+});
+
 test('DB_BACKUP_KEEP falls back to 5 unless it is a whole number of at least 1', () => {
   assert.equal(parseKeep(undefined), 5);
   assert.equal(parseKeep(''), 5);
