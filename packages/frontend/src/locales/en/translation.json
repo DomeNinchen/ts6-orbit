@@ -148,6 +148,7 @@
       "raidProtection": "Raid Protection",
       "portal": "Self-Service Portal",
       "messages": "Messages",
+      "templates": "Templates",
       "serverLogs": "Server Logs",
       "queryConsole": "Query Console",
       "instance": "Instance",
@@ -1895,6 +1896,16 @@
       "cleanupHistory": "History (change log, statistics, connection journal, raid incidents, cases of the support queues) stays until its retention ends.",
       "cleanupFailed": "The server is deleted, but cleaning up the manager's data for it failed: {{reason}}",
       "cleanupRanks": "Rank system switched off (the counted times stay)"
+    },
+    "templates": {
+      "description": "Groups, channels, music bots and bot flows saved for this whole instance. The entries stay when the original or its server is removed. Changes are made on the page of the original, then saved again.",
+      "view": "View",
+      "confirmDelete": "Delete \"{{name}}\" from the library? What is on your servers stays.",
+      "empty": {
+        "serverGroup": "Nothing saved yet. Tick groups on the page Server Groups and choose \"Save to templates\".",
+        "channelGroup": "Nothing saved yet. Tick groups on the page Channel Groups and choose \"Save to templates\".",
+        "channel": "Nothing saved yet. Tick channels on the page Channels and choose \"Save to templates\"."
+      }
     },
     "serverTemplates": {
       "title": "Server templates",
@@ -6913,6 +6924,7 @@
         "not-found": "Does not exist (any more)",
         "changed": "Changed since then - left as it is",
         "server-stopped": "The server is not running",
+        "not-in-snapshot": "Not in TeamSpeak's snapshot of the server: groups of query logins, group templates and temporary channels cannot be saved",
         "name-taken": "Name already taken",
         "still-exists": "Still on the server, so nothing to replace",
         "already-restored": "Already restored earlier",
@@ -7128,6 +7140,21 @@
       "noViewers": "No viewers connected",
       "clientHash": "Client #{{id}}",
       "kick": "Kick"
+    },
+    "objectLibrary": {
+      "button": "Save to templates",
+      "saved_one": "Saved to the templates",
+      "saved_other": "{{count}} entries saved to the templates",
+      "from": "From {{server}}",
+      "hint": {
+        "serverGroup": "Saves each group with its permissions in the template library, to use it on other servers.",
+        "channelGroup": "Saves each group with its permissions in the template library, to use it on other servers.",
+        "channel": "Saves each channel with its subchannels, settings and permissions in the template library, to use it on other servers."
+      },
+      "notSaved": "Members, channel passwords, custom icons and links to files or clients of this server are not saved.",
+      "tooMany": "At most {{max}} at once.",
+      "replace": "Replace saved entries of the same name, where you may (yours; an admin any)",
+      "hadPassword": "had a password"
     },
     "flowLibrary": {
       "tab": "My templates",

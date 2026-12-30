@@ -33,6 +33,7 @@ import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucid
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
 import { useGroupImport } from '@/hooks/use-group-import';
+import { SaveToLibrary } from '@/components/templates/SaveToLibrary';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
@@ -210,6 +211,7 @@ export default function ChannelGroups() {
                 <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
                   <Download className="h-3.5 w-3.5 mr-1" /> {t('pages.channelGroups.exportSelected')}
                 </Button>
+                <SaveToLibrary kind="channelGroup" targets={() => groups.filter((g: any) => checkedIds.has(g.cgid)).map((g: any) => ({ id: Number(g.cgid), name: g.name }))} onSaved={() => setCheckedIds(new Set())} />
                 <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setShowBulkDelete(true)}>
                   <Trash2 className="h-3.5 w-3.5 mr-1" /> {t('pages.channelGroups.deleteSelected')}
                 </Button>

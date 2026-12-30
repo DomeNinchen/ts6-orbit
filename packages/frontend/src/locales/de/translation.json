@@ -148,6 +148,7 @@
       "raidProtection": "Raid-Schutz",
       "portal": "Self-Service-Portal",
       "messages": "Nachrichten",
+      "templates": "Vorlagen",
       "serverLogs": "Server-Logs",
       "queryConsole": "Query-Konsole",
       "instance": "Instanz",
@@ -1895,6 +1896,16 @@
       "cleanupHistory": "Der Verlauf (Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle, Fälle der Support-Warteschlangen) bleibt, bis seine Aufbewahrungszeit endet.",
       "cleanupFailed": "Der Server ist gelöscht, aber das Aufräumen der Manager-Daten dazu ist fehlgeschlagen: {{reason}}",
       "cleanupRanks": "Rangsystem ausgeschaltet (die gezählten Zeiten bleiben)"
+    },
+    "templates": {
+      "description": "Gruppen, Channels, Musik-Bots und Bot-Flows, gespeichert für die ganze Instanz. Die Einträge bleiben, wenn das Original oder sein Server gelöscht wird. Geändert wird auf der Seite des Originals, danach speicherst du neu.",
+      "view": "Ansehen",
+      "confirmDelete": "„{{name}}“ aus der Bibliothek löschen? Was auf deinen Servern ist, bleibt.",
+      "empty": {
+        "serverGroup": "Noch nichts gespeichert. Hake auf der Seite Servergruppen Gruppen an und wähle „In Vorlagen speichern“.",
+        "channelGroup": "Noch nichts gespeichert. Hake auf der Seite Channel-Gruppen Gruppen an und wähle „In Vorlagen speichern“.",
+        "channel": "Noch nichts gespeichert. Hake auf der Seite Channels Channels an und wähle „In Vorlagen speichern“."
+      }
     },
     "serverTemplates": {
       "title": "Server-Vorlagen",
@@ -6913,6 +6924,7 @@
         "not-found": "Nicht (mehr) vorhanden",
         "changed": "Seitdem geändert - bleibt, wie es ist",
         "server-stopped": "Der Server läuft nicht",
+        "not-in-snapshot": "Steht nicht im Snapshot von TeamSpeak: Gruppen für Query-Logins, Gruppen-Vorlagen und temporäre Channels lassen sich nicht speichern",
         "name-taken": "Name schon vergeben",
         "still-exists": "Gibt es noch auf dem Server, es ist also nichts zu ersetzen",
         "already-restored": "Schon früher wiederhergestellt",
@@ -7128,6 +7140,21 @@
       "noViewers": "Keine Zuschauer verbunden",
       "clientHash": "Client #{{id}}",
       "kick": "Kicken"
+    },
+    "objectLibrary": {
+      "button": "In Vorlagen speichern",
+      "saved_one": "In den Vorlagen gespeichert",
+      "saved_other": "{{count}} Einträge in den Vorlagen gespeichert",
+      "from": "Von {{server}}",
+      "hint": {
+        "serverGroup": "Speichert jede Gruppe mit ihren Rechten in der Vorlagen-Bibliothek, um sie auf anderen Servern zu nutzen.",
+        "channelGroup": "Speichert jede Gruppe mit ihren Rechten in der Vorlagen-Bibliothek, um sie auf anderen Servern zu nutzen.",
+        "channel": "Speichert jeden Channel mit Unter-Channels, Einstellungen und Rechten in der Vorlagen-Bibliothek, um ihn auf anderen Servern zu nutzen."
+      },
+      "notSaved": "Mitglieder, Channel-Passwörter, eigene Icons und Links zu Dateien oder Clients dieses Servers werden nicht gespeichert.",
+      "tooMany": "Höchstens {{max}} auf einmal.",
+      "replace": "Gespeicherte Einträge mit gleichem Namen ersetzen, soweit du darfst (deine eigenen, als Admin alle)",
+      "hadPassword": "hatte ein Passwort"
     },
     "flowLibrary": {
       "tab": "Meine Vorlagen",
