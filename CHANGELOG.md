@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.44.8 · frontend 4.52.7 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.9 · frontend 4.52.8 · sidecar 4.1.0**
 
 ### New Features
 

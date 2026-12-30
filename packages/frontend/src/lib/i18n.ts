@@ -53,7 +53,7 @@ i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = i18n.resolvedLanguage ?? lng;
 });
 
-i18n
+void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({

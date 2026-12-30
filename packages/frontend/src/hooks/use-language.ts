@@ -15,7 +15,7 @@ export function useLanguageSync() {
 
   useEffect(() => {
     if (userLanguage && userLanguage !== i18n.language) {
-      i18n.changeLanguage(userLanguage);
+      void i18n.changeLanguage(userLanguage);
     }
   }, [userLanguage, i18n]);
 }
@@ -32,7 +32,7 @@ export function useLanguagePreference() {
     onError: toastError,
     onSuccess: (data, language) => {
       updateUser({ language: data.language ?? language });
-      i18n.changeLanguage(language);
+      void i18n.changeLanguage(language);
     },
   });
 

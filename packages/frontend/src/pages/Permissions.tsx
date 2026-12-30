@@ -1828,7 +1828,7 @@ export default function Permissions() {
                         type="file"
                         accept="application/json"
                         className="hidden"
-                        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleLoadFileTarget(f); e.target.value = ''; }}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleLoadFileTarget(f); e.target.value = ''; }}
                       />
                     </>
                   )}
@@ -1857,7 +1857,7 @@ export default function Permissions() {
                         type="file"
                         accept="application/json"
                         className="hidden"
-                        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportFileChosen(f); e.target.value = ''; }}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportFileChosen(f); e.target.value = ''; }}
                       />
                     </>
                   )}

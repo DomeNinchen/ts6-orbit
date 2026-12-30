@@ -502,6 +502,7 @@ function emit({ commands, properties, enums }) {
 function main() {
   const args = parseArgs(process.argv);
 
+  // oxlint-disable-next-line typescript/require-array-sort-compare -- file names, and the order by code unit is wanted
   const files = fs.readdirSync(args.docs).filter((file) => file.endsWith('.txt')).sort();
   const helpFile = path.join(args.docs, 'help.txt');
   if (!fs.existsSync(helpFile)) throw new Error(`No help.txt in ${args.docs} - is this the serverquerydocs folder?`);

@@ -325,11 +325,11 @@ export default function ClientDatabase() {
   });
 
   const refresh = () => {
-    if (searching) search.refetch();
-    else refreshList();
+    if (searching) void search.refetch();
+    else void refreshList();
     qc.invalidateQueries({ queryKey: ['bans'] });
     qc.invalidateQueries({ queryKey: ['clients'] });
-    if (groupMode) groupsQuery.refetch();
+    if (groupMode) void groupsQuery.refetch();
   };
 
   const loadAll = async () => {
