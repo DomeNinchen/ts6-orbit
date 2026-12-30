@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.45.0 · frontend 4.53.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.45.1 · frontend 4.53.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -171,6 +171,8 @@ Versions at the end of the month: **backend 4.45.0 · frontend 4.53.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed a way to lock the manager out: **Server Groups** offered to delete the group of the query logins (**Admin Server Query**), after which TeamSpeak refused every command of the manager. Such a group is no longer deleted, neither on its own nor in a bulk deletion, and the message says why. *backend 4.45.1, frontend 4.53.1* [#772](https://github.com/DomeNinchen/ts6-orbit/pull/772)
+- Fixed bringing back from a snapshot, setting back, the migration assistant and server templates when TeamSpeak stops answering in the middle, for example because of its flood protection: they went on sending, which can prolong the block. They now stop, and the result says what was done, what was not and why. Permissions go to TeamSpeak in one command per group or channel instead of one each. *backend 4.45.1* [#772](https://github.com/DomeNinchen/ts6-orbit/pull/772)
 - Fixed the client details saying "No active ban rule covers this profile" when the ban list could not be read; they now say why, and the export of the **Client Database** leaves out the column **Banned** then. An export started before the ban list was there no longer calls everybody not banned. *frontend 4.52.9* [#769](https://github.com/DomeNinchen/ts6-orbit/pull/769)
 - Fixed the checkboxes in the list of a YouTube playlist doing nothing when they were clicked themselves; only a click beside them worked. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - Fixed ESC not cancelling a connection that is being drawn in the bot editor, and the hint that spoke of a click: a connection is made by releasing the mouse button. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)

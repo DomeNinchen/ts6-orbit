@@ -1,5 +1,5 @@
 // Stage 3: bring single server or channel groups back from a snapshot with normal commands
-// (servergroupadd + one servergroupaddperm per permission), so TeamSpeak checks the caller's rights,
+// (servergroupadd + servergroupaddperm), so TeamSpeak checks the caller's rights,
 // unlike serversnapshotdeploy. The group gets a NEW id (TeamSpeak never reuses one), which is stored
 // (restored-ids.ts); what still names the old id in the manager is listed (id-references.ts). Measured on 6.0.0-beta13.1: a taken
 // name answers 1282, a name over 30 characters 1541, an unknown permission 2562; a new group comes
@@ -7,6 +7,7 @@
 import { GROUP_NAME_MAX } from '@ts6/common';
 import type {
   SnapshotGroupKind,
+  SnapshotPermValue,
   SnapshotRestoreGroupChoice,
   SnapshotRestoreOutcome,
   SnapshotRestorePermFailure,
@@ -26,8 +27,51 @@ export const isGone = (err: unknown) => codeOf(err) === CLIENT_GONE;
 export const isStopped = (err: unknown) => [-1, 524, 3329].includes(codeOf(err) ?? 0);
 export const messageOf = (err: unknown) => {
   const e = err as { code?: number; message?: string; failedPermission?: string };
+  // On 6.0.0-beta15.1 the flood protection just closes the connection at first; error 524 comes later.
+  if (e.code === -1) return `TeamSpeak gave no answer (${e.message}). Either it cannot be reached, or its flood protection stopped the manager: then its address is missing in query_ip_allowlist.txt`;
   return `${e.message ?? String(err)}${e.code !== undefined && e.code > 0 ? ` (${e.code}${e.failedPermission ? `, ${e.failedPermission}` : ''})` : ''}`;
 };
+
+/**
+ * Sets or removes several permissions of one group or channel with one command: TeamSpeak takes them as a list and
+ * sets none when it refuses one of them (measured on 6.0.0-beta15.1), so such a list is halved until the rest is through.
+ * `stopped`: TeamSpeak does not answer any more, so nothing was sent after that.
+ */
+export async function sendPerms(client: QueryClient, sid: number, command: string, rows: Array<Record<string, unknown> & { permsid: string }>): Promise<{ failures: SnapshotRestorePermFailure[]; stopped?: string }> {
+  if (rows.length === 0) return { failures: [] };
+  const failed = (list: typeof rows, message: string) => list.map((r) => ({ perm: r.permsid, message }));
+  try {
+    await (rows.length === 1 ? client.execute(sid, command, rows[0]) : client.executeJsonBody(sid, command, rows));
+    return { failures: [] };
+  } catch (err) {
+    if (isStopped(err)) return { failures: failed(rows, messageOf(err)), stopped: messageOf(err) };
+    if (rows.length === 1) return { failures: failed(rows, messageOf(err)) };
+    const half = rows.length >> 1;
+    const first = await sendPerms(client, sid, command, rows.slice(0, half));
+    if (first.stopped !== undefined) return { ...first, failures: [...first.failures, ...failed(rows.slice(half), first.stopped)] };
+    const second = await sendPerms(client, sid, command, rows.slice(half));
+    return { ...second, failures: [...first.failures, ...second.failures] };
+  }
+}
+
+/**
+ * Gives a new group or channel exactly the wanted permissions: it starts with a few of its own, and those not wanted go.
+ */
+export async function setExactPerms(
+  client: QueryClient, sid: number, cmd: { addPerm: string; delPerm: string; permList: string; id: string }, id: number, wanted: Map<string, SnapshotPermValue>, flags: boolean,
+): Promise<{ failures: SnapshotRestorePermFailure[]; stopped?: string }> {
+  const added = await sendPerms(client, sid, cmd.addPerm, [...wanted].map(([permsid, v]) => ({
+    [cmd.id]: id, permsid, permvalue: v.value, ...(flags ? { permnegated: v.negated ? 1 : 0, permskip: v.skip ? 1 : 0 } : {}),
+  })));
+  if (added.stopped !== undefined) return added;
+  try {
+    const has: Array<{ permsid: string }> = await client.execute(sid, cmd.permList, { [cmd.id]: id, '-permsid': '' });
+    const removed = await sendPerms(client, sid, cmd.delPerm, has.filter((p) => !wanted.has(p.permsid)).map((p) => ({ [cmd.id]: id, permsid: p.permsid })));
+    return { ...removed, failures: [...added.failures, ...removed.failures] };
+  } catch (err) {
+    return { failures: [...added.failures, { perm: '*', message: messageOf(err) }], ...(isStopped(err) ? { stopped: messageOf(err) } : {}) };
+  }
+}
 
 const CMD = {
   serverGroup: { list: 'servergrouplist', add: 'servergroupadd', addPerm: 'servergroupaddperm', delPerm: 'servergroupdelperm', permList: 'servergrouppermlist', id: 'sgid' },
@@ -91,7 +135,7 @@ function nameFor(choice: SnapshotRestoreGroupChoice, group: SnapshotGroup): stri
  * Previews (dryRun) or restores the chosen groups, one after another, each with its own outcome.
  * A group whose id is still on the server, or that is back already under a new one, is left alone;
  * a taken name is skipped unless the choice names another one. Permissions that fail are reported
- * and the group is kept. Out of another server's snapshot only the name says whether a group is there.
+ * and the group is kept; once TeamSpeak stops answering, the rest fails without another command. Out of another server's snapshot only the name says whether a group is there.
  */
 export async function restoreGroups(
   client: QueryClient,
@@ -128,11 +172,13 @@ export async function restoreGroups(
 
   const clientNow = clientFinder(client, sid, snap);
   const outcomes = opts.into ?? [];
+  let stopped: string | undefined;
   for (const choice of choices) {
     const kind = choice.kind;
     const group = (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(Number(choice.id));
     const base = { kind, oldId: Number(choice.id), name: group?.name ?? '', permissions: group?.perms.size ?? 0 };
     if (!group) { outcomes.push({ ...base, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
+    if (stopped !== undefined) { outcomes.push({ ...base, status: 'failed', message: stopped, references: [] }); continue; }
     // Another server's clients are not this one's members.
     const held: Array<{ cid?: number; cldbid: number }> = foreign ? [] : kind === 'channelGroup' ? await heldIn(group.id) : (snap.serverGroupMembers.get(group.id) ?? []).map((cldbid) => ({ cldbid }));
     const members: SnapshotRestoreOutcome['members'] = foreign ? undefined : { inSnapshot: held.length };
@@ -161,32 +207,20 @@ export async function restoreGroups(
     } catch (err) {
       if (codeOf(err) === DUPLICATE) { now.names.add(name); outcomes.push({ ...base, status: 'skipped', reason: 'name-taken', createdAs, members, references }); }
       else outcomes.push({ ...base, status: 'failed', message: messageOf(err), createdAs, members, references });
+      if (isStopped(err)) stopped = messageOf(err);
       continue;
     }
     now.ids.add(newId);
     now.names.add(name);
     await ids.add(source, kind, group.id, newId, name, opts.username ?? '');
 
-    const permFailures: SnapshotRestorePermFailure[] = [];
-    for (const [perm, v] of group.perms) {
-      const params: Record<string, unknown> = { [CMD[kind].id]: newId, permsid: perm, permvalue: v.value };
-      if (kind === 'serverGroup') Object.assign(params, { permnegated: v.negated ? 1 : 0, permskip: v.skip ? 1 : 0 });
-      try { await client.execute(sid, CMD[kind].addPerm, params); } catch (err) { permFailures.push({ perm, message: messageOf(err) }); }
-    }
-    // A new group starts with a few permissions of its own; those the snapshot's group did not have go.
-    try {
-      const has: Array<{ permsid: string }> = await client.execute(sid, CMD[kind].permList, { [CMD[kind].id]: newId, '-permsid': '' });
-      for (const p of has) {
-        if (group.perms.has(p.permsid)) continue;
-        try { await client.execute(sid, CMD[kind].delPerm, { [CMD[kind].id]: newId, permsid: p.permsid }); } catch (err) { permFailures.push({ perm: p.permsid, message: messageOf(err) }); }
-      }
-    } catch (err) {
-      permFailures.push({ perm: '*', message: messageOf(err) });
-    }
+    const perms = await setExactPerms(client, sid, CMD[kind], newId, group.perms, kind === 'serverGroup');
+    const permFailures = perms.failures;
+    stopped = perms.stopped;
 
     if (members && opts.members) {
-      Object.assign(members, { added: 0, missing: 0, failed: 0, ...(kind === 'channelGroup' ? { kept: 0 } : {}) });
-      for (const [i, { cid, cldbid: before }] of held.entries()) {
+      Object.assign(members, { added: 0, missing: 0, failed: stopped === undefined ? 0 : held.length, ...(stopped === undefined ? {} : { message: stopped }), ...(kind === 'channelGroup' ? { kept: 0 } : {}) });
+      for (const [i, { cid, cldbid: before }] of (stopped === undefined ? held : []).entries()) {
         try {
           const cldbid = await clientNow(before);
           if (cid === undefined) await client.execute(sid, 'servergroupaddclient', { sgid: newId, cldbid });
@@ -200,7 +234,7 @@ export async function restoreGroups(
           else {
             members.failed!++;
             members.message ??= messageOf(err);
-            if (isStopped(err)) { members.failed! += held.length - i - 1; break; }
+            if (isStopped(err)) { members.failed! += held.length - i - 1; stopped = messageOf(err); break; }
           }
         }
       }

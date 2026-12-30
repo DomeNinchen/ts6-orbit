@@ -13,6 +13,8 @@ const getClient = (req: Request) => {
   return pool.getClient(Number.parseInt(String(req.params.configId)));
 };
 const getSid = (req: Request) => Number.parseInt(String(req.params.sid));
+/** TeamSpeak even deletes the group the manager's own login is in; every command is refused after that (measured on 6.0.0-beta15.1). */
+const QUERY_GROUP_TYPE = 2;
 
 // The group list (names, ids, types) is also what the Music Bots permission tab
 // offers its operators; a group's members and permissions are admin-only.
@@ -56,6 +58,9 @@ serverGroupRoutes.put('/:sgid', requirePermission('groups.edit'), async (req: Re
 
 serverGroupRoutes.delete('/:sgid', requirePermission('groups.edit'), async (req: Request, res: Response, next) => {
   try {
+    const groups: Array<Record<string, string>> = await getClient(req).execute(getSid(req), 'servergrouplist');
+    const group = groups.find((g) => String(g.sgid) === String(req.params.sgid));
+    if (Number(group?.type) === QUERY_GROUP_TYPE) throw new AppError(409, 'This is a group for query logins: without it the manager would have no rights on this server any more', group!.name, 'QUERY_GROUP');
     // The backup's name lets the "deleted" notice offer the way back (snapshot comparison, restore).
     const backup = await backupBeforeDeleting(req);
     if (backup) res.setHeader(BACKUP_HEADER, backup);

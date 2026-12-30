@@ -8527,6 +8527,7 @@
       "apiKeyScope": "Der API-Schlüssel dieser Verbindung darf diesen Befehl nicht ausführen: Sein Geltungsbereich ist zu klein. Erstelle einen Schlüssel mit dem Geltungsbereich „manage“ und trage ihn in der Verbindung ein.",
       "migrationRunning": "Auf diesen virtuellen Server läuft noch eine Übertragung. Ihr Ergebnis steht im Änderungsprotokoll, sobald sie fertig ist.",
       "targetNotEmpty": "Dieser virtuelle Server ist nicht leer. Diese Channels stehen nicht in der Vorlage: {{detail}}. Um etwas auf einen eingerichteten Server zu bringen, nimm den Umzugs-Assistenten.",
+      "queryGroup": "„{{names}}“ ist eine Gruppe für Query-Logins und wird deshalb nicht gelöscht. Ohne sie hätte der Manager auf diesem Server keine Rechte mehr.",
       "templateInvalid": "Diese Datei ist keine gültige Server-Vorlage: {{detail}}",
       "passwordsUndecided": "Jeder Channel, der ein Passwort hatte, braucht ein neues oder den Haken „ohne Passwort“: {{detail}}",
       "undoNotFound": "Die Daten, um diese Massenaktion zurückzunehmen, gibt es nicht mehr. Sie werden 24 Stunden aufbewahrt und früher gelöscht, wenn sich die Adresse der Serververbindung ändert.",

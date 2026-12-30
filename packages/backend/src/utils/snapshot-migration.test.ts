@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import type { SnapshotRestoreOutcome } from '@ts6/common';
 import { readSnapshot, type ParsedSnapshot } from './ts-snapshot.js';
 import { checkMigration, migrate, undecidedPasswords } from './snapshot-migration.js';
-import { fakePrisma, serverAnswer } from './snapshot-restore.test-helpers.js';
+import { fakePrisma, listCommand, serverAnswer } from './snapshot-restore.test-helpers.js';
 
 const fixture = readSnapshot(JSON.parse(fs.readFileSync(new URL('./__fixtures__/snapshots/a.json', import.meta.url), 'utf8')));
 const perm = (value: number) => ({ value, negated: false, skip: false });
@@ -47,7 +47,9 @@ class Target {
       default: return [];
     }
   }
-  async executeJsonBody(_sid: number, _command: string, { permsid }: Record<string, any>): Promise<any> {
+  async executeJsonBody(sid: number, command: string, body: Record<string, any>): Promise<any> {
+    if (Array.isArray(body)) return listCommand((s, c, row) => this.execute(s, c, row))(sid, command, body);
+    const { permsid } = body;
     const refuse = (code: number) => Object.assign(new Error('refused'), { code });
     if (this.rights.b_client_permissionoverview_own === 0) throw refuse(2568);
     if (permsid.length > 10) throw refuse(1541);

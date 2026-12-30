@@ -19,6 +19,7 @@ let prisma: PrismaClient;
 const ts = {
   servers: 1,
   groups: [1, 9, 20],
+  executeJsonBody: async () => [],
   async execute(sid: number, command: string) {
     switch (command) {
       case 'serverinfo': return [{ virtualserver_unique_identifier: 'uid-1', virtualserver_port: '9987', virtualserver_default_server_group: '9' }];

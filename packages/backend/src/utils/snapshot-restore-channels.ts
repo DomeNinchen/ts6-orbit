@@ -1,5 +1,5 @@
 // Stage 4: bring deleted channels back from a snapshot with normal commands (channelcreate +
-// one channeladdperm per permission), with their place in the tree. Measured on 6.0.0-beta13.1:
+// channeladdperm), with their place in the tree. Measured on 6.0.0-beta13.1:
 // channel_order = the id of the channel above (0 = first) works on create; a taken name under the
 // same parent answers 771, an unknown parent 768, an unknown position 779; TeamSpeak hashes any
 // channel_password it is given again, so a snapshot's hash cannot be set back; channel permissions
@@ -9,12 +9,13 @@ import type { SnapshotMigrateChannelChoice, SnapshotRestoreChannelChoice, Snapsh
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import { acquireChannelCreateLock } from './channel-create-lock.js';
-import { clientFinder, codeOf, isGone, isStopped, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
+import { clientFinder, codeOf, isGone, isStopped, messageOf, restoreBook, setExactPerms, type RestoreOptions } from './snapshot-restore.js';
 import { referencesTo, type QueryClient } from './id-references.js';
 import type { CurrentId } from './restored-ids.js';
 
 const NAME_TAKEN = 771;
 const ALREADY_THERE = 770;
+const PERMS = { addPerm: 'channeladdperm', delPerm: 'channeldelperm', permList: 'channelpermlist', id: 'cid' };
 const NO_QUOTA = '4294967295'; // what TeamSpeak reports for a channel without a storage quota
 
 /** The snapshot fields a channel is created with; empty ones are left to TeamSpeak's default. */
@@ -103,12 +104,14 @@ async function restoreLocked(
     return { kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid, ...(inSnapshot ? { clients: { inSnapshot } } : {}) };
   };
 
+  let stopped: string | undefined; // TeamSpeak does not answer any more: the rest fails without another command
   const clientNow = clientFinder(client, sid, snap);
   let channelGroups: Set<number> | undefined;
   /** Gives the clients of the snapshot's channel their channel group and permissions in the new one again. */
   const restoreClients = async (oldId: number, cid: number): Promise<SnapshotRestoreOutcome['clients']> => {
     const cldbids = clientsOf(oldId);
     if (!cldbids.length) return undefined;
+    if (stopped !== undefined) return { inSnapshot: cldbids.length, restored: 0, missing: 0, failures: [{ perm: '', message: stopped, reason: 'stopped' }] };
     const failures: SnapshotRestorePermFailure[] = [];
     let restored = 0;
     let missing = 0;
@@ -139,6 +142,7 @@ async function restoreLocked(
     } catch (err) {
       // The channel stays, and what was done until here is told.
       failures.push({ perm: '', message: messageOf(err), reason: 'stopped' });
+      if (isStopped(err)) stopped = messageOf(err);
     }
     return { inSnapshot: cldbids.length, restored, missing, ...(failures.length ? { failures } : {}) };
   };
@@ -185,6 +189,7 @@ async function restoreLocked(
     for (const id of ordered) {
       const c = snap.channels.get(id)!;
       const { choice, role } = plan.get(id)!;
+      if (stopped !== undefined) { outcomes.push({ ...base(c), status: 'failed', message: stopped, references: [], ...(role ? { role } : {}) }); continue; }
       const references = referencesNow(c.id);
       const hadPassword = c.fields.channel_flag_password === '1';
       const password = hadPassword ? (typeof choice.password === 'string' && choice.password !== '' ? 'set' as const : 'none' as const) : undefined;
@@ -232,32 +237,22 @@ async function restoreLocked(
       } catch (err) {
         if (codeOf(err) === NAME_TAKEN) skip('name-taken');
         else { skipped.add(c.id); nowhere.add(c.id); outcomes.push({ ...base(c), status: 'failed', message: messageOf(err), createdAs, ...extra }); }
+        if (isStopped(err)) stopped = messageOf(err);
         continue;
       }
       created++;
       live.set(newId, { pid: parent, name });
       await ids.add(source, 'channel', c.id, newId, name, opts.username ?? '');
 
-      const permFailures: SnapshotRestorePermFailure[] = [];
-      for (const [perm, v] of c.perms) {
-        try { await client.execute(sid, 'channeladdperm', { cid: newId, permsid: perm, permvalue: v.value }); } catch (err) { permFailures.push({ perm, message: messageOf(err) }); }
-      }
-      // A new channel starts with a few permissions of its own; those the snapshot's channel did not have go.
-      try {
-        const has: Array<{ permsid: string }> = await client.execute(sid, 'channelpermlist', { cid: newId, '-permsid': '' });
-        for (const p of has) {
-          if (c.perms.has(p.permsid)) continue;
-          try { await client.execute(sid, 'channeldelperm', { cid: newId, permsid: p.permsid }); } catch (err) { permFailures.push({ perm: p.permsid, message: messageOf(err) }); }
-        }
-      } catch (err) {
-        permFailures.push({ perm: '*', message: messageOf(err) });
-      }
+      const perms = await setExactPerms(client, sid, PERMS, newId, c.perms, false);
+      const permFailures = perms.failures;
+      stopped = perms.stopped;
       const clients = await restoreClients(c.id, newId);
       outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...(clients ? { clients } : {}), ...extra, references: referencesNow(c.id, newId) });
     }
   } finally {
     // TeamSpeak moved the query client into each channel it created; put it back where it was.
-    if (me && created) {
+    if (me && created && stopped === undefined) {
       try { await client.execute(sid, 'clientmove', { clid: me.clid, cid: me.cid }); } catch (err) { if (codeOf(err) !== ALREADY_THERE) console.warn(`[SnapshotRestore] Could not move the query client back: ${messageOf(err)}`); }
     }
   }
