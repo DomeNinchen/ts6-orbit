@@ -88,6 +88,13 @@ export interface RestoreOptions {
   otherServer?: boolean | string;
   /** Takes the outcomes as they come, so that a caller still has them when TeamSpeak stops answering midway. */
   into?: SnapshotRestoreOutcome[];
+  /**
+   * There are other channels, which keep their place: the first of several new ones goes above the next one of
+   * the snapshot that is there, or to the end, not above everything.
+   */
+  append?: boolean;
+  /** Told when TeamSpeak stopped answering: what came after that was not tried. */
+  onStopped?: (message: string) => void;
 }
 
 /**
@@ -241,5 +248,6 @@ export async function restoreGroups(
     }
     outcomes.push({ ...base, status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), members, references: referencesNow(newId) });
   }
+  if (stopped !== undefined) opts.onStopped?.(stopped);
   return outcomes;
 }

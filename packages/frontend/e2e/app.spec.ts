@@ -206,6 +206,43 @@ test('library entries go into a package, which keeps its new order and what was 
   await expect(objects, 'without saving nothing changes').toHaveCount(2);
 });
 
+test('a group is deployed to another server under a new name and twice, and what is there stays', async ({ page }) => {
+  const { sgid } = (await alpha.ts.execute(SID, 'servergroupadd', { name: 'Alpha pilots' }))[0];
+  await alpha.ts.execute(SID, 'servergroupaddperm', { sgid, permsid: 'i_client_talk_power', permvalue: 44, permnegated: 0, permskip: 0 });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/server-groups');
+  await page.locator('[data-search-target^=sgroup-]', { hasText: 'Alpha pilots' }).getByRole('checkbox').click();
+  await page.getByRole('button', { name: 'Save to templates' }).click();
+  await page.getByTestId('save-to-library').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved to the templates')).toBeVisible();
+
+  await page.goto('/templates?tab=deploy');
+  await page.getByTestId('deploy-entries').getByRole('checkbox', { name: /^Alpha pilots/ }).check();
+  await page.getByTestId('deploy-compose').click();
+  const contents = page.getByTestId('deploy-contents');
+  await contents.getByLabel('New name: Alpha pilots').fill('Bravo pilots');
+  await contents.getByLabel('Number of: Alpha pilots').fill('2');
+  await expect(contents).toContainText('Creates: Bravo pilots, Bravo pilots 2');
+  await page.getByTestId('deploy-targets').getByRole('checkbox', { name: 'Bravo server', exact: true }).check();
+  await page.getByTestId('deploy-mode').getByRole('radio', { name: /^Add only/ }).check();
+  await page.getByTestId('deploy-check').click();
+  await expect(page.getByTestId('deploy-check-result')).toContainText('2 server groups are created');
+  await page.getByTestId('deploy-run').click();
+  await expect(page.getByTestId('deploy-confirm')).toHaveText('Bravo / Bravo server');
+  await page.getByRole('dialog').getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(page.getByTestId('deploy-result')).toContainText('2 created');
+
+  const groups: Array<{ sgid: string; name: string }> = await bravo.ts.execute(SID, 'servergrouplist');
+  const names = groups.map((g) => g.name);
+  expect(names).toEqual(expect.arrayContaining(['Bravo crew', 'Bravo pilots', 'Bravo pilots 2']));
+  expect(names, 'only under the new name').not.toContain('Alpha pilots');
+  for (const g of groups.filter((o) => o.name.startsWith('Bravo pilots'))) {
+    const perms = await bravo.ts.execute(SID, 'servergrouppermlist', { sgid: g.sgid, '-permsid': '' });
+    expect(Number(perms.find((p: { permsid: string }) => p.permsid === 'i_client_talk_power').permvalue), g.name).toBe(44);
+  }
+});
+
 test('the group of the query logins is never deleted, the one ticked with it is', async ({ page }) => {
   const groups = async () => (await alpha.ts.execute(SID, 'servergrouplist')).map((g: { name: string }) => g.name);
   await alpha.ts.execute(SID, 'servergroupadd', { name: 'Alpha spare' });

@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
 import { NameFields } from '@/components/templates/NameFields';
 import { PackageEditor } from '@/components/templates/PackageEditor';
-import { layoutOf, sameNames } from '@/lib/package-layout';
+import { hasNameProblem, layoutOf } from '@/lib/package-layout';
 import { errorReason } from '@/lib/ts-errors';
 
 type Loaded = LibraryTemplate & { template: ServerTemplateFile };
@@ -30,8 +30,7 @@ export function EditPackage({ entry, onClose }: { entry: LibraryTemplate; onClos
   const text = (d: ReturnType<typeof startOf>) => JSON.stringify([d.name.trim(), d.description, d.layout]);
   const changed = draft !== null && text(draft) !== text(startOf(draft.base));
 
-  const nameOf = new Map(shown?.base.template.channels.map((c) => [c.ref, c.fields.channel_name]));
-  const clash = !!shown && sameNames(shown.layout.channels, (ref) => nameOf.get(ref)!).size > 0;
+  const clash = !!shown && hasNameProblem(shown.base.template, shown.layout);
 
   const save = useMutation({
     mutationFn: ({ base, name, description, layout }: ReturnType<typeof startOf>) => packagesApi.update(base.id, { name: name.trim(), description, layout, version: base.version }),

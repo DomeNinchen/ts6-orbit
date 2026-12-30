@@ -8,7 +8,7 @@ import {
 } from '@ts6/common';
 import type {
   FlowTemplateFile, FlowTemplateTarget, IdPlaceType, ServerTemplateApplyResult, ServerTemplateChange, ServerTemplateChannel, ServerTemplateExport, ServerTemplateFile, ServerTemplateGroup,
-  ServerTemplatePerms, SnapshotMigrateChannelChoice, SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice, SnapshotRestoreOutcome,
+  ServerTemplateMode, ServerTemplatePerms, SnapshotMigrateChannelChoice, SnapshotObjectKind, SnapshotPermValue, SnapshotResetChoice, SnapshotRestoreOutcome,
 } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -340,13 +340,15 @@ function differences(live: ParsedSnapshot, snap: ParsedSnapshot, ids: Ids, creat
   return { target, choices };
 }
 
-type Applied = Pick<ServerTemplateApplyResult, 'outcomes' | 'changes' | 'passwords' | 'leftover' | 'stopped'>;
-export interface ApplyOptions { dryRun: boolean; username: string; server: boolean; channels?: SnapshotMigrateChannelChoice[] }
+type Applied = Pick<ServerTemplateApplyResult, 'outcomes' | 'changes' | 'passwords' | 'stopped'>;
+/** Tells one template from another, and from what it was before. */
+export const templateHash = (template: ServerTemplateFile) => crypto.createHash('sha256').update(JSON.stringify(template)).digest('hex').slice(0, 16);
+export interface ApplyOptions { dryRun: boolean; username: string; server: boolean; mode?: ServerTemplateMode; channels?: SnapshotMigrateChannelChoice[] }
 
 /**
  * Previews (dryRun) or puts a template on a virtual server: creates what is missing, sets the same-named rest to
- * what the template says, then the default channel, the order, and the server's settings when wanted. `live` reads
- * the server as it is now. Flows come after, they need `ids`.
+ * what the template says, then the default channel, the order, and the server's settings when wanted. What the template
+ * does not have stays, and keeps its place where it can. `live` reads the server as it is now. Flows come after, they need `ids`.
  */
 export async function applyServerTemplate(
   client: QueryClient, prisma: PrismaClient, configId: number, sid: number, template: ServerTemplateFile, live: () => Promise<ParsedSnapshot>, opts: ApplyOptions,
@@ -354,22 +356,26 @@ export async function applyServerTemplate(
   const snap = templateSnapshot(template);
   let now = await live();
   const known = new Set([...snap.channels.keys()].map((id) => keyIn(snap, 'channel', id)));
-  const leftover = [...now.channels.keys()].filter((id) => !known.has(keyIn(now, 'channel', id))).map((id) => nameIn(now, 'channel', id));
-  if (leftover.length > 1) {
-    throw new AppError(409, 'This virtual server is not empty: it has channels that are not in the template', leftover.slice(0, 5).join(', ') + (leftover.length > 5 ? ` (+${leftover.length - 5})` : ''), 'TARGET_NOT_EMPTY');
-  }
+  // Besides the template only the channel that every server has: a template with a default channel of its own goes above it.
+  const spare = template.channels.some((c) => c.default) ? 1 : 0;
+  const empty = [...now.channels.keys()].filter((id) => !known.has(keyIn(now, 'channel', id))).length <= spare;
+  const full = opts.mode !== 'add';
 
-  // The hash tells one template from another: a second run finds what the first one created, also when it was renamed since.
-  const from = `template:${crypto.createHash('sha256').update(JSON.stringify(template)).digest('hex').slice(0, 16)}`;
-  const outcomes = await migrate(client, prisma, configId, sid, snap, { channels: opts.channels }, { dryRun: opts.dryRun, username: opts.username, from });
+  // By the hash a second run finds what the first one created, also when it was renamed since.
+  let stopped: string | undefined;
+  const onStopped = (message: string) => { stopped = message; };
+  const outcomes = await migrate(client, prisma, configId, sid, snap, { channels: opts.channels }, { dryRun: opts.dryRun, username: opts.username, from: `template:${templateHash(template)}`, append: !empty, onStopped });
   const changes: ServerTemplateChange[] = [];
   let ids = idsOn(now, snap, outcomes);
   const lockedOnServer = (ref: number) => now.channels.get(ids.channel.get(ref) ?? 0)?.fields.channel_flag_password === '1';
   const ready = new Set(outcomes.filter((o) => o.kind === 'channel' && (o.status === 'ready' || o.status === 'created')).map((o) => o.oldId));
   // One that is there without a password would stay open; one that has a password keeps it.
-  const passwords = template.channels.filter((c) => c.password && (ready.has(c.ref) || (ids.channel.has(c.ref) && !lockedOnServer(c.ref)))).map((c) => c.ref);
-  const result: Applied = { outcomes, changes, passwords, leftover };
+  const passwords = template.channels.filter((c) => c.password && (ready.has(c.ref) || (full && ids.channel.has(c.ref) && !lockedOnServer(c.ref)))).map((c) => c.ref);
+  const result: Applied = { outcomes, changes, passwords };
   let aligned: Array<Pick<SnapshotChannel, 'perms'>> = [];
+
+  // Asking on would only make it worse, and what belongs to things that are missing now comes with the next run.
+  if (stopped !== undefined) return { result: { ...result, stopped }, ids, snap, aligned };
 
   /** One command of its own; `to` is what the line shows. */
   const set = async (line: Pick<ServerTemplateChange, 'kind' | 'id' | 'name' | 'key'>, to: string, command: string, params: Record<string, unknown>) => {
@@ -382,30 +388,50 @@ export async function applyServerTemplate(
   };
   try {
     if (!opts.dryRun) { now = await live(); ids = idsOn(now, snap, outcomes); }
-    const { target, choices } = differences(now, snap, ids, new Set(outcomes.filter((o) => o.status === 'created').map((o) => `${o.kind}:${o.oldId}`)));
+    const { target, choices } = !full ? { target: now, choices: [] } : differences(now, snap, ids, new Set(outcomes.filter((o) => o.status === 'created').map((o) => `${o.kind}:${o.oldId}`)));
     aligned = choices.map((c) => ({ perms: new Map((c.perms ?? []).flatMap((perm) => { const v = target[LIST[c.kind]].get(c.id)!.perms.get(perm); return v ? [[perm, v] as const] : []; })) }));
-    if (choices.length) changes.push(...await resetItems(client, sid, target, choices, { dryRun: opts.dryRun }));
+    if (choices.length) changes.push(...await resetItems(client, sid, target, choices, { dryRun: opts.dryRun, onStopped }));
+    if (stopped !== undefined) return { result: { ...result, stopped }, ids, snap, aligned };
 
     for (const ref of passwords) {
       const password = opts.channels?.find((c) => c.id === ref)?.password;
       if (!ready.has(ref) && password) await set({ kind: 'channel', id: ids.channel.get(ref)!, name: nameIn(snap, 'channel', ref), key: 'channel_flag_password' }, '1', 'channeledit', { cid: ids.channel.get(ref), channel_password: password });
     }
-    const fallback = template.channels.find((c) => c.default);
+    const fallback = full ? template.channels.find((c) => c.default) : undefined;
     const fallbackId = fallback && ids.channel.get(fallback.ref);
     if (fallback && (opts.dryRun || fallbackId) && now.channels.get(fallbackId ?? 0)?.fields.channel_flag_default !== '1') {
       await set({ kind: 'channel', id: fallbackId ?? 0, name: fallback.fields.channel_name, key: 'channel_flag_default' }, '1', 'channeledit', { cid: fallbackId, channel_flag_default: 1 });
     }
-    // The order: every one that is not right below its neighbour in the template goes there.
+    // The order: every one that is not right below its neighbour in the template goes there. Between others of the server
+    // it is enough that they follow each other. One that was moved under another parent since stays there. In a check
+    // the new ones, numbered -ref, are put where a run creates them.
+    const at = (ref: number) => ids.channel.get(ref) ?? (opts.dryRun && ready.has(ref) ? -ref : undefined);
     const siblings = new Map<number, number[]>();
-    for (const c of snap.channels.values()) {
-      const id = ids.channel.get(c.id);
-      const pid = c.pid === 0 ? 0 : ids.channel.get(c.pid);
-      const below = c.order === 0 ? 0 : ids.channel.get(c.order);
-      if (id === undefined || pid === undefined || below === undefined) continue;
+    const placed = new Set(ids.channel.values());
+    for (const c of full ? snap.channels.values() : []) {
+      const id = at(c.id);
+      const pid = c.pid === 0 ? 0 : at(c.pid);
+      if (id === undefined || pid === undefined) continue;
       if (!siblings.has(pid)) siblings.set(pid, snapshotOrder(now, [...now.channels.values()].filter((x) => x.pid === pid).map((x) => x.id)));
       const order = siblings.get(pid)!;
-      if ((order[order.indexOf(id) - 1] ?? 0) === below) continue;
-      await set({ kind: 'channel', id, name: nameIn(now, 'channel', id), key: 'below' }, nameIn(snap, 'channel', c.order), 'channeledit', { cid: id, channel_order: below });
+      if (id > 0 && !order.includes(id)) continue;
+      let above = c.order;
+      while (above !== 0 && !order.includes(at(above) ?? 0)) above = snap.channels.get(above)!.order;
+      const below = above === 0 ? 0 : at(above)!;
+      if (id < 0) {
+        // The first one goes right above the next of the template that is there, as snapshot-restore-channels.ts does it.
+        const following = snapshotOrder(snap, [...snap.channels.values()].filter((x) => x.pid === c.pid).map((x) => x.id)).map(at).find((x) => x !== undefined && order.includes(x));
+        const next = below === 0 && !empty ? order.indexOf(following ?? 0) : order.indexOf(below) + 1;
+        order.splice(next < 0 ? order.length : next, 0, id);
+        placed.add(id);
+        continue;
+      }
+      const ours = order.filter((x) => placed.has(x));
+      const others = order.length - ours.length > (pid === 0 ? spare : 0);
+      if (others && below === 0) continue;
+      const among = others ? ours : order;
+      if ((among[among.indexOf(id) - 1] ?? 0) === below) continue;
+      await set({ kind: 'channel', id, name: nameIn(now, 'channel', id), key: 'below' }, nameIn(snap, 'channel', above), 'channeledit', { cid: id, channel_order: below });
       order.splice(order.indexOf(id), 1);
       order.splice(order.indexOf(below) + 1, 0, id);
     }

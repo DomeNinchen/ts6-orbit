@@ -84,7 +84,8 @@
       "musicOperator": "Musik-Operator",
       "custom": "Eigene Rolle",
       "portal": "Self-Service-Portal"
-    }
+    },
+    "retry": "Erneut versuchen"
   },
   "nav": {
     "collapse": "Einklappen",
@@ -1199,7 +1200,7 @@
       },
       "bulk": {
         "title": "Sicherung vor Löschungen",
-        "description": "Bevor jemand eine Server- oder Kanalgruppe, einen Kanal oder viele Clientprofile löscht, legt der Manager eine Sicherung an: die Datenbank und einen Snapshot dieses virtuellen Servers, auch wenn die Snapshots oben ausgeschaltet sind. Die neuesten 10 bleiben, getrennt von den geplanten. Bans, Icons, Kicks und Verschiebungen holt ein Snapshot nicht zurück; dort gibt es keinen Sicherungsschritt.",
+        "description": "Bevor jemand eine Server- oder Kanalgruppe, einen Kanal oder viele Clientprofile löscht oder eine Vorlage ausrollt, legt der Manager eine Sicherung an: die Datenbank und einen Snapshot dieses virtuellen Servers, auch wenn die Snapshots oben ausgeschaltet sind. Die neuesten 10 und alle der letzten 24 Stunden bleiben, getrennt von den geplanten. Bans, Icons, Kicks und Verschiebungen holt ein Snapshot nicht zurück; dort gibt es keinen Sicherungsschritt.",
         "thresholdLabel": "Sichern ab so vielen Profilen auf einmal",
         "thresholdHint": "{{min}} bis {{max}}. Darunter zeigt der Dialog die letzte Sicherung und „Jetzt sichern“.",
         "saved": "Schwelle gespeichert"
@@ -1909,7 +1910,7 @@
       "packages": {
         "title": "Pakete",
         "one": "Paket",
-        "hint": "Ein Paket fasst Gruppen, Channels, Musik-Bots und Bot-Flows zusammen, um damit leere virtuelle Server einzurichten. Es behält eigene Kopien: Änderungen in der Bibliothek oder auf einem Server wirken sich nicht darauf aus.",
+        "hint": "Ein Paket fasst Gruppen, Channels, Musik-Bots und Bot-Flows zusammen, um sie auf virtuelle Server auszurollen. Es behält eigene Kopien: Änderungen in der Bibliothek oder auf einem Server wirken sich nicht darauf aus.",
         "empty": "Noch keine Pakete. Erstelle eins, oder hake in den anderen Tabs Einträge an und wähle „Zu Paket hinzufügen“.",
         "new": "Neues Paket",
         "open": "Öffnen",
@@ -1937,7 +1938,15 @@
           "in": "Eine Ebene hinein: {{name}}",
           "out": "Eine Ebene heraus: {{name}}",
           "remove": "Entfernen: {{name}}",
-          "sameName": "Zwei Channels mit dem Namen „{{name}}“ stehen auf derselben Ebene, das erlaubt TeamSpeak nicht. Verschiebe oder entferne einen davon."
+          "sameName": "Zwei Channels mit dem Namen „{{name}}“ stehen auf derselben Ebene, das erlaubt TeamSpeak nicht. Ändere oder entferne einen davon.",
+          "sameGroup": "Zwei Gruppen heißen „{{name}}“. Ändere oder entferne eine davon.",
+          "noName": "Hier fehlt ein Name.",
+          "longName": "„{{name}}“ ist zu lang: höchstens {{max}} Zeichen.",
+          "rename": "Neuer Name: {{name}}",
+          "count": "Anzahl",
+          "countOf": "Anzahl von: {{name}}",
+          "names": "Ergibt: {{names}}",
+          "times": "Den Channel darüber gibt es {{times}}-mal, jeweils mit diesem darunter."
         },
         "leave": {
           "title": "Ohne Speichern schließen?",
@@ -1950,6 +1959,75 @@
           "done": "Zum Paket „{{name}}“ hinzugefügt",
           "replaced": "Im Paket ersetzt:",
           "skipped": "Nicht hinzugefügt, weil gerade schon ein Eintrag derselben Art mit demselben Namen hinzukam:"
+        }
+      },
+      "deploy": {
+        "title": "Ausrollen",
+        "source": {
+          "title": "1. Was",
+          "label": "Paket oder freie Auswahl",
+          "pick": "Paket wählen",
+          "free": "Freie Auswahl aus der Bibliothek",
+          "empty": "Die Bibliothek ist leer. Speichere zuerst Gruppen, Channels, Musik-Bots oder Bot-Flows in den Vorlagen, oder lege einen neuen Musik-Bot an.",
+          "twice": "Von Einträgen derselben Art mit demselben Namen kommt nur der erste mit. Nicht dabei: {{names}}",
+          "newBot": "Neuer Musik-Bot",
+          "newBotRow": "Neuer Musik-Bot: {{name}}",
+          "newBotHint": "Ein neuer Musik-Bot wird beim Ausrollen auf jedem gewählten Server angelegt. Identität, Passwörter, Standard-Channel und ausgenommene Gruppen gehören zu einem Server und kommen nicht mit, ebenso der Avatar: Trage sie danach beim Bot ein. Höchstens 100 neue Musik-Bots.",
+          "show": "Inhalt anzeigen"
+        },
+        "contents": {
+          "title": "2. Inhalt, nur für dieses Ausrollen",
+          "hint": "Was du hier änderst, gilt nur für dieses Ausrollen: Bibliothek und Paket bleiben, wie sie sind. Mit einer Anzahl über 1 wird etwas mehrfach angelegt, als „Name“, „Name 2“, „Name 3“, ein Channel mit allem darunter.",
+          "changed": "Was ausgerollt wird, wurde in der Zwischenzeit geändert. Du siehst jetzt den aktuellen Stand: Bitte nimm deine Änderungen noch einmal vor.",
+          "empty": "Es ist nichts mehr zum Ausrollen übrig."
+        },
+        "saveAs": {
+          "button": "Als Vorlage speichern",
+          "hint": "Speichert diese Zusammenstellung mit Namen und Anzahl als neues Paket."
+        },
+        "targets": {
+          "title": "3. Wohin",
+          "hint": "Wähle einen oder mehrere virtuelle Server. Sie kommen nacheinander an die Reihe."
+        },
+        "mode": {
+          "title": "4. Wie",
+          "full": "Vollständig",
+          "fullHint": "Gleichnamige Gruppen und Channels werden auf den Stand der Vorlage gesetzt: Rechte, Einstellungen, Reihenfolge und Standard-Channel.",
+          "add": "Nur hinzufügen",
+          "addHint": "Gleichnamige Gruppen und Channels bleiben, wie sie sind, ebenso die Reihenfolge und der Standard-Channel. Angelegt wird nur, was fehlt.",
+          "always": "Gelöscht wird in keinem Fall etwas. Gleichnamige Musik-Bots und Bot-Flows bleiben immer, wie sie sind."
+        },
+        "check": {
+          "title": "5. Prüfen",
+          "names": "Korrigiere zuerst die markierten Namen im Inhalt.",
+          "outdated": "Seit der letzten Prüfung wurde etwas geändert. Bitte prüfe noch einmal.",
+          "nothing": "Auf diesem Server gibt es nichts zu tun.",
+          "notDeployed": "Auf diesen Server wird nichts ausgerollt. Prüfe noch einmal, sobald der Grund behoben ist.",
+          "over": "Prüfung abgeschlossen."
+        },
+        "status": {
+          "waiting": "wartet",
+          "running": "läuft",
+          "done": "fertig",
+          "partly": "teilweise fertig",
+          "failed": "fehlgeschlagen"
+        },
+        "progress": "Server {{at}} von {{total}}: {{name}}",
+        "run": {
+          "title": "6. Ausrollen",
+          "button_one": "Auf {{count}} Server ausrollen",
+          "button_other": "Auf {{count}} Server ausrollen",
+          "running": "Wird ausgerollt...",
+          "confirm": "Ausrollen",
+          "nothing": "Es gibt keinen Server, auf den etwas ausgerollt werden kann.",
+          "hint": "Das kann Minuten dauern, weil der Manager wartet, wenn TeamSpeak ihn bremst. Öffnest du eine andere Seite des Managers, läuft es weiter, und die Ergebnisse stehen im Änderungsprotokoll. Schließt du die Seite im Browser oder lädst sie neu, werden die Server nach dem aktuellen ausgelassen.",
+          "confirmTitle_one": "Auf {{count}} Server ausrollen?",
+          "confirmTitle_other": "Auf {{count}} Server ausrollen?",
+          "full": "Gleichnamige Gruppen und Channels verlieren auf diesen Servern ihre bisherigen Rechte und Einstellungen. Gelöscht wird nichts. Vorher wird von jedem Server ein Backup angelegt:",
+          "add": "Was auf diesen Servern ist, bleibt, wie es ist, nur Fehlendes kommt dazu. Vorher wird von jedem Server ein Backup angelegt:",
+          "leftOut": "Nicht dabei, weil die Prüfung fehlgeschlagen ist oder es nichts zu tun gibt:",
+          "withoutBackup": "Auf diesen Server ohne Backup ausrollen",
+          "over": "Ausrollen abgeschlossen. Fertig: {{done}}, teilweise fertig: {{partly}}, fehlgeschlagen: {{failed}}."
         }
       }
     },
@@ -1994,10 +2072,6 @@
         "texts": "Beschreibungen, Nachrichten und die Bedingungen von Bot-Flows kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst."
       },
       "apply": {
-        "title": "Leeren virtuellen Server einrichten",
-        "target": "Auf den ausgewählten Server:",
-        "hint": "Der virtuelle Server muss leer sein: Außer dem Channel, den TeamSpeak selbst anlegt, darf es keinen geben, der nicht in der Vorlage steht. Gleichnamige Gruppen und Channels bekommen die Rechte und Einstellungen der Vorlage, der Rest wird angelegt. Eine Vorlage bringt Rechte mit: Nimm nur Dateien, denen du vertraust.",
-        "pickPackage": "Paket wählen",
         "pickFile": "Datei wählen",
         "notTemplate": "Diese Datei ist keine Server-Vorlage.",
         "withServer": "Auch die Servereinstellungen übernehmen",
@@ -2005,16 +2079,7 @@
         "withMusicBots_other": "{{count}} Musik-Bots anlegen (nicht verbunden)",
         "withFlows_one": "{{count}} Bot-Flow übernehmen (ausgeschaltet)",
         "withFlows_other": "{{count}} Bot-Flows übernehmen (ausgeschaltet)",
-        "checkHint": "Die Prüfung ändert nichts. Sie zeigt, was angelegt und geändert würde.",
-        "run": "Vorlage anwenden",
-        "running": "Wende an...",
-        "withoutBackup": "Ohne Backup anwenden",
-        "nothing": "Es gibt nichts zu tun: Der Server entspricht schon der Vorlage.",
-        "leftover": "Der Channel „{{name}}“ steht nicht in der Vorlage und bleibt."
-      },
-      "confirm": {
-        "title": "Vorlage auf {{target}} anwenden?",
-        "description": "„{{target}}“ wird nach der Vorlage „{{template}}“ eingerichtet. Gleichnamige Gruppen und Channels verlieren ihre bisherigen Rechte und Einstellungen. Vorher wird ein Backup dieses virtuellen Servers angelegt."
+        "checkHint": "Die Prüfung ändert nichts. Sie zeigt, was angelegt und geändert würde."
       },
       "changes": {
         "title": "Rechte und Einstellungen, die geändert werden",
@@ -2066,12 +2131,12 @@
       },
       "rights": {
         "title": "Rechte der Verbindung",
-        "ok": "Die Verbindung des ausgewählten Servers hat alle nötigen Rechte.",
+        "ok": "Die Verbindung des Zielservers hat alle nötigen Rechte.",
         "notChecked": "Ob die Verbindung die unten genannten Einstellungen ändern darf, wird vorher nicht geprüft. Was TeamSpeak ablehnt, steht im Ergebnis.",
-        "cannotGive_one": "Die Verbindung des ausgewählten Servers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
-        "cannotGive_other": "Die Verbindung des ausgewählten Servers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
-        "unknown": "Die Verbindung des ausgewählten Servers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",
-        "missing": "Der Verbindung des ausgewählten Servers fehlen diese Rechte. Was sie braucht, schlägt fehl und wird im Ergebnis genannt:",
+        "cannotGive_one": "Die Verbindung des Zielservers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
+        "cannotGive_other": "Die Verbindung des Zielservers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
+        "unknown": "Die Verbindung des Zielservers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",
+        "missing": "Der Verbindung des Zielservers fehlen diese Rechte. Was sie braucht, schlägt fehl und wird im Ergebnis genannt:",
         "value": "nötig: {{need}}, vorhanden: {{has}}"
       },
       "leftOut": {
@@ -8601,11 +8666,12 @@
       "avatarUnreadable": "Diese Datei ist kein lesbares PNG-, JPEG- oder WebP-Bild.",
       "otherServer": "Der andere Server konnte nicht gelesen werden: {{detail}}",
       "apiKeyScope": "Der API-Schlüssel dieser Verbindung darf diesen Befehl nicht ausführen: Sein Geltungsbereich ist zu klein. Erstelle einen Schlüssel mit dem Geltungsbereich „manage“ und trage ihn in der Verbindung ein.",
-      "migrationRunning": "Auf diesen virtuellen Server läuft noch eine Übertragung. Ihr Ergebnis steht im Änderungsprotokoll, sobald sie fertig ist.",
-      "targetNotEmpty": "Dieser virtuelle Server ist nicht leer. Diese Channels stehen nicht in der Vorlage: {{detail}}. Um etwas auf einen eingerichteten Server zu bringen, nimm den Umzugs-Assistenten.",
+      "migrationRunning": "Etwas anderes ändert diesen virtuellen Server gerade noch, zum Beispiel ein Ausrollen, eine Migration oder ein Snapshot. Das Ergebnis steht im Änderungsprotokoll, sobald es fertig ist.",
       "queryGroup": "„{{names}}“ ist eine Gruppe für Query-Logins und wird deshalb nicht gelöscht. Ohne sie hätte der Manager auf diesem Server keine Rechte mehr.",
-      "packageChanged": "Jemand anderes hat dieses Paket in der Zwischenzeit geändert, deshalb wurde nichts gespeichert.",
-      "packageInvalid": "Das Paket lässt sich so nicht speichern",
+      "packageChanged": "Dieses Paket oder ein Eintrag der Bibliothek darin wurde in der Zwischenzeit geändert, deshalb ist nichts passiert.",
+      "packageInvalid": "Das lässt sich so nicht verwenden: {{detail}}",
+      "musicBotTwice": "Es gibt zwei Musik-Bots mit dem Namen „{{detail}}“. Gib einem davon einen anderen Namen.",
+      "tooManyChannels": "Das wären mit allen Instanzen mehr als 5000 Channels. Verringere die Anzahl.",
       "packageTooLarge": "Das Paket wäre größer als 9 MB. Den meisten Platz brauchen die Bilder der Musik-Bots: Entferne einen Musik-Bot, oder speichere ihn ohne Bild.",
       "templateInvalid": "Diese Datei ist keine gültige Server-Vorlage: {{detail}}",
       "passwordsUndecided": "Jeder Channel, der ein Passwort hatte, braucht ein neues oder den Haken „ohne Passwort“: {{detail}}",

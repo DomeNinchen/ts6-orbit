@@ -4,13 +4,13 @@ import { AppError } from '../middleware/error-handler.js';
 import { assertServerAccess, flowAsTemplate } from './bots.routes.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { withAvatars } from '../utils/user-avatar.js';
-import { objectTemplate, readServerTemplate } from '../utils/server-template.js';
+import { objectTemplate, readServerTemplate, templateHash } from '../utils/server-template.js';
 import { addEntries, arrangePackage, emptyPackage, linkFlows, nextMinor } from '../utils/template-package.js';
-import { readForeignMusicBots } from './music-bots.routes.js';
+import { musicBotFromForm, readForeignMusicBots } from './music-bots.routes.js';
 import { readSnapshot } from '../utils/ts-snapshot.js';
 import { bulkIds, sendBulk } from '../utils/bulk.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
-import { checkFlowTemplate, LIBRARY_PATHS, parseFlowTemplate, stripFlowSecrets, templateNodes, type BulkOutcome, type FlowTemplateFile, type LibrarySaveRequest, type PackageLayout, type PackageSaveRequest, type PackageSaveResult, type SnapshotObjectKind } from '@ts6/common';
+import { checkFlowTemplate, LIBRARY_PATHS, parseFlowTemplate, stripFlowSecrets, templateNodes, type BulkOutcome, type FlowTemplateFile, type LibrarySaveRequest, type ServerTemplateFile, type PackageComposition, type PackageLayout, type PackageSaveRequest, type PackageSource, type PackageSaveResult, type SnapshotObjectKind } from '@ts6/common';
 
 /**
  * The template library: flows (#556), server groups, channel groups and channels (#714; at the end) saved once for the
@@ -169,13 +169,59 @@ for (const kind of Object.keys(LIBRARY_PATHS) as SnapshotObjectKind[]) {
 entryRoutes('/packages', 'package', requireRole('admin'));
 
 const isRefs = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((n) => Number.isInteger(n)));
-function readLayout(raw: unknown): PackageLayout {
+export function readLayout(raw: unknown): PackageLayout {
   const l = raw as PackageLayout;
   if (l === null || typeof l !== 'object' || ![l.serverGroups, l.channelGroups, l.flows, l.musicBots].every(isRefs) || (l.server !== undefined && typeof l.server !== 'boolean')
     || !(l.channels === undefined || (Array.isArray(l.channels) && l.channels.every((c) => Number.isInteger(c?.ref) && Number.isInteger(c?.parent))))) {
     throw new AppError(400, 'layout: groups, flows and music bots are lists of numbers, channels name ref and parent, server is true or false');
   }
+  if (l.changes !== undefined && (l.changes === null || typeof l.changes !== 'object')) throw new AppError(400, 'layout: changes must be an object');
   return l;
+}
+
+const PACKAGE_CHANGED = () => new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
+
+/** What only shows in the whole: too much of something, two channels of one name side by side. */
+function checkPackage(file: ServerTemplateFile): ServerTemplateFile {
+  try { return readServerTemplate(file); } catch (err) { throw new AppError(400, 'The package cannot be used like this', (err as AppError).details, 'PACKAGE_INVALID'); }
+}
+
+/** Puts entries of the library and new music bots into the file (in place). */
+async function putIn(prisma: PrismaClient, file: ServerTemplateFile, { entryIds, newMusicBots = [] }: PackageSource): Promise<PackageSaveResult['entries']> {
+  const ids = entryIds === undefined ? [] : bulkIds(entryIds, 'entryIds');
+  const rows = ids.length ? await prisma.userTemplate.findMany({ where: { id: { in: ids }, kind: { not: 'package' } } }) : [];
+  if (rows.length !== ids.length) throw new AppError(404, 'Template not found');
+  if (!Array.isArray(newMusicBots) || newMusicBots.length > 100) throw new AppError(400, 'newMusicBots must be a list of at most 100');
+  const entries = addEntries(file, ids.map((id) => rows.find((r) => r.id === id)!));
+  for (const form of newMusicBots) {
+    const bot = await musicBotFromForm(prisma, form);
+    if (file.musicBots?.some((b) => b.name === bot.name)) throw new AppError(400, 'There is a music bot of this name in it already', bot.name, 'MUSIC_BOT_TWICE');
+    (file.musicBots ??= []).push(bot);
+  }
+  return entries;
+}
+
+/** What is to be deployed, as it is now: a package, or a free choice of the library. */
+export async function composePackage(prisma: PrismaClient, source: PackageSource): Promise<PackageComposition> {
+  let file = emptyPackage('Deploy');
+  if (source.packageId !== undefined) {
+    const row = Number.isInteger(source.packageId) ? await prisma.userTemplate.findUnique({ where: { id: source.packageId } }) : null;
+    if (row?.kind !== 'package') throw new AppError(404, 'Template not found');
+    file = readServerTemplate(JSON.parse(row.file));
+  }
+  await putIn(prisma, file, source);
+  return { file: checkPackage(file), hash: templateHash(file) };
+}
+
+/** The composition with the changes that were made to it in the preview. */
+export async function composeArranged(prisma: PrismaClient, source: PackageSource & { hash?: string; layout?: PackageLayout }): Promise<ServerTemplateFile> {
+  const { file, hash } = await composePackage(prisma, source);
+  if (source.hash !== undefined && source.hash !== hash) throw PACKAGE_CHANGED();
+  if (source.layout === undefined) return file;
+  if (source.hash === undefined) throw new AppError(400, 'A layout needs the hash of the composition it was made for');
+  const arranged = arrangePackage(file, readLayout(source.layout));
+  linkFlows(arranged);
+  return checkPackage(arranged);
 }
 
 /** Downloaded it has to fit into a request again, which may have 10 MB. */
@@ -184,10 +230,9 @@ const PACKAGE_MAX_BYTES = 9 * 1024 * 1024;
 /** Creates a package, or a new version of `old`: arranged as asked for, then with the entries put in. */
 async function savePackage(req: Request, old?: { id: number; name: string; description: string | null; version: string; file: string }): Promise<PackageSaveResult> {
   const prisma: PrismaClient = req.app.locals.prisma;
-  const { name = old?.name, description = old?.description ?? undefined, entryIds, file: raw, layout, version } = (req.body ?? {}) as PackageSaveRequest;
+  const { name = old?.name, description = old?.description ?? undefined, file: raw, layout, version, hash, ...source } = (req.body ?? {}) as PackageSaveRequest;
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) throw new AppError(400, 'A name of 1 to 100 characters is required');
   if (description !== undefined && typeof description !== 'string') throw new AppError(400, 'description must be a text');
-  const ids = entryIds === undefined ? [] : bulkIds(entryIds, 'entryIds');
 
   let file = old ? readServerTemplate(JSON.parse(old.file)) : emptyPackage(name.trim());
   if (!old && raw !== undefined) {
@@ -196,28 +241,35 @@ async function savePackage(req: Request, old?: { id: number; name: string; descr
     readForeignMusicBots(file.musicBots);
   }
   if (old && layout !== undefined) {
-    if (version !== old.version) throw new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
+    if (version !== old.version) throw PACKAGE_CHANGED();
     file = arrangePackage(file, readLayout(layout));
     linkFlows(file);
   }
-  const rows = ids.length ? await prisma.userTemplate.findMany({ where: { id: { in: ids }, kind: { not: 'package' } } }) : [];
-  if (rows.length !== ids.length) throw new AppError(404, 'Template not found');
-  const entries = addEntries(file, ids.map((id) => rows.find((r) => r.id === id)!));
+  let entries: PackageSaveResult['entries'] = [];
+  if (!old && layout !== undefined) file = await composeArranged(prisma, { entryIds: source.entryIds, newMusicBots: source.newMusicBots, layout, hash });
+  else entries = await putIn(prisma, file, source);
   file.name = name.trim();
-  // What only shows in the whole: too much of something, two channels of one name side by side.
-  try { readServerTemplate(file); } catch (err) { throw new AppError(400, 'The package cannot be saved like this', (err as AppError).details, 'PACKAGE_INVALID'); }
+  checkPackage(file);
   if (Buffer.byteLength(JSON.stringify(file)) > PACKAGE_MAX_BYTES) throw new AppError(400, 'The package would be larger than 9 MB, most of it the pictures of its music bots', undefined, 'PACKAGE_TOO_LARGE');
 
   const data = { name: file.name, description: description?.trim().slice(0, 2000) || null, version: old ? nextMinor(old.version) : '1.0.0', file: JSON.stringify(file) };
   if (!old) return { ...await prisma.userTemplate.create({ data: { ...data, kind: 'package', createdById: req.user!.id, createdByName: req.user!.username }, select: { id: true, name: true, version: true } }), entries };
   // Only on top of the version it was made from: somebody may have saved meanwhile.
   const { count } = await prisma.userTemplate.updateMany({ where: { id: old.id, version: old.version }, data });
-  if (count === 0) throw new AppError(409, 'The package was changed in the meantime', undefined, 'PACKAGE_CHANGED');
+  if (count === 0) throw PACKAGE_CHANGED();
   return { id: old.id, name: data.name, version: data.version, entries };
 }
 
 userTemplateRoutes.post('/packages', requireRole('admin'), async (req: Request, res: Response, next) => {
   try { res.status(201).json(await savePackage(req)); } catch (err) { next(err); }
+});
+
+// What the preview of a deploy shows and changes; saves nothing.
+userTemplateRoutes.post('/packages/compose', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    res.locals.dryRun = true;
+    res.json(await composePackage(req.app.locals.prisma, (req.body ?? {}) as PackageSource));
+  } catch (err) { next(err); }
 });
 
 userTemplateRoutes.put('/packages/:id', requireRole('admin'), async (req: Request, res: Response, next) => {

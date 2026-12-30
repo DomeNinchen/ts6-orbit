@@ -149,6 +149,23 @@ test('packages: copies of library entries that an admin puts together, changes a
     await send('PUT', url, { entryIds: [group.id] });
     assert.equal((await stored()).serverGroups[0].perms.i_client_talk_power, 7);
 
+    // The preview of a deploy: put together anew each time and saved nowhere; as a package with what was changed in it.
+    const pick = { entryIds: [tree.id], newMusicBots: [{ name: 'Radio', nickname: 'Radio Bot', volume: 30, serverPassword: 'LEAK', defaultChannel: '5' }] };
+    const composed = await send('POST', 'user-templates/packages/compose', pick);
+    assert.deepEqual([composed.status, composed.body.file.channels.length, composed.body.file.musicBots[0].settings.volume], [200, 2, 30], JSON.stringify(composed.body));
+    assert.doesNotMatch(JSON.stringify(composed.body), /LEAK|defaultChannel/);
+    // A form that is wrong says what is wrong with it, not that a file is.
+    const refused = async (...newMusicBots: object[]) => (await send('POST', 'user-templates/packages/compose', { newMusicBots })).body.code;
+    assert.deepEqual([await refused({ name: 'DJ', nickname: 'x' }), await refused({ name: 'Radio' }, { name: 'Radio' })], ['INVALID_NICKNAME', 'MUSIC_BOT_TWICE']);
+    const changes = { channels: { [composed.body.file.channels[0].ref]: { name: 'Room', count: 2 } } };
+    const kept = await send('POST', 'user-templates/packages', { name: 'Kept', ...pick, layout: { changes }, hash: composed.body.hash });
+    assert.equal(kept.status, 201, JSON.stringify(kept.body));
+    assert.deepEqual(JSON.parse((await send('GET', `user-templates/packages/${kept.body.id}`)).body.file).channels.map((c: any) => c.fields.channel_name), ['Room', 'Fixture Child', 'Room 2', 'Fixture Child']);
+    assert.equal((await send('POST', 'user-templates/packages', { name: 'x', ...pick, layout: { changes } })).status, 400, 'a layout names what it was made for');
+    await prisma.userTemplate.update({ where: { id: tree.id }, data: { file: tree.file.replaceAll('Fixture Child', 'New') } });
+    assert.equal((await send('POST', 'user-templates/packages', { name: 'x', ...pick, layout: { changes }, hash: composed.body.hash })).body.code, 'PACKAGE_CHANGED');
+    await prisma.userTemplate.update({ where: { id: tree.id }, data: { file: tree.file } });
+
     // From a file: read like one that is applied, without its secrets and the number of a song elsewhere.
     const file: any = { ...await stored(), musicBots: [{ name: 'DJ', settings: { nickname: 'DJ Orbit', autoplayMode: 'song', autoplaySongId: 5 }, station: null, avatar: null }],
       flows: [{ format: 'ts6-flow-template', formatVersion: 1, id: 'f', name: 'F', version: '1.0.0', inputs: [], secrets: [], flow: { nodes: [node('h', 'action_httpRequest', { url: 'https://api.example/', method: 'GET', headers: { Authorization: 'Bearer LEAK' } })], edges: [] } }] };

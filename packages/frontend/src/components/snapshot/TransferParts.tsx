@@ -1,4 +1,4 @@
-// What the migration assistant and the template page both show: what is created, which rights are missing, channel passwords.
+// What the migration assistant and deploying templates both show: what is created, which rights are missing, channel passwords.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

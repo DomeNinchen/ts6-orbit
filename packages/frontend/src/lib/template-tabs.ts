@@ -9,7 +9,12 @@ const NEEDS = {
   flow: ['bots.manage'],
 } as const satisfies Record<string, readonly UserPermission[]>;
 
+export const TEMPLATE_LABELS = {
+  serverGroup: 'nav.items.serverGroups', channelGroup: 'nav.items.channelGroups', channel: 'nav.items.channels', musicBot: 'nav.items.musicBots', flow: 'nav.items.botFlows',
+  package: 'pages.templates.packages.title', deploy: 'pages.templates.deploy.title',
+} as const;
+
 export const visibleTemplateTabs = (can: (p: UserPermission) => boolean, isAdmin: boolean) => [
   ...(Object.keys(NEEDS) as Array<keyof typeof NEEDS>).filter((kind) => NEEDS[kind].every(can)),
-  ...(isAdmin ? ['package' as const] : []),
+  ...(isAdmin ? ['package' as const, 'deploy' as const] : []),
 ];

@@ -22,6 +22,7 @@ import type {
 import { BACKUP_KINDS } from '@ts6/common';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
+import { patient } from './patient-client.js';
 import { AppError } from '../middleware/error-handler.js';
 import { migrationNames } from '../db-migrate.js';
 import { clearPending, readPending, readResult, sha256File, writePending, type PendingRestore } from '../db-restore.js';
@@ -58,6 +59,8 @@ export const BULK_THRESHOLD_MIN = 1;
 export const BULK_THRESHOLD_MAX = 500;
 /** before-bulk backups kept, apart from the scheduled ones. */
 export const BEFORE_BULK_KEEP = 10;
+/** A deploy to many servers takes one for each of them: none of those may push out another. */
+const BEFORE_BULK_MIN_DAYS = 1;
 export const BACKUP_UPLOAD_MB_MIN = 1;
 /** The ZIPs here have no ZIP64, so 4 GiB is the end of the line anyway. */
 export const BACKUP_UPLOAD_MB_MAX = 4095;
@@ -343,7 +346,12 @@ export async function copyToTarget(dbFile: string, targetDir: string, passphrase
 /** Removes the target directory's copy of a backup (both forms). */
 function removeExternalCopy(base: string): void {
   if (!targetDirCache) return;
-  for (const suffix of ['.zip', '.zip.enc']) fs.rmSync(path.join(targetDirCache, `${base}${suffix}`), { force: true });
+  for (const suffix of ['.zip', '.zip.enc']) {
+    try { fs.rmSync(path.join(targetDirCache, `${base}${suffix}`), { force: true }); } catch (err) {
+      // It must not hold up the next backup; the rotation tries again.
+      console.warn(`[Backups] The copy ${base}${suffix} stays in ${targetDirCache}: ${(err as Error).message}`);
+    }
+  }
 }
 
 /**
@@ -417,16 +425,16 @@ function runWorker(job: BackupJob): Promise<InspectedDb> {
 
 // --- Writing ---------------------------------------------------------------------
 
-/** Scheduled (or `kind`) backups to delete: beyond the newest `keep`, or older than `maxAgeDays`. Manual ones are never touched. */
-export function scheduledToDelete(names: string[], stem: string, keep: number, maxAgeDays: number | null, now: Date, kind: ManagedKind = 'scheduled'): string[] {
+/** Scheduled (or `kind`) backups to delete: beyond the newest `keep` and at least `minAgeDays` old, or older than `maxAgeDays`. Manual ones are never touched. */
+export function scheduledToDelete(names: string[], stem: string, keep: number, maxAgeDays: number | null, now: Date, kind: ManagedKind = 'scheduled', minAgeDays = 0): string[] {
   const pattern = managedPattern(stem);
   const scheduled = names
     .map((n) => pattern.exec(n))
     .filter((m): m is RegExpExecArray => m !== null && m[2] === kind)
     .sort((a, b) => b[1].localeCompare(a[1])); // newest first
-  const cutoff = maxAgeDays === null ? null : now.getTime() - maxAgeDays * 86_400_000;
+  const ageOf = (m: RegExpExecArray) => (now.getTime() - Date.parse(timeFromStamp(m[1]))) / 86_400_000;
   return scheduled
-    .filter((m, i) => i >= keep || (cutoff !== null && Date.parse(timeFromStamp(m[1])) < cutoff))
+    .filter((m, i) => (i >= keep && ageOf(m) >= minAgeDays) || (maxAgeDays !== null && ageOf(m) > maxAgeDays))
     .map((m) => m[0]);
 }
 
@@ -452,8 +460,10 @@ async function takeTsSnapshots(prisma: PrismaClient, pool: ConnectionPool, folde
   const out: BackupTsSnapshot[] = [];
   const configs = await prisma.tsServerConfig.findMany({ where: { enabled: true, ...(only ? { id: only.configId } : {}) }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
   for (const config of configs) {
-    const client = pool.tryGetClient(config.id);
-    if (!client) continue; // no WebQuery on this connection
+    const found = pool.tryGetClient(config.id);
+    if (!found) continue; // no WebQuery on this connection
+    // Somebody waits for the one before a change, and it may come right after the commands of a preview.
+    const client = only ? patient(found, [2000, 4000]) : found;
     let servers: Array<{ virtualserver_id: string | number; virtualserver_name?: string }>;
     try {
       servers = await client.execute(0, 'serverlist');
@@ -497,6 +507,11 @@ export async function createBackup(prisma: PrismaClient, kind: 'manual' | 'sched
   running = true;
   const d = dirs();
   const name = managedName(d.stem, kind, now);
+  // The one that is marked for a restore stays until that has happened.
+  const surplus = (...args: Parameters<typeof scheduledToDelete>) => {
+    const pending = path.basename(pendingFileOf(readPending(d.dbFile)) ?? '');
+    return scheduledToDelete(...args).filter((n) => n !== pending);
+  };
   try {
     if (!fs.existsSync(d.dbFile)) throw new AppError(500, `No database at ${d.dbFile}`);
     // Password hashes, encrypted credentials: readable by the backend user only.
@@ -509,6 +524,9 @@ export async function createBackup(prisma: PrismaClient, kind: 'manual' | 'sched
     for (const n of fs.readdirSync(d.managed)) {
       if (n.endsWith('.teamspeak') && !fs.existsSync(path.join(d.managed, `${n.slice(0, -'.teamspeak'.length)}.db`))) fs.rmSync(path.join(d.managed, n), { recursive: true, force: true });
     }
+
+    // First what may go anyway: a day with many deletions could fill the disk, and without this no later backup would get through.
+    for (const old of surplus(fs.readdirSync(d.managed), d.stem, BEFORE_BULK_KEEP, null, now, 'before-bulk', BEFORE_BULK_MIN_DAYS)) removeBackupFiles(d.managed, old);
 
     const needed = 2 * databaseBytes(d.dbFile);
     const free = freeBytes(d.managed);
@@ -573,12 +591,12 @@ export async function createBackup(prisma: PrismaClient, kind: 'manual' | 'sched
 
     if (kind !== 'manual') {
       // Each kind has its own count, so before-bulk backups never push out scheduled ones.
-      const [keep, maxAgeDays] = kind === 'scheduled' ? [settings.keep, settings.maxAgeDays] : [BEFORE_BULK_KEEP, null];
-      for (const old of scheduledToDelete(fs.readdirSync(d.managed), d.stem, keep, maxAgeDays, now, kind)) removeBackupFiles(d.managed, old);
+      const [keep, maxAgeDays, minAgeDays] = kind === 'scheduled' ? [settings.keep, settings.maxAgeDays, 0] : [BEFORE_BULK_KEEP, null, BEFORE_BULK_MIN_DAYS];
+      for (const old of surplus(fs.readdirSync(d.managed), d.stem, keep, maxAgeDays, now, kind, minAgeDays)) removeBackupFiles(d.managed, old);
       // ...and the same rule in the target directory, for copies whose original is no longer in the volume
       if (settings.targetDir && fs.existsSync(settings.targetDir)) {
         const asDb = fs.readdirSync(settings.targetDir).filter((n) => externalPattern(d.stem).test(n)).map((n) => `${n.replace(/\.zip(\.enc)?$/, '')}.db`);
-        for (const old of scheduledToDelete(asDb, d.stem, keep, maxAgeDays, now, kind)) removeExternalCopy(old.slice(0, -3));
+        for (const old of surplus(asDb, d.stem, keep, maxAgeDays, now, kind, minAgeDays)) removeExternalCopy(old.slice(0, -3));
       }
     }
     await setLastRun(prisma, { at: now.toISOString(), kind, ok: true, name, error: null, externalError });

@@ -1,7 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { ServerTemplateFile } from '@ts6/common';
 import type { LibraryTemplate } from '@/api/bots.api';
 import { packagesApi } from '@/api/library.api';
+import { errorReason } from '@/lib/ts-errors';
 
 /** The packages of the template library (#714); what is in one is cached below it. */
 export const PACKAGES = ['template-packages'] as const;
@@ -17,3 +20,21 @@ export const usePackage = (entry: LibraryTemplate | undefined) => useQuery({
     return { ...rest, template: JSON.parse(file) as ServerTemplateFile };
   },
 });
+
+/** Stores a new package and says how it went. */
+export function useCreatePackage(onSaved: () => void, onFailed?: (error: unknown) => void) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: packagesApi.create,
+    onSuccess: ({ name, version }) => {
+      toast.success(t('pages.templates.packages.saved', { name, version }));
+      void qc.invalidateQueries({ queryKey: PACKAGES });
+      onSaved();
+    },
+    onError: (err) => {
+      toast.error(t('pages.templates.packages.saveFailed'), { description: errorReason(err, t) });
+      onFailed?.(err);
+    },
+  });
+}
