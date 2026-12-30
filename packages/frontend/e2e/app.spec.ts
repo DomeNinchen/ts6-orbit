@@ -303,3 +303,39 @@ test('taking a bulk move back leaves out a client that changed the channel in th
   await expect(page.getByTestId('bulk-result')).toContainText('Changed since then - left as it is');
   expect(await Promise.all([anna, ben, carla].map((u) => channelOf(u.clid)))).toEqual([start, start, terrace]);
 });
+
+test('a server is cleaned up only after its name was typed, and only what was listed goes', async ({ page }) => {
+  const { sgid } = (await bravo.ts.execute(SID, 'servergroupadd', { name: 'Bravo leftovers' }))[0];
+  await bravo.ts.execute(SID, 'channelcreate', { channel_name: 'Bravo stays', channel_flag_permanent: 1 });
+  const groups = async (): Promise<string[]> => (await bravo.ts.execute(SID, 'servergrouplist')).filter((g: { type: string }) => g.type === '1').map((g: { name: string }) => g.name);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/templates?tab=cleanup');
+  await page.getByTestId('cleanup-server').click();
+  await page.getByRole('option', { name: 'Bravo server' }).click();
+  await page.getByTestId('cleanup-scopes').getByRole('checkbox', { name: 'All server groups' }).check();
+  await page.getByTestId('cleanup-check').click();
+  const list = page.getByTestId('cleanup-list');
+  await expect(list).toContainText('Bravo leftovers');
+  await expect(list).not.toContainText('Bravo stays');
+  await expect(list, 'files are only lost with channels').not.toContainText('files');
+
+  await page.getByTestId('cleanup-run').click();
+  const dialog = page.getByRole('dialog');
+  const go = dialog.getByRole('button', { name: 'Clean up', exact: true });
+  await expect(go).toBeDisabled();
+  await dialog.getByTestId('cleanup-name').fill('Alpha server');
+  await expect(go).toBeDisabled();
+  expect(await groups()).toContain('Bravo leftovers');
+  await dialog.getByTestId('cleanup-name').fill('Bravo server');
+  await go.click();
+  await expect(page.getByTestId('cleanup-result')).toContainText('Bravo leftovers');
+  await expect(page.getByTestId('cleanup-result'), 'the focus goes to the result').toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'Clean-up ended' })).toBeVisible();
+
+  const [info] = await bravo.ts.execute(SID, 'serverinfo');
+  const left = await bravo.ts.execute(SID, 'servergrouplist');
+  expect(left.filter((g: { type: string }) => g.type === '1').map((g: { sgid: string }) => g.sgid), 'the default group stays').toEqual([info.virtualserver_default_server_group]);
+  expect(left.map((g: { sgid: string }) => g.sgid)).not.toContain(sgid);
+  expect((await bravo.ts.execute(SID, 'channellist')).map((c: { channel_name: string }) => c.channel_name)).toContain('Bravo stays');
+});

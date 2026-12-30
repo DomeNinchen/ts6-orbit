@@ -15,7 +15,7 @@ import type { CurrentId } from './restored-ids.js';
 
 const NAME_TAKEN = 771;
 const ALREADY_THERE = 770;
-const PERMS = { addPerm: 'channeladdperm', delPerm: 'channeldelperm', permList: 'channelpermlist', id: 'cid' };
+export const CHANNEL_PERMS = { addPerm: 'channeladdperm', delPerm: 'channeldelperm', permList: 'channelpermlist', id: 'cid' };
 const NO_QUOTA = '4294967295'; // what TeamSpeak reports for a channel without a storage quota
 
 /** The snapshot fields a channel is created with; empty ones are left to TeamSpeak's default. */
@@ -251,7 +251,7 @@ async function restoreLocked(
       live.set(newId, { pid: parent, name });
       await ids.add(source, 'channel', c.id, newId, name, opts.username ?? '');
 
-      const perms = await setExactPerms(client, sid, PERMS, newId, c.perms, false);
+      const perms = await setExactPerms(client, sid, CHANNEL_PERMS, newId, c.perms, false);
       const permFailures = perms.failures;
       stopped = perms.stopped;
       const clients = await restoreClients(c.id, newId);

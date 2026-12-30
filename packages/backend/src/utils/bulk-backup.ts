@@ -51,6 +51,8 @@ export async function ensureBulkBackup(prisma: PrismaClient, pool: ConnectionPoo
 /** Response header of a delete route naming the before-bulk backup taken (or reused) for it. */
 export const BACKUP_HEADER = 'X-Before-Bulk-Backup';
 
+export const backupReason = (err: unknown): string => (err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message);
+
 export async function backupBeforeDeleting(req: Request, count?: number, fresh = false): Promise<string | null> {
   if (req.body?.skipBackup === true) return null;
   const prisma = req.app.locals.prisma as PrismaClient;
@@ -58,8 +60,7 @@ export async function backupBeforeDeleting(req: Request, count?: number, fresh =
   try {
     return await ensureBulkBackup(prisma, req.app.locals.connectionPool, Number(req.params.configId), Number(req.params.sid), req.user?.username ?? 'unknown', Date.now(), fresh);
   } catch (err) {
-    const reason = err instanceof AppError && err.details ? `${err.message}: ${err.details}` : (err as Error).message;
-    throw new AppError(409, 'The backup before this deletion failed, so nothing was deleted', reason, 'BACKUP_FAILED');
+    throw new AppError(409, 'The backup before this deletion failed, so nothing was deleted', backupReason(err), 'BACKUP_FAILED');
   }
 }
 

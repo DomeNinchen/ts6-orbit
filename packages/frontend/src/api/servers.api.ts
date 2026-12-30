@@ -1,6 +1,6 @@
 import api from './client';
 import type { StreamDefaults, StreamDefaultsResponse } from './settings.api';
-import type { ConnectionDiagnosis, DiagnosisRequest, RestoredIdEntry, ServerMessageResult, ServerMessageTarget, ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateExport, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotMigrateRequest, SnapshotMigrateResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
+import type { ConnectionDiagnosis, DiagnosisRequest, RestoredIdEntry, ServerCleanupRequest, ServerCleanupResult, ServerMessageResult, ServerMessageTarget, ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateExport, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareResult, SnapshotMigrateRequest, SnapshotMigrateResult, SnapshotRestoreRequest, SnapshotRestoreResult, SnapshotSwitchRequest, SnapshotSwitchResult, VirtualServerDeleteResult } from '@ts6/common';
 
 export const serversApi = {
   list: () => api.get('/servers').then((r) => r.data),
@@ -57,6 +57,9 @@ export const serversApi = {
     api.get(`/servers/${configId}/virtual-servers/${sid}/template`, { params: server ? { server: 1 } : {}, timeout: 120_000 }).then((r) => r.data),
   applyTemplate: (configId: number, sid: number, body: ServerTemplateApplyRequest): Promise<ServerTemplateApplyResult> =>
     api.post(`/servers/${configId}/virtual-servers/${sid}/template/apply`, body, { timeout: 600_000 }).then((r) => r.data),
+  /** The list with `dryRun`; without it that list is carried out. */
+  cleanup: (configId: number, sid: number, body: ServerCleanupRequest): Promise<ServerCleanupResult> =>
+    api.post(`/servers/${configId}/virtual-servers/${sid}/cleanup`, body, { timeout: 600_000 }).then((r) => r.data),
   restoredIds: (configId: number, sid: number): Promise<RestoredIdEntry[]> =>
     api.get(`/servers/${configId}/virtual-servers/${sid}/snapshot/restored-ids`).then((r) => r.data),
   deleteRestoredIds: (configId: number, sid: number, ids: number[]): Promise<{ deleted: number }> =>

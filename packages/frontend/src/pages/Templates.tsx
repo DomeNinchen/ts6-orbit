@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { FlowLibraryTab } from '@/components/bots/FlowLibrary';
 import { MusicTemplateList } from '@/components/bots/MusicBotTemplates';
 import { AddToPackage } from '@/components/templates/AddToPackage';
+import { CleanupTab } from '@/components/templates/CleanupTab';
 import { DeployTab } from '@/components/templates/DeployTab';
 import { LibraryList, type BulkActions } from '@/components/templates/LibraryList';
 import { ObjectView } from '@/components/templates/ObjectView';
@@ -40,6 +41,7 @@ export default function Templates() {
           {tab === 'musicBot' && <MusicTemplateList bulk={bulk} />}
           {tab === 'package' && <PackageTab />}
           {tab === 'deploy' && <DeployTab />}
+          {tab === 'cleanup' && <CleanupTab />}
           {(tab === 'serverGroup' || tab === 'channelGroup' || tab === 'channel') && <ObjectList key={tab} kind={tab} bulk={bulk} />}
         </TabsContent>
       </Tabs>

@@ -2028,6 +2028,121 @@
           "leftOut": "Left out, because the check failed or there is nothing to do:",
           "withoutBackup": "Deploy to this server without a backup",
           "over": "Deploy finished. Done: {{done}}, done in part: {{partly}}, failed: {{failed}}."
+        },
+        "clear": {
+          "title": "Clear the servers first",
+          "hint": "What is ticked is deleted from every chosen server before the deploy, the way the tab \"Clean up\" does it. The check lists it for each server.",
+          "aborted": "Not everything could be cleared, so nothing was deployed to this server.",
+          "cleared": "Cleared before",
+          "would": "Cleared before the deploy",
+          "confirm": "What is listed in the check is deleted on these servers first. A backup of each server is taken before that; without it nothing is deleted. Type the name of each server to confirm:",
+          "run": "Clear and deploy",
+          "full": "Groups and channels of the same name that are still there lose the permissions and settings they have.",
+          "keepOpen": "Leave the page open until the deploy is over: otherwise a server can be cleared without anything being deployed to it.",
+          "changed": "This package, or an entry of the library in it, was changed while the server was being cleared.",
+          "emptied": "This server was cleared, but the deploy to it failed. Check and deploy again, or bring back what was there from the backup.",
+          "unknown": "This server was cleared. Whether the deploy arrived is not known: look at the change log before you deploy again or bring something back from the backup."
+        }
+      },
+      "cleanup": {
+        "title": "Clean up",
+        "where": {
+          "title": "1. Where",
+          "hint": "The virtual server that is chosen here, not the one at the top of the page.",
+          "label": "Virtual server",
+          "pick": "Choose a virtual server"
+        },
+        "what": {
+          "title": "2. What",
+          "all": "Everything on the TeamSpeak server",
+          "channels": "All channels",
+          "serverGroups": "All server groups",
+          "channelGroups": "All channel groups",
+          "permissions": "Permissions of the groups and channels that stay",
+          "musicBots": "Music bots of this server",
+          "hint": "People and bans stay, and so do permissions given to single people and bot flows. The files in a deleted channel go with it."
+        },
+        "list": {
+          "button": "List what would go",
+          "loading": "Listing...",
+          "outdated": "You changed your choice since the list was made. Please list again.",
+          "title": "3. What would go on {{name}}",
+          "nothing": "There is nothing to clean up on this server.",
+          "planned": {
+            "delete": {
+              "channel_one": "{{count}} channel is deleted",
+              "channel_other": "{{count}} channels are deleted",
+              "serverGroup_one": "{{count}} server group is deleted",
+              "serverGroup_other": "{{count}} server groups are deleted",
+              "channelGroup_one": "{{count}} channel group is deleted",
+              "channelGroup_other": "{{count}} channel groups are deleted",
+              "musicBot_one": "{{count}} music bot is deleted",
+              "musicBot_other": "{{count}} music bots are deleted"
+            },
+            "clear": {
+              "channel_one": "{{count}} channel stays and loses its permissions",
+              "channel_other": "{{count}} channels stay and lose their permissions",
+              "serverGroup_one": "{{count}} server group stays and loses its permissions",
+              "serverGroup_other": "{{count}} server groups stay and lose their permissions",
+              "channelGroup_one": "{{count}} channel group stays and loses its permissions",
+              "channelGroup_other": "{{count}} channel groups stay and lose their permissions"
+            }
+          },
+          "done": {
+            "delete": {
+              "channel_one": "{{count}} channel deleted",
+              "channel_other": "{{count}} channels deleted",
+              "serverGroup_one": "{{count}} server group deleted",
+              "serverGroup_other": "{{count}} server groups deleted",
+              "channelGroup_one": "{{count}} channel group deleted",
+              "channelGroup_other": "{{count}} channel groups deleted",
+              "musicBot_one": "{{count}} music bot deleted",
+              "musicBot_other": "{{count}} music bots deleted"
+            },
+            "clear": {
+              "channel_one": "Permissions of {{count}} channel removed",
+              "channel_other": "Permissions of {{count}} channels removed",
+              "serverGroup_one": "Permissions of {{count}} server group removed",
+              "serverGroup_other": "Permissions of {{count}} server groups removed",
+              "channelGroup_one": "Permissions of {{count}} channel group removed",
+              "channelGroup_other": "Permissions of {{count}} channel groups removed"
+            }
+          },
+          "permissions_one": "{{count}} permission",
+          "permissions_other": "{{count}} permissions",
+          "failed_one": "{{count}} failed:",
+          "failed_other": "{{count}} failed:",
+          "skipped_one": "{{count}} not touched, because TeamSpeak stopped answering before:",
+          "skipped_other": "{{count}} not touched, because TeamSpeak stopped answering before:",
+          "people_one": "{{count}} person is in these channels. TeamSpeak moves them to the default channel.",
+          "people_other": "{{count}} people are in these channels. TeamSpeak moves them to the default channel.",
+          "kept_one": "{{count}} is not deleted",
+          "kept_other": "{{count}} are not deleted",
+          "references_one": "{{count}} setting of the manager names something on this list and leads nowhere afterwards",
+          "references_other": "{{count}} settings of the manager name something on this list and lead nowhere afterwards",
+          "files": "The files in the deleted channels go with them, and no backup brings them back.",
+          "logins": "This connection may not read all query logins and API keys. So the list may hold groups that a user of one of them has the permissions from.",
+          "ready_one": "The list is ready: {{count}} entry.",
+          "ready_other": "The list is ready: {{count}} entries."
+        },
+        "kept": {
+          "default": "TeamSpeak needs it as the default",
+          "above-default": "the default channel is below it",
+          "query-login": "a query login has its permissions from it, possibly the one of the manager"
+        },
+        "confirm": {
+          "title": "Clean up {{name}}?",
+          "description_one": "What is on the list is deleted or loses its permissions: {{count}} entry. A backup with a snapshot is taken first; without it nothing is deleted.",
+          "description_other": "What is on the list is deleted or loses its permissions: {{count}} entries. A backup with a snapshot is taken first; without it nothing is deleted.",
+          "type": "Type the name of the virtual server to confirm: {{name}}"
+        },
+        "run": {
+          "button": "Clean up",
+          "running": "Cleaning up...",
+          "result": "Result for {{name}}",
+          "stopped": "TeamSpeak stopped answering, so the clean-up ended early: {{reason}}",
+          "backup": "Backup taken before: {{name}}. Groups and channels can be brought back from it here:",
+          "over": "Clean-up ended. Done: {{done}}, failed or not touched: {{left}}."
         }
       }
     },
@@ -8700,7 +8815,10 @@
       "blockDomainInvalid": "This is not a site address like example.com.",
       "blockChannelInvalid": "This address names no channel. Use the @handle, the address with @handle or /channel/, or the exact channel name.",
       "blockUrlInvalid": "This is not a link that starts with http:// or https://.",
-      "banCheckFailed": "The browser could not start the check of the ban rules. Reload the page."
+      "banCheckFailed": "The browser could not start the check of the ban rules. Reload the page.",
+      "cleanupName": "The typed name is not the name of this virtual server, so nothing was deleted. Please list or check again.",
+      "cleanupChanged": "Something changed on the virtual server since the list was made, so nothing was deleted. Please list or check again.",
+      "cleanupBackupFailed": "The backup before the clean-up failed, so nothing was deleted: {{detail}}"
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

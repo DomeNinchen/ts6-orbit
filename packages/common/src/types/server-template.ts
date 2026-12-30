@@ -1,5 +1,6 @@
 // A server template (#707): groups, channels, permissions, flows and, when wanted, settings of a virtual
 // server as a file without clients, secrets and ids, to set up empty virtual servers with.
+import type { CleanupScope } from './server-cleanup.js';
 import type { FlowTemplateFile, FlowTemplateTarget } from './flow-template.js';
 import type { SnapshotObjectKind } from './snapshot-compare.js';
 import type { SnapshotMigrateChannelChoice, SnapshotMigrateCheck } from './snapshot-migrate.js';
@@ -167,6 +168,8 @@ export interface ServerTemplateApplyRequest extends PackageSource {
   channels?: SnapshotMigrateChannelChoice[];
   /** Preview only: nothing is changed and no backup is taken. */
   dryRun?: boolean;
+  /** Preview only: as if this clean-up (POST …/cleanup) had been carried out before. */
+  afterCleanup?: CleanupScope[];
   skipBackup?: boolean;
 }
 
