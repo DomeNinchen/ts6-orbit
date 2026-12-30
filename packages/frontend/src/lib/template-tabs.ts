@@ -9,5 +9,7 @@ const NEEDS = {
   flow: ['bots.manage'],
 } as const satisfies Record<string, readonly UserPermission[]>;
 
-export const visibleTemplateTabs = (can: (p: UserPermission) => boolean) =>
-  (Object.keys(NEEDS) as Array<keyof typeof NEEDS>).filter((kind) => NEEDS[kind].every(can));
+export const visibleTemplateTabs = (can: (p: UserPermission) => boolean, isAdmin: boolean) => [
+  ...(Object.keys(NEEDS) as Array<keyof typeof NEEDS>).filter((kind) => NEEDS[kind].every(can)),
+  ...(isAdmin ? ['package' as const] : []),
+];

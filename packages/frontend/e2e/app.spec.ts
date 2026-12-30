@@ -161,6 +161,51 @@ test('groups and channels are saved to the templates, can be looked at there and
   await expect(entries).toHaveCount(0);
 });
 
+test('library entries go into a package, which keeps its new order and what was taken out', async ({ page }) => {
+  for (const name of ['Alpha captains', 'Alpha keepers', 'Alpha scorers']) await alpha.ts.execute(SID, 'servergroupadd', { name });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/server-groups');
+  for (const name of ['Alpha captains', 'Alpha keepers', 'Alpha scorers']) await page.locator('[data-search-target^=sgroup-]', { hasText: name }).getByRole('checkbox').click();
+  await page.getByRole('button', { name: 'Save to templates' }).click();
+  await page.getByTestId('save-to-library').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('3 entries saved to the templates')).toBeVisible();
+
+  await page.goto('/server-templates');
+  await expect(page, 'the old address leads to the packages').toHaveURL(/\/templates\?tab=package$/);
+  await expect(page.getByTestId('new-package')).toBeVisible();
+  await page.getByRole('tab', { name: 'Server Groups' }).click();
+  await expect(page.getByTestId('add-to-package')).toBeDisabled();
+  for (const name of ['Alpha captains', 'Alpha keepers', 'Alpha scorers']) await page.getByRole('checkbox', { name: `Select: ${name}` }).check();
+  await page.getByTestId('add-to-package').click();
+  const adding = page.getByTestId('add-to-package-dialog');
+  await adding.getByLabel('Name').fill('Alpha team');
+  await adding.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Added to the package "Alpha team"')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Packages' }).click();
+  const open = () => page.getByTestId('library-entry').filter({ hasText: 'Alpha team' }).getByRole('button', { name: 'Open' }).click();
+  const editor = page.getByTestId('package-editor');
+  const objects = editor.getByTestId('package-object');
+  await open();
+  await expect(objects).toHaveText([/captains/, /keepers/, /scorers/]);
+  await editor.getByRole('button', { name: 'Remove: Alpha keepers' }).click();
+  await editor.getByRole('button', { name: 'Move down: Alpha captains' }).click();
+  await page.getByTestId('package-editor-save').click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await open();
+  await expect(objects).toHaveText([/scorers/, /captains/]);
+  await objects.last().locator('summary').first().click();
+  await expect(objects.last(), 'TeamSpeak sorts by it').toContainText('i_group_sort_id');
+  await editor.getByRole('button', { name: 'Remove: Alpha scorers' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(editor).toHaveCount(0);
+  await open();
+  await expect(objects, 'without saving nothing changes').toHaveCount(2);
+});
+
 test('the group of the query logins is never deleted, the one ticked with it is', async ({ page }) => {
   const groups = async () => (await alpha.ts.execute(SID, 'servergrouplist')).map((g: { name: string }) => g.name);
   await alpha.ts.execute(SID, 'servergroupadd', { name: 'Alpha spare' });

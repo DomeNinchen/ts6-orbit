@@ -12,18 +12,20 @@ import { compareSnapshots, readSnapshot, type ParsedSnapshot } from '../utils/ts
 import type {
   BulkOutcome, BulkSkipReason, SnapshotBackupSource, SnapshotCompareRequest, SnapshotCompareSource, SnapshotMigrateRequest, SnapshotMigrateResult,
   SnapshotRestoreOutcome, SnapshotRestoreRequest, SnapshotRestoreResult,
-  ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFlowOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
+  ServerTemplateApplyRequest, ServerTemplateApplyResult, ServerTemplateFile, ServerTemplateFlowOutcome, ServerTemplateMusicBotOutcome, SnapshotSwitchRequest, SnapshotSwitchResult,
 } from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
 import { checkMigration, migrate, restoreAll, undecidedPasswords } from '../utils/snapshot-migration.js';
-import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate } from '../utils/server-template.js';
+import { applyServerTemplate, byName, exportServerTemplate, flowForServer, readServerTemplate } from '../utils/server-template.js';
 import { assertSecretFields } from '../utils/bot-secrets.js';
 import { calledSubflowIds } from '../utils/subflows.js';
 import { messageOf } from '../utils/snapshot-restore.js';
 import { createFlowWithSubflows, flowAsTemplate } from './bots.routes.js';
+import { deployMusicBot, readForeignMusicBots } from './music-bots.routes.js';
+import { readLiveServer } from '../utils/id-references.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { followDeployedChannels, tsText } from '../utils/portal-channels.js';
 import { widgetDataCache } from './widget-public.routes.js';
@@ -378,8 +380,31 @@ virtualServerRoutes.get('/:sid/template', requireRole('admin'), async (req: Requ
   } catch (err) { next(err); }
 });
 
+/** The file of the request, or the package of the library it names. */
+async function templateOf(req: Request, { template, packageId }: Partial<ServerTemplateApplyRequest>): Promise<ServerTemplateFile> {
+  if (packageId === undefined) {
+    const file = readServerTemplate(template);
+    readForeignMusicBots(file.musicBots);
+    return file;
+  }
+  const row = Number.isInteger(packageId) ? await (req.app.locals.prisma as PrismaClient).userTemplate.findUnique({ where: { id: packageId } }) : null;
+  if (row?.kind !== 'package') throw new AppError(404, 'Template not found');
+  return readServerTemplate(JSON.parse(row.file));
+}
+
+/** The names a saved flow may know its objects by, as they are on the virtual server now. */
+async function namesOn(req: Request, configId: number, voicePort: number) {
+  const now = await readSource(req, { type: 'live' }, 'target');
+  const bots = await (req.app.locals.prisma as PrismaClient).musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { id: true, name: true } });
+  return {
+    servergroup: byName([...now.serverGroups.values()]), channelgroup: byName([...now.channelGroups.values()]),
+    channel: byName([...now.channels.values()].map((c) => ({ id: c.id, name: c.fields.channel_name }))), bot: byName(bots),
+  };
+}
+
 // Puts such a file on this virtual server, which has to be empty. dryRun = the preview. A run takes a backup
-// first, creates what is missing, sets same-named groups and channels to the template, and adds the flows switched off.
+// first, creates what is missing, sets same-named groups and channels to the template, and adds the music bots and the
+// flows switched off.
 virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = Number.parseInt(String(req.params.configId));
@@ -390,18 +415,23 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     if (!Array.isArray(channels) || !channels.every((c) => Number.isInteger(c?.id) && c.newName === undefined && (c.password === undefined || typeof c.password === 'string') && (c.noPassword === undefined || typeof c.noPassword === 'boolean'))) {
       throw new AppError(400, 'Channels are named by id, password and noPassword');
     }
-    const template = readServerTemplate(body.template);
+    const template = await templateOf(req, body);
     const { prisma } = req.app.locals;
     const username = req.user?.username ?? 'unknown';
     const apply = (dryRun: boolean) => applyServerTemplate(getClient(req), prisma, configId, sid, template, () => readSource(req, { type: 'live' }, 'target'), { dryRun, username, server: body.server === true, channels });
     const files = body.flows === true ? template.flows ?? [] : [];
     const names = new Set((files.length ? await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid }, select: { name: true } }) : []).map((f: { name: string }) => f.name));
 
+    const bots = body.musicBots === true ? template.musicBots ?? [] : [];
+    const { port: voicePort } = bots.length || files.length ? await readLiveServer(getClient(req), sid) : { port: 0 };
+    const botNames = new Set((bots.length ? await prisma.musicBot.findMany({ where: { serverConfigId: configId, voicePort }, select: { name: true } }) : []).map((b: { name: string }) => b.name));
+
     const preview = await apply(true);
     if (body.dryRun === true) {
       const { leftOut: _none, ...check } = await checkMigration(getClient(req), sid, preview.snap, preview.result.outcomes, preview.aligned);
       const flows = files.map((f): ServerTemplateFlowOutcome => ({ name: f.name, status: names.has(f.name) ? 'skipped' : 'ready', open: [] }));
-      const result: ServerTemplateApplyResult = { dryRun: true, ...preview.result, flows, check };
+      const musicBots = bots.map((b): ServerTemplateMusicBotOutcome => ({ name: b.name, status: botNames.has(b.name) ? 'skipped' : 'ready' }));
+      const result: ServerTemplateApplyResult = { dryRun: true, ...preview.result, flows, musicBots, check };
       return res.json(result);
     }
     const undecided = preview.result.passwords.filter((ref) => !channels.some((c) => c.id === ref && (c.password || c.noPassword === true)));
@@ -412,13 +442,24 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     try {
       const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
       const { result: done, ids } = await apply(false);
+      // The bots before the flows, which may name them. After a stop nothing more: what is left comes with the next run.
+      const musicBots: ServerTemplateMusicBotOutcome[] = [];
+      for (const bot of bots) {
+        if (botNames.has(bot.name)) { musicBots.push({ name: bot.name, status: 'skipped' }); continue; }
+        if (done.stopped) { musicBots.push({ name: bot.name, status: 'failed' }); continue; }
+        try {
+          musicBots.push({ name: bot.name, status: 'created', id: (await deployMusicBot(req, bot, { name: bot.name, serverConfigId: configId, voicePort })).id });
+        } catch (err) { musicBots.push({ name: bot.name, status: 'failed', message: messageOf(err) }); }
+      }
+      // Without the names the settings are listed as still to fill in.
+      const named = files.length && !done.stopped ? await namesOn(req, configId, voicePort).catch(() => ({})) : {};
       const flows: ServerTemplateFlowOutcome[] = [];
       for (const file of files) {
         if (names.has(file.name)) { flows.push({ name: file.name, status: 'skipped', open: [] }); continue; }
         // Now it would name groups and channels that are not there yet, and the next run would leave it as it is.
         if (done.stopped) { flows.push({ name: file.name, status: 'failed', open: [] }); continue; }
         try {
-          const { flowData, subflows, open } = flowForServer(file, ids);
+          const { flowData, subflows, open } = flowForServer(file, ids, named);
           for (const f of [flowData, ...subflows.map((s) => s.flow)]) assertSecretFields(f);
           const { bot } = await createFlowWithSubflows(prisma, {
             flowData, subflows, name: file.name, description: file.description ?? null, kind: file.kind === 'subflow' ? 'subflow' : 'flow',
@@ -427,15 +468,15 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
           flows.push({ name: file.name, status: 'created', id: bot.id, open });
         } catch (err) { flows.push({ name: file.name, status: 'failed', message: messageOf(err), open: [] }); }
       }
-      res.locals.bulkOutcomes = templateLog(done, flows);
-      const result: ServerTemplateApplyResult = { ...done, flows, ...(backup ? { backup } : {}) };
+      res.locals.bulkOutcomes = templateLog(done, flows, musicBots);
+      const result: ServerTemplateApplyResult = { ...done, flows, musicBots, ...(backup ? { backup } : {}) };
       res.json(result);
     } finally { migrating.delete(target); }
   } catch (err) { next(err); }
 });
 
-/** One line for each group, channel and flow that a template made or changed; what stayed as it was has none. */
-function templateLog({ outcomes, changes }: Pick<ServerTemplateApplyResult, 'outcomes' | 'changes'>, flows: ServerTemplateFlowOutcome[]): BulkOutcome[] {
+/** One line for each group, channel, flow and music bot that a template made or changed; what stayed as it was has none. */
+function templateLog({ outcomes, changes }: Pick<ServerTemplateApplyResult, 'outcomes' | 'changes'>, flows: ServerTemplateFlowOutcome[], musicBots: ServerTemplateMusicBotOutcome[]): BulkOutcome[] {
   const changed = new Map<string, ServerTemplateApplyResult['changes']>();
   for (const c of changes) changed.set(`${c.kind}:${c.id}`, [...(changed.get(`${c.kind}:${c.id}`) ?? []), c]);
   return [
@@ -444,7 +485,7 @@ function templateLog({ outcomes, changes }: Pick<ServerTemplateApplyResult, 'out
       const failed = list.filter((c) => c.status === 'failed');
       return { id: list[0].id, name: `${list[0].name || 'Server settings'}: ${list.length - failed.length} set`, status: failed.length ? 'failed' : 'ok', ...(failed.length ? { message: failed.map((c) => `${c.key}: ${c.message}`).join('; ').slice(0, 500) } : {}) };
     }),
-    ...flows.filter((f) => f.status !== 'skipped').map((f): BulkOutcome => ({ id: f.id ?? 0, name: `Flow ${f.name}`, status: f.status === 'created' ? 'ok' : 'failed', ...(f.message ? { message: f.message } : {}) })),
+    ...[...musicBots.map((b) => ({ ...b, name: `Music bot ${b.name}` })), ...flows.map((f) => ({ ...f, name: `Flow ${f.name}` }))].filter((f) => f.status !== 'skipped').map((f): BulkOutcome => ({ id: f.id ?? 0, name: f.name, status: f.status === 'created' ? 'ok' : 'failed', ...(f.message ? { message: f.message } : {}) })),
   ];
 }
 

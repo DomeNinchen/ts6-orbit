@@ -563,14 +563,14 @@ model ImportedTemplate {
 /// Independent of the original and its server; only its creator or an admin replaces or deletes an entry.
 model UserTemplate {
   id            Int      @id @default(autoincrement())
-  /// 'flow' | 'musicBot' | 'serverGroup' | 'channelGroup' | 'channel'
+  /// 'flow' | 'musicBot' | 'serverGroup' | 'channelGroup' | 'channel' | 'package'
   kind          String
   name          String
   description   String?
   version       String
   /// A flow: the template file as an export gives it (secrets emptied, server ids as inputs). A music bot: its settings,
   /// avatar and autoplay station (JSON, never identity, passwords, default channel or playlists). A group or a channel
-  /// with its subchannels: a server template file with just that.
+  /// with its subchannels: a server template file with just that. A package: a server template file, put together from copies of entries.
   file          String
   createdById   Int?
   createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)

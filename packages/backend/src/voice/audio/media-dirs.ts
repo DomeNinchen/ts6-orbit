@@ -15,7 +15,7 @@ export const VIDEO_EXTENSIONS = ['.mp4', '.mkv', '.avi', '.mov', '.webm', '.flv'
 export const AUDIO_DIR = path.join(MUSIC_DIR, AUDIO_SUBDIR);
 export const VIDEO_DIR = path.join(MUSIC_DIR, VIDEO_SUBDIR);
 
-/** Not at import: the flow runner and the portal import this file for the paths only. */
+/** Called at the start of the backend, not at import: much of the code imports this file for the paths only. */
 export function createMediaDirs(): void {
   for (const dir of [MUSIC_DIR, AUDIO_DIR, VIDEO_DIR]) {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
