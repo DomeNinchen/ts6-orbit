@@ -36,7 +36,7 @@ export function freshDatabase(file: string, before?: RegExp): DatabaseSync {
 /**
  * Runs `body` against the bots router on a fresh database. `send(..., op)` calls as the bot operator, otherwise as the admin.
  * `setup` gets the raw database before Prisma opens it.
- * `routes` mounts another router instead (path under /api, router, extra app.locals).
+ * `routes` mounts another router instead (path under /api, router, extra app.locals); a `:configId` or `:sid` in the path is 1.
  */
 export async function withBotRoutes(
   body: (ctx: { prisma: PrismaClient; send: (method: string, url: string, body?: unknown, op?: boolean) => Promise<{ status: number; body: any }> }) => Promise<void>,
@@ -62,7 +62,7 @@ export async function withBotRoutes(
     app.use(`/api/${routes.path}`, routes.router);
     app.use(errorHandler);
     server = await new Promise<http.Server>((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/${routes.path}`;
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/${routes.path.replace(/:\w+/g, '1')}`;
     const send = async (method: string, url: string, payload?: unknown, op = false) => {
       const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(op && { 'x-role': 'op' }) }, body: payload === undefined ? undefined : JSON.stringify(payload) });
       return { status: res.status, body: (res.status === 204 ? null : await res.json()) as any };

@@ -17,7 +17,7 @@ import { loadReferences, readLiveServer, referencesTo, type QueryClient, type Re
 import { RestoredIds, type RestoreSource } from './restored-ids.js';
 
 const DUPLICATE = 1282;
-const CLIENT_GONE = 512;
+export const CLIENT_GONE = 512;
 const ALREADY_MEMBER = 2561;
 
 export const codeOf = (err: unknown) => (err as { code?: number })?.code;
@@ -92,6 +92,18 @@ export async function restoreGroups(
     return live[kind]!;
   };
 
+  // Who held a channel group, in the channels that are on the server now. A channel that comes back brings its own (snapshot-restore-channels.ts).
+  let channels: Set<number> | undefined;
+  const heldIn = async (cgid: number) => {
+    const held = [...snap.channelGroupMembers].flatMap(([oldCid, who]) => [...who].filter(([, group]) => group === cgid).map(([cldbid]) => ({ oldCid, cldbid })));
+    if (!held.length) return [];
+    channels ??= new Set((await client.execute(sid, 'channellist')).map((r: Record<string, string>) => Number(r.cid)));
+    return held.flatMap(({ oldCid, cldbid }) => {
+      const cid = channels!.has(oldCid) ? oldCid : ids.current(source.uid, 'channel', oldCid, (x) => channels!.has(x));
+      return typeof cid === 'number' ? [{ cid, cldbid }] : [];
+    });
+  };
+
   const outcomes = opts.into ?? [];
   for (const choice of choices) {
     const kind = choice.kind;
@@ -99,7 +111,8 @@ export async function restoreGroups(
     const base = { kind, oldId: Number(choice.id), name: group?.name ?? '', permissions: group?.perms.size ?? 0 };
     if (!group) { outcomes.push({ ...base, status: 'skipped', reason: 'not-in-snapshot', references: [] }); continue; }
     // The snapshot names members by their database id, which is somebody else on another server.
-    const members: SnapshotRestoreOutcome['members'] = kind === 'serverGroup' && !foreign ? { inSnapshot: snap.serverGroupMembers.get(group.id)?.length ?? 0 } : undefined;
+    const held: Array<{ cid?: number; cldbid: number }> = foreign ? [] : kind === 'channelGroup' ? await heldIn(group.id) : (snap.serverGroupMembers.get(group.id) ?? []).map((cldbid) => ({ cldbid }));
+    const members: SnapshotRestoreOutcome['members'] = foreign ? undefined : { inSnapshot: held.length };
     const name = nameFor(choice, group);
     const createdAs = name !== null && name !== group.name ? name : undefined;
     const now = await liveOf(kind);
@@ -149,10 +162,15 @@ export async function restoreGroups(
     }
 
     if (members && opts.members) {
-      Object.assign(members, { added: 0, missing: 0, failed: 0 });
-      for (const cldbid of snap.serverGroupMembers.get(group.id) ?? []) {
-        try { await client.execute(sid, 'servergroupaddclient', { sgid: newId, cldbid }); members.added!++; }
-        catch (err) {
+      Object.assign(members, { added: 0, missing: 0, failed: 0, ...(kind === 'channelGroup' ? { kept: 0 } : {}) });
+      for (const { cid, cldbid } of held) {
+        try {
+          if (cid === undefined) await client.execute(sid, 'servergroupaddclient', { sgid: newId, cldbid });
+          // A client has one channel group per channel: what it was given there since stays.
+          else if ((await client.execute(sid, 'channelgroupclientlist', { cid, cldbid })).length) { members.kept!++; continue; }
+          else await client.execute(sid, 'setclientchannelgroup', { cgid: newId, cid, cldbid });
+          members.added!++;
+        } catch (err) {
           if (codeOf(err) === ALREADY_MEMBER) members.added!++;
           else if (codeOf(err) === CLIENT_GONE) members.missing!++;
           else members.failed!++;

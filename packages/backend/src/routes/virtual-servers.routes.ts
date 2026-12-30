@@ -248,12 +248,13 @@ async function backupFirst(req: Request, configId: number, sid: number, username
 }
 
 /** The change log keeps one line per group or channel, like a bulk action (R9). */
+const notSet = (o: SnapshotRestoreOutcome) => (o.permFailures?.length ?? 0) + (o.clients?.failures?.length ?? 0);
 const restoreLog = (outcomes: SnapshotRestoreOutcome[]) => outcomes.map((o): BulkOutcome => ({
   id: o.oldId,
   name: `${o.name}${o.newId ? ` -> #${o.newId}${o.createdAs ? ` "${o.createdAs}"` : ''}` : ''}`,
   status: o.status === 'created' ? 'ok' : o.status === 'failed' ? 'failed' : 'skipped',
   ...(o.status === 'skipped' ? { reason: o.reason === 'not-in-snapshot' ? 'not-found' as const : o.reason as BulkSkipReason } : {}),
-  ...(o.message ? { message: o.message } : o.permFailures ? { message: `${o.permFailures.length} permission(s) not set` } : {}),
+  ...(o.message ? { message: o.message } : notSet(o) ? { message: `${notSet(o)} permission(s) not set` } : {}),
 }));
 
 // Two sides, each a file, a backup's snapshot of this virtual server, the live server (`against` defaults

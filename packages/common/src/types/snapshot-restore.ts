@@ -67,7 +67,7 @@ export interface SnapshotRestoreRequest {
   channels?: SnapshotRestoreChannelChoice[];
   /** Single permissions and fields of existing groups and channels to set back. */
   reset?: SnapshotResetChoice[];
-  /** Also add the server group members again (only those still in the client database). Off by default. */
+  /** Also add the members of the groups again (only those still in the client database). Off by default. */
   members?: boolean;
   /** Preview only: nothing is created and no backup is taken. */
   dryRun?: boolean;
@@ -148,8 +148,16 @@ export interface SnapshotRestoreOutcome {
   permissions: number;
   /** Permissions that could not be set; the group is kept. */
   permFailures?: SnapshotRestorePermFailure[];
-  /** Server groups: members in the snapshot; with `members`, how many were added again / are no longer in the client database / failed. */
-  members?: { inSnapshot: number; added?: number; missing?: number; failed?: number };
+  /**
+   * Groups: members in the snapshot; with `members`, how many were added again / are no longer in the client
+   * database / failed. Channel groups: in the channels that are on the server; kept = has another channel group there by now.
+   */
+  members?: { inSnapshot: number; added?: number; missing?: number; failed?: number; kept?: number };
+  /**
+   * Channels: clients with a channel group or permissions of their own in it. A run gives them back: how many
+   * have everything again / are no longer in the client database, and what TeamSpeak refused.
+   */
+  clients?: { inSnapshot: number; restored?: number; missing?: number; failures?: SnapshotRestorePermFailure[] };
   references: SnapshotGroupReference[];
   /** Channels: `parent` = added because its parent was deleted too (always restored with it); `child` = a deleted subchannel the preview offers (can be left out). */
   role?: 'parent' | 'child';

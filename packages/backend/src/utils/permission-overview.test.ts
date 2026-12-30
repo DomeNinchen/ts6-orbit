@@ -51,8 +51,9 @@ test('skip on tier 1 or 2 shields from tiers 3 and 4, not from 5', () => {
 });
 
 test('skip on tier 1 is moot when tier 2 is set; skip only counts on the tier winner', () => {
-  // tier 1 shielded, tier 2 overwrites it anyway (2 is not in the shielded set)
-  assert.equal(winnerOf([row(1, 50, { s: 1 }), row(2, 5), row(4, 99)]).winner.rank, 2);
+  // the client's own value replaces the group's, and its skip flag with it (permissions.itest.ts asks TeamSpeak)
+  assert.equal(winnerOf([row(1, 50, { s: 1 }), row(2, 5), row(4, 99)]).winner.rank, 4);
+  assert.equal(winnerOf([row(1, 50), row(2, 5, { s: 1 }), row(4, 99)]).winner.rank, 2);
   // the skipped entry lost its tier to a higher value -> no shield
   const r = winnerOf([row(1, 10, { s: 1 }), row(1, 50), row(4, 0)]);
   assert.equal(r.shielded, false);

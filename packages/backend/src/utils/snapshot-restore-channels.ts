@@ -9,26 +9,28 @@ import type { SnapshotMigrateChannelChoice, SnapshotRestoreChannelChoice, Snapsh
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ParsedSnapshot, SnapshotChannel } from './ts-snapshot.js';
 import { acquireChannelCreateLock } from './channel-create-lock.js';
-import { codeOf, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
+import { CLIENT_GONE, codeOf, messageOf, restoreBook, type RestoreOptions } from './snapshot-restore.js';
 import { referencesTo, type QueryClient } from './id-references.js';
 import type { CurrentId } from './restored-ids.js';
 
 const NAME_TAKEN = 771;
 const ALREADY_THERE = 770;
+const NO_QUOTA = '4294967295'; // what TeamSpeak reports for a channel without a storage quota
 
 /** The snapshot fields a channel is created with; empty ones are left to TeamSpeak's default. */
 export const CHANNEL_CREATE_FIELDS = [
   'channel_topic', 'channel_description', 'channel_name_phonetic', 'channel_codec', 'channel_codec_quality',
   'channel_codec_latency_factor', 'channel_codec_is_unencrypted', 'channel_maxclients', 'channel_maxfamilyclients',
   'channel_flag_maxclients_unlimited', 'channel_flag_maxfamilyclients_unlimited', 'channel_flag_maxfamilyclients_inherited',
-  'channel_flag_permanent', 'channel_flag_semi_permanent', 'channel_banner_gfx_url', 'channel_banner_mode',
+  'channel_flag_permanent', 'channel_flag_semi_permanent', 'channel_banner_gfx_url', 'channel_banner_mode', 'channel_storage_quota',
 ] as const;
 
-/** Naming these asks for a right of its own even when it says what a new channel is anyway (measured on 6.0.0-beta15). */
+/** Says what a new channel is anyway; naming the first three asks for a right of its own all the same (measured on 6.0.0-beta15). */
 export const atDefault = (f: Record<string, string>, field: string) =>
   (field === 'channel_maxclients' && f.channel_flag_maxclients_unlimited === '1')
   || (field === 'channel_maxfamilyclients' && (f.channel_flag_maxfamilyclients_unlimited === '1' || f.channel_flag_maxfamilyclients_inherited === '1'))
-  || (field === 'channel_banner_mode' && f.channel_banner_mode === '0' && !f.channel_banner_gfx_url);
+  || (field === 'channel_banner_mode' && f.channel_banner_mode === '0' && !f.channel_banner_gfx_url)
+  || (field === 'channel_storage_quota' && f.channel_storage_quota === NO_QUOTA);
 
 /** The deleted channels above `id` (closest first) that must come back before it; stops at one that is there, also under a new id. */
 function deletedAncestors(snap: ParsedSnapshot, now: (id: number) => CurrentId, id: number): number[] {
@@ -58,7 +60,8 @@ export function snapshotOrder(snap: ParsedSnapshot, ids: number[]): number[] {
 }
 
 /**
- * Previews (dryRun) or restores deleted channels with their fields and permissions. A chosen channel
+ * Previews (dryRun) or restores deleted channels with their fields and permissions, and the channel group and
+ * permissions single clients had in them (not out of another server's snapshot). A chosen channel
  * whose parent was deleted too brings that parent along (role `parent`); a preview also offers the
  * deleted subchannels (role `child`), which a run restores only when they are listed. A channel that
  * had a password gets the new one from the choice, or none. Out of another server's snapshot a channel
@@ -93,7 +96,42 @@ async function restoreLocked(
   };
   const referencesNow = (id: number, newId?: number) => referencesTo(refs, 'channel', ids.former('channel', id, (x) => live.has(x)), newId);
   const outcomes = opts.into ?? [];
-  const base = (c: SnapshotChannel) => ({ kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid });
+  // The snapshot names clients by their database id, which is somebody else on another server.
+  const clientsOf = (id: number) => (foreign ? [] : [...new Set([...(snap.channelGroupMembers.get(id)?.keys() ?? []), ...(snap.channelClientPerms.get(id)?.keys() ?? [])])]);
+  const base = (c: SnapshotChannel) => {
+    const inSnapshot = clientsOf(c.id).length;
+    return { kind: 'channel' as const, oldId: c.id, name: c.fields.channel_name, permissions: c.perms.size, parentOldId: c.pid, ...(inSnapshot ? { clients: { inSnapshot } } : {}) };
+  };
+
+  let channelGroups: Set<number> | undefined;
+  /** Gives the clients of the snapshot's channel their channel group and permissions in the new one again. */
+  const restoreClients = async (oldId: number, cid: number): Promise<SnapshotRestoreOutcome['clients']> => {
+    const cldbids = clientsOf(oldId);
+    if (!cldbids.length) return undefined;
+    channelGroups ??= new Set((await client.execute(sid, 'channelgrouplist')).map((r: Record<string, string>) => Number(r.cgid)));
+    const failures: SnapshotRestorePermFailure[] = [];
+    let restored = 0;
+    let missing = 0;
+    for (const cldbid of cldbids) {
+      const failed = (what: string, message: string) => failures.push({ perm: `${snap.clients.get(cldbid)?.name || `#${cldbid}`}: ${what}`, message });
+      const failedBefore = failures.length;
+      let gone = false;
+      const run = async (what: string, command: string, params: Record<string, unknown>) => {
+        if (gone) return;
+        try { await client.execute(sid, command, { cid, cldbid, ...params }); } catch (err) { if (codeOf(err) === CLIENT_GONE) gone = true; else failed(what, messageOf(err)); }
+      };
+      const cgid = snap.channelGroupMembers.get(oldId)?.get(cldbid);
+      if (cgid !== undefined) {
+        const what = snap.channelGroups.get(cgid)?.name ?? `#${cgid}`;
+        const group = channelGroups.has(cgid) ? cgid : ids.current(source.uid, 'channelGroup', cgid, (x) => channelGroups!.has(x));
+        if (typeof group === 'number') await run(what, 'setclientchannelgroup', { cgid: group });
+        else failed(what, group === 'ambiguous' ? 'This channel group was brought back more than once' : 'This channel group is not on the server');
+      }
+      for (const [perm, v] of snap.channelClientPerms.get(oldId)?.get(cldbid) ?? []) await run(perm, 'channelclientaddperm', { permsid: perm, permvalue: v.value });
+      if (gone) missing++; else if (failures.length === failedBefore) restored++;
+    }
+    return { inSnapshot: cldbids.length, restored, missing, ...(failures.length ? { failures } : {}) };
+  };
 
   const plan = new Map<number, { choice: SnapshotRestoreChannelChoice; role?: 'parent' | 'child' }>();
   for (const choice of choices) {
@@ -204,7 +242,8 @@ async function restoreLocked(
       } catch (err) {
         permFailures.push({ perm: '*', message: messageOf(err) });
       }
-      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...extra, references: referencesNow(c.id, newId) });
+      const clients = await restoreClients(c.id, newId);
+      outcomes.push({ ...base(c), status: 'created', newId, createdAs, ...(permFailures.length ? { permFailures } : {}), ...(clients ? { clients } : {}), ...extra, references: referencesNow(c.id, newId) });
     }
   } finally {
     // TeamSpeak moved the query client into each channel it created; put it back where it was.

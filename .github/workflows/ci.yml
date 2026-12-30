@@ -34,6 +34,25 @@ jobs:
           sudo unshare -n sh -c "ip link set lo up && exec sudo -u $(id -un)
           env 'PATH=$PATH' HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 pnpm test"
 
+  # The tests that need a real TeamSpeak 6 server (src/**/*.itest.ts): restore from a snapshot, and what the
+  # permission helper says against what TeamSpeak decides.
+  ts6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: scripts/ts6-test-server.sh
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ts6/common run build
+      - run: pnpm --filter @ts6/backend exec prisma generate
+      - run: pnpm --filter @ts6/backend test:ts6
+
   # Own jobs, so a failure in one does not hide the result of the others.
   sidecar:
     runs-on: ubuntu-latest

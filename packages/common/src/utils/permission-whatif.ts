@@ -149,7 +149,7 @@ function rewrite(rows: WhatIfRow[], cldbid: number, who: WhatIfWho, cid: number 
     for (const e of cgEdits) if (e.value) out.push(row(4, cid, cg!.then, e.permsid, e.value));
     for (const e of ccEdits) if (e.value) out.push(row(5, cid, cldbid, e.permsid, e.value));
   }
-  return out;
+  return out.sort((a, b) => a.rank - b.rank || a.id1 - b.id1); // as TeamSpeak reports them: of equal values the first one counts
 }
 
 export function evaluateWhatIf(input: WhatIfInput): WhatIfResult {

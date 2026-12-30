@@ -177,11 +177,11 @@ describe('restoreGroups', () => {
     assert.ok(ts.members.has('20:50'));
   });
 
-  it('a channel group: no negated/skip sent, no members', async () => {
+  it('a channel group: no negated/skip sent, nobody held it', async () => {
     const ts = new FakeTs();
     const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ kind: 'channelGroup', id: 9 }], { members: true });
     assert.equal(o.status, 'created');
-    assert.equal(o.members, undefined);
+    assert.deepEqual(o.members, { inSnapshot: 0, added: 0, missing: 0, failed: 0, kept: 0 });
     assert.deepEqual([...ts.groups.get(`c${o.newId}`)!.perms.keys()].sort(), [...snap.channelGroups.get(9)!.perms.keys()].sort());
     assert.ok([...ts.groups.get(`c${o.newId}`)!.perms.values()].every((v) => v.endsWith('/0/0')));
   });
