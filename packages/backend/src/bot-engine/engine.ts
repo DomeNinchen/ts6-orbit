@@ -224,8 +224,9 @@ export class BotEngine {
     return this.running;
   }
 
-  get flowCount(): number {
-    return this.flows.size;
+  /** The virtual server of every loaded flow, for the system page. */
+  flowServers(): { configId: number; sid: number }[] {
+    return [...this.flows.values()].map((f) => ({ configId: f.serverConfigId, sid: f.virtualServerId }));
   }
 
   /** The SSH event sessions of every virtual server that has a loaded flow, for the system page. */

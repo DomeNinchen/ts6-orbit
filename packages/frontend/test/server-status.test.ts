@@ -17,11 +17,11 @@ test('isServerOffline: failures that say nothing about the server', () => {
   assert.equal(isServerOffline(answer(403, { error: 'No access' })), false);
 });
 
-test('unreadableServers: keeps the known servers without figures, else names the connection', () => {
+test('unreadableServers: keeps the known servers without figures, else names the connection; both say why', () => {
   const stats = { onlineUsers: 1, maxClients: 32, channelCount: 3, uptime: 60, ping: 5, version: '6' };
   const offline = answer(502, { code: -1 });
-  assert.deepEqual(unreadableServers([{ sid: 2, name: 'Lobby', state: 'online', stats }], 'Home', offline), [{ sid: 2, name: 'Lobby', state: 'unreachable', stats: null }]);
-  assert.deepEqual(unreadableServers(undefined, 'Home', offline), [{ sid: null, name: 'Home', state: 'unreachable', stats: null }]);
+  assert.deepEqual(unreadableServers([{ sid: 2, port: 9988, name: 'Lobby', state: 'online', stats }], 'Home', offline), [{ sid: 2, port: 9988, name: 'Lobby', state: 'unreachable', error: offline, stats: null }]);
+  assert.deepEqual(unreadableServers(undefined, 'Home', offline), [{ sid: null, port: null, name: 'Home', state: 'unreachable', error: offline, stats: null }]);
   assert.equal(unreadableServers(undefined, 'Home', new Error('Network Error'))[0].state, 'unknown');
   // A connection on which this user may see no virtual server stays empty.
   assert.deepEqual(unreadableServers([], 'Home', offline), []);
@@ -29,7 +29,7 @@ test('unreadableServers: keeps the known servers without figures, else names the
 
 test('instancesOf: one entry per connection, counting the virtual servers that run', () => {
   const server = (configId: number, sid: number | null, state: 'online' | 'stopped' | 'unknown' | 'unreachable' | 'loading') =>
-    ({ configId, connection: `C${configId}`, sid, name: `VS${sid}`, state, stats: null });
+    ({ configId, connection: `C${configId}`, sid, port: null, name: `VS${sid}`, state, stats: null });
   const instances = instancesOf([server(2, 1, 'online'), server(1, 1, 'online'), server(2, 3, 'unknown'), server(3, null, 'loading'), server(2, 2, 'stopped'), server(4, 1, 'stopped'), server(5, 1, 'unreachable')]);
   assert.deepEqual(instances.map((i) => [i.name, i.state, i.online, i.total]), [
     ['C2', 'online', 2, 3],

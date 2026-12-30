@@ -43,14 +43,16 @@ async function readAll(from: OverviewSources, configId: number): Promise<Virtual
   const list = await client.execute(0, 'serverlist');
   return Promise.all((Array.isArray(list) ? list : []).map(async (vs): Promise<VirtualServerOverview> => {
     const sid = Number(vs.virtualserver_id);
-    const name = String(vs.virtualserver_name ?? '');
-    if (vs.virtualserver_status !== 'online') return { sid, name, state: 'stopped', stats: null };
+    const known = { sid, name: String(vs.virtualserver_name ?? ''), port: Number(vs.virtualserver_port) };
+    if (vs.virtualserver_status !== 'online') return { ...known, state: 'stopped', stats: null };
     // An API key may be good for one virtual server and refused on the next; no answer at all concerns the whole connection.
-    const stats = await readStats(from, client, configId, sid).catch((err) => {
-      if (err instanceof TSApiError && err.code !== -1) return null;
-      throw err;
-    });
-    return { sid, name, state: stats ? 'online' : 'unknown', stats };
+    try {
+      return { ...known, state: 'online', stats: await readStats(from, client, configId, sid) };
+    } catch (err) {
+      if (!(err instanceof TSApiError) || err.code === -1) throw err;
+      const { code, message: details, failedPermission } = err;
+      return { ...known, state: 'unknown', failure: { error: 'TeamSpeak API Error', code, details, failedPermission }, stats: null };
+    }
   }));
 }
 

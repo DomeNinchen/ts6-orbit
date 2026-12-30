@@ -17,10 +17,18 @@ export interface SystemSshRow {
   journal: SshSessionStatus;
 }
 
+/** The flow figures of one virtual server that has any. */
+export interface SystemFlowRow {
+  configId: number;
+  sid: number;
+  flows: number;
+  dropped24h: number;
+}
+
 /** GET /api/system: how the manager itself is doing (admins only). */
 export interface SystemStatus {
   database: { reachable: boolean; error?: string; sizeBytes: number; /** null when the file system does not say. */ freeBytes: number | null };
-  flowEngine: { running: boolean; /** Flows that are switched on. */ flows: number; /** Triggers of the last 24 hours not run because the flow was at its limit. */ dropped24h: number };
+  flowEngine: { running: boolean; /** Flows that are switched on. */ flows: number; /** Triggers of the last 24 hours not run because the flow was at its limit. */ dropped24h: number; servers: SystemFlowRow[] };
   /** `disabled`: no sidecar service is set up, a process of its own starts with a video stream. */
   sidecar: { state: 'running' | 'off' | 'disabled'; version: string | null; detail?: string };
   ssh: SystemSshRow[];

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { Server } from 'lucide-react';
 import { useServersOverview, type OverviewPanel } from '@/hooks/use-dashboard';
 import { useServerStore } from '@/stores/server.store';
@@ -8,8 +9,9 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatUptime } from '@/lib/utils';
 import { ServerStatus } from './ServerStatus';
 
-/** A server's name, which opens that server alone, with its status and, where it differs, the name of its connection. */
-export function ServerHeading({ server }: { server: OverviewPanel }) {
+/** A server's name, which opens that server alone (on the page `to`, unless it is this one), with its status and, where it differs, the name of its connection. */
+export function ServerHeading({ server, to }: { server: OverviewPanel; to?: string }) {
+  const navigate = useNavigate();
   const { setServer, setAllServers } = useServerStore();
   const { configId, connection, sid, name, state } = server;
   return (
@@ -19,7 +21,7 @@ export function ServerHeading({ server }: { server: OverviewPanel }) {
           <button
             type="button"
             className="text-left underline-offset-4 hover:underline"
-            onClick={() => { setServer(configId, sid ?? undefined); setAllServers(false); }}
+            onClick={() => { setServer(configId, sid ?? undefined); setAllServers(false); if (to) navigate(to); }}
           >
             {name}
           </button>

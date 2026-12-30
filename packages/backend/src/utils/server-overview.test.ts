@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readServerOverview, type OverviewSources } from './server-overview.js';
 import { TSApiError } from '../middleware/error-handler.js';
 
-const vs = (id: string, status = 'online') => ({ virtualserver_id: id, virtualserver_name: `VS ${id}`, virtualserver_status: status });
+const vs = (id: string, status = 'online') => ({ virtualserver_id: id, virtualserver_name: `VS ${id}`, virtualserver_status: status, virtualserver_port: `998${id}` });
 const info = { virtualserver_clientsonline: '7', virtualserver_queryclientsonline: '3', virtualserver_maxclients: '32', virtualserver_channelsonline: '12', virtualserver_uptime: '60', virtualserver_version: '6.0.0' };
 
 /** A connection answering with `answer`; every command it gets ends up in `asked`. */
@@ -21,8 +21,8 @@ function source(answer: (sid: number, command: string) => unknown, filters: Reco
 test('figures of a running virtual server, one command each; a stopped one is not asked', async () => {
   const { from, asked } = source((_sid, command) => (command === 'serverlist' ? [vs('1'), vs('2', 'offline')] : [info]));
   assert.deepEqual(await readServerOverview(from, 1), [
-    { sid: 1, name: 'VS 1', state: 'online', stats: { onlineUsers: 4, maxClients: 32, channelCount: 12, uptime: 60, ping: 5, version: '6.0.0' } },
-    { sid: 2, name: 'VS 2', state: 'stopped', stats: null },
+    { sid: 1, name: 'VS 1', port: 9981, state: 'online', stats: { onlineUsers: 4, maxClients: 32, channelCount: 12, uptime: 60, ping: 5, version: '6.0.0' } },
+    { sid: 2, name: 'VS 2', port: 9982, state: 'stopped', stats: null },
   ]);
   assert.deepEqual(asked, ['0 serverlist', '1 serverinfo']);
 });
@@ -40,7 +40,9 @@ test('a refusal concerns one virtual server, no answer the whole connection', as
     if (sid === 2) throw new TSApiError(code, 'no');
     return [info];
   }).from;
-  assert.deepEqual((await readServerOverview(failing(2568), 1)).map((s) => s.state), ['online', 'unknown']);
+  const refused = await readServerOverview(failing(2568), 1);
+  assert.deepEqual(refused.map((s) => s.state), ['online', 'unknown']);
+  assert.deepEqual([refused[1].failure?.code, refused[1].failure?.details], [2568, 'no']);
   await assert.rejects(readServerOverview(failing(-1), 1), { code: -1 });
 });
 

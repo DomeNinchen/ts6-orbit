@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BotEngine } from '../bot-engine/engine.js';
-import { isReady, sshRows } from './system-status.js';
+import { flowFigures, isReady, sshRows } from './system-status.js';
 
 const engine = (isRunning: boolean) => ({ isRunning }) as BotEngine;
 const database = (read: () => Promise<unknown>) => ({ appSetting: { findFirst: read } }) as any;
@@ -33,4 +33,20 @@ test('the SSH rows: one per virtual server of flows and journal, one for a conne
     ['C', null, 'unused', 'unused'],
   ]);
   assert.equal(rows[1].flows.commandListeners, 2);
+});
+
+test('the flow figures: totals, and each virtual server with its own flows and dropped triggers', () => {
+  const figures = flowFigures(
+    [{ configId: 1, sid: 1 }, { configId: 1, sid: 1 }, { configId: 2, sid: 1 }],
+    // The flow of 1:2 is switched off by now; its dropped triggers still count.
+    [{ configId: 1, sid: 1, count: 5 }, { configId: 1, sid: 2, count: 1 }, { configId: 1, sid: 1, count: 2 }],
+  );
+  assert.deepEqual(figures, {
+    flows: 3, dropped24h: 8,
+    servers: [
+      { configId: 1, sid: 1, flows: 2, dropped24h: 7 },
+      { configId: 2, sid: 1, flows: 1, dropped24h: 0 },
+      { configId: 1, sid: 2, flows: 0, dropped24h: 1 },
+    ],
+  });
 });
