@@ -1,0 +1,2 @@
+# A shell script with CRLF does not run, also from a Windows checkout in WSL or Docker.
+*.sh text eol=lf

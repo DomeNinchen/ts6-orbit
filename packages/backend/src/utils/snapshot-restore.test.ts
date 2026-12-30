@@ -15,6 +15,7 @@ const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures_
 const text = decodeSnapshot(JSON.parse(fs.readFileSync(path.join(dir, 'a.json'), 'utf8'))).text
   .replace('end_groups|end_relations|channel_groups', 'end_groups|iid=0 cldbid=50 gid=10|iid=0 cldbid=51 gid=10|end_relations|channel_groups');
 const snap = parseSnapshotText(text);
+for (const cldbid of [50, 51]) snap.clients.set(cldbid, { cldbid, uid: `uid-${cldbid}`, name: `Client ${cldbid}` });
 
 class FakeTs {
   uid = snap.uid;
@@ -22,7 +23,9 @@ class FakeTs {
   nextId = 20;
   groups = new Map<string, { id: number; name: string; type: number; perms: Map<string, string> }>();
   members = new Set<string>();
-  clients = new Set([50]);
+  /** The database id each unique id has now. */
+  clients = new Map([['uid-50', 150]]);
+  refuse: number | null = null;
   denyPerm: string | null = null;
   constructor() {
     this.groups.set('s9', { id: 9, name: 'Fixture Moderators', type: 1, perms: new Map() }); // 10 was deleted
@@ -58,8 +61,11 @@ class FakeTs {
       case 'servergroupdelperm': case 'channelgroupdelperm':
         this.groups.get(key(p.sgid ?? p.cgid))!.perms.delete(p.permsid);
         return [];
+      case 'clientgetdbidfromuid':
+        if (!this.clients.has(p.cluid)) throw this.err(512, 'invalid clientID');
+        return [{ cluid: p.cluid, cldbid: String(this.clients.get(p.cluid)) }];
       case 'servergroupaddclient':
-        if (!this.clients.has(p.cldbid)) throw this.err(512, 'invalid clientID');
+        if (this.refuse) throw this.err(this.refuse, 'refused');
         if (this.members.has(`${p.sgid}:${p.cldbid}`)) throw this.err(2561, 'duplicate entry');
         this.members.add(`${p.sgid}:${p.cldbid}`);
         return [];
@@ -170,18 +176,29 @@ describe('restoreGroups', () => {
     assert.ok(ts.groups.get('s20'));
   });
 
-  it('members only with the checkbox: still-known clients added, gone ones counted', async () => {
+  it('members only with the checkbox: still-known clients added under the id they have now, gone ones counted', async () => {
     const ts = new FakeTs();
     const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], { members: true });
     assert.deepEqual(o.members, { inSnapshot: 2, added: 1, missing: 1, failed: 0 });
-    assert.ok(ts.members.has('20:50'));
+    assert.ok(ts.members.has('20:150'));
   });
 
-  it('a channel group: no negated/skip sent, no members', async () => {
+  it('says why members were not added, and does not ask on once TeamSpeak blocks', async () => {
+    for (const [code, tries] of [[2568, 2], [3329, 1]]) {
+      const ts = new FakeTs();
+      ts.clients.set('uid-51', 151);
+      ts.refuse = code;
+      const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [gone], { members: true });
+      assert.deepEqual(o.members, { inSnapshot: 2, added: 0, missing: 0, failed: 2, message: `refused (${code})` });
+      assert.equal(ts.calls.filter((c) => c === 'servergroupaddclient').length, tries);
+    }
+  });
+
+  it('a channel group: no negated/skip sent, nobody held it', async () => {
     const ts = new FakeTs();
     const [o] = await restoreGroups(ts, fakePrisma(), 1, 1, snap, [{ kind: 'channelGroup', id: 9 }], { members: true });
     assert.equal(o.status, 'created');
-    assert.equal(o.members, undefined);
+    assert.deepEqual(o.members, { inSnapshot: 0, added: 0, missing: 0, failed: 0, kept: 0 });
     assert.deepEqual([...ts.groups.get(`c${o.newId}`)!.perms.keys()].sort(), [...snap.channelGroups.get(9)!.perms.keys()].sort());
     assert.ok([...ts.groups.get(`c${o.newId}`)!.perms.values()].every((v) => v.endsWith('/0/0')));
   });

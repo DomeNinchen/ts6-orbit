@@ -50,6 +50,12 @@ describe('exportServerTemplate', () => {
     assert.deepEqual(template.server, { settings: { virtualserver_welcomemessage: 'Hi Bob', virtualserver_maxclients: '20', virtualserver_hostbanner_gfx_url: 'https://a.de/b.png?token=' }, defaultServerGroup: 1000001 });
   });
 
+  it('names a storage quota only where a channel has one: older managers refuse a file that does', async () => {
+    const channels = new Map([channel(1, 0, 0, 'None', { channel_storage_quota: '4294967295' }), channel(2, 0, 1, 'Some', { channel_storage_quota: '25' })]);
+    const { template } = await exportServerTemplate({ ...source, channels }, 'x', false, []);
+    assert.deepEqual(template.channels.map((c) => c.fields.channel_storage_quota), [undefined, '25']);
+  });
+
   it('is read back as the same groups and channels', async () => {
     const template = readServerTemplate(JSON.parse(JSON.stringify((await exported()).template)));
     const { objects } = compareSnapshots(source, templateSnapshot(template), true);

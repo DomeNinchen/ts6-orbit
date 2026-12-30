@@ -20,6 +20,7 @@ class FakeTs {
   calls: Array<[string, Record<string, any>]> = [];
   next = 50;
   bareOk = false;
+  refuse?: string;
   channels = new Map<number, { pid: number; name: string; params: Record<string, any>; perms: Map<string, number> }>();
   me = { clid: 7, cid: 1 };
   constructor() {
@@ -46,6 +47,9 @@ class FakeTs {
       case 'channeladdperm': this.channels.get(Number(p.cid))!.perms.set(p.permsid, Number(p.permvalue)); return [];
       case 'channelpermlist': return [...this.channels.get(Number(p.cid))!.perms.keys()].map((permsid) => ({ permsid }));
       case 'channeldelperm': this.channels.get(Number(p.cid))!.perms.delete(p.permsid); return [];
+      case 'channelgrouplist': if (this.refuse === command) throw this.err(2568, 'refused'); return [{ cgid: '12' }];
+      case 'clientgetdbidfromuid': if (p.cluid === 'uid-41') throw this.err(512, 'invalid clientID'); return [{ cldbid: `1${p.cluid.slice(4)}` }];
+      case 'setclientchannelgroup': case 'channelclientaddperm': if (this.refuse === command) throw this.err(3329, 'blocked'); return [];
       case 'clientmove': if (this.me.cid === Number(p.cid)) throw this.err(770, 'already member of channel'); this.me.cid = Number(p.cid); return [];
     }
     throw new Error(`unexpected ${command}`);
@@ -78,6 +82,32 @@ describe('restoreChannels', () => {
     assert.deepEqual([...child.perms].sort(), [...snap.channels.get(3)!.perms].map(([k, v]) => [k, v.value]).sort(), 'exactly the snapshot permissions');
     assert.ok(!('channel_password' in child.params) && c.password === undefined, 'the child had no password');
     assert.equal(ts.me.cid, 1, 'query client back in its channel');
+  });
+
+  it('clients get their channel group (under its new id) and own permissions back, but not out of another server\'s snapshot', async () => {
+    const perm = (value: number) => ({ value, negated: false, skip: false });
+    const held = { ...snap, clients: new Map([40, 41, 42].map((cldbid) => [cldbid, { cldbid, uid: `uid-${cldbid}`, name: 'Anna' }] as const)),
+      channelGroupMembers: new Map([[3, new Map([[40, 9], [41, 9], [42, 77]])]]), channelClientPerms: new Map([[3, new Map([[40, new Map([['i_client_talk_power', perm(5)]])]])]]) };
+    const run = async (uid: string, refuse?: string) => {
+      const ts = new FakeTs();
+      ts.refuse = refuse;
+      ts.uid = uid;
+      const db = fakePrisma();
+      await db.restoredId.create({ data: { sourceUid: snap.uid, kind: 'channelGroup', oldId: 9, newId: 12 } });
+      return { ts, clients: (await restoreChannels(ts, db, 1, 1, held, [{ id: 2 }, { id: 3 }], {})).find((o) => o.oldId === 3)!.clients, given: ts.calls.filter(([c]) => /^setclient|^channelclient/.test(c)) };
+    };
+    const { clients, given, ts } = await run(snap.uid);
+    const cid = [...ts.channels].find(([, c]) => c.name === 'Fixture Child')![0];
+    assert.deepEqual(given, [
+      ['setclientchannelgroup', { cid, cldbid: 140, cgid: 12 }], ['channelclientaddperm', { cid, cldbid: 140, permsid: 'i_client_talk_power', permvalue: 5 }],
+    ], 'under the database id the client has now');
+    assert.deepEqual(clients, { inSnapshot: 3, restored: 1, missing: 1, failures: [{ perm: 'Anna (#42): #77', message: '', reason: 'group-missing' }] });
+    // The channel is there by then, so the result has to come through, and nothing more is asked of a server that blocks.
+    const stopped = (message: string) => ({ inSnapshot: 3, restored: 0, missing: 0, failures: [{ perm: '', message, reason: 'stopped' }] });
+    assert.deepEqual((await run(snap.uid, 'channelgrouplist')).clients, stopped('refused (2568)'));
+    const blocked = await run(snap.uid, 'setclientchannelgroup');
+    assert.deepEqual([blocked.clients, blocked.given.length], [stopped('blocked (3329)'), 1]);
+    assert.deepEqual([(await run('another')).clients, (await run('another')).given], [undefined, []]);
   });
 
   it('a channel that had a password and gets none says so', async () => {

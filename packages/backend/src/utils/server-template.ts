@@ -122,6 +122,8 @@ export async function exportServerTemplate(
       const c = snap.channels.get(id)!;
       const fields: Record<string, string> = { channel_name: c.fields.channel_name };
       for (const f of CHANNEL_CREATE_FIELDS) {
+        // Managers up to backend 4.41 refuse a file with this setting, so it is only named where it says something.
+        if (f === 'channel_storage_quota' && atDefault(c.fields, f)) continue;
         const value = f === 'channel_banner_gfx_url' ? cleanAddress(c.fields[f]) : cleanText(c.fields[f]);
         if (value !== '') fields[f] = value;
       }

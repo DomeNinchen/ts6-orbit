@@ -101,7 +101,8 @@ export function RestoreGroupsDialog({ configId, sid, source, targets, onClose }:
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {t('pages.snapshotCompare.restore.permissions', { count: o.permissions })}
-                  {o.members && ` · ${t('pages.snapshotCompare.restore.membersInSnapshot', { count: o.members.inSnapshot })}`}
+                  {o.members && ` · ${t(`pages.snapshotCompare.restore.${o.kind === 'channelGroup' ? 'heldInChannels' : 'membersInSnapshot'}`, { count: o.members.inSnapshot })}`}
+                  {o.clients && o.status !== 'skipped' && ` · ${t('pages.snapshotCompare.restore.clientsInSnapshot', { count: o.clients.inSnapshot })}`}
                 </p>
                 {o.role === 'child' && o.status !== 'skipped' && (
                   <div className="flex items-center gap-2 text-sm">
@@ -219,14 +220,16 @@ export function ResultView({ result, fromFile = false }: { result: SnapshotResto
               <p><span className="font-medium">{o.createdAs ?? o.name}</span> <span className="text-xs text-muted-foreground">{fromFile ? `#${o.newId}` : t('pages.snapshotCompare.restore.idMap', { oldId: o.oldId, newId: o.newId })}</span></p>
               <p className="text-xs text-muted-foreground">
                 {t('pages.snapshotCompare.restore.permsSet', { count: o.permissions - (o.permFailures?.filter((f) => f.perm !== '*').length ?? 0), total: o.permissions })}
-                {o.members?.added !== undefined && o.members.inSnapshot > 0 && ` ·${t('pages.snapshotCompare.restore.membersResult', { added: o.members.added, missing: o.members.missing, failed: o.members.failed })}`}
+                {o.members?.added !== undefined && o.members.inSnapshot > 0 && ` · ${t('pages.snapshotCompare.restore.membersResult', { added: o.members.added, missing: o.members.missing, failed: o.members.failed })}${o.members.message ? ` (${o.members.message})` : ''}`}
+                {!!o.members?.kept && `, ${t('pages.snapshotCompare.restore.membersKept', { count: o.members.kept })}`}
+                {o.clients && ` · ${t('pages.snapshotCompare.restore.clientsResult', { restored: o.clients.restored, count: o.clients.inSnapshot, missing: o.clients.missing })}`}
               </p>
               {o.password === 'none' && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.snapshotCompare.restore.passwordNone')}</p>}
               {o.password === 'set' && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.passwordSet')}</p>}
               {o.defaultDropped && !fromFile && <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.restore.defaultDropped')}</p>}
-              {o.permFailures && (
+              {(o.permFailures || o.clients?.failures) && (
                 <ul className="text-xs text-destructive list-disc pl-5">
-                  {o.permFailures.map((f) => <li key={f.perm}><span className="font-mono">{f.perm}</span>: {f.message}</li>)}
+                  {[...o.permFailures ?? [], ...o.clients?.failures ?? []].map((f) => <li key={f.perm}>{f.perm && <><span className="font-mono">{f.perm}</span>: </>}{f.reason ? t(`pages.snapshotCompare.restore.clientFailure.${f.reason}`, { message: f.message }) : f.message}</li>)}
                 </ul>
               )}
             </div>

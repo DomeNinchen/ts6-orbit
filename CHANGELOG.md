@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.41.1 · frontend 4.51.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.42.0 · frontend 4.52.0 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.41.1 · frontend 4.51.1 · sidecar
 
 ### Improvements
 
+- **A restored channel gets its clients' channel groups and permissions back** — A channel brought back in the **Snapshot comparison** comes with its storage quota and with the channel groups and own permissions clients had in it. Bringing a channel group back with its members ticked also gives it back to its clients in the channels that still exist; whoever has another channel group there by now keeps that one. Clients are found by their unique ID, group members too, so this also works after a whole snapshot was put on the server and gave everybody a new database ID. The result says how many clients were added again and how many are no longer in the client database. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
 - **A proxy in the environment no longer comes between the manager and TeamSpeak** — With `HTTP_PROXY` or `HTTPS_PROXY` set for the backend, its queries to the TeamSpeak server went through that proxy too, and the connection failed when the proxy could not reach the server. The backend now always connects directly to TeamSpeak, to the addresses in bot flows and to pictures from the web. *backend 4.41.1* [#740](https://github.com/DomeNinchen/ts6-orbit/pull/740)
 - **Length of TeamSpeak texts checked before saving** — A channel's topic and description and the welcome message say when they are longer than TeamSpeak takes, and by how much, instead of failing on saving. The host message stops at its 200 characters, and a note says that TeamSpeak shows it without any formatting. *frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
 - **Topic, description and max. clients for several channels at once** — The dialog **Edit selected** under **Channels** can now also set the topic, the description and the maximum number of clients (or unlimited). As with the other fields, only what you tick is applied; a ticked field left empty is cleared. The dialog starts with nothing ticked every time, and says how much too long a topic or description is before it is saved. *frontend 4.47.0* [#732](https://github.com/DomeNinchen/ts6-orbit/pull/732)
@@ -161,6 +162,7 @@ Versions at the end of the month: **backend 4.41.1 · frontend 4.51.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed which value counts in the permission overview and in **Why?** and **What if** under **Permissions**: a client's own value now replaces the one of its groups together with the group's **Skip**, so channel values count again, and of groups with the same value the one with the lower ID decides, as on the TeamSpeak server itself. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
 - Fixed pages keeping what belonged to the previous server after a switch in the header: a filled-in form (e.g. **Advanced Settings**), ticked or selected groups, channels, clients and icons, staged permission changes and running imports then acted on the newly chosen server. A page now starts afresh for the other server, so input you have not saved is gone after a switch; whatever is still running finishes on the server it was started on. *frontend 4.51.1* [#741](https://github.com/DomeNinchen/ts6-orbit/pull/741)
 - Fixed groups and channels being deleted although the dialog was closed while the backup before the deletion was still running; closing it now calls the deletion off. *frontend 4.51.1* [#741](https://github.com/DomeNinchen/ts6-orbit/pull/741)
 - Fixed "Do the same for all remaining files of this upload" in the **File Browser**: the answer also counted for other uploads running at the same time, which then replaced files without asking. **Clear finished** now only clears the uploads of the server shown. *frontend 4.51.1* [#741](https://github.com/DomeNinchen/ts6-orbit/pull/741)
