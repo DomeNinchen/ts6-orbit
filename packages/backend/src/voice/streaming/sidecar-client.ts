@@ -30,7 +30,7 @@ export class SidecarClient {
   /** `stream` names the stream the calls are for; a sidecar older than 4.1.0 has only one and ignores it. */
   constructor(portOrUrl: number | string = 9800, private readonly stream?: string) {
     this.baseUrl = typeof portOrUrl === 'string'
-      ? portOrUrl.replace(/\/+$/, '')
+      ? portOrUrl.replace(/(?<!\/)\/+$/, '')
       : `http://127.0.0.1:${portOrUrl}`;
   }
 

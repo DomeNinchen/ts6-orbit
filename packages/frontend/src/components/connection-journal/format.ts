@@ -12,7 +12,7 @@ export function describeUserAgent(userAgent: string | null): string | null {
     [/OPR\/(\d+)/, 'Opera'],
     [/(?:Firefox|FxiOS)\/(\d+)/, 'Firefox'],
     [/(?:Chrome|CriOS)\/(\d+)/, 'Chrome'],
-    [/Version\/(\d+).*Safari\//, 'Safari'],
+    [/Version\/(\d+)(?!\d).*Safari\//, 'Safari'],
   ];
   let browser: string | null = null;
   for (const [pattern, name] of browsers) {

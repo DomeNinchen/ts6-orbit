@@ -82,7 +82,9 @@ function setup() {
 test('parseCommand', () => {
   assert.deepEqual(parseCommand('/start ABC'), { command: 'start', args: 'ABC' });
   assert.deepEqual(parseCommand('/Help@MyBot'), { command: 'help', args: '' });
-  assert.equal(parseCommand('hello'), null);
+  assert.deepEqual(parseCommand('/start@MyBot\nCODE\nx '), { command: 'start', args: 'CODE\nx' });
+  assert.deepEqual(parseCommand('/start   x'), { command: 'start', args: 'x' });
+  for (const text of ['hello', '/', '/start-x', '/start@ CODE', '/start@Bot-x', `/${'a'.repeat(33)}`]) assert.equal(parseCommand(text), null, text);
   assert.equal(parseCommand(undefined), null);
 });
 

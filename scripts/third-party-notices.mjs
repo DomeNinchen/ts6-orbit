@@ -209,7 +209,7 @@ if (npmNotices.length) {
 // Every license named above needs its text in the appendix.
 const named = new Set([...npm.values(), ...goModules].map((p) => p.license));
 // An expression like "MIT AND ISC" is covered by the texts of its parts.
-const partsOf = (l) => l.replace(/[()]/g, '').split(/\s+(?:AND|OR)\s+/i);
+const partsOf = (l) => l.replace(/[()]/g, '').split(/(?<!\s)\s+(?:AND|OR)\s+/i);
 const missing = [...named].filter((l) => !texts.has(l) && !partsOf(l).every((id) => texts.has(id)));
 if (missing.length) throw new Error(`No license text found for: ${missing.join(', ')} - add one under scripts/ like OSL-3.0.txt`);
 
