@@ -178,7 +178,8 @@ export class ExecutionContext {
   ) {
     this.rootFlowId = flowId;
     this.run = { flowId, flowName: `#${flowId}`, executionId, abort: new AbortController() };
-    this.exprParser = new Parser();
+    // An expression compares and calculates; it defines no functions or variables of its own.
+    this.exprParser = new Parser({ operators: { fndef: false, assignment: false } });
     // Register custom functions for expression evaluation
     this.exprParser.functions.contains = (str: string, substr: string) => String(str).includes(String(substr)) ? 1 : 0;
     this.exprParser.functions.startsWith = (str: string, prefix: string) => String(str).startsWith(String(prefix)) ? 1 : 0;

@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.44.10 · frontend 4.52.9 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.44.11 · frontend 4.52.9 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.44.10 · frontend 4.52.9 · sideca
 
 ### Improvements
 
+- **Conditions compare and calculate only** — An expression in a **Condition** or **Switch** node of a bot flow no longer accepts function definitions (`f(x) = …`) and assignments (`x = 5`). It then counts as false, and a flow test names the reason. *backend 4.44.11* [#770](https://github.com/DomeNinchen/ts6-orbit/pull/770)
 - **A time limit for checking ban rules** — The **Client Database** and the **Connection Journal** mark who is covered by a TeamSpeak ban. A ban whose pattern takes longer than 0.1 seconds to check is now left out there, and a line on the page names it; after five of them the remaining bans are not checked. The check also runs beside the page and the backend, so neither has to wait for it. *backend 4.44.10, frontend 4.52.9* [#769](https://github.com/DomeNinchen/ts6-orbit/pull/769)
 - **Lists usable with the keyboard** — Folders, icons, playlists, server groups, the list on the page **Permissions** and the nodes of the bot editor can now be reached with Tab and opened with Enter; the row stays clickable as a whole. A screen reader hears the names of the checkboxes in the permission lists and the marked suggestion in the query console. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - **Link texts on the public server page have at most 1,000 characters** — In the rules, the about text and the answers of the FAQ, a link with a longer text is shown as plain text. *frontend 4.52.4* [#757](https://github.com/DomeNinchen/ts6-orbit/pull/757)
@@ -334,6 +335,7 @@ Versions at the end of the month: **backend 4.44.10 · frontend 4.52.9 · sideca
 
 **Bot flows & music bots**
 
+- An expression in a **Condition** or **Switch** node that defines a function (`f(x) = …`) or sets a value (`x = 5`) counts as false from now on. Comparisons are written with `==`. The built-in templates work as before. [#770](https://github.com/DomeNinchen/ts6-orbit/pull/770)
 - `!fav` and `!favs` work for everyone right after the update; to limit them to server groups, set them under **Music Bots → Permissions**. The manager keeps the saved titles with the unique ID of the person until they delete them in the portal or the client is deleted from the **Client Database**; mention it in your privacy policy. [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
 - The database gets two new tables and some new columns at the first start (backed up before, as with every migration). Songs downloaded to the music library before the update carry no YouTube channel ID, so a blocked channel finds them only by its exact name. [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
 - Switching off a bot flow or its server connection now ends its running and waiting executions, open approvals included. To let them finish, switch the flow off when none is running. [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
