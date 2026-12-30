@@ -161,6 +161,25 @@ test('groups and channels are saved to the templates, can be looked at there and
   await expect(entries).toHaveCount(0);
 });
 
+test('the group of the query logins is never deleted, the one ticked with it is', async ({ page }) => {
+  const groups = async () => (await alpha.ts.execute(SID, 'servergrouplist')).map((g: { name: string }) => g.name);
+  await alpha.ts.execute(SID, 'servergroupadd', { name: 'Alpha spare' });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/server-groups');
+  const row = (name: string) => page.locator('[data-search-target^="sgroup-"]').filter({ has: page.getByRole('button', { name, exact: true }) });
+  await row('Alpha spare').click();
+  await expect(page.getByRole('button', { name: 'Delete Group' })).toBeVisible();
+  await row('Admin Server Query').click();
+  await expect(page.getByRole('button', { name: 'Delete Group' })).toHaveCount(0);
+  for (const name of ['Alpha spare', 'Admin Server Query']) await row(name).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Delete Selected' }).click();
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByText('is a group for query logins, so it is not deleted')).toBeVisible();
+  await expect.poll(groups).not.toContain('Alpha spare');
+  expect(await groups()).toContain('Admin Server Query');
+});
+
 test('a saved setting is on the TeamSpeak server, and only on the chosen one', async ({ page }) => {
   await signIn(page);
   await expect(page).toHaveURL(/\/dashboard$/);

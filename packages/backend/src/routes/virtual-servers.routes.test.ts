@@ -127,7 +127,7 @@ test('migrate: from another server or a file, never from itself; nothing starts 
     if (cmd === 'serversnapshotcreate') { if (unreadable) throw new Error('gone'); return snapshot; }
     if (/create|add|del|move/.test(cmd)) { atWork(); await hold; changing.push(cmd); return [{ cid: '1', sgid: '1', cgid: '1' }]; }
     return serverAnswer(cmd, 'uid-target') ?? [];
-  }, executeJsonBody: async (_sid: number, _cmd: string, body: { permsid: string[] }) => body.permsid.map((permsid) => ({ permsid, permvalue: permsid.startsWith('b_') ? '1' : '100' })) }) };
+  }, executeJsonBody: async (_sid: number, _cmd: string, body: { permsid: string[] }) => (Array.isArray(body) ? [] : body.permsid).map((permsid) => ({ permsid, permvalue: permsid.startsWith('b_') ? '1' : '100' })) }) };
   app.use(express.json({ limit: '1mb' }));
   app.use((req, res, next) => { (req as any).user = { id: 1, role: 'admin', username: 'admin' }; app.locals.last = res.locals; next(); });
   app.use('/servers/:configId/virtual-servers', virtualServerRoutes);

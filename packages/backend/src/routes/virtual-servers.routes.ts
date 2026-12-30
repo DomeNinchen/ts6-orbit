@@ -16,11 +16,9 @@ import type {
 } from '@ts6/common';
 import { BULK_MAX } from '@ts6/common';
 import { ensureBulkBackup } from '../utils/bulk-backup.js';
-import { restoreGroups } from '../utils/snapshot-restore.js';
-import { restoreChannels } from '../utils/snapshot-restore-channels.js';
 import { resetItems } from '../utils/snapshot-reset.js';
 import { listRestoredIds, switchRestoredIds } from '../utils/restored-ids.js';
-import { checkMigration, migrate, undecidedPasswords } from '../utils/snapshot-migration.js';
+import { checkMigration, migrate, restoreAll, undecidedPasswords } from '../utils/snapshot-migration.js';
 import { applyServerTemplate, exportServerTemplate, flowForServer, readServerTemplate } from '../utils/server-template.js';
 import { assertSecretFields } from '../utils/bot-secrets.js';
 import { calledSubflowIds } from '../utils/subflows.js';
@@ -308,10 +306,7 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     const dryRun = body.dryRun === true;
     const username = req.user?.username ?? 'unknown';
     const backup = !dryRun && body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
-    const outcomes = [
-      ...(choices.length ? await restoreGroups(getClient(req), req.app.locals.prisma, configId, sid, snap, choices, { dryRun, members: body.members === true, username }) : []),
-      ...(channelChoices.length ? await restoreChannels(getClient(req), req.app.locals.prisma, configId, sid, snap, channelChoices, { dryRun, username }) : []),
-    ];
+    const outcomes = await restoreAll(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups: choices, channels: channelChoices }, { dryRun, members: body.members === true, username });
     const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
     if (!dryRun) res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
       id: r.id,

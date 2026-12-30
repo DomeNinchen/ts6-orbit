@@ -200,7 +200,8 @@ export default function ServerGroups() {
   if (error && !data) return <LoadError error={error} />;
 
   const groups = Array.isArray(data) ? data : [];
-  const selectedGroupName = groups.find((g: any) => Number(g.sgid) === Number(selectedGroup))?.name ?? `#${selectedGroup}`;
+  const selected = groups.find((g: any) => Number(g.sgid) === Number(selectedGroup));
+  const selectedGroupName = selected?.name ?? `#${selectedGroup}`;
 
   return (
     <div className="space-y-5">
@@ -327,12 +328,12 @@ export default function ServerGroups() {
                   <Button variant="outline" size="sm" onClick={() => { setMemberSearch(''); setShowAddMember(true); }}>
                     <UserPlus className="h-3 w-3 mr-1" /> {t('pages.serverGroups.addMember')}
                   </Button>
-                  <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => {
-                    const g = groups.find((g: any) => g.sgid === selectedGroup);
-                    if (g) setDeleteTarget({ sgid: g.sgid, name: g.name });
-                  }}>
-                    <Trash2 className="h-3 w-3 mr-1" /> {t('pages.serverGroups.deleteGroup')}
-                  </Button>
+                  {/* Not for a group of query logins (type 2): without it the manager has no rights; the backend refuses it too. */}
+                  {selected && Number(selected.type) !== 2 && (
+                    <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget({ sgid: selected.sgid, name: selected.name })}>
+                      <Trash2 className="h-3 w-3 mr-1" /> {t('pages.serverGroups.deleteGroup')}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

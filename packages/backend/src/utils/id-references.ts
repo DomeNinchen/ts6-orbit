@@ -16,6 +16,8 @@ import { closeOpenCases, resetQueueState } from './support-queue.js';
 
 export interface QueryClient {
   execute(sid: number, command: string, params?: Record<string, unknown>): Promise<any>;
+  /** Also a list of rows for one command. */
+  executeJsonBody(sid: number, command: string, body: Record<string, any>): Promise<any>;
 }
 
 export interface LiveServer {

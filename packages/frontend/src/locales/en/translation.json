@@ -8554,6 +8554,7 @@
       "apiKeyScope": "The API key of this connection may not run this command: its scope is too small. Create a key with the scope \"manage\" and enter it in the connection.",
       "migrationRunning": "A transfer onto this virtual server is still running. Its result is in the change log once it is done.",
       "targetNotEmpty": "This virtual server is not empty. These channels are not in the template: {{detail}}. To bring something onto a server that is already set up, use the migration assistant.",
+      "queryGroup": "\"{{names}}\" is a group for query logins, so it is not deleted. Without it the manager would have no rights on this server any more.",
       "templateInvalid": "This file is not a valid server template: {{detail}}",
       "passwordsUndecided": "Every channel that had a password needs a new one, or the tick \"without a password\": {{detail}}",
       "undoNotFound": "The data to take this bulk action back no longer exists. It is kept for 24 hours and deleted earlier when the address of the server connection is changed.",
