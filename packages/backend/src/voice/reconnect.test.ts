@@ -291,10 +291,8 @@ test('bot: what a lost connection cut off goes on, a song where it was last hear
   }
 });
 
-test('bot: nothing goes on after a pause, a Stop, another song or a cleared queue', async () => {
+test('bot: nothing goes on after a Stop, another song or a cleared queue', async () => {
   const cases: Record<string, (b: Playing) => unknown> = {
-    pause: ({ bot, lost, connect }) => { bot.pause(); lost(); return connect(); },
-    'pause and timeout': ({ bot, lost, connect }) => { bot.pause(); lost(30); return connect(); },
     stop: async ({ bot, lost, connect }) => { lost(); await bot.stop(); await connect(); },
     other: async ({ bot, lost, connect }) => { lost(); await connect(); await bot.play(bot.queue.next()!); },
     cleared: ({ bot, lost, connect }) => { lost(); bot.queue.clear(); return connect(); },
@@ -304,6 +302,25 @@ test('bot: nothing goes on after a pause, a Stop, another song or a cleared queu
     await happens(rig);
     assert.equal(await rig.bot.continueCutOff(), false, name);
     rig.bot.ensureDisconnected();
+  }
+});
+
+test('bot: a pause outlasts a lost connection, a Stop ends it', async () => {
+  const station = { id: 'radio_1', title: 'r', filePath: '', source: 'radio' as const, streamUrl: 'https://example.com/r' };
+  for (const [name, isStation, timeout] of [['song', false, 0], ['song, timeout', false, 30], ['station', true, 0], ['station, timeout', true, 30]] as const) {
+    const { bot, connect, lost, decoded } = await playingBot();
+    if (isStation) { Object.assign(bot, { _nowPlaying: station, _isStreaming: true }); bot.queue.clear(); }
+    bot.playStream = async () => { decoded.push(['station', 0]); };
+    bot.pause();
+    const before = decoded.length;
+    lost(timeout); lost(); // the second one: an attempt that failed in between
+    await connect();
+    assert.equal(await bot.continueCutOff(), true, `${name}: no autoplay`);
+    assert.deepEqual([bot.status, decoded.length], ['connected', before], `${name}: silent`);
+    await bot.stop();
+    await connect();
+    assert.equal(await bot.continueCutOff(), false, `${name}: autoplay after Stop and Start`);
+    bot.ensureDisconnected();
   }
 });
 

@@ -339,10 +339,12 @@ export class VoiceBot extends EventEmitter {
       this.occupancy.reset();
       this.stopIcyPolling();
       // A person's pause stays one. After a timeout, nobody heard what was sent since the server's last sign of life.
-      const item = this.held && !this._idlePaused ? null : this._nowPlaying;
+      const held = this.held && !this._idlePaused;
+      const item = held ? null : this._nowPlaying;
       const cutOff = item ? { item, at: Math.max(0, this.songPosition - this.client.silentSeconds), queued: this.queue.current === item } : this.cutOff;
       this.stopPlayback();
       this.cutOff = cutOff;
+      this.held = held;
       if (this.descriptionTimer) {
         clearInterval(this.descriptionTimer);
         this.descriptionTimer = null;
@@ -924,11 +926,11 @@ export class VoiceBot extends EventEmitter {
     }
   }
 
-  /** Goes on with what a lost connection cut off, a song where it was; false when there was nothing or nothing is left of it. */
+  /** Goes on with what a lost connection cut off, a song where it was; false when there was nothing or nothing is left of it. True as well for a person's pause, which outlasts the connection: no autoplay then. */
   async continueCutOff(): Promise<boolean> {
     const cut = this.cutOff;
     this.cutOff = null;
-    if (!cut) return false;
+    if (!cut) return this.held;
     if (cut.queued && this.queue.current !== cut.item) {
       // Taken out or another one chosen in the meantime
       const next = this.queue.current ?? this.queue.next();
