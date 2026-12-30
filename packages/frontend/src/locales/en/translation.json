@@ -1909,7 +1909,7 @@
       "packages": {
         "title": "Packages",
         "one": "Package",
-        "hint": "A package puts groups, channels, music bots and bot flows together, to set up empty virtual servers with. It keeps its own copies: changes in the library or on a server do not reach it.",
+        "hint": "A package puts groups, channels, music bots and bot flows together, to deploy them to virtual servers. It keeps its own copies: changes in the library or on a server do not reach it.",
         "empty": "No packages yet. Create one, or tick entries on the other tabs and choose \"Add to package\".",
         "new": "New package",
         "open": "Open",
@@ -1937,7 +1937,15 @@
           "in": "One level in: {{name}}",
           "out": "One level out: {{name}}",
           "remove": "Remove: {{name}}",
-          "sameName": "Two channels named \"{{name}}\" stand on the same level, which TeamSpeak does not allow. Move or remove one of them."
+          "sameName": "Two channels named \"{{name}}\" stand on the same level, which TeamSpeak does not allow. Change or remove one of them.",
+          "sameGroup": "Two groups are named \"{{name}}\". Change or remove one of them.",
+          "noName": "A name is missing.",
+          "longName": "\"{{name}}\" is too long: at most {{max}} characters.",
+          "rename": "New name: {{name}}",
+          "count": "Number",
+          "countOf": "Number of: {{name}}",
+          "names": "Creates: {{names}}",
+          "times": "The channel above is there {{times}} times, each with this one below it."
         },
         "leave": {
           "title": "Close without saving?",
@@ -1950,6 +1958,73 @@
           "done": "Added to the package \"{{name}}\"",
           "replaced": "Replaced in the package:",
           "skipped": "Not added, because another entry of the same kind and name was added just before:"
+        }
+      },
+      "deploy": {
+        "title": "Deploy",
+        "source": {
+          "title": "1. What",
+          "label": "Package or free choice",
+          "pick": "Choose a package",
+          "free": "Free choice from the library",
+          "empty": "The library is empty. Save groups, channels, music bots or bot flows to the templates first, or create a new music bot.",
+          "twice": "Of entries with the same kind and name only the first one comes along. Left out: {{names}}",
+          "newBot": "New music bot",
+          "newBotRow": "New music bot: {{name}}",
+          "newBotHint": "A new music bot is created on every chosen server when you deploy. Identity, passwords, default channel and exempt groups belong to one server and do not come along, and neither does the avatar: set them on the bot afterwards. At most 100 new music bots.",
+          "show": "Show contents"
+        },
+        "contents": {
+          "title": "2. Contents, only for this deploy",
+          "hint": "What you change here counts for this deploy only: library and package stay as they are. With a number above 1 an object is created several times, as \"Name\", \"Name 2\", \"Name 3\", a channel with everything below it.",
+          "changed": "What is deployed was changed in the meantime. You see it as it is now: please make your changes again.",
+          "empty": "There is nothing left to deploy."
+        },
+        "saveAs": {
+          "button": "Save as template",
+          "hint": "Stores this arrangement, with names and numbers, as a new package."
+        },
+        "targets": {
+          "title": "3. Where",
+          "hint": "Choose one or several virtual servers. They get their turn one after another."
+        },
+        "mode": {
+          "title": "4. How",
+          "full": "Full",
+          "fullHint": "Groups and channels of the same name are set to the template: permissions, settings, order and default channel.",
+          "add": "Add only",
+          "addHint": "Groups and channels of the same name stay as they are, and so do the order and the default channel. Only what is missing is created.",
+          "always": "Neither deletes anything. Music bots and bot flows of the same name always stay as they are."
+        },
+        "check": {
+          "title": "5. Check",
+          "names": "Correct the marked names in the contents first.",
+          "outdated": "Something was changed since the last check. Please check again.",
+          "nothing": "There is nothing to do on this server.",
+          "notDeployed": "Nothing is deployed to this server. Check again once the reason is out of the way."
+        },
+        "status": {
+          "waiting": "waiting",
+          "running": "running",
+          "done": "done",
+          "partly": "done in part",
+          "failed": "failed"
+        },
+        "progress": "Server {{at}} of {{total}}: {{name}}",
+        "run": {
+          "title": "6. Deploy",
+          "button_one": "Deploy to {{count}} server",
+          "button_other": "Deploy to {{count}} servers",
+          "running": "Deploying...",
+          "confirm": "Deploy",
+          "nothing": "There is no server that something can be deployed to.",
+          "hint": "This can take minutes, because the manager waits when TeamSpeak slows it down. If you open another page of the manager, it goes on, and the results are in the change log. If you close or reload the page in the browser, the servers after the current one are left out.",
+          "confirmTitle_one": "Deploy to {{count}} server?",
+          "confirmTitle_other": "Deploy to {{count}} servers?",
+          "full": "Groups and channels of the same name lose the permissions and settings they have on these servers. Nothing is deleted. A backup of each server is taken first:",
+          "add": "What is on these servers stays as it is, only what is missing is added. A backup of each server is taken first:",
+          "leftOut": "Left out, because the check failed or there is nothing to do:",
+          "withoutBackup": "Deploy to this server without a backup"
         }
       }
     },
@@ -1994,10 +2069,6 @@
         "texts": "Descriptions, messages and the conditions of bot flows come along as text. Read them through before you pass the file on."
       },
       "apply": {
-        "title": "Set up an empty virtual server",
-        "target": "To the selected server:",
-        "hint": "The virtual server has to be empty: apart from the channel that TeamSpeak creates itself, it may not have one that is not in the template. Groups and channels of the same name get the permissions and settings of the template, the rest is created. A template brings permissions along: only use files you trust.",
-        "pickPackage": "Choose a package",
         "pickFile": "Choose a file",
         "notTemplate": "This file is not a server template.",
         "withServer": "Also apply the server settings",
@@ -2005,16 +2076,7 @@
         "withMusicBots_other": "Create {{count}} music bots (not connected)",
         "withFlows_one": "Add {{count}} bot flow (switched off)",
         "withFlows_other": "Add {{count}} bot flows (switched off)",
-        "checkHint": "The check changes nothing. It shows what would be created and changed.",
-        "run": "Apply template",
-        "running": "Applying...",
-        "withoutBackup": "Apply without a backup",
-        "nothing": "There is nothing to do: the server already matches the template.",
-        "leftover": "The channel \"{{name}}\" is not in the template and stays."
-      },
-      "confirm": {
-        "title": "Apply the template to {{target}}?",
-        "description": "\"{{target}}\" is set up from the template \"{{template}}\". Groups and channels of the same name lose the permissions and settings they have now. A backup of this virtual server is taken first."
+        "checkHint": "The check changes nothing. It shows what would be created and changed."
       },
       "changes": {
         "title": "Permissions and settings that change",
@@ -2066,12 +2128,12 @@
       },
       "rights": {
         "title": "Rights of the connection",
-        "ok": "The connection of the selected server has every right that is needed.",
+        "ok": "The connection of the target server has every right that is needed.",
         "notChecked": "Whether the connection may change the settings listed below is not checked beforehand. What TeamSpeak refuses is named in the result.",
-        "cannotGive_one": "The connection of the selected server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
-        "cannotGive_other": "The connection of the selected server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:",
-        "unknown": "The connection of the selected server may not look up its own rights (b_client_permissionoverview_own). What is missing only shows in the result.",
-        "missing": "The connection of the selected server lacks these rights. What needs them will fail and is named in the result:",
+        "cannotGive_one": "The connection of the target server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
+        "cannotGive_other": "The connection of the target server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:",
+        "unknown": "The connection of the target server may not look up its own rights (b_client_permissionoverview_own). What is missing only shows in the result.",
+        "missing": "The connection of the target server lacks these rights. What needs them will fail and is named in the result:",
         "value": "needed: {{need}}, has: {{has}}"
       },
       "leftOut": {
@@ -8602,10 +8664,9 @@
       "otherServer": "The other server could not be read: {{detail}}",
       "apiKeyScope": "The API key of this connection may not run this command: its scope is too small. Create a key with the scope \"manage\" and enter it in the connection.",
       "migrationRunning": "A transfer onto this virtual server is still running. Its result is in the change log once it is done.",
-      "targetNotEmpty": "This virtual server is not empty. These channels are not in the template: {{detail}}. To bring something onto a server that is already set up, use the migration assistant.",
       "queryGroup": "\"{{names}}\" is a group for query logins, so it is not deleted. Without it the manager would have no rights on this server any more.",
-      "packageChanged": "Somebody else changed this package in the meantime, so nothing was saved.",
-      "packageInvalid": "The package cannot be saved like this",
+      "packageChanged": "This package, or an entry of the library in it, was changed in the meantime, so nothing was done.",
+      "packageInvalid": "The package cannot be used like this",
       "packageTooLarge": "The package would be larger than 9 MB. The pictures of its music bots take most of the space: remove a music bot, or save it without its picture.",
       "templateInvalid": "This file is not a valid server template: {{detail}}",
       "passwordsUndecided": "Every channel that had a password needs a new one, or the tick \"without a password\": {{detail}}",

@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { useMutation } from '@tanstack/react-query';
 import { SearchCheck } from 'lucide-react';
 import type { ServerTemplateExport, ServerTemplateFile } from '@ts6/common';
-import { packagesApi } from '@/api/library.api';
 import { serversApi } from '@/api/servers.api';
-import { PACKAGES } from '@/hooks/use-packages';
+import { useCreatePackage } from '@/hooks/use-packages';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -21,7 +19,6 @@ const STARTS = ['empty', 'server', 'file'] as const;
 /** A new package: empty, from the selected virtual server, or from a file. `noServer`: why there is no server to take. */
 export function NewPackage({ server, noServer, onClose }: { server: OtherServer | null; noServer?: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const [head, setHead] = useState({ name: '', description: '' });
   const [start, setStart] = useState<typeof STARTS[number]>('empty');
   const [withServer, setWithServer] = useState(false);
@@ -33,15 +30,7 @@ export function NewPackage({ server, noServer, onClose }: { server: OtherServer 
     onSuccess: (r) => nameAfter(r.template),
   });
   const template = { empty: null, server: read.data?.template, file: file?.template }[start];
-  const save = useMutation({
-    mutationFn: () => packagesApi.create({ name: head.name.trim(), description: head.description, ...(template ? { file: template } : {}) }),
-    onSuccess: ({ name, version }) => {
-      toast.success(t('pages.templates.packages.saved', { name, version }));
-      void qc.invalidateQueries({ queryKey: PACKAGES });
-      onClose();
-    },
-    onError: (err) => toast.error(t('pages.templates.packages.saveFailed'), { description: errorReason(err, t) }),
-  });
+  const save = useCreatePackage(onClose);
   const busy = read.isPending || save.isPending;
 
   return (
@@ -77,7 +66,7 @@ export function NewPackage({ server, noServer, onClose }: { server: OtherServer 
         {start === 'server' && read.data && <LeftOut leftOut={read.data.leftOut} />}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>{t('common.cancel')}</Button>
-          <Button onClick={() => save.mutate()} disabled={busy || !head.name.trim() || (start !== 'empty' && !template)} data-testid="new-package-save">{t(save.isPending ? 'common.saving' : 'common.save')}</Button>
+          <Button onClick={() => save.mutate({ name: head.name.trim(), description: head.description, ...(template ? { file: template } : {}) })} disabled={busy || !head.name.trim() || (start !== 'empty' && !template)} data-testid="new-package-save">{t(save.isPending ? 'common.saving' : 'common.save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,5 @@
 import { LIBRARY_PATHS } from '@ts6/common';
-import type { BulkResult, LibrarySaveRequest, PackageSaveRequest, PackageSaveResult, SnapshotObjectKind } from '@ts6/common';
+import type { BulkResult, LibrarySaveRequest, PackageComposition, PackageSaveRequest, PackageSaveResult, PackageSource, SnapshotObjectKind } from '@ts6/common';
 import type { LibraryTemplate } from './bots.api';
 import api from './client';
 
@@ -18,4 +18,6 @@ export const packagesApi = {
   create: (data: PackageSaveRequest): Promise<PackageSaveResult> => api.post('/user-templates/packages', data, { timeout: 120000 }).then((r) => r.data),
   update: (id: number, data: PackageSaveRequest): Promise<PackageSaveResult> => api.put(`/user-templates/packages/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/user-templates/packages/${id}`),
+  /** What a deploy would consist of; saves nothing. */
+  compose: (source: PackageSource): Promise<PackageComposition> => api.post('/user-templates/packages/compose', source, { timeout: 120000 }).then((r) => r.data),
 };

@@ -96,7 +96,6 @@ const REASON_KEYS: Record<number | string, string> = {
   OTHER_SERVER: 'errors.reason.otherServer',
   PASSWORDS_UNDECIDED: 'errors.reason.passwordsUndecided',
   MIGRATION_RUNNING: 'errors.reason.migrationRunning',
-  TARGET_NOT_EMPTY: 'errors.reason.targetNotEmpty',
   QUERY_GROUP: 'errors.reason.queryGroup',
   TEMPLATE_INVALID: 'errors.reason.templateInvalid',
   PACKAGE_CHANGED: 'errors.reason.packageChanged',

@@ -9,17 +9,13 @@ import { useAuthStore } from '@/stores/auth.store';
 import { FlowLibraryTab } from '@/components/bots/FlowLibrary';
 import { MusicTemplateList } from '@/components/bots/MusicBotTemplates';
 import { AddToPackage } from '@/components/templates/AddToPackage';
+import { DeployTab } from '@/components/templates/DeployTab';
 import { LibraryList, type BulkActions } from '@/components/templates/LibraryList';
 import { ObjectView } from '@/components/templates/ObjectView';
 import { PackageTab } from '@/components/templates/PackageTab';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { visibleTemplateTabs } from '@/lib/template-tabs';
-
-const LABELS = {
-  serverGroup: 'nav.items.serverGroups', channelGroup: 'nav.items.channelGroups', channel: 'nav.items.channels', musicBot: 'nav.items.musicBots', flow: 'nav.items.botFlows',
-  package: 'pages.templates.packages.title',
-} as const;
+import { TEMPLATE_LABELS, visibleTemplateTabs } from '@/lib/template-tabs';
 
 /** The template library of the whole instance (#714): everything saved for use on another server, by kind. */
 export default function Templates() {
@@ -38,12 +34,13 @@ export default function Templates() {
         <p className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{t('pages.templates.description')}</p>
       </div>
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })}>
-        <TabsList className="h-auto flex-wrap justify-start">{tabs.map((k) => <TabsTrigger key={k} value={k}>{t(LABELS[k])}</TabsTrigger>)}</TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">{tabs.map((k) => <TabsTrigger key={k} value={k}>{t(TEMPLATE_LABELS[k])}</TabsTrigger>)}</TabsList>
         <TabsContent value={tab} className="mt-4 max-w-3xl">
           {tab === 'flow' && <FlowLibraryTab bulk={bulk} />}
           {tab === 'musicBot' && <MusicTemplateList bulk={bulk} />}
           {tab === 'package' && <PackageTab />}
-          {tab !== 'flow' && tab !== 'musicBot' && tab !== 'package' && <ObjectList key={tab} kind={tab} bulk={bulk} />}
+          {tab === 'deploy' && <DeployTab />}
+          {(tab === 'serverGroup' || tab === 'channelGroup' || tab === 'channel') && <ObjectList key={tab} kind={tab} bulk={bulk} />}
         </TabsContent>
       </Tabs>
     </div>
