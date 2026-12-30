@@ -451,7 +451,8 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
           musicBots.push({ name: bot.name, status: 'created', id: (await deployMusicBot(req, bot, { name: bot.name, serverConfigId: configId, voicePort })).id });
         } catch (err) { musicBots.push({ name: bot.name, status: 'failed', message: messageOf(err) }); }
       }
-      const named = files.length && !done.stopped ? await namesOn(req, configId, voicePort) : {};
+      // Without the names the settings are listed as still to fill in.
+      const named = files.length && !done.stopped ? await namesOn(req, configId, voicePort).catch(() => ({})) : {};
       const flows: ServerTemplateFlowOutcome[] = [];
       for (const file of files) {
         if (names.has(file.name)) { flows.push({ name: file.name, status: 'skipped', open: [] }); continue; }
