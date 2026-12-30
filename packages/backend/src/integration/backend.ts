@@ -35,24 +35,29 @@ export async function startBackend() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-backend-'));
   const file = path.join(dir, 'test.db');
   const env = { ...process.env, DATABASE_URL: `file:${file}`, MUSIC_DIR: path.join(dir, 'music'), VIDEO_DIR: path.join(dir, 'video'), JWT_SECRET: 'only-for-the-live-tests-0123456789', PORT: String(PORT) };
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], { env, stdio: 'pipe' });
 
-  let child: ChildProcess;
+  let child: ChildProcess | undefined;
   let output = '';
   const start = async () => {
+    if (await fetch(`${url}/ready`).catch(() => null)) throw new Error(`Another backend already answers on port ${PORT}`);
     // node itself, not a wrapper around it: the signal has to hit the backend.
-    child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
-    for (const stream of [child.stdout!, child.stderr!]) stream.on('data', (d) => { output = (output + d).slice(-20_000); });
-    await until(async () => child.exitCode !== null || (await fetch(`${url}/ready`).catch(() => null))?.ok, Boolean, 'the backend', 60);
-    if (child.exitCode !== null) throw new Error(`The backend ended while starting:\n${output}`);
+    const started = child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    for (const stream of [started.stdout!, started.stderr!]) stream.on('data', (d) => { output = (output + d).slice(-20_000); });
+    await until(async () => started.exitCode !== null || (await fetch(`${url}/ready`).catch(() => null))?.ok, Boolean, 'the backend', 60);
+    if (started.exitCode !== null) throw new Error(`The backend ended while starting:\n${output}`);
   };
   /** SIGTERM: what `docker stop` sends. SIGKILL: a crash, nothing is written any more. */
   const stop = async (signal: 'SIGTERM' | 'SIGKILL') => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    const gone = once(child, 'exit');
-    child.kill(signal);
+    const running = child;
+    if (!running || running.exitCode !== null || running.signalCode !== null) return;
+    const gone = once(running, 'exit');
+    running.kill(signal);
+    const late = setTimeout(() => running.kill('SIGKILL'), 30_000);
     await gone;
+    clearTimeout(late);
+    if (signal === 'SIGTERM' && running.signalCode === 'SIGKILL') throw new Error(`The backend did not end within 30 s of SIGTERM:\n${output}`);
   };
+  const close = async () => { await stop('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); };
 
   let token = '';
   const api = async (method: string, route: string, body?: unknown) => {
@@ -62,13 +67,19 @@ export async function startBackend() {
     return text ? JSON.parse(text) : null;
   };
 
-  await start();
-  await api('POST', '/setup/init', admin);
-  token = (await api('POST', '/auth/login', admin)).accessToken;
-  await api('PUT', '/settings/webhooks', { ...(await api('GET', '/settings/webhooks')).defaults, validPerMinute: 10_000 });
+  try {
+    execFileSync(path.resolve('node_modules/.bin/prisma'), ['migrate', 'deploy'], { env, stdio: 'pipe' });
+    await start();
+    await api('POST', '/setup/init', admin);
+    token = (await api('POST', '/auth/login', admin)).accessToken;
+    await api('PUT', '/settings/webhooks', { ...(await api('GET', '/settings/webhooks')).defaults, validPerMinute: 10_000 });
+  } catch (err) {
+    await close(); // the test file has nothing yet that it could close
+    throw err;
+  }
 
   return {
-    start, stop, api, musicDir: env.MUSIC_DIR,
+    start, stop, close, api, musicDir: env.MUSIC_DIR,
     output: () => output,
     /** Asks the database file directly, also about what no route shows. */
     rows: (sql: string, ...params: (string | number)[]): any[] => {
@@ -89,7 +100,6 @@ export async function startBackend() {
         return { status: res.status, body: await res.json() };
       } catch { return { status: 0, body: null }; }
     },
-    close: async () => { await stop('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); },
   };
 }
 

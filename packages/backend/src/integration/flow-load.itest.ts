@@ -103,9 +103,10 @@ test('1000 webhook calls, 40 at a time and refused ones after a moment: accepted
 test('500 chat messages on TeamSpeak, 50 at a time: every event is carried out or counted as dropped, also across the end of the backend', async (t) => {
   let sent = 0;
   const say = async (msg: string) => { sent++; assert.deepEqual(await writer.send('sendtextmessage', { targetmode: 3, target: 1, msg }), { id: 0 }); };
-  /** Says something until it has gone all the way through the flow: the events before it are then through as well. */
-  const throughTheFlow = (what: string) => until(async () => { await say(`${what}-${sent}`); await sleep(200); return user.messages.some((m) => m.startsWith(`event ${what}`)); }, Boolean, `the event ${what}`);
+  /** Says something new until the newest has gone all the way through the flow: the events before it are then through as well. */
+  const throughTheFlow = (what: string) => until(async () => { const text = `${what}-${sent}`; await say(text); await sleep(500); return user.messages.includes(`event ${text}`); }, Boolean, `the event ${what}`);
   await throughTheFlow('ready');
+  sent = (await finished(flows.events)).length; // what came before the backend listened does not count
   const since = Date.now();
   let next = 0;
   await Promise.all(Array.from({ length: 50 }, async () => { while (next < 500) await say(`chat-${next++}`); }));

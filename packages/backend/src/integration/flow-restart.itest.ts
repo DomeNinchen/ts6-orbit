@@ -102,16 +102,16 @@ test('killed while an approval is open: it can still be decided, and the executi
 for (const signal of ['SIGKILL', 'SIGTERM'] as const) {
   test(`${signal} in the middle of a burst of webhook calls: what was answered is on record, no command is sent twice`, async (t) => {
     const from = backend.rows('SELECT coalesce(max(id), 0) AS id FROM BotExecution')[0].id;
-    const answers: { status: number; body: any }[] = [];
+    const answers: { sent: string; status: number }[] = [];
     const count = (status: number) => answers.filter((a) => a.status === status).length;
     let next = 0;
     let stopping: Promise<void> | undefined;
     // 30 callers go on until nobody is listening any more; one that is refused waits a moment.
     await Promise.all(Array.from({ length: 30 }, async () => {
       for (let status = 1; status; ) {
-        const answer = await backend.call('burst', { n: `${signal}-${next++}` });
-        answers.push(answer);
-        status = answer.status;
+        const body = { n: `${signal}-${next++}` };
+        ({ status } = await backend.call('burst', body));
+        answers.push({ sent: JSON.stringify(body), status });
         if (status === 200 && count(200) === 200) stopping = backend.stop(signal);
         if (status !== 200) await sleep(50);
       }
@@ -125,7 +125,9 @@ for (const signal of ['SIGKILL', 'SIGTERM'] as const) {
     const rows = backend.rows('SELECT * FROM BotExecution WHERE flowId = ? AND id > ?', flows.burst, from);
     const runs = rows.filter((r) => r.status !== 'dropped');
     assert.deepEqual([...new Set(runs.map((r) => r.status))].filter((s) => s !== 'completed' && s !== 'interrupted'), [], 'nothing is left running');
-    assert.ok(runs.length >= count(200) && runs.length <= count(200) + count(0), `${runs.length} on record, ${count(200)} answered with 200, ${count(0)} without an answer`);
+    const ran = new Set(runs.map((r) => JSON.parse(r.triggerData).webhook_body));
+    assert.equal(ran.size, runs.length, 'no call has two executions');
+    assert.deepEqual(answers.filter((a) => a.status && (a.status === 200) !== ran.has(a.sent)), [], 'on record are exactly the calls answered with 200, and maybe some without an answer');
     const dropped = rows.filter((r) => r.status === 'dropped').reduce((sum, r) => sum + JSON.parse(r.triggerData).dropped, 0);
     if (signal === 'SIGTERM') assert.ok(dropped >= count(429) && dropped <= count(429) + count(0), `${dropped} dropped on record, ${count(429)} answered with 429`);
     for (const r of runs) {

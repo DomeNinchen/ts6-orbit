@@ -3,7 +3,6 @@
 // measures audio in real time, which a busy machine disturbs. How to run it: CONTRIBUTING.md.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import OpusScript from 'opusscript';
@@ -16,6 +15,18 @@ const ACCEPTED_GAP_MS = 200; // what the player itself makes up for after a stal
 let backend: Awaited<ReturnType<typeof startBackend>>;
 let listener: Awaited<ReturnType<typeof connectUser>>;
 const bots: { id: number; name: string; tone: number; song: number }[] = [];
+
+/** A mono WAV file with one tone. */
+function toneWav(hz: number, seconds: number): Buffer {
+  const size = seconds * 48000 * 2;
+  const wav = Buffer.alloc(44 + size);
+  wav.write('RIFF    WAVEfmt ');
+  wav.write('data', 36);
+  for (const [at, value] of [[4, 36 + size], [16, 16], [24, 48000], [28, 96000], [40, size]]) wav.writeUInt32LE(value, at);
+  for (const [at, value] of [[20, 1], [22, 1], [32, 2], [34, 16]]) wav.writeUInt16LE(value, at); // PCM, one channel, 16 bit
+  for (let i = 0; i < size / 2; i++) wav.writeInt16LE(Math.round(4000 * Math.sin((2 * Math.PI * hz * i) / 48000)), 44 + i * 2);
+  return wav;
+}
 
 /** What arrived from one TeamSpeak client: when, with which packet number, and the sound itself. */
 class Heard {
@@ -82,7 +93,7 @@ before(async () => {
   const dir = path.join(backend.musicDir, 'music');
   fs.mkdirSync(dir, { recursive: true });
   const tones = [440, 880];
-  for (const tone of tones) execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=${tone}:sample_rate=48000:duration=300`, '-ac', '2', path.join(dir, `tone-${tone}.flac`)]);
+  for (const tone of tones) fs.writeFileSync(path.join(dir, `tone-${tone}.wav`), toneWav(tone, 300));
   await backend.api('POST', `/servers/${server}/music-library/scan`);
   const songs: { id: number; title: string }[] = await backend.api('GET', `/servers/${server}/music-library/songs`);
   const made = await Promise.all(tones.map((tone) => backend.api('POST', '/music-bots', { name: `Bot ${tone}`, nickname: `Bot ${tone}`, serverConfigId: server, voicePort })));
