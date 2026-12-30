@@ -121,7 +121,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
 
       {checked.length > 0 && phase !== 'run' && (
         <DeploySteps steps={checked} testId="deploy-check-result" failed={() => <p className="text-sm">{t('pages.templates.deploy.check.notDeployed')}</p>}>
-          {(result, mode) => <DeployPreview result={result} mode={mode} />}
+          {(result, { request, target }) => <DeployPreview result={result} mode={request.mode} target={target} />}
         </DeploySteps>
       )}
       {locked.length > 0 && <Passwords items={locked} all={outcomes} choices={choices} onChange={setChoices} disabled={busy} />}
@@ -160,7 +160,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
           <DeploySteps steps={results} testId="deploy-result" failed={(step) => errorCode(step.error) === 'BACKUP_FAILED' && (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => void withoutBackup(step)}>{t('pages.templates.deploy.run.withoutBackup')}</Button>
           )}>
-            {(result, mode) => <DeployResult result={result} mode={mode} />}
+            {(result, { request, target }) => <DeployResult result={result} mode={request.mode} target={target} />}
           </DeploySteps>
         </>
       )}

@@ -338,4 +338,11 @@ test('a server is cleaned up only after its name was typed, and only what was li
   expect(left.filter((g: { type: string }) => g.type === '1').map((g: { sgid: string }) => g.sgid), 'the default group stays').toEqual([info.virtualserver_default_server_group]);
   expect(left.map((g: { sgid: string }) => g.sgid)).not.toContain(sgid);
   expect((await bravo.ts.execute(SID, 'channellist')).map((c: { channel_name: string }) => c.channel_name)).toContain('Bravo stays');
+
+  // The way back leads to the server that was cleaned up, not to the one in the selector, and has its backup chosen.
+  await expect(selector(page)).toContainText('Alpha');
+  await page.getByTestId('cleanup-result').getByRole('link', { name: 'Snapshot comparison' }).click();
+  await expect(selector(page)).toContainText('Bravo');
+  await page.getByTestId('snapshot-compare-run').click();
+  await expect(page.getByTestId('snapshot-compare-result')).toContainText('Bravo leftovers');
 });

@@ -1,4 +1,5 @@
 // What the clean-up tab and a deploy that clears the server first both show.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CLEANUP_SCOPES } from '@ts6/common';
@@ -7,6 +8,8 @@ import { placeLabel } from '@/components/snapshot/SwitchReferences';
 import { Option } from '@/components/templates/TemplateParts';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { ServerTarget } from '@/hooks/use-server-targets';
+import { useServerStore } from '@/stores/server.store';
 
 /** Everything on the TeamSpeak server; music bots belong to the manager and have a tick of their own. */
 export const ON_SERVER = CLEANUP_SCOPES.filter((s) => s !== 'musicBots');
@@ -27,9 +30,15 @@ export function CleanupScopes({ id, scopes, onChange, disabled }: { id: string; 
   );
 }
 
-export function BackupLine({ name }: { name?: string }) {
+/** Out of a result to a page that shows the virtual server in the selector at the top, which need not be the one the result is about. */
+export function ServerLink({ target, to, children }: { target: Pick<ServerTarget, 'configId' | 'sid'>; to: string; children: ReactNode }) {
+  const setServer = useServerStore((s) => s.setServer);
+  return <Link className="underline" to={to} onClick={() => setServer(target.configId, target.sid)}>{children}</Link>;
+}
+
+export function BackupLine({ name, target }: { name: string; target: ServerTarget }) {
   const { t } = useTranslation();
-  return <p className="text-xs text-muted-foreground break-words">{t('pages.templates.cleanup.run.backup', { name })} <Link className="underline" to="/snapshot-compare">{t('pages.snapshotCompare.title')}</Link></p>;
+  return <p className="text-xs text-muted-foreground break-words">{t('pages.templates.cleanup.run.backup', { name })} <ServerLink target={target} to={`/snapshot-compare?backup=${encodeURIComponent(`before-bulk/${name}`)}`}>{t('pages.snapshotCompare.title')}</ServerLink></p>;
 }
 
 /** What would go (a preview), or what became of it. */
