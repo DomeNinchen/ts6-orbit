@@ -52,7 +52,8 @@ export function useBackupStep(scope: BulkBackupScope, count: number, open: boole
     async guard(run: (skipBackup: boolean) => void) {
       pending.current = run;
       setFailed(null);
-      if (!auto || (await backUp())) run(false);
+      // Closing the dialog while the backup runs calls the deletion off (reset).
+      if ((!auto || (await backUp())) && pending.current === run) run(false);
     },
     /** The deletion itself answered BACKUP_FAILED (the threshold was not loaded yet): shown like a failed step. */
     caught(err: any, run: (skipBackup: boolean) => void): boolean {

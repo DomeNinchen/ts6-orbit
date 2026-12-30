@@ -71,7 +71,7 @@ interface TransfersState {
   enqueueUploads: (target: UploadTarget, sources: PickedItem[], maxUploadBytes?: number) => void;
   resolveConflict: (decision: ConflictDecision, applyToAll: boolean) => void;
   cancelUpload: (id: string) => void;
-  clearFinished: () => void;
+  clearFinished: (configId: number, sid: number) => void;
 }
 
 // The server only hands out a handful of transfer tickets at a time (around ten
@@ -91,7 +91,6 @@ const isWaiting = (status: UploadStatus) => status === 'queued' || status === 'f
 const pendingFiles = new Map<string, File>();
 const controllers = new Map<string, AbortController>();
 let answerConflict: ((decision: ConflictDecision, applyToAll: boolean) => void) | null = null;
-let rememberedDecision: ConflictDecision | null = null;
 let conflictQueue: Promise<unknown> = Promise.resolve();
 let nextId = 1;
 // Not crypto.randomUUID(): that only exists on secure (https/localhost) pages,
@@ -106,6 +105,8 @@ interface Batch {
   skipped: number;
   failed: number;
   canceled: number;
+  /** The answer given for every further file of this batch. */
+  decision?: ConflictDecision;
 }
 const batches = new Map<string, Batch>();
 
@@ -131,22 +132,20 @@ export const useTransfers = create<TransfersState>()((set, get) => {
       if (batch.remaining <= 0) {
         batches.delete(item.batchId);
         announce(batch);
-        // "Apply to all" covers the batch it was given for, not whatever is uploaded next
-        if (batches.size === 0) rememberedDecision = null;
       }
     }
   };
 
   /** Ask once per conflict, one dialog at a time, unless the answer was already given for everything. */
-  const askOverwrite = (id: string): Promise<ConflictDecision> => {
+  const askOverwrite = (id: string, batch: Batch | undefined): Promise<ConflictDecision> => {
     const answer = conflictQueue.then(async (): Promise<ConflictDecision> => {
       // Called off while it waited its turn behind another question
       if (controllers.get(id)?.signal.aborted) return 'skip';
-      if (rememberedDecision) return rememberedDecision;
+      if (batch?.decision) return batch.decision;
       set({ conflictId: id });
       return new Promise<ConflictDecision>((resolve) => {
         answerConflict = (decision, applyToAll) => {
-          if (applyToAll) rememberedDecision = decision;
+          if (applyToAll && batch) batch.decision = decision;
           resolve(decision);
         };
       });
@@ -178,7 +177,7 @@ export const useTransfers = create<TransfersState>()((set, get) => {
           if (!isAlreadyExists(err) || overwrite) throw err;
           // Shown as waiting from the start, even when another question has to be answered first
           patch(id, { status: 'conflict' });
-          const decision = await askOverwrite(id);
+          const decision = await askOverwrite(id, batches.get(item.batchId));
           if (controller.signal.aborted) throw err;
           if (decision === 'skip') {
             settle(id, 'skipped');
@@ -364,7 +363,8 @@ export const useTransfers = create<TransfersState>()((set, get) => {
       if (get().conflictId === id) get().resolveConflict('skip', false);
     },
 
-    clearFinished: () => set((state) => ({ uploads: state.uploads.filter((item) => !isFinished(item.status)) })),
+    clearFinished: (configId, sid) =>
+      set((state) => ({ uploads: state.uploads.filter((item) => item.configId !== configId || item.sid !== sid || !isFinished(item.status)) })),
   };
 });
 

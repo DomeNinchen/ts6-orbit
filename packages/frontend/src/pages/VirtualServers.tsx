@@ -152,7 +152,8 @@ function ConnectionServers({ configId, connection }: { configId: number; connect
     try {
       setDeleteResult(await serversApi.deleteVirtual(configId, toDelete.sid, skipBackup));
       toast.success(t('pages.virtualServers.deleted', { name: toDelete.name }));
-      // The server selector then picks the first remaining server.
+      // The server selector then picks the first remaining server; the list it has still holds the deleted one.
+      qc.setQueryData(['virtual-servers', configId], (old: any) => (Array.isArray(old) ? old.filter((v) => Number(v.virtualserver_id) !== toDelete.sid) : old));
       if (isSelectedServer(toDelete.sid)) setSid(null);
     } catch (err: any) {
       const code = err?.response?.data?.code;
@@ -406,7 +407,7 @@ export default function VirtualServers() {
   const { data: connections, error } = useServers();
 
   const none = <EmptyState icon={Server} title={t('pages.noServerSelected')} />;
-  if (!all) return selectedConfigId ? <ConnectionServers configId={selectedConfigId} /> : none;
+  if (!all) return selectedConfigId ? <ConnectionServers key={selectedConfigId} configId={selectedConfigId} /> : none;
   // Why there is no list stands above the page (ServerListError).
   if (!Array.isArray(connections)) return error ? null : <PageLoader />;
   if (connections.length === 0) return none;

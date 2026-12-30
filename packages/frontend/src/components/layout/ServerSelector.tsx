@@ -62,7 +62,7 @@ export function ServerSelector() {
         value={all ? ALL : selectedConfigId?.toString() || ''}
         onValueChange={choose}
       >
-        <SelectTrigger className="w-[180px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
+        <SelectTrigger aria-label={t('components.serverSelector.selectServer')} className="w-[180px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
           <SelectValue placeholder={t('components.serverSelector.selectServer')} />
         </SelectTrigger>
         <SelectContent>
@@ -82,7 +82,7 @@ export function ServerSelector() {
             value={selectedSid?.toString() || ''}
             onValueChange={(v) => setSid(parseInt(v))}
           >
-            <SelectTrigger className="w-[160px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
+            <SelectTrigger aria-label={t('components.serverSelector.selectVirtualServer')} className="w-[160px] min-w-0 h-8 max-sm:px-2 text-xs lounge:border-sidebar-foreground lounge:bg-sidebar-accent lounge:text-sm lounge:text-sidebar-foreground">
               <SelectValue placeholder={t('components.serverSelector.selectVirtualServer')} />
             </SelectTrigger>
             <SelectContent>

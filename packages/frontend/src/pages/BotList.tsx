@@ -236,8 +236,8 @@ export default function BotList() {
       )}
 
       {all && <p className="text-xs text-muted-foreground">{t('pages.botList.perServerHint')}</p>}
-      {!all && selectedConfigId && <GlobalVariablesCard configId={selectedConfigId} sid={selectedSid || 1} />}
-      {!all && selectedConfigId && maySecrets && <BotSecretsCard configId={selectedConfigId} sid={selectedSid || 1} />}
+      {!all && selectedConfigId && <GlobalVariablesCard key={`variables-${selectedConfigId}:${selectedSid}`} configId={selectedConfigId} sid={selectedSid || 1} />}
+      {!all && selectedConfigId && maySecrets && <BotSecretsCard key={`secrets-${selectedConfigId}:${selectedSid}`} configId={selectedConfigId} sid={selectedSid || 1} />}
       {isAdmin && <BotLogSettingsCard />}
       {isAdmin && <WebhookSettingsCard />}
 

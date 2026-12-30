@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
+import { useAddressTarget } from '@/lib/search-target';
 import { useClients, useKickClient, useBanClient } from '@/hooks/use-clients';
 import { useChannels } from '@/hooks/use-channels';
 import { useServerStore } from '@/stores/server.store';
@@ -39,7 +40,8 @@ export default function Clients() {
   const canBulk = canMove || canKick || canBan || canDescribe;
   const { data, isLoading, error } = useClients();
   // ?q= from the global search fills the table's search field.
-  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState<string>();
+  useAddressTarget('q', !!selectedSid, setSearch);
   const { data: channelData, error: channelsError } = useChannels();
   // mutate keeps its identity; the hook result is new on every render and would rebuild every row (and its avatar) with it
   const { mutate: kick } = useKickClient();
@@ -199,7 +201,7 @@ export default function Clients() {
         data={clients}
         searchKey="client_nickname"
         searchPlaceholder={t('pages.clients.searchPlaceholder')}
-        searchValue={searchParams.get('q') ?? undefined}
+        searchValue={search}
         enableRowSelection={canBulk}
         getRowId={(c: any) => String(c.clid)}
         onSelectionChange={setSelected}
