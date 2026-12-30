@@ -356,8 +356,9 @@ export async function applyServerTemplate(
   const snap = templateSnapshot(template);
   let now = await live();
   const known = new Set([...snap.channels.keys()].map((id) => keyIn(snap, 'channel', id)));
-  // Besides the template only the channel that every server has: then the template's channels stand above it.
-  const empty = [...now.channels.keys()].filter((id) => !known.has(keyIn(now, 'channel', id))).length <= 1;
+  // Besides the template only the channel that every server has: a template with a default channel of its own goes above it.
+  const spare = template.channels.some((c) => c.default) ? 1 : 0;
+  const empty = [...now.channels.keys()].filter((id) => !known.has(keyIn(now, 'channel', id))).length <= spare;
   const full = opts.mode !== 'add';
 
   // By the hash a second run finds what the first one created, also when it was renamed since.
@@ -407,7 +408,7 @@ export async function applyServerTemplate(
       if (!siblings.has(pid)) siblings.set(pid, snapshotOrder(now, [...now.channels.values()].filter((x) => x.pid === pid).map((x) => x.id)));
       const order = siblings.get(pid)!;
       const ours = order.filter((x) => placed.has(x));
-      const others = order.length - ours.length > (pid === 0 ? 1 : 0);
+      const others = order.length - ours.length > (pid === 0 ? spare : 0);
       if (others && below === 0) continue;
       const among = others ? ours : order;
       if ((among[among.indexOf(id) - 1] ?? 0) === below) continue;
