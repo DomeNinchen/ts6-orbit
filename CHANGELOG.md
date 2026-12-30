@@ -104,7 +104,7 @@ Versions at the end of the month: **backend 4.44.11 · frontend 4.52.8 · sideca
 
 ### Improvements
 
-- **Conditions compare and calculate only** — An expression in a **Condition** or **Switch** node of a bot flow no longer accepts function definitions (`f(x) = …`) and assignments (`x = 5`). It then counts as false, and a flow test names the reason. *backend 4.44.11*
+- **Conditions compare and calculate only** — An expression in a **Condition** or **Switch** node of a bot flow no longer accepts function definitions (`f(x) = …`) and assignments (`x = 5`). It then counts as false, and a flow test names the reason. *backend 4.44.11* [#770](https://github.com/DomeNinchen/ts6-orbit/pull/770)
 - **Lists usable with the keyboard** — Folders, icons, playlists, server groups, the list on the page **Permissions** and the nodes of the bot editor can now be reached with Tab and opened with Enter; the row stays clickable as a whole. A screen reader hears the names of the checkboxes in the permission lists and the marked suggestion in the query console. *frontend 4.52.6* [#760](https://github.com/DomeNinchen/ts6-orbit/pull/760)
 - **Link texts on the public server page have at most 1,000 characters** — In the rules, the about text and the answers of the FAQ, a link with a longer text is shown as plain text. *frontend 4.52.4* [#757](https://github.com/DomeNinchen/ts6-orbit/pull/757)
 - **A music bot plays on after a lost connection** — When a bot was kicked or lost its connection while it was playing, it came back silent and its queue stood still. It now goes on with the song at the place where it was last heard, or with the station, and then with the rest of the queue. A song that somebody paused stays silent, and **Stop** ends it for good. *backend 4.44.0* [#746](https://github.com/DomeNinchen/ts6-orbit/pull/746)
@@ -333,7 +333,7 @@ Versions at the end of the month: **backend 4.44.11 · frontend 4.52.8 · sideca
 
 **Bot flows & music bots**
 
-- An expression in a **Condition** or **Switch** node that defines a function (`f(x) = …`) or sets a value (`x = 5`) counts as false from now on. Comparisons are written with `==`. The built-in templates work as before.
+- An expression in a **Condition** or **Switch** node that defines a function (`f(x) = …`) or sets a value (`x = 5`) counts as false from now on. Comparisons are written with `==`. The built-in templates work as before. [#770](https://github.com/DomeNinchen/ts6-orbit/pull/770)
 - `!fav` and `!favs` work for everyone right after the update; to limit them to server groups, set them under **Music Bots → Permissions**. The manager keeps the saved titles with the unique ID of the person until they delete them in the portal or the client is deleted from the **Client Database**; mention it in your privacy policy. [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
 - The database gets two new tables and some new columns at the first start (backed up before, as with every migration). Songs downloaded to the music library before the update carry no YouTube channel ID, so a blocked channel finds them only by its exact name. [#724](https://github.com/DomeNinchen/ts6-orbit/pull/724)
 - Switching off a bot flow or its server connection now ends its running and waiting executions, open approvals included. To let them finish, switch the flow off when none is running. [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709)
