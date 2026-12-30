@@ -6097,7 +6097,7 @@
           "replaceFailed": "Could not replace the identity.",
           "clonesHint": "If a TeamSpeak client is connected with the same identity at the same time, the server may refuse the bot (permission i_client_max_clones_uid).",
           "raiseTitle": "Raise security level",
-          "raiseHint": "Some servers require a higher security level. Raising it keeps the unique ID; each level takes about twice as long as the one before, on one CPU core: around an hour for 30, several hours for 32 to 34, about two days for 36 (the highest here: {{max}}). Every level reached is saved at once and used from the bot's next connect on. Only one bot is raised at a time.",
+          "raiseHint": "Some servers require a higher security level. Raising it keeps the unique ID; each level takes about twice as long as the one before, on one CPU core: around a quarter of an hour for 30, one to four hours for 32 to 34, more than half a day for 36 (the highest here: {{max}}). Every level reached is saved at once and used from the bot's next connect on. Only one bot is raised at a time.",
           "start": "Start",
           "stop": "Cancel",
           "running": "Raising: level {{level}} of {{target}}, running for {{elapsed}}.",
@@ -6597,6 +6597,7 @@
       "rejectedToast": "Rejected - the flow goes on at \"rejected\".",
       "gone": "Someone else decided this approval already, or it has expired.",
       "flowOff": "The run was cancelled meanwhile: by hand, or because the flow was switched off.",
+      "restarting": "The backend is restarting. The approval stays open, decide it again in a moment.",
       "decideFailed": "The decision could not be saved.",
       "status": {
         "approved": "Approved",

@@ -40,15 +40,15 @@ async function connect(ts: WebQueryClient, port: number, nickname: string, ident
 
 /** The server that `scripts/ts6-test-server.sh <n>` starts. */
 export function testServer(n: number) {
-  const webqueryPort = 10090 + n;
+  const [webqueryPort, voicePort] = [10090 + n, 9980 + n];
   const ts = new WebQueryClient('127.0.0.1', webqueryPort, apiKey);
   return {
-    ts, webqueryPort, apiKey,
+    ts, webqueryPort, voicePort, apiKey,
     /** Several clients from one address, one after another, would otherwise count as a flood (error 3329). */
     raiseFloodLimits: () => ts.execute(SID, 'serveredit', {
       virtualserver_antiflood_points_needed_command_block: 100_000, virtualserver_antiflood_points_needed_ip_block: 100_000, virtualserver_antiflood_points_needed_plugin_block: 100_000,
     }),
-    connectUser: (nickname: string, identity?: IdentityData) => connect(ts, 9980 + n, nickname, identity),
+    connectUser: (nickname: string, identity?: IdentityData) => connect(ts, voicePort, nickname, identity),
   };
 }
 

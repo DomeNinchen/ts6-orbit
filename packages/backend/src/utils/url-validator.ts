@@ -48,7 +48,7 @@ function isBlockedAddress(address: string): boolean {
  * redirect to an internal host nor a name whose answer changed since validateUrl looked at it
  * gets through.
  */
-const publicOnlyLookup: net.LookupFunction = (hostname, options, callback) => {
+export const publicOnlyLookup: net.LookupFunction = (hostname, options, callback) => {
   dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
     if (err) return callback(err, '', 0);
     const blocked = addresses.find((a) => isBlockedAddress(a.address));

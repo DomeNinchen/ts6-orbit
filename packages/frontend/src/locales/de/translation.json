@@ -6097,7 +6097,7 @@
           "replaceFailed": "Die Identität konnte nicht ersetzt werden.",
           "clonesHint": "Ist gleichzeitig ein TeamSpeak-Client mit derselben Identität verbunden, kann der Server den Bot abweisen (Recht i_client_max_clones_uid).",
           "raiseTitle": "Sicherheitslevel anheben",
-          "raiseHint": "Manche Server verlangen ein höheres Sicherheitslevel. Das Anheben behält die eindeutige ID; jedes Level dauert etwa doppelt so lange wie das vorige, auf einem CPU-Kern: rund eine Stunde für 30, mehrere Stunden für 32 bis 34, etwa zwei Tage für 36 (das Höchste hier: {{max}}). Jedes erreichte Level wird sofort gespeichert und ab der nächsten Verbindung des Bots verwendet. Es wird immer nur ein Bot gleichzeitig angehoben.",
+          "raiseHint": "Manche Server verlangen ein höheres Sicherheitslevel. Das Anheben behält die eindeutige ID; jedes Level dauert etwa doppelt so lange wie das vorige, auf einem CPU-Kern: rund eine Viertelstunde für 30, eine bis vier Stunden für 32 bis 34, gut einen halben Tag für 36 (das Höchste hier: {{max}}). Jedes erreichte Level wird sofort gespeichert und ab der nächsten Verbindung des Bots verwendet. Es wird immer nur ein Bot gleichzeitig angehoben.",
           "start": "Starten",
           "stop": "Abbrechen",
           "running": "Wird angehoben: Level {{level}} von {{target}}, läuft seit {{elapsed}}.",
@@ -6597,6 +6597,7 @@
       "rejectedToast": "Abgelehnt - der Flow geht bei „abgelehnt“ weiter.",
       "gone": "Jemand anderes hat diese Freigabe schon entschieden, oder sie ist abgelaufen.",
       "flowOff": "Der Lauf wurde inzwischen abgebrochen: von Hand, oder weil der Flow ausgeschaltet wurde.",
+      "restarting": "Das Backend startet gerade neu. Die Freigabe bleibt offen, entscheide sie gleich noch einmal.",
       "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
       "status": {
         "approved": "Bestätigt",

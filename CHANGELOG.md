@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.42.0 · frontend 4.52.0 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.42.1 · frontend 4.52.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -104,6 +104,7 @@ Versions at the end of the month: **backend 4.42.0 · frontend 4.52.0 · sidecar
 
 ### Improvements
 
+- **New music bots are ready about five times faster** — Creating or duplicating a music bot includes the search for a TeamSpeak identity of its own, which now takes a few seconds instead of half a minute and more. Raising the security level of a bot by hand is faster by the same factor. *backend 4.42.1, frontend 4.52.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - **A restored channel gets its clients' channel groups and permissions back** — A channel brought back in the **Snapshot comparison** comes with its storage quota and with the channel groups and own permissions clients had in it. Bringing a channel group back with its members ticked also gives it back to its clients in the channels that still exist; whoever has another channel group there by now keeps that one. Clients are found by their unique ID, group members too, so this also works after a whole snapshot was put on the server and gave everybody a new database ID. The result says how many clients were added again and how many are no longer in the client database. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
 - **A proxy in the environment no longer comes between the manager and TeamSpeak** — With `HTTP_PROXY` or `HTTPS_PROXY` set for the backend, its queries to the TeamSpeak server went through that proxy too, and the connection failed when the proxy could not reach the server. The backend now always connects directly to TeamSpeak, to the addresses in bot flows and to pictures from the web. *backend 4.41.1* [#740](https://github.com/DomeNinchen/ts6-orbit/pull/740)
 - **Length of TeamSpeak texts checked before saving** — A channel's topic and description and the welcome message say when they are longer than TeamSpeak takes, and by how much, instead of failing on saving. The host message stops at its 200 characters, and a note says that TeamSpeak shows it without any formatting. *frontend 4.48.0* [#733](https://github.com/DomeNinchen/ts6-orbit/pull/733)
@@ -146,6 +147,7 @@ Versions at the end of the month: **backend 4.42.0 · frontend 4.52.0 · sidecar
 
 ### Security
 
+- **Radio titles only come from public addresses** — When a music bot reads the title of a radio station, every redirect the station answers with is now checked like the address of the station itself. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - **Exported bot flows leave out passwords typed into a WebQuery command** — A channel password or key written directly into the command text of a **WebQuery** node is now emptied in the exported file and listed as to be filled in again, as it already was in the node's parameters. References to the Secrets Vault stay. *backend 4.40.0, frontend 4.50.0* [#736](https://github.com/DomeNinchen/ts6-orbit/pull/736)
 - **Signed webhook calls count once, also across a restart** — The signatures that were used are now kept in the database until their time window of five minutes is over, and then deleted. *backend 4.23.0* [#709](https://github.com/DomeNinchen/ts6-orbit/pull/709), requested in [#701](https://github.com/DomeNinchen/ts6-orbit/issues/701)
 - **Dependency updates for two security alerts** — `es-toolkit` 1.54.0 and `axios` 1.22.0 close two Dependabot alerts; neither was reachable in this app. *backend 4.3.1, frontend 4.6.1* [#618](https://github.com/DomeNinchen/ts6-orbit/pull/618)
@@ -162,6 +164,13 @@ Versions at the end of the month: **backend 4.42.0 · frontend 4.52.0 · sidecar
 
 ### Bug Fixes
 
+- Fixed what a webhook call is told: every flow counted under `triggered` is on record and not lost in a restart. If the call could not be recorded, or while the backend shuts down, the answer is **503** with the time after which to try again, instead of 200 or 404; if that is true of only some of the flows on the path, `failed` counts them. A signed call that was refused because the flow was busy can be sent again as it is ([Bot Flows](https://github.com/DomeNinchen/ts6-orbit/wiki/Bot-Flows)). *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed music bots that no longer reacted to anything after a long time on a busy server: from the 65,537th packet of a kind on, they could not read what TeamSpeak sent. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed music bots carrying out a chat command twice, e.g. skipping two titles for one `!skip`, when their connection to TeamSpeak loses packets. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed missing titles of radio stations that redirect to an address without a host name. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed approvals of bot flows while the backend shuts down: a decision made in those seconds cancelled the flow run. It is now refused with a hint, and the approval stays open for after the restart. An approval asked for in those seconds was listed without the name of its flow. *backend 4.42.1, frontend 4.52.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed bot flows failing with "VoiceBotManager not initialized" when their trigger fired right after the backend started. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
+- Fixed **Change Password** for accounts that only sign in through single sign-on: it now says that such an account has no password here, instead of reporting an internal error. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - Fixed which value counts in the permission overview and in **Why?** and **What if** under **Permissions**: a client's own value now replaces the one of its groups together with the group's **Skip**, so channel values count again, and of groups with the same value the one with the lower ID decides, as on the TeamSpeak server itself. *backend 4.42.0, frontend 4.52.0* [#742](https://github.com/DomeNinchen/ts6-orbit/pull/742)
 - Fixed pages keeping what belonged to the previous server after a switch in the header: a filled-in form (e.g. **Advanced Settings**), ticked or selected groups, channels, clients and icons, staged permission changes and running imports then acted on the newly chosen server. A page now starts afresh for the other server, so input you have not saved is gone after a switch; whatever is still running finishes on the server it was started on. *frontend 4.51.1* [#741](https://github.com/DomeNinchen/ts6-orbit/pull/741)
 - Fixed groups and channels being deleted although the dialog was closed while the backup before the deletion was still running; closing it now calls the deletion off. *frontend 4.51.1* [#741](https://github.com/DomeNinchen/ts6-orbit/pull/741)

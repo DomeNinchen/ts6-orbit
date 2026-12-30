@@ -28,6 +28,8 @@ const signIn = async (page: Page, password = admin.password) => {
 const shown = (page: Page) => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((i) => i.value)].join('\n'));
 
 test.beforeAll(async ({ request }) => {
+  test.setTimeout(180_000);
+  const radios: Promise<unknown>[] = []; // both at once: the search for a new bot's identity takes seconds
   // Runs again after a test that failed; only the first time there is something to set up.
   const first = (await request.post('/api/setup/init', { data: admin })).status() === 201;
   const headers = first ? { Authorization: `Bearer ${(await (await request.post('/api/auth/login', { data: admin })).json()).accessToken}` } : undefined;
@@ -40,15 +42,17 @@ test.beforeAll(async ({ request }) => {
       await s.ts.execute(SID, 'channelgroupadd', { name: `${s.name} hosts` });
       await s.ts.execute(SID, 'banadd', { ip: '10.9.8.7', time: 3600, banreason: `${s.name} ban` });
       const make = async (path: string, data: object) => {
-        const made = await request.post(path, { headers, data });
+        const made = await request.post(path, { headers, data, timeout: 120_000 });
         expect(made.status(), await made.text()).toBe(201);
         return made.json();
       };
       const { id: serverConfigId } = await make('/api/servers', { name: s.name, host: '127.0.0.1', webqueryPort: s.webqueryPort, apiKey: s.apiKey });
       await make('/api/bots', { name: `${s.name} flow`, serverConfigId, virtualServerId: SID });
+      radios.push(make('/api/music-bots', { name: `${s.name} radio`, serverConfigId, voicePort: s.voicePort }));
     }
     await user(s, `${s.name} guest`);
   }
+  await Promise.all(radios);
 });
 test.afterAll(async () => { for (const u of users) await u.close(); });
 test.beforeEach(async ({ page }) => {
@@ -84,7 +88,7 @@ test('after a server switch nothing of the server before is left on the page', a
   });
   for (const [path, own] of Object.entries({
     '/dashboard': 'server', '/channels': 'lounge', '/clients': 'guest', '/server-groups': 'crew', '/channel-groups': 'hosts', '/client-database': 'guest', '/permissions': 'crew',
-    '/bans': 'ban', '/files': 'lounge', '/bots': 'flow', '/advanced-settings': 'says hello', '/servers': 'server',
+    '/bans': 'ban', '/files': 'lounge', '/bots': 'flow', '/music-bots': 'radio', '/advanced-settings': 'says hello', '/servers': 'server',
   })) {
     await test.step(path, async () => {
       await page.goto(path);

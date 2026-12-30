@@ -99,7 +99,7 @@ export default function FlowApprovals() {
     onSuccess: (_res, { decision }) => toast.success(t(decision === 'approve' ? 'pages.flowApprovals.approvedToast' : 'pages.flowApprovals.rejectedToast')),
     onError: (err: any) => {
       const code = err?.response?.data?.code;
-      const known = code === 'APPROVAL_GONE' ? 'gone' : code === 'APPROVAL_FLOW_OFF' ? 'flowOff' : code === 'APPROVAL_ROLE' ? 'otherRoles' : null;
+      const known = code === 'APPROVAL_GONE' ? 'gone' : code === 'APPROVAL_FLOW_OFF' ? 'flowOff' : code === 'APPROVAL_ROLE' ? 'otherRoles' : code === 'APPROVAL_RESTARTING' ? 'restarting' : null;
       toast.error(t('pages.flowApprovals.decideFailed'), { description: known ? t(`pages.flowApprovals.${known}`) : errorReason(err, t) });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['flow-approvals'] }),

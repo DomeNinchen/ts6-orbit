@@ -34,6 +34,8 @@ export interface RunHandle {
   /** Unset until its row is written. */
   executionId?: number;
   abort: AbortController;
+  /** Its name when the run began: still known while the flow is loaded again and while the backend shuts down. */
+  flowName: string;
   /** The node it works on, or waits in, right now. */
   node?: FlowNode;
 }
@@ -158,7 +160,7 @@ export class ExecutionContext {
     public readonly trace?: FlowTestTrace,
   ) {
     this.rootFlowId = flowId;
-    this.run = { flowId, executionId, abort: new AbortController() };
+    this.run = { flowId, flowName: `#${flowId}`, executionId, abort: new AbortController() };
     this.exprParser = new Parser();
     // Register custom functions for expression evaluation
     this.exprParser.functions.contains = (str: string, substr: string) => String(str).includes(String(substr)) ? 1 : 0;

@@ -213,7 +213,6 @@ async function main() {
   await markExecutionsInterrupted(prisma, 'Interrupted by a backend restart', connectionPool);
   const botEngine = new BotEngine(prisma, connectionPool, wss, app);
   app.locals.botEngine = botEngine;
-  await botEngine.start();
 
   // Initialize Voice Bot Manager (Music Bots)
   const voiceBotManager = new VoiceBotManager(prisma, wss, connectionPool);
@@ -252,7 +251,8 @@ async function main() {
 
   // Wire VoiceBotManager into BotEngine for voice action nodes in flows
   botEngine.setVoiceBotManager(voiceBotManager);
-  // Only now: an execution going on after its Delay may use a music bot.
+  // Only now: a flow may use a music bot from its first trigger on, and so may an execution going on after its Delay.
+  await botEngine.start();
   await botEngine.resumeWaitingExecutions();
 
   // Wire Music Command Handler for text-based music bot control (!radio, !play, etc.)

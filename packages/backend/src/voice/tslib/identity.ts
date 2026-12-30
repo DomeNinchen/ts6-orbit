@@ -287,16 +287,15 @@ export function improveSecurity(
   toLevel: number,
   onBetter?: (level: number, offset: bigint) => void
 ): void {
-  const pubKeyBytes = Buffer.from(identity.publicKeyString, "ascii");
   let offset = identity.keyOffset;
-  let best = getSecurityLevel(pubKeyBytes, offset);
+  let best = getSecurityLevel(identity.publicKeyString, offset);
 
   for (let checked_ = offset; ; checked_++) {
     if (best >= toLevel) {
       identity.keyOffset = offset;
       return;
     }
-    const curr = getSecurityLevel(pubKeyBytes, checked_);
+    const curr = getSecurityLevel(identity.publicKeyString, checked_);
     if (curr > best) {
       offset = checked_;
       best = curr;
@@ -307,32 +306,21 @@ export function improveSecurity(
 
 /** The identity's security level as the server counts it (leading zero bits of sha1(publicKey + offset)), checked on TS6. */
 export function securityLevelOf(identity: { publicKeyString: string; keyOffset: bigint }): number {
-  return getSecurityLevel(Buffer.from(identity.publicKeyString, "ascii"), identity.keyOffset);
+  return getSecurityLevel(identity.publicKeyString, identity.keyOffset);
 }
 
-function getSecurityLevel(pubKeyBytes: Buffer, offset: bigint): number {
-  const offsetStr = offset.toString();
-  const hashInput = Buffer.concat([
-    pubKeyBytes,
-    Buffer.from(offsetStr, "ascii"),
-  ]);
-  const hash = sha1(hashInput);
+// The hash as hex text: improveSecurity asks for millions of them, and as a Buffer each takes five times as long.
+function getSecurityLevel(publicKeyString: string, offset: bigint): number {
+  const hash = crypto.hash("sha1", publicKeyString + offset);
   return countLeadingZeroBits(hash);
 }
 
-function countLeadingZeroBits(data: Buffer): number {
-  let count = 0;
-  for (let i = 0; i < data.length; i++) {
-    if (data[i] === 0) {
-      count += 8;
-    } else {
-      for (let bit = 0; bit < 8; bit++) {
-        if ((data[i] & (1 << bit)) === 0) count++;
-        else return count;
-      }
-    }
-  }
-  return count;
+/** Counted byte by byte from the lowest bit up, as TeamSpeak does. */
+function countLeadingZeroBits(hex: string): number {
+  let zeros = 0;
+  while (hex.startsWith("00", zeros)) zeros += 2;
+  const byte = Number.parseInt(hex.slice(zeros, zeros + 2), 16);
+  return zeros * 4 + 31 - Math.clz32(byte & -byte);
 }
 
 // Export public key in libtomcrypt ASN.1 format (for omega parameter)

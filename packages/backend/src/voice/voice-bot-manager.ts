@@ -400,7 +400,7 @@ export class VoiceBotManager extends EventEmitter {
     }
 
     // An imported identity (#552) as it is; otherwise one with a security level high enough for most
-    // servers (default minimum is 8, many use 21+), made in a worker thread (~5s of SHA1 brute-force)
+    // servers (default minimum is 8, many use 21+), made in a worker thread (about 5 s of SHA1 brute-force, now and then 30)
     const identity = data.identity ?? await generateIdentityAsync(23);
     const identityData = encryptIdentity(identity);
 

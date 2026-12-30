@@ -11,7 +11,7 @@ export type VoiceBotStatus = 'stopped' | 'starting' | 'connected' | 'playing' | 
  * 'nickname' is a name outside TeamSpeak's 3 to 30 characters (1541). */
 export type BotFailureKind = 'flood' | 'banned' | 'password' | 'serverFull' | 'permission' | 'securityLevel' | 'clones' | 'nickname' | 'other';
 
-/** Highest security level a bot's identity can be raised to in the panel (#552): about two days on one core. */
+/** Highest security level a bot's identity can be raised to in the panel (#552): more than half a day on one core. */
 export const IDENTITY_RAISE_MAX_LEVEL = 36;
 
 /** Raising a bot identity's security level by hand (#552). One raise runs at a time per instance. */

@@ -15,7 +15,7 @@ import { AnimationManager } from './animation-manager.js';
 import { normalizeFlowData } from './normalize-flow.js';
 import type { RankSystemService } from '../utils/rank-system.js';
 import { eventFilterMismatch, matchCommand, supportQueueMismatch, webhookEventData, webhookSecretFrom, webhookSecretMatches, webhookSignatureCheck } from './trigger-match.js';
-import { firstUseOfSignature } from './signature-replay.js';
+import { firstUseOfSignature, releaseSignature } from './signature-replay.js';
 import { webhookSettings } from '../utils/webhook-settings.js';
 import { noteQuerySecretUse, startQuerySecretFlusher, stopQuerySecretFlusher } from '../utils/webhook-query-secret.js';
 import { onSupportCaseTaken } from '../utils/support-queue.js';
@@ -82,6 +82,8 @@ export class BotEngine {
   private dropWindows: Map<string, DropWindow> = new Map();
   private maxConcurrentPerFlow: number = BOT_LOG_DEFAULTS.maxConcurrentPerFlow;
   private running: boolean = false;
+  /** The backend is shutting down: stop() was called, nothing starts any more. */
+  private stopped = false;
   private approvalTimer?: NodeJS.Timeout;
   /** Flows being loaded again right now, see whileReloading. */
   private reloading: Map<number, Promise<void>> = new Map();
@@ -246,6 +248,7 @@ export class BotEngine {
 
   async stop(): Promise<void> {
     this.running = false;
+    this.stopped = true;
     clearInterval(this.approvalTimer);
     this.approvalTimer = undefined;
     this.animationManager.stopAll();
@@ -400,46 +403,70 @@ export class BotEngine {
     );
 
     // H6: Return same 404 for not-found and invalid-secret (prevent enumeration)
+    const notFound = () => {
+      // During a shutdown no webhook is known any more: a 404 would look like a wrong address.
+      if (this.stopped) res.status(503).set('Retry-After', '30').json({ error: 'The backend is shutting down' });
+      else res.status(404).json({ error: 'Not found' });
+    };
     if (matching.length === 0) {
-      res.status(404).json({ error: 'Not found' });
+      notFound();
       return;
     }
 
-    let triggered = 0;
-    let dropped = 0;
+    const count = { triggered: 0, dropped: 0, failed: 0 };
     // A call carrying a signature is judged by it alone; the bare secret only counts without one,
     // and not on a trigger that requires signing.
     const signature = req.headers['x-webhook-signature'];
     const signed = signature !== undefined;
     const now = Date.now();
     for (const wh of matching) {
-      if (signed) {
-        const result = webhookSignatureCheck(wh.secret ?? '', req.headers['x-webhook-timestamp'], signature, (req as any).rawBody ?? Buffer.alloc(0), now);
-        // Only a call that knows the secret gets here, so naming the cause helps the admin and nobody else.
-        if (result === 'stale') console.warn(`[BotEngine] Webhook '${webhookPath}': signed call refused, its timestamp is more than 5 minutes off the server clock`);
-        if (result !== 'ok') continue;
-        if (!(await firstUseOfSignature(this.prisma, wh.flowId, wh.nodeId, String(signature), now))) {
-          console.warn(`[BotEngine] Webhook '${webhookPath}': signed call refused, the same signature was used before`);
+      // Nothing ran for this trigger: the caller may send the same call again.
+      const release = async () => { if (signed) await releaseSignature(this.prisma, wh.flowId, wh.nodeId, String(signature)); };
+      try {
+        if (signed) {
+          const result = webhookSignatureCheck(wh.secret ?? '', req.headers['x-webhook-timestamp'], signature, (req as any).rawBody ?? Buffer.alloc(0), now);
+          // Only a call that knows the secret gets here, so naming the cause helps the admin and nobody else.
+          if (result === 'stale') console.warn(`[BotEngine] Webhook '${webhookPath}': signed call refused, its timestamp is more than 5 minutes off the server clock`);
+          if (result !== 'ok') continue;
+          if (!(await firstUseOfSignature(this.prisma, wh.flowId, wh.nodeId, String(signature), now))) {
+            console.warn(`[BotEngine] Webhook '${webhookPath}': signed call refused, the same signature was used before`);
+            continue;
+          }
+        } else {
+          // H6: mandatory secret (none configured never matches), compared in constant time
+          if (wh.requireSignature || !webhookSecretMatches(wh.secret ?? '', providedSecret)) continue;
+        }
+
+        const flow = this.flows.get(wh.flowId);
+        if (!flow) {
+          await release();
           continue;
         }
-      } else {
-        // H6: mandatory secret (none configured never matches), compared in constant time
-        if (wh.requireSignature || !webhookSecretMatches(wh.secret ?? '', providedSecret)) continue;
+        if (!signed && viaQuery) noteQuerySecretUse(flow.id);
+
+        const webhookData = webhookEventData(webhookPath, method, req.body, req.query as Record<string, unknown>);
+
+        // Counted only once it is in the database: what the caller is told to have started survives a crash.
+        const stored = this.executeFlow(flow, wh.nodeId, 'webhook', webhookData);
+        if (stored) await stored;
+        else await release();
+        count[stored ? 'triggered' : 'dropped']++;
+      } catch (err: any) {
+        console.error(`[BotEngine] Webhook '${webhookPath}': the call could not be recorded, flow ${wh.flowId} did not run: ${err.message}`);
+        count.failed++;
+        await release().catch(() => { /* the database takes nothing right now */ });
       }
+    }
+    const { triggered, dropped, failed } = count;
 
-      const flow = this.flows.get(wh.flowId);
-      if (!flow) continue;
-      if (!signed && viaQuery) noteQuerySecretUse(flow.id);
-
-      const webhookData = webhookEventData(webhookPath, method, req.body, req.query as Record<string, unknown>);
-
-      if (this.executeFlow(flow, wh.nodeId, 'webhook', webhookData)) triggered++;
-      else dropped++;
+    if (triggered === 0 && failed > 0) {
+      res.status(503).set('Retry-After', '5').json({ error: 'The call could not be recorded, nothing ran' });
+      return;
     }
 
     // Same response regardless of reason (not found / wrong secret)
     if (triggered === 0 && dropped === 0) {
-      res.status(404).json({ error: 'Not found' });
+      notFound();
       return;
     }
 
@@ -449,7 +476,7 @@ export class BotEngine {
       return;
     }
 
-    res.json({ triggered, dropped });
+    res.json({ triggered, dropped, ...(failed > 0 && { failed }) });
   }
 
   getFlow(flowId: number): LoadedFlow | undefined {
@@ -650,13 +677,13 @@ export class BotEngine {
 
           if (eventFilterMismatch(eventTrigger, data)) continue;
 
-          this.executeFlow(flow, triggerNode.id, 'event', data);
+          void this.executeFlow(flow, triggerNode.id, 'event', data);
         }
 
         // Command trigger (special case of text message)
         if (triggerData.triggerType === 'command' && eventName === 'notifytextmessage') {
           const match = matchCommand(triggerData as CommandTriggerData, data);
-          if ('data' in match) this.executeFlow(flow, triggerNode.id, 'command', match.data);
+          if ('data' in match) void this.executeFlow(flow, triggerNode.id, 'command', match.data);
         }
       }
     }
@@ -668,7 +695,7 @@ export class BotEngine {
       if (flow.serverConfigId !== configId || flow.virtualServerId !== sid) continue;
       for (const triggerNode of flow.triggerNodes) {
         const td = triggerNode.data as TriggerNodeData;
-        if (td.triggerType === 'support' && !supportQueueMismatch(td, data)) this.executeFlow(flow, triggerNode.id, 'support', data);
+        if (td.triggerType === 'support' && !supportQueueMismatch(td, data)) void this.executeFlow(flow, triggerNode.id, 'support', data);
       }
     }
   }
@@ -692,7 +719,7 @@ export class BotEngine {
     for (const triggerNode of flow.triggerNodes) {
       const td = triggerNode.data as TriggerNodeData;
       if (td.triggerType === 'recording' && td.recordingEvent === change.kind && !recordingExclusion(td, change.data)) {
-        this.executeFlow(flow, triggerNode.id, 'recording', change.data);
+        void this.executeFlow(flow, triggerNode.id, 'recording', change.data);
       }
     }
   }
@@ -768,9 +795,9 @@ export class BotEngine {
     }
     const trigger = row.triggerNodeId ? ofType.find((t) => t.id === row.triggerNodeId) : ofType[0];
     if (!trigger) throw new AppError(409, 'The trigger that started this execution is no longer in the flow', undefined, 'RERUN_TRIGGER_GONE');
-    if (!this.executeFlow(flow, trigger.id, row.triggeredBy, eventData, { of: row.id, by })) {
-      throw new AppError(409, `This flow already has ${this.maxConcurrentPerFlow} executions running, its limit`, undefined, 'RERUN_BUSY');
-    }
+    const stored = this.executeFlow(flow, trigger.id, row.triggeredBy, eventData, { of: row.id, by });
+    if (!stored) throw new AppError(409, `This flow already has ${this.maxConcurrentPerFlow} executions running, its limit`, undefined, 'RERUN_BUSY');
+    await stored;
   }
 
   /**
@@ -804,13 +831,16 @@ export class BotEngine {
     }
   }
 
-  /** Starts one execution; false when the flow already runs its limit and the trigger was dropped. */
-  private executeFlow(flow: LoadedFlow, triggerNodeId: string, triggerType: string, eventData: Record<string, string>, rerun?: Rerun): boolean {
+  /**
+   * Starts one execution; null when the flow already runs its limit and the trigger was dropped. The promise is for a
+   * caller who has to know that the execution is on record: it settles when its row is written, or could not be.
+   */
+  private executeFlow(flow: LoadedFlow, triggerNodeId: string, triggerType: string, eventData: Record<string, string>, rerun?: Rerun): Promise<void> | null {
     const current = this.executionCounts.get(flow.id) || 0;
     if (current >= this.maxConcurrentPerFlow) {
       // Somebody who starts one by hand is told so instead.
       if (!rerun) this.recordDrop(flow, triggerType, current);
-      return false;
+      return null;
     }
     console.log(`[BotEngine] Executing flow ${flow.id} ('${flow.name}') triggered by ${triggerType}`);
 
@@ -819,8 +849,11 @@ export class BotEngine {
     const triggerData = triggerNode?.data as any;
     const timezone = triggerData?.timezone as string | undefined;
 
-    this.track(flow.id, () => this.flowRunner.execute(flow, triggerNodeId, triggerType, eventData, timezone, rerun));
-    return true;
+    const stored = new Promise<void>((resolve, reject) => {
+      this.track(flow.id, () => this.flowRunner.execute(flow, triggerNodeId, triggerType, eventData, timezone, rerun, resolve).catch((err) => { reject(err); throw err; }));
+    });
+    stored.catch(() => { /* logged by track(); most callers do not wait for it */ });
+    return stored;
   }
 
   /** Counts an execution against its flow's limit while it runs. */
@@ -889,6 +922,8 @@ export class BotEngine {
     const now = new Date();
     // A person's decision after the time is up comes too late; the expiry takes over.
     if (outcome !== 'expired' && approval.expiresAt <= now) return 'gone';
+    // No flow is loaded any more, which would look like a flow that was switched off. Left pending, it is there after the restart.
+    if (this.stopped) throw new AppError(503, 'The backend is restarting. The approval stays open, decide it again in a moment', undefined, 'APPROVAL_RESTARTING');
     const flow = this.flows.get(approval.flowId);
     const status = flow ? outcome : 'cancelled';
     const claimed = await this.prisma.flowApproval.updateMany({ where: { id, status: 'pending' }, data: { status, decidedAt: now, decidedBy } });
@@ -974,7 +1009,7 @@ export class BotEngine {
       }
 
       const task = cron.schedule(cronData.cronExpression, () => {
-        this.executeFlow(flow, triggerNode.id, 'cron', {});
+        void this.executeFlow(flow, triggerNode.id, 'cron', {});
       }, {
         timezone: cronData.timezone || 'UTC',
       });
