@@ -179,6 +179,15 @@ virtualServerRoutes.delete('/:sid', requireRole('admin'), async (req: Request, r
   }
 });
 
+const locked = new Set<string>();
+/** One job at a time that changes a whole virtual server: a second one would not know what the first creates or deletes. Returns the way to end it. */
+function lock(configId: number, sid: number): () => void {
+  const target = `${configId}:${sid}`;
+  if (locked.has(target)) throw new AppError(409, 'Another job on this virtual server is still running', undefined, 'MIGRATION_RUNNING');
+  locked.add(target);
+  return () => { locked.delete(target); };
+}
+
 virtualServerRoutes.post('/:sid/snapshot', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const sid = Number.parseInt(String(req.params.sid));
@@ -200,12 +209,16 @@ virtualServerRoutes.post('/:sid/snapshot/deploy', requireRole('admin'), async (r
     // -mapping: TeamSpeak answers with the new channel ids.
     const params: Record<string, string> = { version: String(version), data, '-mapping': '' };
     if (keepFiles === true) params['-keepfiles'] = '';
-    const result = await getClient(req).executePost(sid, 'serversnapshotdeploy', params, true);
-    // The own channels of the portal (#706) stay their owners'. The snapshot is in place, so a failure here is not one of the deploy.
-    const mapping = (Array.isArray(result) ? result : []).map((r) => ({ ocid: Number(r?.ocid), ncid: Number(r?.ncid) })).filter((r) => r.ncid > 0);
-    await followDeployedChannels(req.app.locals.prisma as PrismaClient, getClient(req), Number.parseInt(String(req.params.configId)), sid, mapping)
-      .catch((err) => console.warn(`[Portal] The own channels on ${String(req.params.configId)}/${sid} could not be found again after the snapshot: ${tsText(err)}`));
-    res.json(result);
+    const configId = Number.parseInt(String(req.params.configId));
+    const release = lock(configId, sid);
+    try {
+      const result = await getClient(req).executePost(sid, 'serversnapshotdeploy', params, true);
+      // The own channels of the portal (#706) stay their owners'. The snapshot is in place, so a failure here is not one of the deploy.
+      const mapping = (Array.isArray(result) ? result : []).map((r) => ({ ocid: Number(r?.ocid), ncid: Number(r?.ncid) })).filter((r) => r.ncid > 0);
+      await followDeployedChannels(req.app.locals.prisma as PrismaClient, getClient(req), configId, sid, mapping)
+        .catch((err) => console.warn(`[Portal] The own channels on ${configId}/${sid} could not be found again after the snapshot: ${tsText(err)}`));
+      res.json(result);
+    } finally { release(); }
   } catch (err) { next(err); }
 });
 
@@ -309,25 +322,27 @@ virtualServerRoutes.post('/:sid/snapshot/restore', requireRole('admin'), async (
     const snap = readSnapshot(snapshot ?? {});
     const dryRun = body.dryRun === true;
     const username = req.user?.username ?? 'unknown';
-    const backup = !dryRun && body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
-    const outcomes = await restoreAll(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups: choices, channels: channelChoices }, { dryRun, members: body.members === true, username });
-    const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
-    if (!dryRun) res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
-      id: r.id,
-      name: `${r.name}: ${r.key}`,
-      status: r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'failed' : 'skipped',
-      ...(r.status === 'skipped' ? { reason: 'not-found' as const } : {}),
-      ...(r.message ? { message: r.message } : {}),
-    })));
-    const result: SnapshotRestoreResult = { ...(dryRun ? { dryRun: true as const } : {}), outcomes, ...(resets ? { resets } : {}), ...(backup ? { backup } : {}) };
-    res.json(result);
+    const release = dryRun ? () => {} : lock(configId, sid);
+    try {
+      const backup = !dryRun && body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
+      const outcomes = await restoreAll(getClient(req), req.app.locals.prisma, configId, sid, snap, { groups: choices, channels: channelChoices }, { dryRun, members: body.members === true, username });
+      const resets = resetChoices.length ? await resetItems(getClient(req), sid, snap, resetChoices, { dryRun }) : undefined;
+      if (!dryRun) res.locals.bulkOutcomes = restoreLog(outcomes).concat((resets ?? []).map((r): BulkOutcome => ({
+        id: r.id,
+        name: `${r.name}: ${r.key}`,
+        status: r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'failed' : 'skipped',
+        ...(r.status === 'skipped' ? { reason: 'not-found' as const } : {}),
+        ...(r.message ? { message: r.message } : {}),
+      })));
+      const result: SnapshotRestoreResult = { ...(dryRun ? { dryRun: true as const } : {}), outcomes, ...(resets ? { resets } : {}), ...(backup ? { backup } : {}) };
+      res.json(result);
+    } finally { release(); }
   } catch (err) { next(err); }
 });
 
 // The migration assistant (#702): every group and channel of a snapshot file or of another virtual server
 // onto this one. dryRun = the check (rights, what cannot come along, what is here already). A run creates
 // only what is missing, after a backup, and starts only when every channel that had a password is decided.
-const migrating = new Set<string>(); // a second one, or a template, would not know what the first is creating
 virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const configId = Number.parseInt(String(req.params.configId));
@@ -354,9 +369,7 @@ virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (
     }
     const undecided = undecidedPasswords(preview, channels);
     if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((o) => o.name).join(', '), 'PASSWORDS_UNDECIDED');
-    const target = `${configId}:${sid}`;
-    if (migrating.has(target)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
-    migrating.add(target);
+    const release = lock(configId, sid);
     try {
       const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
       const outcomes = await run(false);
@@ -364,7 +377,7 @@ virtualServerRoutes.post('/:sid/snapshot/migrate', requireRole('admin'), async (
       res.locals.bulkOutcomes = restoreLog(outcomes.filter((o) => o.createdAs !== undefined || !['name-taken', 'already-restored'].includes(o.reason ?? '')));
       const result: SnapshotMigrateResult = { sourceName, outcomes, ...(backup ? { backup } : {}) };
       res.json(result);
-    } finally { migrating.delete(target); }
+    } finally { release(); }
   } catch (err) { next(err); }
 });
 
@@ -428,9 +441,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
     }
     const undecided = preview.result.passwords.filter((ref) => !channels.some((c) => c.id === ref && (c.password || c.noPassword === true)));
     if (undecided.length) throw new AppError(400, 'Every channel that had a password needs a new one, or the decision to come over without one', undecided.map((ref) => preview.snap.channels.get(ref)!.fields.channel_name).join(', '), 'PASSWORDS_UNDECIDED');
-    const target = `${configId}:${sid}`;
-    if (migrating.has(target)) throw new AppError(409, 'A transfer onto this virtual server is still running', undefined, 'MIGRATION_RUNNING');
-    migrating.add(target);
+    const release = lock(configId, sid);
     try {
       const backup = body.skipBackup !== true ? await backupFirst(req, configId, sid, username) : undefined;
       const { result: done, ids } = await apply(false);
@@ -463,7 +474,7 @@ virtualServerRoutes.post('/:sid/template/apply', requireRole('admin'), async (re
       res.locals.bulkOutcomes = templateLog(done, flows, musicBots);
       const result: ServerTemplateApplyResult = { ...done, flows, musicBots, ...(backup ? { backup } : {}) };
       res.json(result);
-    } finally { migrating.delete(target); }
+    } finally { release(); }
   } catch (err) { next(err); }
 });
 

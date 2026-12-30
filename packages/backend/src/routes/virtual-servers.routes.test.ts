@@ -134,8 +134,8 @@ test('migrate: from another server or a file, never from itself; nothing starts 
   app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
-  const post = async (body: object) => {
-    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/servers/1/virtual-servers/1/snapshot/migrate`, {
+  const post = async (body: object, path = 'migrate') => {
+    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/servers/1/virtual-servers/1/snapshot/${path}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ skipBackup: true, ...body }),
     });
     return { status: r.status, body: await r.json() as any };
@@ -164,6 +164,9 @@ test('migrate: from another server or a file, never from itself; nothing starts 
     const first = post(decided);
     await started;
     assert.deepEqual([(await post(decided)).body.code], ['MIGRATION_RUNNING'], 'one at a time per virtual server');
+    const back = { source: { type: 'file', snapshot }, channels: [{ id: locked[0].id }] };
+    assert.deepEqual([(await post(back, 'restore')).body.code, (await post(snapshot, 'deploy')).body.code], ['MIGRATION_RUNNING', 'MIGRATION_RUNNING'], 'nor a restore or a snapshot in between');
+    assert.equal((await post({ ...back, dryRun: true }, 'restore')).status, 200, 'its preview changes nothing');
     release();
     assert.equal((await first).status, 200);
     assert.equal((await post(decided)).status, 200, 'and the next one may run');

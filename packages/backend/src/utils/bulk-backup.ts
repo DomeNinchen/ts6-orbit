@@ -24,11 +24,16 @@ export async function ensureBulkBackup(prisma: PrismaClient, pool: ConnectionPoo
   const key = keyOf(configId, sid);
   const last = recent.get(key);
   if (!fresh && last && now - last.at < REUSE_MS) return last.name;
-  const running = inFlight.get(key);
-  if (running) return running;
-  const job = createBackup(prisma, 'before-bulk', by, new Date(now), pool, { configId, sid })
+  let at = now;
+  for (let running = inFlight.get(key); running; running = inFlight.get(key)) {
+    if (!fresh) return running;
+    // Its snapshot may be older than what the caller has listed: a fresh one waits for it and is one of its own.
+    await running.catch(() => undefined);
+    at = Math.max(now, Date.now());
+  }
+  const job = createBackup(prisma, 'before-bulk', by, new Date(at), pool, { configId, sid })
     .then((entry) => {
-      recent.set(key, { name: entry.name, at: now });
+      recent.set(key, { name: entry.name, at });
       return entry.name;
     })
     .finally(() => inFlight.delete(key));

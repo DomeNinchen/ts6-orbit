@@ -51,6 +51,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
   const contentKey = JSON.stringify([content?.source, content?.hash, content?.layout]);
   const checkKey = JSON.stringify([base, targets.map((s) => s.key)]);
   const checked = content && check.of === checkKey ? check.steps : [];
+  const outdated = check.of !== '' && check.of !== checkKey;
 
   const outcomes = [...new Map(checked.flatMap((s) => s.result?.outcomes ?? []).map((o) => [keyOf(o), o])).values()];
   const refs = new Set(checked.flatMap((s) => s.result?.passwords ?? []));
@@ -100,7 +101,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
                   <SearchCheck className="h-4 w-4 mr-1" /> {t(phase === 'check' ? 'pages.serverMigration.checking' : 'pages.serverMigration.check')}
                 </Button>
                 {content.nameProblem && <p className="text-xs text-destructive">{t('pages.templates.deploy.check.names')}</p>}
-                {check.of !== '' && check.of !== checkKey && <p className="text-xs text-amber-800 dark:text-amber-500" role="status">{t('pages.templates.deploy.check.outdated')}</p>}
+                {outdated && <p className="text-xs text-amber-800 dark:text-amber-500" role="status">{t('pages.templates.deploy.check.outdated')}</p>}
               </Section>
             </>
           )}
@@ -123,7 +124,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
           <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.hint')}</p>
         </Section>
       )}
-      <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />
+      {(busy || !outdated) && <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />}
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => void deployAll()} confirmLabel={t('pages.templates.deploy.run.confirm')}
         title={t('pages.templates.deploy.run.confirmTitle', { count: ready.length })} description={t(`pages.templates.deploy.run.${settings.mode}`)}>
         <div className="max-h-60 space-y-2 overflow-y-auto text-sm" data-testid="deploy-confirm">

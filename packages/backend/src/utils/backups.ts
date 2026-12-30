@@ -515,6 +515,9 @@ export async function createBackup(prisma: PrismaClient, kind: 'manual' | 'sched
       if (n.endsWith('.teamspeak') && !fs.existsSync(path.join(d.managed, `${n.slice(0, -'.teamspeak'.length)}.db`))) fs.rmSync(path.join(d.managed, n), { recursive: true, force: true });
     }
 
+    // First what may go anyway: a day with many deletions could fill the disk, and without this no later backup would get through.
+    for (const old of scheduledToDelete(fs.readdirSync(d.managed), d.stem, BEFORE_BULK_KEEP, null, now, 'before-bulk', BEFORE_BULK_MIN_DAYS)) removeBackupFiles(d.managed, old);
+
     const needed = 2 * databaseBytes(d.dbFile);
     const free = freeBytes(d.managed);
     if (free !== null && free < needed) {

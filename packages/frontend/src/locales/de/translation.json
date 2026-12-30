@@ -8666,7 +8666,7 @@
       "avatarUnreadable": "Diese Datei ist kein lesbares PNG-, JPEG- oder WebP-Bild.",
       "otherServer": "Der andere Server konnte nicht gelesen werden: {{detail}}",
       "apiKeyScope": "Der API-Schlüssel dieser Verbindung darf diesen Befehl nicht ausführen: Sein Geltungsbereich ist zu klein. Erstelle einen Schlüssel mit dem Geltungsbereich „manage“ und trage ihn in der Verbindung ein.",
-      "migrationRunning": "Auf diesen virtuellen Server läuft noch eine Übertragung. Ihr Ergebnis steht im Änderungsprotokoll, sobald sie fertig ist.",
+      "migrationRunning": "Etwas anderes ändert diesen virtuellen Server gerade noch, zum Beispiel ein Ausrollen, eine Migration oder ein Snapshot. Das Ergebnis steht im Änderungsprotokoll, sobald es fertig ist.",
       "queryGroup": "„{{names}}“ ist eine Gruppe für Query-Logins und wird deshalb nicht gelöscht. Ohne sie hätte der Manager auf diesem Server keine Rechte mehr.",
       "packageChanged": "Dieses Paket oder ein Eintrag der Bibliothek darin wurde in der Zwischenzeit geändert, deshalb ist nichts passiert.",
       "packageInvalid": "Das lässt sich so nicht verwenden: {{detail}}",

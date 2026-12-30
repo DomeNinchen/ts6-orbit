@@ -8666,7 +8666,7 @@
       "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture.",
       "otherServer": "The other server could not be read: {{detail}}",
       "apiKeyScope": "The API key of this connection may not run this command: its scope is too small. Create a key with the scope \"manage\" and enter it in the connection.",
-      "migrationRunning": "A transfer onto this virtual server is still running. Its result is in the change log once it is done.",
+      "migrationRunning": "Another job is still changing this virtual server, for example a deploy, a migration or a snapshot. Its result is in the change log once it is done.",
       "queryGroup": "\"{{names}}\" is a group for query logins, so it is not deleted. Without it the manager would have no rights on this server any more.",
       "packageChanged": "This package, or an entry of the library in it, was changed in the meantime, so nothing was done.",
       "packageInvalid": "The contents cannot be used like this: {{detail}}",
