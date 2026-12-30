@@ -684,6 +684,7 @@ export class FlowRunner {
     if (cldbids.size === 0) return 0;
     const online = await client.executePost(ctx.sid, 'clientlist', {});
     let told = 0;
+    const refused: string[] = [];
     for (const cl of Array.isArray(online) ? online : []) {
       if (String(cl.client_type) !== '0' || !cldbids.has(String(cl.client_database_id))) continue;
       ctx.run.abort.signal.throwIfAborted();
@@ -691,8 +692,12 @@ export class FlowRunner {
         if (mode === 'poke') await client.executePost(ctx.sid, 'clientpoke', { clid: cl.clid, msg: text.slice(0, POKE_MAX) });
         else await client.executePost(ctx.sid, 'sendtextmessage', { targetmode: 1, target: cl.clid, msg: text });
         told++;
-      } catch (err) { rethrowStop(err); /* one unreachable client does not stop the others */ }
+      } catch (err: any) {
+        rethrowStop(err); // one unreachable client does not stop the others
+        refused.push(`"${cl.client_nickname}": ${err.message}`);
+      }
     }
+    await this.warnRefused(ctx, 'Approval: could not tell', refused);
     return told;
   }
 
@@ -1618,6 +1623,7 @@ export class FlowRunner {
     if (!Array.isArray(clients)) return;
 
     let movedCount = 0;
+    const refused: string[] = [];
     for (const cl of clients) {
       // Skip query clients
       if (String(cl.client_type) === '1') continue;
@@ -1641,8 +1647,12 @@ export class FlowRunner {
         await client.executePost(ctx.sid, 'clientmove', { clid: cl.clid, cid: afkCid });
         await this.history(ctx, { person: personOf(cl), kind: 'move', channelId: afkCid });
         movedCount++;
-      } catch (err) { rethrowStop(err); /* skip clients that can't be moved */ }
+      } catch (err: any) {
+        rethrowStop(err);
+        refused.push(`"${cl.client_nickname}": ${err.message}`);
+      }
     }
+    await this.warnRefused(ctx, 'AFK Mover: could not move', refused);
     ctx.setTemp('afkMovedCount', movedCount);
   }
 
@@ -1657,6 +1667,7 @@ export class FlowRunner {
     if (!Array.isArray(clients)) return;
 
     let kickedCount = 0;
+    const refused: string[] = [];
     for (const cl of clients) {
       if (String(cl.client_type) === '1') continue;
       const idleMs = parseInt(cl.client_idle_time) || 0;
@@ -1669,8 +1680,12 @@ export class FlowRunner {
         await client.executePost(ctx.sid, 'clientkick', { clid: cl.clid, reasonid: 5, reasonmsg: reason });
         await this.history(ctx, { person: personOf(cl), kind: 'kick', reason });
         kickedCount++;
-      } catch (err) { rethrowStop(err); /* skip */ }
+      } catch (err: any) {
+        rethrowStop(err);
+        refused.push(`"${cl.client_nickname}": ${err.message}`);
+      }
     }
+    await this.warnRefused(ctx, 'Idle Kicker: could not kick', refused);
     ctx.setTemp('idleKickedCount', kickedCount);
   }
 
@@ -1688,14 +1703,19 @@ export class FlowRunner {
     if (!Array.isArray(onlineClients)) return;
 
     let pokedCount = 0;
+    const refused: string[] = [];
     for (const cl of onlineClients) {
       if (String(cl.client_type) === '1') continue;
       if (!cldbids.has(String(cl.client_database_id))) continue;
       try {
         await client.executePost(ctx.sid, 'clientpoke', { clid: cl.clid, msg });
         pokedCount++;
-      } catch (err) { rethrowStop(err); /* skip */ }
+      } catch (err: any) {
+        rethrowStop(err);
+        refused.push(`"${cl.client_nickname}": ${err.message}`);
+      }
     }
+    await this.warnRefused(ctx, 'Poke Group: could not poke', refused);
     ctx.setTemp('pokedCount', pokedCount);
   }
 
@@ -1729,6 +1749,7 @@ export class FlowRunner {
 
     const mode = data.mode || 'accumulatedTime';
     let promoted = 0;
+    const refused: string[] = [];
     let eligible = 0;
     for (const cl of clients) {
       // ServerQuery connections (the bot itself, EventBridge, etc.) are never rank-checked.
@@ -1807,6 +1828,7 @@ export class FlowRunner {
           } catch (err: any) {
             rethrowStop(err);
             console.warn(`[BotEngine] Rank Check: failed to add cldbid=${cldbid} to group ${rank.groupId}: ${err.message}`);
+            refused.push(`"${cl.client_nickname}" to group ${rank.groupId}: ${err.message}`);
           }
           break; // Only assign highest eligible rank
         }
@@ -1815,6 +1837,7 @@ export class FlowRunner {
         console.log(`[BotEngine] Rank Check: cldbid=${cldbid} doesn't meet any rank threshold yet (lowest is ${Math.min(...ranks.map(r => r.hours))}h)`);
       }
     }
+    await this.warnRefused(ctx, 'Rank Check: could not add', refused);
     ctx.setTemp('rankPromotedCount', promoted);
     console.log(`[BotEngine] Rank Check: ${clients.length} connection(s) seen, ${eligible} eligible (query clients and excluded groups filtered out), ${promoted} promoted`);
   }
@@ -1828,6 +1851,7 @@ export class FlowRunner {
     if (!Array.isArray(channels)) return;
 
     let deleted = 0;
+    const refused: string[] = [];
     for (const ch of channels) {
       const cid = String(ch.cid);
       const pid = String(ch.pid);
@@ -1840,11 +1864,12 @@ export class FlowRunner {
       try {
         await client.executePost(ctx.sid, 'channeldelete', { cid, force: 1 });
         deleted++;
-      } catch (err) {
+      } catch (err: any) {
         rethrowStop(err);
-        // Channel might have clients that joined between list and delete — ignore
+        refused.push(`"${ch.channel_name}": ${err.message}`);
       }
     }
+    await this.warnRefused(ctx, 'Temp Cleanup: could not delete', refused);
     ctx.setTemp('tempChannelsDeleted', deleted);
   }
 
@@ -2037,6 +2062,11 @@ export class FlowRunner {
 
   private findNode(nodeId: string, flowDef: FlowDefinition): FlowNode | undefined {
     return flowDef.nodes.find(n => n.id === nodeId);
+  }
+
+  /** What TeamSpeak refused to a bulk action: one line per run, so that a flow on a short timer does not fill the log. */
+  private async warnRefused(ctx: ExecutionContext, what: string, refused: string[]): Promise<void> {
+    if (refused.length) await this.log(ctx, null, 'warn', `${what} ${refused[0]}${refused.length > 1 ? ` (and ${refused.length - 1} more)` : ''}`);
   }
 
   private async log(
