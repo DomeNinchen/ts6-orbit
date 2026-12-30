@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query-client';
@@ -9,6 +9,7 @@ import { RestartNotice } from '@/components/layout/RestartNotice';
 import { useAuthStore } from '@/stores/auth.store';
 import { useLanguageSync } from '@/hooks/use-language';
 import { useAllServers, useSelectedServer } from '@/hooks/use-servers';
+import { useServerStore } from '@/stores/server.store';
 import type { UserPermission } from '@ts6/common';
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -29,15 +30,21 @@ function PermissionRoute({ permission, children }: { permission: UserPermission;
  * without an API key (only the music bots work on it) there is nothing for it
  * to show - the sidebar already hides it - so a bookmark or the start page
  * sends the visitor to where there is something: the music bots, or the settings.
+ *
+ * Another server starts the page afresh: what was ticked, typed or still running on the old page belongs to
+ * the old server and would otherwise act on whatever has the same number on the new one. `freshPer` is for the
+ * pages that must not lose everything then: those of a whole connection, and those that see to the switch themselves.
  */
-function WebQueryRoute({ children }: { children: React.ReactNode }) {
+function WebQueryRoute({ freshPer = 'server', children }: { freshPer?: 'server' | 'connection' | 'never'; children: React.ReactNode }) {
   const { hasWebQuery, loaded } = useSelectedServer();
+  const { selectedConfigId, selectedSid } = useServerStore();
   const all = useAllServers();
   const canManageMusicBots = useAuthStore((s) => s.canManageMusicBots());
   // The page would ask WebQuery the moment it mounts; whether it may is not known until the server list is here.
   if (!loaded) return <PageLoader />;
   if (!hasWebQuery && !all) return <Navigate to={canManageMusicBots ? '/music-bots' : '/settings'} replace />;
-  return <>{children}</>;
+  const key = { server: `${selectedConfigId}:${selectedSid}`, connection: `${selectedConfigId}`, never: '' }[freshPer];
+  return <Fragment key={key}>{children}</Fragment>;
 }
 
 // Lazy-loaded pages
@@ -102,8 +109,8 @@ export function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<WebQueryRoute><Dashboard /></WebQueryRoute>} />
-              <Route path="/servers" element={<AdminRoute><WebQueryRoute><VirtualServers /></WebQueryRoute></AdminRoute>} />
-              <Route path="/server-stats" element={<AdminRoute><WebQueryRoute><ServerStats /></WebQueryRoute></AdminRoute>} />
+              <Route path="/servers" element={<AdminRoute><WebQueryRoute freshPer="never"><VirtualServers /></WebQueryRoute></AdminRoute>} />
+              <Route path="/server-stats" element={<AdminRoute><WebQueryRoute freshPer="never"><ServerStats /></WebQueryRoute></AdminRoute>} />
               <Route path="/channels" element={<WebQueryRoute><Channels /></WebQueryRoute>} />
               <Route path="/clients" element={<WebQueryRoute><Clients /></WebQueryRoute>} />
               <Route path="/support" element={<PermissionRoute permission="server.view"><WebQueryRoute><Support /></WebQueryRoute></PermissionRoute>} />
@@ -115,8 +122,8 @@ export function App() {
               <Route path="/channel-groups" element={<PermissionRoute permission="groups.edit"><WebQueryRoute><ChannelGroups /></WebQueryRoute></PermissionRoute>} />
               <Route path="/permissions" element={<PermissionRoute permission="permissions.edit"><WebQueryRoute><Permissions /></WebQueryRoute></PermissionRoute>} />
               <Route path="/bans" element={<PermissionRoute permission="bans.view"><WebQueryRoute><Bans /></WebQueryRoute></PermissionRoute>} />
-              <Route path="/moderation" element={<PermissionRoute permission="moderation.view"><WebQueryRoute><Moderation /></WebQueryRoute></PermissionRoute>} />
-              <Route path="/tickets" element={<PermissionRoute permission="tickets.manage"><WebQueryRoute><Tickets /></WebQueryRoute></PermissionRoute>} />
+              <Route path="/moderation" element={<PermissionRoute permission="moderation.view"><WebQueryRoute freshPer="never"><Moderation /></WebQueryRoute></PermissionRoute>} />
+              <Route path="/tickets" element={<PermissionRoute permission="tickets.manage"><WebQueryRoute freshPer="never"><Tickets /></WebQueryRoute></PermissionRoute>} />
               <Route path="/tokens" element={<PermissionRoute permission="tokens.manage"><WebQueryRoute><Tokens /></WebQueryRoute></PermissionRoute>} />
               <Route path="/connection-journal" element={<AdminRoute><ConnectionJournal /></AdminRoute>} />
               <Route path="/change-log" element={<AdminRoute><ChangeLog /></AdminRoute>} />
@@ -128,8 +135,8 @@ export function App() {
               <Route path="/complaints" element={<Navigate to="/moderation" replace />} />
               <Route path="/messages" element={<PermissionRoute permission="messages.manage"><WebQueryRoute><Messages /></WebQueryRoute></PermissionRoute>} />
               <Route path="/logs" element={<AdminRoute><WebQueryRoute><ServerLogs /></WebQueryRoute></AdminRoute>} />
-              <Route path="/console" element={<AdminRoute><WebQueryRoute><Console /></WebQueryRoute></AdminRoute>} />
-              <Route path="/instance" element={<AdminRoute><WebQueryRoute><Instance /></WebQueryRoute></AdminRoute>} />
+              <Route path="/console" element={<AdminRoute><WebQueryRoute freshPer="connection"><Console /></WebQueryRoute></AdminRoute>} />
+              <Route path="/instance" element={<AdminRoute><WebQueryRoute freshPer="connection"><Instance /></WebQueryRoute></AdminRoute>} />
               <Route path="/miscellaneous" element={<AdminRoute><WebQueryRoute><Miscellaneous /></WebQueryRoute></AdminRoute>} />
               <Route path="/snapshot-compare" element={<AdminRoute><WebQueryRoute><SnapshotCompare /></WebQueryRoute></AdminRoute>} />
               <Route path="/server-migration" element={<AdminRoute><WebQueryRoute><ServerMigration /></WebQueryRoute></AdminRoute>} />

@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import { musicLibraryApi } from '../api/music.api';
+import i18n from '../lib/i18n';
 import { toastError } from '../lib/toast-error';
+import { errorReason } from '../lib/ts-errors';
 
 export function useSongs(configId: number | null, mediaType?: 'audio' | 'video') {
   return useQuery({
@@ -10,12 +14,22 @@ export function useSongs(configId: number | null, mediaType?: 'audio' | 'video')
   });
 }
 
+export const songTooLarge = (name: string) => { toast.error(i18n.t('pages.musicBots.libraryTab.uploadFileTooLarge', { name, limit: MUSIC_UPLOAD_MAX_MB })); };
+
+/** Says itself how each file went: given to `mutate`, only the last of several files would report, and none after a server switch. */
 export function useUploadSong() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ configId, formData }: { configId: number; formData: FormData }) =>
+    mutationFn: ({ configId, formData }: { configId: number; formData: FormData; name: string }) =>
       musicLibraryApi.upload(configId, formData),
-    onSuccess: (_, { configId }) => qc.invalidateQueries({ queryKey: ['songs', configId] }),
+    onError: (err: any, { name }) => {
+      if (err?.response?.status === 413) songTooLarge(name);
+      else toast.error(i18n.t('pages.musicBots.libraryTab.uploadFileFailed', { name }), { description: errorReason(err, i18n.t) });
+    },
+    onSuccess: (_, { configId, name }) => {
+      toast.success(i18n.t('pages.musicBots.libraryTab.uploadedFile', { name }));
+      return qc.invalidateQueries({ queryKey: ['songs', configId] });
+    },
   });
 }
 

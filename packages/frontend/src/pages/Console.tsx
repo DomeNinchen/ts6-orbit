@@ -108,8 +108,7 @@ export default function Console() {
   const { data: virtualServers, error: virtualServersError } = useVirtualServers();
 
   // The virtual server commands run on. 0 is the instance itself, where `serverlist`, `instanceinfo` and the like live.
-  // The server store keeps the sid the way the header's select hands it over - as text - so it is made a number here.
-  const [sid, setSid] = useState<number>(Number(selectedSid ?? 0) || 0);
+  const [sid, setSid] = useState<number>(selectedSid ?? 0);
   const [mode, setMode] = useState<ConsoleMode>('command');
   const [privateTarget, setPrivateTarget] = useState<string>('');
   const [line, setLine] = useState('');
@@ -130,13 +129,14 @@ export default function Console() {
 
   const serverName = servers?.find((server: { id: number; name: string }) => server.id === configId)?.name ?? '';
 
-  // A different server connection is a different place: start over.
+  // Another connection starts the page afresh (App.tsx). Another virtual server in the header is only where the next
+  // commands run, as with `use`: the transcript and what was collected stay, every line names its server.
+  useEffect(() => setSid(selectedSid ?? 0), [selectedSid]);
+  // The client and the channel were picked on the old one.
   useEffect(() => {
-    setSid(Number(useServerStore.getState().selectedSid ?? 0) || 0);
-    setEntries([]);
-    setPending(null);
-    setMode('command');
-  }, [configId]);
+    setPrivateTarget('');
+    setEventChannel('');
+  }, [sid]);
 
   useEffect(() => {
     setHistory(loadHistory(userId));

@@ -128,7 +128,7 @@ export function TransferPanel({ configId, sid }: { configId: number; sid: number
             )}
           </CardTitle>
           {finishedCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={clearFinished}>
+            <Button variant="ghost" size="sm" onClick={() => clearFinished(configId, sid)}>
               {t('pages.files.transfers.clearFinished')}
             </Button>
           )}

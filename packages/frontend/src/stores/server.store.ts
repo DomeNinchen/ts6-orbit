@@ -12,6 +12,9 @@ interface ServerStore {
   clearServer: () => void;
 }
 
+/** TeamSpeak's lists carry the id as text; 1 and "1" would be two servers to everything that compares or caches by it. */
+const sidOf = (sid: number | null | undefined) => (sid == null ? null : Number(sid));
+
 export const useServerStore = create<ServerStore>()(
   persist(
     (set) => ({
@@ -20,10 +23,10 @@ export const useServerStore = create<ServerStore>()(
       allServers: false,
       setAllServers: (allServers) => set({ allServers }),
       setServer: (configId, sid) =>
-        set({ selectedConfigId: configId, selectedSid: sid ?? null }),
-      setSid: (sid) => set({ selectedSid: sid }),
+        set({ selectedConfigId: configId, selectedSid: sidOf(sid) }),
+      setSid: (sid) => set({ selectedSid: sidOf(sid) }),
       clearServer: () => set({ selectedConfigId: null, selectedSid: null }),
     }),
-    { name: 'ts6-server' },
+    { name: 'ts6-server', version: 1, migrate: (old: any) => ({ ...old, selectedSid: sidOf(old?.selectedSid) }) },
   ),
 );

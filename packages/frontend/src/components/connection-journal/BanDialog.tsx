@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import i18n from '@/lib/i18n';
+import { useServerStore } from '@/stores/server.store';
 import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 import { Ban as BanIcon } from 'lucide-react';
@@ -61,7 +62,8 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
   const [reason, setReason] = useState('');
   const [confirmAdmin, setConfirmAdmin] = useState(false);
 
-  const effectiveConfigId = configId ?? connections[0]?.id ?? null;
+  const selectedConfigId = useServerStore((s) => s.selectedConfigId);
+  const effectiveConfigId = configId ?? (connections.find((c) => c.id === selectedConfigId) ?? connections[0])?.id ?? null;
   const { data: check, isLoading: checking, error: checkError } = useQuery({
     queryKey: ['connection-journal', 'ban-check', target.ip],
     queryFn: () => connectionJournalApi.banCheck(target.ip),
