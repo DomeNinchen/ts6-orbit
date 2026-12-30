@@ -1,14 +1,14 @@
 // What a deploy shows for each virtual server: what the check found, and what became of it.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { ServerTemplateApplyResult, ServerTemplateChange, ServerTemplateFlowOutcome, ServerTemplateMode, ServerTemplateMusicBotOutcome, SnapshotRestoreOutcome } from '@ts6/common';
 import { Badge } from '@/components/ui/badge';
 import { changeValue } from '@/components/snapshot/ResetDialog';
 import { ResultView } from '@/components/snapshot/RestoreGroupsDialog';
 import { NameList, RightsView, Section } from '@/components/snapshot/TransferParts';
-import { BackupLine, CleanupList } from '@/components/templates/CleanupParts';
+import { BackupLine, CleanupList, ServerLink } from '@/components/templates/CleanupParts';
 import { isEmptied, isPackageChanged, isRefused, shownStatus, targetName, type DeployStep } from '@/lib/deploy';
+import type { ServerTarget } from '@/hooks/use-server-targets';
 import { pathOf } from '@/lib/transfer-outcomes';
 import { errorReason } from '@/lib/ts-errors';
 
@@ -25,13 +25,13 @@ export const workOf = (r: ServerTemplateApplyResult) => [...r.outcomes, ...r.flo
 
 /** One card for each virtual server. `children`: what there is to say about its result; `failed`: more about its error. */
 export function DeploySteps({ steps, testId, children, failed }: {
-  steps: DeployStep[]; testId: string; children: (result: ServerTemplateApplyResult, mode?: ServerTemplateMode) => ReactNode; failed: (step: DeployStep) => ReactNode;
+  steps: DeployStep[]; testId: string; children: (result: ServerTemplateApplyResult, step: DeployStep) => ReactNode; failed: (step: DeployStep) => ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3" data-testid={testId}>
       {steps.map((step) => {
-        const { target, status, cleared, result, error, request } = step;
+        const { target, status, cleared, result, error } = step;
         const shown = shownStatus(step);
         return (
           <Section key={target.key} title={targetName(target)}>
@@ -41,10 +41,10 @@ export function DeploySteps({ steps, testId, children, failed }: {
                 <h3 className="text-sm font-medium">{t(cleared.dryRun ? 'pages.templates.deploy.clear.would' : 'pages.templates.deploy.clear.cleared')}</h3>
                 <CleanupList result={cleared} />
                 {cleared.stopped && <p className="text-sm text-destructive break-words" role="alert">{t('pages.templates.cleanup.run.stopped', { reason: cleared.stopped })}</p>}
-                {cleared.backup && <BackupLine name={cleared.backup} />}
+                {cleared.backup && <BackupLine name={cleared.backup} target={target} />}
               </div>
             )}
-            {result && children(result, request.mode)}
+            {result && children(result, step)}
             {status === 'failed' && (
               <div className="space-y-2" role="alert">
                 <p className="text-sm text-destructive break-words">{isEmptied(step) && isPackageChanged(error) ? t('pages.templates.deploy.clear.changed') : errorReason(error, t)}</p>
@@ -59,7 +59,7 @@ export function DeploySteps({ steps, testId, children, failed }: {
   );
 }
 
-export function DeployPreview({ result, mode }: { result: ServerTemplateApplyResult; mode?: ServerTemplateMode }) {
+export function DeployPreview({ result, mode, target }: { result: ServerTemplateApplyResult; mode?: ServerTemplateMode; target: ServerTarget }) {
   const { t } = useTranslation();
   const { outcomes, changes, check } = result;
   const coming = outcomes.filter(isReady);
@@ -75,13 +75,13 @@ export function DeployPreview({ result, mode }: { result: ServerTemplateApplyRes
       {mode === 'add' && <Fold title={t('pages.serverMigration.create.there', { count: there.length })} names={there.map((o) => pathOf(outcomes, o))} />}
       <Fold title={t('pages.serverMigration.create.skipped', { count: leftOut.length })}
         names={leftOut.map((o) => [pathOf(outcomes, o), t(`pages.snapshotCompare.restore.status.skipped-${o.reason}`)].join(': '))} />
-      <Added kind="musicBots" items={result.musicBots} />
-      <Added kind="flows" items={result.flows} />
+      <Added kind="musicBots" target={target} items={result.musicBots} />
+      <Added kind="flows" target={target} items={result.flows} />
     </>
   );
 }
 
-export function DeployResult({ result, mode }: { result: ServerTemplateApplyResult; mode?: ServerTemplateMode }) {
+export function DeployResult({ result, mode, target }: { result: ServerTemplateApplyResult; mode?: ServerTemplateMode; target: ServerTarget }) {
   const { t } = useTranslation();
   // In the mode "full" what was there already is among the changes, or was right as it was.
   const outcomes = mode === 'add' ? result.outcomes : result.outcomes.filter((o) => !isThere(o));
@@ -90,8 +90,8 @@ export function DeployResult({ result, mode }: { result: ServerTemplateApplyResu
       {result.stopped && <p className="text-sm text-destructive break-words" role="alert">{t('pages.serverTemplates.stopped', { reason: result.stopped })}</p>}
       <ResultView result={{ ...result, outcomes }} fromFile />
       <Changes changes={result.changes} done />
-      <Added kind="musicBots" items={result.musicBots} />
-      <Added kind="flows" items={result.flows} />
+      <Added kind="musicBots" target={target} items={result.musicBots} />
+      <Added kind="flows" target={target} items={result.flows} />
     </>
   );
 }
@@ -145,7 +145,7 @@ function Changes({ changes, done = false }: { changes: ServerTemplateChange[]; d
 }
 
 /** The music bots or flows of the template, each with what becomes of it. */
-function Added({ kind, items }: { kind: 'musicBots' | 'flows'; items: Array<ServerTemplateMusicBotOutcome & Partial<Pick<ServerTemplateFlowOutcome, 'open'>>> }) {
+function Added({ kind, target, items }: { kind: 'musicBots' | 'flows'; target: ServerTarget; items: Array<ServerTemplateMusicBotOutcome & Partial<Pick<ServerTemplateFlowOutcome, 'open'>>> }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
   const variant = { ready: 'success', created: 'success', skipped: 'warning', failed: 'destructive' } as const;
@@ -158,7 +158,7 @@ function Added({ kind, items }: { kind: 'musicBots' | 'flows'; items: Array<Serv
           // Two may have the same name.
           <li key={`${i}:${o.name}`} className="break-words">
             <Badge variant={variant[o.status]}>{t(`pages.serverTemplates.flows.${o.status}`)}</Badge>{' '}
-            {o.id ? <Link className="underline" to={kind === 'flows' ? `/bots/${o.id}` : '/music-bots'}>{o.name}</Link> : o.name}
+            {o.id ? <ServerLink target={target} to={kind === 'flows' ? `/bots/${o.id}` : '/music-bots'}>{o.name}</ServerLink> : o.name}
             {o.status === 'failed' && <span className="block text-xs text-destructive">{o.message ?? t('pages.serverTemplates.flows.afterStop')}</span>}
             {!!o.open?.length && <span className="block text-xs text-muted-foreground">{t('pages.serverTemplates.flows.open')} {o.open.map((f) => `${f.node} (${f.field})`).join(', ')}</span>}
           </li>
