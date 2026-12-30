@@ -11,6 +11,7 @@ Thumbs.db
 .idea/
 packages/backend/src/generated/
 packages/backend/data/
+packages/frontend/test-results/
 .claude/
 build-and-push.ps1
 CLAUDE.md
