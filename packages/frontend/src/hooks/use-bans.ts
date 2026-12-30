@@ -3,13 +3,11 @@ import { bansApi } from '../api/bans.api';
 import { useServerStore } from '../stores/server.store';
 import { toastError } from '../lib/toast-error';
 
+export const bansQuery = (c: number | null, s: number | null) => ({ queryKey: ['bans', c, s], queryFn: () => bansApi.list(c!, s!) });
+
 export function useBans() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
-  return useQuery({
-    queryKey: ['bans', c, s],
-    queryFn: () => bansApi.list(c!, s!),
-    enabled: !!c && !!s,
-  });
+  return useQuery({ ...bansQuery(c, s), enabled: !!c && !!s });
 }
 
 export function useAddBan() {

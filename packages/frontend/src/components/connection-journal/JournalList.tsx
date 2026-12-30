@@ -12,6 +12,7 @@ import {
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { Badge } from '@/components/ui/badge';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { UncheckedBans } from '@/components/shared/UncheckedBans';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { formatDuration } from '@/lib/utils';
 import { BanBadges } from './BanBadges';
@@ -73,6 +74,7 @@ export function JournalList({
 
   return (
     <div className="space-y-3" aria-busy={isFetching}>
+      <UncheckedBans bans={data.uncheckedBans} untried={data.untriedBans} />
       <div className="card-hero rounded-md border border-border overflow-x-auto lounge:rounded-none lounge:border-0 lounge:border-t-2 lounge:border-foreground/80 lounge:bg-transparent lounge:shadow-none">
         <table className="w-full text-sm">
           <thead>

@@ -4,18 +4,16 @@ import { Link, useSearchParams as useAddressSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAddressTarget } from '@/lib/search-target';
 import { type ColumnDef } from '@tanstack/react-table';
-import {
-  buildBanIndex, findBanMatches,
-  type BanIndex, type ClientDbAssignableGroup, type ClientDbProfile, type ClientDbSearchParams, type ClientDbSearchResult,
-} from '@ts6/common';
+import type { Ban, ClientDbAssignableGroup, ClientDbProfile, ClientDbSearchParams, ClientDbSearchResult } from '@ts6/common';
 import { Ban as BanIcon, Clock, Database, Download, Eye, FolderOpen, ImageOff, Loader2, MoreHorizontal, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useServerStore } from '@/stores/server.store';
 import { useClientDatabaseViewStore, type ClientDbColumnId } from '@/stores/client-database.store';
 import {
-  CLIENT_DB_BLOCK, flattenClientDbPages, useChangeGroupMembership, useClientDbBanIndex, useClientDbGroups,
+  CLIENT_DB_BLOCK, flattenClientDbPages, useChangeGroupMembership, useClientDbGroups,
   useClientDbList, useClientDbSearch, useOnlineDbIds, useRefreshClientDbList,
 } from '@/hooks/use-client-database';
+import { useBanCheck, useFreshBanCheck } from '@/hooks/use-ban-check';
 import { useChannels } from '@/hooks/use-channels';
 import { useClients } from '@/hooks/use-clients';
 import { useChannelGroups, useServerGroups, useTemporaryGroups } from '@/hooks/use-groups';
@@ -24,6 +22,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { UncheckedBans } from '@/components/shared/UncheckedBans';
 import { ClientAvatar } from '@/components/clients/ClientAvatar';
 import { DeleteAvatarDialog, type AvatarOwner } from '@/components/clients/DeleteAvatarDialog';
 import { useAvatars } from '@/hooks/use-avatars';
@@ -54,7 +53,7 @@ const NO_GROUPS: ClientDbAssignableGroup[] = [];
  * moment the live client list changes.
  */
 interface ViewState {
-  banIndex: BanIndex;
+  matchesOf: (profile: ClientDbProfile) => Ban[] | undefined;
   onlineIds: Set<number>;
   channels: any[];
   channelGroups: any[];
@@ -72,7 +71,7 @@ interface ViewState {
 }
 const ViewStateContext = createContext<ViewState>({
   temporary: new Map(),
-  banIndex: buildBanIndex([]),
+  matchesOf: () => undefined,
   onlineIds: new Set(),
   channels: [],
   channelGroups: [],
@@ -102,8 +101,8 @@ function MatchCell({ profile }: { profile: ClientDbProfile }) {
 
 function StatusCell({ profile }: { profile: ClientDbProfile }) {
   const { t } = useTranslation();
-  const { banIndex, onlineIds, temporary } = useContext(ViewStateContext);
-  const matches = findBanMatches(banIndex, profile);
+  const { matchesOf, onlineIds, temporary } = useContext(ViewStateContext);
+  const matches = matchesOf(profile) ?? [];
   const deadlines = temporary.get(profile.cldbid);
   return (
     <div className="flex items-center gap-1.5 min-w-8">
@@ -208,7 +207,6 @@ export default function ClientDatabase() {
   const refreshList = useRefreshClientDbList();
   const [searchParams, setSearchParams] = useState<ClientDbSearchParams | null>(null);
   const search = useClientDbSearch(searchParams);
-  const { index: banIndex, error: bansError } = useClientDbBanIndex();
   const clientsQuery = useClients();
   const onlineIds = useOnlineDbIds();
   const { data: channelData } = useChannels();
@@ -238,6 +236,8 @@ export default function ClientDatabase() {
     () => (searching ? (search.data?.entries ?? NO_PROFILES) : loaded),
     [searching, search.data, loaded],
   );
+  const { matchesOf, unchecked: uncheckedBans, untried: untriedBans, error: bansError } = useBanCheck(rows);
+  const checkBansNow = useFreshBanCheck();
 
   // ---- column views and group mode ----
   const serverKey = `${selectedConfigId}:${selectedSid}`;
@@ -468,12 +468,12 @@ export default function ClientDatabase() {
 
   const viewState = useMemo<ViewState>(
     () => ({
-      banIndex, onlineIds, channels, channelGroups,
+      matchesOf, onlineIds, channels, channelGroups,
       custom: search.data?.custom,
       assignments: search.data?.channelGroups,
       memberSets, failedGroups, changeMembership, temporary,
     }),
-    [banIndex, onlineIds, channels, channelGroups, search.data, memberSets, failedGroups, changeMembership, temporary],
+    [matchesOf, onlineIds, channels, channelGroups, search.data, memberSets, failedGroups, changeMembership, temporary],
   );
 
   /** What the export writes: the same columns as the list shows, plus the chosen group columns. */
@@ -483,10 +483,9 @@ export default function ClientDatabase() {
     for (const id of visibleColumns) {
       switch (id) {
         case 'status':
-          cols.push(
-            { key: 'online', header: t('pages.clientDatabase.export.online'), kind: 'flag', value: (p) => onlineIds.has(p.cldbid) },
-            { key: 'banned', header: t('pages.clientDatabase.export.banned'), kind: 'flag', value: (p) => findBanMatches(banIndex, p).length > 0 },
-          );
+          cols.push({ key: 'online', header: t('pages.clientDatabase.export.online'), kind: 'flag', value: (p) => onlineIds.has(p.cldbid) });
+          // Without the ban list a file would call everybody not banned.
+          if (!bansError) cols.push({ key: 'banned', header: t('pages.clientDatabase.export.banned'), kind: 'flag', value: (p) => !!matchesOf(p)?.length });
           break;
         case 'nickname': cols.push({ key: 'nickname', header: label(id), kind: 'userText', value: (p) => p.nickname }); break;
         case 'cldbid': cols.push({ key: 'cldbid', header: label(id), kind: 'number', value: (p) => p.cldbid }); break;
@@ -505,7 +504,7 @@ export default function ClientDatabase() {
       cols.push({ key: `group_${group.sgid}`, header: group.name, kind: 'flag', value: (p) => memberSets.get(group.sgid)?.has(p.cldbid) ?? false });
     }
     return cols;
-  }, [t, visibleColumns, groupColumns, memberSets, onlineIds, banIndex]);
+  }, [t, visibleColumns, groupColumns, memberSets, onlineIds, matchesOf, bansError]);
 
   // Otherwise the status column and the export would call everyone offline and not banned. A list this role may not read is no failure.
   const statusError = [bansError, !clientsQuery.data && clientsQuery.error].find((e: any) => e && e.response?.status !== 403);
@@ -548,6 +547,7 @@ export default function ClientDatabase() {
         </div>
 
         {statusError && <LoadError error={statusError} />}
+        <UncheckedBans bans={uncheckedBans} untried={untriedBans} />
 
         <ClientDbSearchBar
           active={searching}
@@ -627,14 +627,13 @@ export default function ClientDatabase() {
             onSelectionChange={setSelected}
             selectionResetKey={selectionKey}
             onVisibleRowsChange={setVisibleRows}
-            rowClassName={(p: ClientDbProfile) => (findBanMatches(banIndex, p).length > 0 ? 'bg-destructive/10 hover:bg-destructive/15' : undefined)}
+            rowClassName={(p: ClientDbProfile) => (matchesOf(p)?.length ? 'bg-destructive/10 hover:bg-destructive/15' : undefined)}
             onRowClick={(p: ClientDbProfile) => setDetailId(p.cldbid)}
           />
         </ViewStateContext.Provider>
 
         <ClientDbDetailDialog
           cldbid={detailId}
-          banIndex={banIndex}
           channels={channels}
           channelGroups={channelGroups}
           onClose={() => setDetailId(null)}
@@ -655,6 +654,7 @@ export default function ClientDatabase() {
             loaded={loaded}
             total={total}
             loadWholeDatabase={loadWholeDatabase}
+            checkBansNow={checkBansNow}
             onClose={() => setShowExport(false)}
           />
         )}

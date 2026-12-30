@@ -6649,6 +6649,12 @@
     }
   },
   "components": {
+    "uncheckedBans": {
+      "tooComplex_one": "Sperre {{bans}} bleibt hier außen vor, weil ihr Muster für die Prüfung zu aufwendig ist. Ob sie jemanden erfasst, ist hier nicht bekannt.",
+      "tooComplex_other": "Die Sperren {{bans}} bleiben hier außen vor, weil ihre Muster für die Prüfung zu aufwendig sind. Ob sie jemanden erfassen, ist hier nicht bekannt.",
+      "untried_one": "{{count}} Sperre wurde nicht geprüft, weil die Sperren davor zu lange gebraucht haben.",
+      "untried_other": "{{count}} Sperren wurden nicht geprüft, weil die Sperren davor zu lange gebraucht haben."
+    },
     "areaHeight": {
       "label": "Höhe",
       "auto": "Automatisch",
@@ -8535,7 +8541,8 @@
       "blockWordWildcards": "Höchstens {{detail}} * pro Eintrag.",
       "blockDomainInvalid": "Das ist keine Adresse einer Seite wie example.com.",
       "blockChannelInvalid": "Diese Adresse nennt keinen Kanal. Nimm das @Handle, die Adresse mit @Handle oder /channel/ oder den genauen Kanalnamen.",
-      "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt."
+      "blockUrlInvalid": "Das ist kein Link, der mit http:// oder https:// beginnt.",
+      "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu."
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",
