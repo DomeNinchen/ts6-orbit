@@ -44,12 +44,10 @@ const Problem = ({ children }: { children: ReactNode }) => <p className="text-xs
 /** What uses the event connection of a virtual server, how it is doing, and why it is not connected. */
 function SshSession({ label, session, children }: { label: string; session: SshSessionStatus; children?: ReactNode }) {
   return (
-    <div className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <StateBadge state={session.state} />
-      </div>
-      {session.detail && <p className="text-xs text-muted-foreground break-words">{session.detail}</p>}
+    <div className="col-span-full grid grid-cols-subgrid items-center gap-y-1">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div><StateBadge state={session.state} /></div>
+      {session.detail && <p className="col-span-full text-xs text-muted-foreground break-words">{session.detail}</p>}
       {children}
     </div>
   );
@@ -60,16 +58,20 @@ const number = (n: number) => n.toLocaleString(i18n.language);
 function SshSessions({ row }: { row: SystemSshRow }) {
   const { t } = useTranslation();
   return (
-    <>
-      <SshSession label={t('pages.system.forFlows')} session={row.flows}>
-        {row.flows.commandListeners > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t('pages.system.commandListeners', { connected: row.flows.commandListenersConnected, total: row.flows.commandListeners })}
-          </p>
-        )}
-      </SshSession>
-      <SshSession label={t('pages.system.forJournal')} session={row.journal} />
-    </>
+    // The states stand in one column whatever the names are, below the names where there is no room beside them.
+    // The last track keeps the long texts below from widening that column.
+    <div className="@container min-w-0">
+      <div className="grid grid-cols-1 gap-x-2 gap-y-2 @3xs:grid-cols-[max-content_max-content_minmax(0,1fr)]">
+        <SshSession label={t('pages.system.forFlows')} session={row.flows}>
+          {row.flows.commandListeners > 0 && (
+            <p className="col-span-full text-xs text-muted-foreground">
+              {t('pages.system.commandListeners', { connected: row.flows.commandListenersConnected, total: row.flows.commandListeners })}
+            </p>
+          )}
+        </SshSession>
+        <SshSession label={t('pages.system.forJournal')} session={row.journal} />
+      </div>
+    </div>
   );
 }
 
@@ -107,7 +109,7 @@ function ServerParts({ server, parts, databaseReachable, botsLoaded, botsError }
   const dropped = parts.flows.reduce((sum, f) => sum + f.dropped24h, 0);
   const bots = botCounts(parts.bots);
   return (
-    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-[1fr_1.3fr_1fr_1fr]">
       <Part title={t('pages.system.teamSpeak')}><TeamSpeakState server={server} /></Part>
       <Part title={t('pages.system.ssh')}>
         {/* Without the database it is not known which connections there are; one that is switched off has no sessions. */}
@@ -145,7 +147,7 @@ function WithoutServer({ parts, nameOf }: { parts: SystemParts; nameOf: (configI
           const isHere = (r: { configId: number; sid: number | null }) => r.configId === configId && r.sid === sid;
           const flows = parts.flows.find(isHere);
           return (
-            <li key={key} className="grid gap-x-8 gap-y-3 py-3 sm:grid-cols-2 xl:grid-cols-4">
+            <li key={key} className="grid gap-x-8 gap-y-3 py-3 sm:grid-cols-2 xl:grid-cols-3">
               <div className="min-w-0 text-sm">
                 <p className="font-medium break-words">{nameOf(configId)}</p>
                 <p className="text-xs text-muted-foreground">{t('pages.system.virtualServer', { id: sid })}</p>
@@ -159,7 +161,7 @@ function WithoutServer({ parts, nameOf }: { parts: SystemParts; nameOf: (configI
           );
         })}
         {parts.bots.map((bot) => (
-          <li key={bot.id} className="grid gap-x-8 gap-y-3 py-3 sm:grid-cols-2 xl:grid-cols-4">
+          <li key={bot.id} className="grid gap-x-8 gap-y-3 py-3 sm:grid-cols-2 xl:grid-cols-3">
             <div className="min-w-0 text-sm">
               <p className="font-medium break-words">{nameOf(bot.serverConfigId)}</p>
               <p className="text-xs text-muted-foreground">{t('pages.system.voicePort', { port: bot.voicePort })}</p>
