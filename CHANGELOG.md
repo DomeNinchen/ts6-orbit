@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar 4.1.0**
+Versions at the end of the month: **backend 4.43.1 · frontend 4.52.1 · sidecar 4.1.0**
 
 ### New Features
 
@@ -165,6 +165,7 @@ Versions at the end of the month: **backend 4.43.0 · frontend 4.52.1 · sidecar
 
 ### Bug Fixes
 
+- Fixed bot flows saying nothing when TeamSpeak refused part of an **AFK Mover**, **Idle Kicker**, **Poke Group**, **Rank Check** or **Temp Cleanup**, e.g. because a permission is missing: the log of the run now has a warning with the first one refused, the reason and how many more there were. The same goes for the server groups that are told about an open approval. *backend 4.43.1* [#747](https://github.com/DomeNinchen/ts6-orbit/pull/747)
 - Fixed what a webhook call is told: every flow counted under `triggered` is on record and not lost in a restart. If the call could not be recorded, or while the backend shuts down, the answer is **503** with the time after which to try again, instead of 200 or 404; if that is true of only some of the flows on the path, `failed` counts them. A signed call that was refused because the flow was busy can be sent again as it is ([Bot Flows](https://github.com/DomeNinchen/ts6-orbit/wiki/Bot-Flows)). *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - Fixed music bots that no longer reacted to anything after a long time on a busy server: from the 65,537th packet of a kind on, they could not read what TeamSpeak sent. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)
 - Fixed music bots carrying out a chat command twice, e.g. skipping two titles for one `!skip`, when their connection to TeamSpeak loses packets. *backend 4.42.1* [#744](https://github.com/DomeNinchen/ts6-orbit/pull/744)

@@ -171,6 +171,31 @@ test('a kick, a ban and a move of a flow go into the moderation history, a test 
   }, answer);
 });
 
+test('what TeamSpeak refuses to a bulk action is one line in the log of the run, and the others get their turn', async () => {
+  const refuse = (p: any) => { if (p.clid !== '3' && p.cldbid !== '3' && p.cid !== '43') throw new TSApiError(2568, 'insufficient client permissions'); return []; };
+  const answer = (cmd: string, p: any) => {
+    if (cmd === 'servergroupclientlist') return [{ cldbid: '1' }, { cldbid: '2' }, { cldbid: '3' }];
+    if (cmd === 'clientlist') return ['1', '2', '3'].map((c) => ({ clid: c, client_type: '0', client_database_id: c, client_nickname: `N${c}`, client_idle_time: '9999999', cid: '1', client_servergroups: '8' }));
+    if (cmd === 'channellist') return ['41', '42', '43'].map((cid) => ({ cid, pid: '40', total_clients: '0', channel_name: `C${cid}` }));
+    if (cmd === 'clientinfo') return [{ connection_connected_time: '7200000', client_unique_identifier: `uid${p.clid}=` }];
+    return ['clientmove', 'clientkick', 'clientpoke', 'servergroupaddclient', 'channeldelete'].includes(cmd) ? refuse(p) : [];
+  };
+  await withEngine(async ({ prisma, engine }) => {
+    const flow = await addFlow(prisma, engine, chain([
+      n('afk', 'action_afkMover', { afkChannelId: '8', idleThresholdSeconds: 60 }), n('idle', 'action_idleKicker', { idleThresholdSeconds: 60 }), n('poke', 'action_pokeGroup', { groupId: '6', message: 'hi' }),
+      n('rank', 'action_rankCheck', { ranks: '[{"hours":1,"groupId":"9"}]' }), n('temp', 'action_tempChannelCleanup', { parentChannelId: '40' }),
+      log('counts', '{{temp.afkMovedCount}} {{temp.idleKickedCount}} {{temp.pokedCount}} {{temp.rankPromotedCount}} {{temp.tempChannelsDeleted}}'),
+      n('ask', 'approval', { text: 'ok?', timeoutMinutes: 60, notifyGroupIds: '6', notifyMode: 'poke' }),
+    ]));
+    const x = await fire(prisma, engine, flow, 'awaiting_approval');
+    const lines = await until(() => messages(prisma, x.id), (m) => m.some((l) => l.includes('told 1')), 'the line about who was told');
+    assert.deepEqual(lines.filter((l) => l.includes('could not')), [
+      'AFK Mover: could not move', 'Idle Kicker: could not kick', 'Poke Group: could not poke', 'Rank Check: could not add', 'Temp Cleanup: could not delete', 'Approval: could not tell',
+    ].map((what) => `${what} ${what.startsWith('Temp') ? '"C41"' : what.startsWith('Rank') ? '"N1" to group 9' : '"N1"'}: insufficient client permissions (and 1 more)`));
+    assert.ok(lines.includes('1 1 1 1 1'));
+  }, answer);
+});
+
 test('a bulk action stops between two clients, and a created channel is still left', async () => {
   let engineRef: any; let flowId = 0; let at = '1';
   const answer = async (cmd: string, p: any) => {
