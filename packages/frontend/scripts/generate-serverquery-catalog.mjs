@@ -26,6 +26,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** The order sort() has without a compare function, the same on every machine. */
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 function parseArgs(argv) {
   const args = { out: path.resolve(here, '../src/data/serverquery-catalog.ts') };
   for (let i = 2; i < argv.length; i++) {
@@ -441,7 +444,7 @@ function parseManual(html) {
       (match[2] === 'Yes' ? editable : readOnly).push(PROPERTY_NAME_CORRECTIONS[name] ?? name);
     }
     editable.push(...(PROPERTY_ADDITIONS[group] ?? []));
-    properties[group] = { editable: [...new Set(editable)].sort(), readOnly: [...new Set(readOnly)].sort() };
+    properties[group] = { editable: [...new Set(editable)].sort(byCodeUnit), readOnly: [...new Set(readOnly)].sort(byCodeUnit) };
   }
 
   const enums = {};

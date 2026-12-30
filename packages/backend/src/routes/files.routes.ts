@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import {
   PREVIEW_MAX_BYTES,
+  byCodeUnit,
   channelBannerPath,
   channelBannerUrl,
   checkFileName,
@@ -187,7 +188,7 @@ fileRoutes.post('/:cid/mkdirs', async (req: Request, res: Response, next) => {
     }
     // Parents before children, whatever order they came in
     const dirnames = [...new Set<string>(list.map((value) => requireNewPath(value, 'directory name')))]
-      .sort((a, b) => a.split('/').length - b.split('/').length || (a < b ? -1 : a > b ? 1 : 0));
+      .sort((a, b) => a.split('/').length - b.split('/').length || byCodeUnit(a, b));
 
     const results: MkdirResult[] = [];
     const failed: string[] = [];

@@ -1,12 +1,13 @@
 // Approval of imported flows (R16 decision 9, made server-side): only an admin switches an imported flow
 // on, and a later change of what it does by a non-admin needs the admin again.
+import { byCodeUnit } from '@ts6/common';
 import { normalizeFlowData } from '../bot-engine/normalize-flow.js';
 
 /** JSON with object keys sorted, so the same settings in another key order give the same text. */
 function stableJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stableJson).join(',')}]`;
   if (v && typeof v === 'object') {
-    const entries = Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const entries = Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => byCodeUnit(a, b));
     return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${stableJson(x)}`).join(',')}}`;
   }
   return JSON.stringify(v) ?? 'null';
@@ -29,8 +30,8 @@ export function flowLogicKey(flowData: unknown): string {
       const { label: _label, testResponse: _test, ...data } = (n.data ?? {}) as unknown as Record<string, unknown>;
       return stableJson({ id: n.id, type: n.type, data });
     })
-    .sort();
-  const edges = flow.edges.map((e) => stableJson([e.source, e.target, e.sourceHandle ?? null])).sort();
+    .sort(byCodeUnit);
+  const edges = flow.edges.map((e) => stableJson([e.source, e.target, e.sourceHandle ?? null])).sort(byCodeUnit);
   return `[${nodes.join(',')}]|[${edges.join(',')}]`;
 }
 
