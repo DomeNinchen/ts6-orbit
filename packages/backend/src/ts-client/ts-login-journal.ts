@@ -545,13 +545,10 @@ class VirtualServerTracker {
     if (due) this.enqueue(() => this.fullSync());
   }
 
-  private enqueue<T>(job: () => Promise<T>): Promise<T | undefined> {
-    const next = this.chain.then(() => (this.stopped ? undefined : job())).catch((err) => {
+  private enqueue(job: () => Promise<unknown>): void {
+    this.chain = this.chain.then(() => (this.stopped ? undefined : job())).catch((err) => {
       console.warn(`[TsLoginJournal] ${this.setup.name} (virtual server ${this.sid}): ${describeError(err)}`);
-      return undefined;
     });
-    this.chain = next;
-    return next as Promise<T | undefined>;
   }
 
   // --- SSH: live events ---------------------------------------------------------------------------

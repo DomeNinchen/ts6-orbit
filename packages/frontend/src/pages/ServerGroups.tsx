@@ -41,6 +41,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { toastError } from '@/lib/toast-error';
+import { useGroupImport } from '@/hooks/use-group-import';
 
 export default function ServerGroups() {
   const { t } = useTranslation();
@@ -144,7 +145,7 @@ export default function ServerGroups() {
   };
 
   const [exporting, setExporting] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const { importing, importFile } = useGroupImport('server', createGroup.mutateAsync);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
@@ -176,70 +177,6 @@ export default function ServerGroups() {
       toast.error(t('pages.serverGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
-    }
-  };
-
-  const handleImportFile = async (file: File) => {
-    if (!selectedConfigId || !selectedSid) return;
-    setImporting(true);
-    try {
-      let payload: any;
-      try {
-        payload = JSON.parse(await file.text());
-      } catch {
-        toast.error(t('pages.serverGroups.invalidJson'));
-        return;
-      }
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.serverGroups.notValidGroupExport'));
-        return;
-      }
-      if (payload.groupType !== 'server') {
-        toast.error(payload.groupType === 'channel'
-          ? t('pages.serverGroups.wrongExportTypeChannel')
-          : t('pages.serverGroups.notValidServerExport'));
-        return;
-      }
-      if (payload.groups.length === 0) {
-        toast.error(t('pages.serverGroups.emptyExportFile'));
-        return;
-      }
-
-      let imported = 0;
-      let permCount = 0;
-      let permFailed = 0;
-      const skipped: string[] = [];
-      for (const g of payload.groups) {
-        let sgid: number;
-        try {
-          const created = await createGroup.mutateAsync(g.name);
-          sgid = Number(created?.[0]?.sgid ?? created?.sgid);
-        } catch (err) {
-          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
-          continue;
-        }
-        imported++;
-        for (const p of g.permissions || []) {
-          try {
-            await permissionsApi.addServerGroupPerm(selectedConfigId, selectedSid, sgid, p);
-            permCount++;
-          } catch {
-            permFailed++;
-          }
-        }
-      }
-
-      if (imported === 0) {
-        toast.error(t('pages.serverGroups.importFailed', { reason: skipped[0] || t('pages.serverGroups.importFailedNoGroups') }));
-        return;
-      }
-      let msg = t('pages.serverGroups.importSummary', { imported, total: payload.groups.length, permCount });
-      if (permFailed > 0) msg += t('pages.serverGroups.importPermSkipped', { count: permFailed });
-      if (skipped.length > 0) msg += t('pages.serverGroups.importSkippedList', { list: skipped.join(', ') });
-      if (skipped.length > 0 || permFailed > 0) toast.warning(msg);
-      else toast.success(msg);
-    } finally {
-      setImporting(false);
     }
   };
 
@@ -292,7 +229,7 @@ export default function ServerGroups() {
             type="file"
             accept="application/json"
             className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportFile(f); e.target.value = ''; }}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
           />
           <Button size="sm" onClick={() => setShowCreate(true)}>
             <Plus className="h-4 w-4 mr-1" /> {t('pages.serverGroups.createGroup')}

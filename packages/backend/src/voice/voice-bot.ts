@@ -740,10 +740,10 @@ export class VoiceBot extends EventEmitter {
     this.lastStreamTitle = '';
 
     // Immediate first fetch
-    this.fetchAndUpdateIcy(streamUrl);
+    void this.fetchAndUpdateIcy(streamUrl);
 
     this.icyPollTimer = setInterval(() => {
-      this.fetchAndUpdateIcy(streamUrl);
+      void this.fetchAndUpdateIcy(streamUrl);
     }, 15000);
   }
 
@@ -2252,7 +2252,8 @@ export class VoiceBot extends EventEmitter {
       const streamId = params.id || this._activeStreamId;
       if (!streamId || !viewerClid || this.isOtherStream(streamId)) return;
       console.log(`[VoiceBot ${this.config.id}] Viewer join request: clid=${viewerClid}`);
-      this.handleViewerJoin(viewerClid, streamId);
+      this.handleViewerJoin(viewerClid, streamId)
+        .catch((err) => console.error(`[VoiceBot ${this.config.id}] Viewer clid=${viewerClid} got no answer: ${err?.message ?? err}`));
     });
 
     this.signaling.on('streamClientLeft', (params: Record<string, string>) => {

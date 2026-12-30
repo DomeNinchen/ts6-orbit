@@ -242,5 +242,5 @@ export default function PortalApp() {
 function NoTrailingSlash() {
   const { pathname, search, hash } = useLocation();
   if (pathname.length <= 1 || !pathname.endsWith('/')) return null;
-  return <Navigate replace to={`${pathname.replace(/\/+$/, '')}${search}${hash}`} />;
+  return <Navigate replace to={`${pathname.replace(/(?<!\/)\/+$/, '')}${search}${hash}`} />;
 }

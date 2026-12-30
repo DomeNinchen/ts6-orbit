@@ -37,8 +37,7 @@ export type RepositoryPathProblem =
  * `CON .txt`, `COM0`, `COM¹`, `CONIN$`). `CONSOLE`, `x.CON`, `.hidden` pass. */
 function isRefusedWindowsName(name: string): boolean {
   if (/[:*?"<>|]/.test(name) || /[. ]$/.test(name)) return true;
-  const base = name.split('.')[0].replace(/ +$/, '');
-  return /^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])$/i.test(base);
+  return /^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³]) *$/i.test(name.split('.')[0]);
 }
 
 /** C0 and C1 controls, DEL, the Unicode line and paragraph separators, and the

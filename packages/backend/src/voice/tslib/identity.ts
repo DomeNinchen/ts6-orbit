@@ -108,7 +108,7 @@ export function fromTsIdentity(identityStr: string): IdentityData {
   xorInto(ident, OBFUSCATION_KEY, Math.min(100, ident.length));
 
   // The result is base64-encoded ASN.1 DER data (as UTF-8 bytes)
-  const innerB64 = ident.toString("utf-8").replace(/\0.*$/s, "");
+  const innerB64 = ident.toString("utf-8").replace(/\0.*/s, "");
   const asnData = Buffer.from(innerB64, "base64");
 
   return importKeyFromAsn(asnData, keyOffset);

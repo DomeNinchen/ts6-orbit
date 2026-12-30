@@ -26,6 +26,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { OnlineDot } from '@/components/shared/OnlineDot';
 import { RowButton } from '@/components/shared/RowButton';
 import { cn } from '@/lib/utils';
+import { readGroupExport } from '@/lib/group-import';
 import { errorReason } from '@/lib/ts-errors';
 import {
   Lock, Search, ChevronRight, ChevronDown, Shield, Users, Hash, User, UserCog, Save,
@@ -617,17 +618,11 @@ export default function Permissions() {
 
   const handleLoadFileTarget = useCallback(async (file: File) => {
     try {
-      const text = await file.text();
-      const payload = JSON.parse(text);
-      if (payload.format !== 'ts6manager-group-export' || !Array.isArray(payload.groups)) {
-        toast.error(t('pages.permissions.notValidGroupExport'));
-        return;
-      }
-      const loaded = payload.groups.map((g: any, i: number) => ({
+      const loaded = readGroupExport(await file.text(), t).map((g, i) => ({
         id: `file:${file.name}:${i}:${Date.now()}`,
         name: g.name,
         permissions: new Map<string, PermValue>(
-          (g.permissions || []).map((p: any) => [p.permsid, {
+          (g.permissions || []).map((p) => [p.permsid, {
             permsid: p.permsid, permvalue: Number(p.permvalue) || 0,
             permnegated: Number(p.permnegated) || 0, permskip: Number(p.permskip) || 0,
           }]),

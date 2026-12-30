@@ -946,7 +946,7 @@ export class Ts3Client extends EventEmitter {
         this.handleInitIvExpand(parsed.params);
         break;
       case "initivexpand2":
-        this.handleInitIvExpand2(parsed.params);
+        void this.handleInitIvExpand2(parsed.params);
         break;
       case "initserver":
         this.handleInitServer(parsed.params);

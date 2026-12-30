@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { PrismaClient } from '../generated/prisma/client.js';
-import { flowSecretUsage, flowToTemplate, renameFlowSecrets, MASKED_VALUE } from '@ts6/common';
+import { flowSecretUsage, flowToTemplate, normalizeSecretHost, renameFlowSecrets, MASKED_VALUE } from '@ts6/common';
 import { FlowRunner } from '../bot-engine/flow-runner.js';
 import { ExecutionContext } from '../bot-engine/context.js';
 import { FlowTestTrace } from '../bot-engine/flow-test-trace.js';
@@ -67,6 +67,29 @@ test('export keeps vault references and still empties literal credentials', () =
   assert.equal(JSON.parse(r.body as string).apiKey, '{{secret.k}}');
   assert.equal(r.headersRaw, '{"Authorization":"Bearer {{secret.t}}"}');
   assert.deepEqual(template.secrets.map((s) => `${s.node}:${s.field}`).sort(), ['l:headers.Authorization', 'l:url', 'r:headers.X-Other']);
+});
+
+test('export keeps a header value of a reference and a scheme word, whatever the spaces', () => {
+  const kept = (value: string) => {
+    const { template } = flowToTemplate({ nodes: [httpNode('h', { url: 'https://x.example/', headers: { 'X-Key': value } })], edges: [] }, { name: 'Vault' });
+    return (template.flow.nodes[0].config.headers as Record<string, string>)['X-Key'] === value;
+  };
+  for (const value of ['{{secret.t}}', ' {{secret.t}} ', 'bot{{secret.t}}', 'TOKEN  {{secret.t}}', '\nBearer\n{{secret.t}}\n', '{{secret.t}} basic ', '{{secret.a}}{{secret.b}}']) assert.equal(kept(value), true, value);
+  for (const value of ['bearer bot {{secret.t}}', 'bearerbot {{secret.t}}', 'basic x {{secret.t}}', 'x{{secret.t}}']) assert.equal(kept(value), false, value);
+  const t0 = performance.now();
+  assert.equal(kept(`{{secret.t}}${' '.repeat(200_000)}x`), false);
+  assert.ok(performance.now() - t0 < 1000);
+});
+
+test('the host of an allowed-hosts entry', () => {
+  const cases: Record<string, string | null> = {
+    'discord.com': 'discord.com', ' https://Discord.com/api?x#y ': 'discord.com', 'discord.com:443': 'discord.com', 'discord.com.': 'discord.com', 'discord.com./x': 'discord.com', 'a#b': 'a',
+    '': null, '://x': null, 'ftp://u@h': null, 'a b': null, '#x': null, '.': null, 'a..b': null, 'a\nb': null, 'a\nb:c': null, 'http://\nfoo': null,
+  };
+  for (const [entry, host] of Object.entries(cases)) assert.equal(normalizeSecretHost(entry), host, JSON.stringify(entry));
+  const t0 = performance.now();
+  assert.equal(normalizeSecretHost(`a${'/'.repeat(200_000)}\nb`), null);
+  assert.ok(performance.now() - t0 < 1000);
 });
 
 test('masking replaces every value, longest first, and leaves very short ones alone', () => {
