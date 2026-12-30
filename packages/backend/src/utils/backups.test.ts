@@ -6,6 +6,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { backupsToDelete } from '../db-backup.js';
 import { migrationNames } from '../db-migrate.js';
+import { writePending } from '../db-restore.js';
 import { encrypt } from './crypto.js';
 import {
   BACKUP_DEFAULTS,
@@ -176,6 +177,25 @@ test('a real backup: written beside the WAL rows, private, checks out; a corrupt
     assert.ok(!fs.existsSync(path.join(dir, 'backups', 'managed', `${newer.name.slice(0, -3)}.json`)));
   } finally {
     live.close();
+    process.env.DATABASE_URL = oldUrl;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('any backup first removes the before-bulk ones that may go, but not the one marked for a restore', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts6-backups-test-'));
+  const oldUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = `file:${path.join(dir, 'ts6webui.db')}`;
+  try {
+    new DatabaseSync(path.join(dir, 'ts6webui.db')).exec('CREATE TABLE t (v TEXT)');
+    const managed = path.join(dir, 'backups', 'managed');
+    fs.mkdirSync(managed, { recursive: true });
+    const old = Array.from({ length: 12 }, (_, i) => managedName(stem, 'before-bulk', day(i + 1)));
+    for (const n of old) fs.writeFileSync(path.join(managed, n), '');
+    writePending(path.join(dir, 'ts6webui.db'), { file: `managed/${old[0]}` } as Parameters<typeof writePending>[1]);
+    await createBackup(fakePrisma(), 'manual', 'x', day(20));
+    assert.deepEqual(old.filter((n) => !fs.existsSync(path.join(managed, n))), [old[1]]);
+  } finally {
     process.env.DATABASE_URL = oldUrl;
     fs.rmSync(dir, { recursive: true, force: true });
   }
