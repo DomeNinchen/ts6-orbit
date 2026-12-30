@@ -18,7 +18,7 @@ type Choices = Pick<SnapshotMigrateRequest, 'groups' | 'channels'>;
 /** Previews (dryRun) or creates everything that is not on the target yet: groups first, channel permissions may need them. */
 export async function migrate(
   client: QueryClient, prisma: PrismaClient, configId: number, sid: number, snap: ParsedSnapshot,
-  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string; from?: string; append?: boolean },
+  { groups = [], channels = [] }: Choices, opts: { dryRun?: boolean; username?: string; from?: string; append?: boolean; onStopped?: (message: string) => void },
 ): Promise<SnapshotRestoreOutcome[]> {
   const allGroups = (['serverGroup', 'channelGroup'] as const).flatMap((kind) => [...(kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).keys()]
     .map((id) => ({ kind, id, ...groups.find((g) => g.kind === kind && g.id === id) })));
@@ -33,18 +33,24 @@ export async function restoreAll(
   { groups = [], channels = [] }: Choices, opts: Parameters<typeof restoreGroups>[6],
 ): Promise<SnapshotRestoreOutcome[]> {
   const into: SnapshotRestoreOutcome[] = [];
+  let stopped: string | undefined;
+  const onStopped = (message: string) => { stopped = message; };
   try {
-    if (groups.length) await restoreGroups(client, prisma, configId, sid, snap, groups, { ...opts, into });
-    if (channels.length) await restoreChannels(client, prisma, configId, sid, snap, channels, { ...opts, into });
+    if (groups.length) await restoreGroups(client, prisma, configId, sid, snap, groups, { ...opts, into, onStopped });
+    if (channels.length && stopped === undefined) await restoreChannels(client, prisma, configId, sid, snap, channels, { ...opts, into, onStopped });
   } catch (err) {
     // Something is on the server already: the admin and the change log need to know what, and what is not.
     if (opts.dryRun || !into.some((o) => o.status === 'created')) throw err;
+    stopped = messageOf(err);
+  }
+  if (stopped !== undefined) {
     const done = new Set(into.map((o) => `${o.kind}:${o.oldId}`));
     const left = [...groups, ...channels.map((c) => ({ kind: 'channel' as const, id: c.id }))].filter((o) => !done.has(`${o.kind}:${o.id}`));
     for (const { kind, id } of left) {
       const name = kind === 'channel' ? snap.channels.get(id)?.fields.channel_name : (kind === 'serverGroup' ? snap.serverGroups : snap.channelGroups).get(id)?.name;
-      into.push({ kind, oldId: id, name: name ?? '', permissions: 0, status: 'failed', message: messageOf(err), references: [] });
+      into.push({ kind, oldId: id, name: name ?? '', permissions: 0, status: 'failed', message: stopped, references: [] });
     }
+    opts.onStopped?.(stopped);
   }
   return into;
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ServerCleanupResult, ServerTemplateApplyResult } from '@ts6/common';
-import { deployTo, errorCode, runJobs, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
+import { deployTo, errorCode, runJobs, shownStatus, type DeployJob, type DeployStep } from '../src/lib/deploy.ts';
 
 const jobs = ['a', 'b', 'c'].map((key) => ({ target: { key }, request: {} }) as unknown as DeployJob);
 const refused = (code: string) => Object.assign(new Error(code), { response: { data: { code } } });
@@ -10,7 +10,7 @@ const run = async (bad: string, code: string) => {
   const [shown, asked]: [string[], string[]] = [[], []];
   const steps = await runJobs(jobs, ({ target }) => {
     asked.push(target.key);
-    return target.key === bad ? Promise.reject(refused(code)) : Promise.resolve({} as ServerTemplateApplyResult);
+    return target.key === bad ? Promise.reject(refused(code)) : Promise.resolve({ passwords: answer.passwords ?? [] } as unknown as ServerTemplateApplyResult);
   }, (s) => shown.push(status(s)));
   return { steps, shown, asked };
 };
@@ -29,13 +29,13 @@ test('runJobs: what was changed meanwhile goes to no further server', async () =
   assert.equal((steps[2].error as Error).message, 'PACKAGE_CHANGED', 'says why it was left out');
 });
 
-const clearing = async (dryRun: boolean, answer: { refuses?: boolean; status?: string }) => {
+const clearing = async (dryRun: boolean, answer: { refuses?: boolean; status?: string; passwords?: number[] }) => {
   const sent: string[] = [];
   const api: Parameters<typeof deployTo>[0] = {
     cleanup: (_c, _s, body) => { sent.push(body.dryRun ? 'list' : 'clear'); return Promise.resolve({ items: [{ status: answer.status ?? 'done' }] } as ServerCleanupResult); },
     applyTemplate: (_c, _s, body) => {
       sent.push(body.dryRun ? `check after ${body.afterCleanup}` : `deploy${body.skipBackup ? '' : ' with backup'}`);
-      return answer.refuses ? Promise.reject(refused('PACKAGE_CHANGED')) : Promise.resolve({} as ServerTemplateApplyResult);
+      return answer.refuses ? Promise.reject(refused('PACKAGE_CHANGED')) : Promise.resolve({ passwords: answer.passwords ?? [] } as unknown as ServerTemplateApplyResult);
     },
   };
   const job = { ...jobs[0], request: { dryRun }, clear: { scopes: ['channels'], dryRun } } as DeployJob;
@@ -47,5 +47,14 @@ test('deployTo: a server is only cleared when the deploy would go through, and o
   assert.deepEqual(await clearing(true, {}), { sent: 'list, noted, check after channels', error: undefined });
   assert.deepEqual(await clearing(false, {}), { sent: 'check after channels, clear, noted, deploy', error: undefined });
   assert.deepEqual(await clearing(false, { refuses: true }), { sent: 'check after channels', error: 'PACKAGE_CHANGED' });
+  assert.deepEqual(await clearing(false, { passwords: [7] }), { sent: 'check after channels', error: 'PASSWORDS_UNDECIDED' });
   assert.deepEqual(await clearing(false, { status: 'failed' }), { sent: 'check after channels, clear, noted', error: 'CLEAR_INCOMPLETE' });
+});
+
+test('shownStatus: a server whose group came without some of its permissions is not simply done', () => {
+  const of = (result: object) => shownStatus({ status: 'done', result: { outcomes: [], changes: [], flows: [], musicBots: [], ...result } as unknown as ServerTemplateApplyResult });
+  assert.equal(of({ outcomes: [{ status: 'created' }] }), 'done');
+  assert.equal(of({ outcomes: [{ status: 'created', permFailures: [{ perm: 'x', message: 'no' }] }] }), 'partly');
+  assert.equal(of({ flows: [{ status: 'failed' }] }), 'partly');
+  assert.equal(of({ stopped: 'no answer' }), 'partly');
 });

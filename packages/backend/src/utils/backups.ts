@@ -59,6 +59,8 @@ export const BULK_THRESHOLD_MIN = 1;
 export const BULK_THRESHOLD_MAX = 500;
 /** before-bulk backups kept, apart from the scheduled ones. */
 export const BEFORE_BULK_KEEP = 10;
+/** A deploy to many servers takes one for each of them: none of those may push out another. */
+const BEFORE_BULK_MIN_DAYS = 1;
 export const BACKUP_UPLOAD_MB_MIN = 1;
 /** The ZIPs here have no ZIP64, so 4 GiB is the end of the line anyway. */
 export const BACKUP_UPLOAD_MB_MAX = 4095;
@@ -418,16 +420,16 @@ function runWorker(job: BackupJob): Promise<InspectedDb> {
 
 // --- Writing ---------------------------------------------------------------------
 
-/** Scheduled (or `kind`) backups to delete: beyond the newest `keep`, or older than `maxAgeDays`. Manual ones are never touched. */
-export function scheduledToDelete(names: string[], stem: string, keep: number, maxAgeDays: number | null, now: Date, kind: ManagedKind = 'scheduled'): string[] {
+/** Scheduled (or `kind`) backups to delete: beyond the newest `keep` and at least `minAgeDays` old, or older than `maxAgeDays`. Manual ones are never touched. */
+export function scheduledToDelete(names: string[], stem: string, keep: number, maxAgeDays: number | null, now: Date, kind: ManagedKind = 'scheduled', minAgeDays = 0): string[] {
   const pattern = managedPattern(stem);
   const scheduled = names
     .map((n) => pattern.exec(n))
     .filter((m): m is RegExpExecArray => m !== null && m[2] === kind)
     .sort((a, b) => b[1].localeCompare(a[1])); // newest first
-  const cutoff = maxAgeDays === null ? null : now.getTime() - maxAgeDays * 86_400_000;
+  const ageOf = (m: RegExpExecArray) => (now.getTime() - Date.parse(timeFromStamp(m[1]))) / 86_400_000;
   return scheduled
-    .filter((m, i) => i >= keep || (cutoff !== null && Date.parse(timeFromStamp(m[1])) < cutoff))
+    .filter((m, i) => (i >= keep && ageOf(m) >= minAgeDays) || (maxAgeDays !== null && ageOf(m) > maxAgeDays))
     .map((m) => m[0]);
 }
 
@@ -576,12 +578,12 @@ export async function createBackup(prisma: PrismaClient, kind: 'manual' | 'sched
 
     if (kind !== 'manual') {
       // Each kind has its own count, so before-bulk backups never push out scheduled ones.
-      const [keep, maxAgeDays] = kind === 'scheduled' ? [settings.keep, settings.maxAgeDays] : [BEFORE_BULK_KEEP, null];
-      for (const old of scheduledToDelete(fs.readdirSync(d.managed), d.stem, keep, maxAgeDays, now, kind)) removeBackupFiles(d.managed, old);
+      const [keep, maxAgeDays, minAgeDays] = kind === 'scheduled' ? [settings.keep, settings.maxAgeDays, 0] : [BEFORE_BULK_KEEP, null, BEFORE_BULK_MIN_DAYS];
+      for (const old of scheduledToDelete(fs.readdirSync(d.managed), d.stem, keep, maxAgeDays, now, kind, minAgeDays)) removeBackupFiles(d.managed, old);
       // ...and the same rule in the target directory, for copies whose original is no longer in the volume
       if (settings.targetDir && fs.existsSync(settings.targetDir)) {
         const asDb = fs.readdirSync(settings.targetDir).filter((n) => externalPattern(d.stem).test(n)).map((n) => `${n.replace(/\.zip(\.enc)?$/, '')}.db`);
-        for (const old of scheduledToDelete(asDb, d.stem, keep, maxAgeDays, now, kind)) removeExternalCopy(old.slice(0, -3));
+        for (const old of scheduledToDelete(asDb, d.stem, keep, maxAgeDays, now, kind, minAgeDays)) removeExternalCopy(old.slice(0, -3));
       }
     }
     await setLastRun(prisma, { at: now.toISOString(), kind, ok: true, name, error: null, externalError });

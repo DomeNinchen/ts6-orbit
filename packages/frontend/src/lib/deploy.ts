@@ -24,6 +24,9 @@ interface Api {
   applyTemplate: (configId: number, sid: number, body: ServerTemplateApplyRequest) => Promise<ServerTemplateApplyResult>;
 }
 
+/** Looks like a refusal of the backend, so that the page names its reason the same way. */
+const refusal = (code: string) => Object.assign(new Error(code), { response: { data: { code } } });
+
 /** One server's part of a check or a run. Nothing is cleared before the deploy itself has been accepted, and nothing is deployed to a server that is only cleared in part. */
 export async function deployTo(api: Api, { target: { configId, sid }, request, clear }: DeployJob, cleared: Cleared): Promise<ServerTemplateApplyResult> {
   if (!clear) return api.applyTemplate(configId, sid, request);
@@ -32,12 +35,19 @@ export async function deployTo(api: Api, { target: { configId, sid }, request, c
     cleared(await api.cleanup(configId, sid, clear));
     return api.applyTemplate(configId, sid, preview);
   }
-  await api.applyTemplate(configId, sid, preview);
+  const { passwords } = await api.applyTemplate(configId, sid, preview);
+  if (passwords.some((ref) => !request.channels?.some((ch) => ch.id === ref))) throw refusal('PASSWORDS_UNDECIDED');
   const result = await api.cleanup(configId, sid, clear);
   cleared(result);
-  if (result.items.some((i) => i.status !== 'done')) throw Object.assign(new Error('Not everything was cleared'), { response: { data: { code: 'CLEAR_INCOMPLETE' } } });
+  if (result.items.some((i) => i.status !== 'done')) throw refusal('CLEAR_INCOMPLETE');
   // The clean-up has just taken the backup of what was there.
   return api.applyTemplate(configId, sid, { ...request, skipBackup: true });
+}
+
+/** Done only when TeamSpeak refused none of it: a group that came without some of its permissions is not. */
+export function shownStatus({ status, result: r }: Pick<DeployStep, 'status' | 'result'>): DeployStep['status'] | 'partly' {
+  const partly = r && (r.stopped || r.outcomes.some((o) => o.permFailures?.length) || [...r.outcomes, ...r.changes, ...r.flows, ...r.musicBots].some((o) => o.status === 'failed'));
+  return partly ? 'partly' : status;
 }
 
 /**

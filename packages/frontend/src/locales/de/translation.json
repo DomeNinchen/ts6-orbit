@@ -84,7 +84,8 @@
       "musicOperator": "Musik-Operator",
       "custom": "Eigene Rolle",
       "portal": "Self-Service-Portal"
-    }
+    },
+    "retry": "Erneut versuchen"
   },
   "nav": {
     "collapse": "Einklappen",
@@ -1199,7 +1200,7 @@
       },
       "bulk": {
         "title": "Sicherung vor Löschungen",
-        "description": "Bevor jemand eine Server- oder Kanalgruppe, einen Kanal oder viele Clientprofile löscht, legt der Manager eine Sicherung an: die Datenbank und einen Snapshot dieses virtuellen Servers, auch wenn die Snapshots oben ausgeschaltet sind. Die neuesten 10 bleiben, getrennt von den geplanten. Bans, Icons, Kicks und Verschiebungen holt ein Snapshot nicht zurück; dort gibt es keinen Sicherungsschritt.",
+        "description": "Bevor jemand eine Server- oder Kanalgruppe, einen Kanal oder viele Clientprofile löscht oder eine Vorlage ausrollt, legt der Manager eine Sicherung an: die Datenbank und einen Snapshot dieses virtuellen Servers, auch wenn die Snapshots oben ausgeschaltet sind. Die neuesten 10 und alle der letzten 24 Stunden bleiben, getrennt von den geplanten. Bans, Icons, Kicks und Verschiebungen holt ein Snapshot nicht zurück; dort gibt es keinen Sicherungsschritt.",
         "thresholdLabel": "Sichern ab so vielen Profilen auf einmal",
         "thresholdHint": "{{min}} bis {{max}}. Darunter zeigt der Dialog die letzte Sicherung und „Jetzt sichern“.",
         "saved": "Schwelle gespeichert"
@@ -1994,14 +1995,15 @@
           "fullHint": "Gleichnamige Gruppen und Channels werden auf den Stand der Vorlage gesetzt: Rechte, Einstellungen, Reihenfolge und Standard-Channel.",
           "add": "Nur hinzufügen",
           "addHint": "Gleichnamige Gruppen und Channels bleiben, wie sie sind, ebenso die Reihenfolge und der Standard-Channel. Angelegt wird nur, was fehlt.",
-          "always": "Gelöscht wird in keinem Fall etwas. Gleichnamige Musik-Bots und Bot-Flows bleiben immer, wie sie sind."
+          "always": "Keines von beiden löscht etwas. Gleichnamige Musik-Bots und Bot-Flows bleiben immer, wie sie sind."
         },
         "check": {
           "title": "5. Prüfen",
           "names": "Korrigiere zuerst die markierten Namen im Inhalt.",
           "outdated": "Seit der letzten Prüfung wurde etwas geändert. Bitte prüfe noch einmal.",
           "nothing": "Auf diesem Server gibt es nichts zu tun.",
-          "notDeployed": "Auf diesen Server wird nichts ausgerollt. Prüfe noch einmal, sobald der Grund behoben ist."
+          "notDeployed": "Auf diesen Server wird nichts ausgerollt. Prüfe noch einmal, sobald der Grund behoben ist.",
+          "over": "Prüfung abgeschlossen."
         },
         "status": {
           "waiting": "wartet",
@@ -2024,7 +2026,8 @@
           "full": "Gleichnamige Gruppen und Channels verlieren auf diesen Servern ihre bisherigen Rechte und Einstellungen. Gelöscht wird nichts. Vorher wird von jedem Server ein Backup angelegt:",
           "add": "Was auf diesen Servern ist, bleibt, wie es ist, nur Fehlendes kommt dazu. Vorher wird von jedem Server ein Backup angelegt:",
           "leftOut": "Nicht dabei, weil die Prüfung fehlgeschlagen ist oder es nichts zu tun gibt:",
-          "withoutBackup": "Auf diesen Server ohne Backup ausrollen"
+          "withoutBackup": "Auf diesen Server ohne Backup ausrollen",
+          "over": "Ausrollen abgeschlossen. Fertig: {{done}}, teilweise fertig: {{partly}}, fehlgeschlagen: {{failed}}."
         },
         "clear": {
           "title": "Server vorher leeren",

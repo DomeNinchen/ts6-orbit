@@ -246,7 +246,8 @@ export async function musicBotFromForm(prisma: PrismaClient, form: Record<string
   const station = Number.isInteger(stationId) && stationId > 0
     ? await prisma.radioStation.findUnique({ where: { id: stationId }, select: { name: true, url: true, genre: true, imageUrl: true } }) : null;
   const bot = { name, settings: settingsOf({ ...form, nickname: form.nickname || name }), station, avatar: null };
-  checkMusicBot(bot);
+  // With its name: a deploy may bring several new ones.
+  try { checkMusicBot(bot); } catch (err) { throw err instanceof AppError ? new AppError(err.statusCode, `Music bot "${name}": ${err.message}`, err.details, err.code) : err; }
   return bot;
 }
 

@@ -66,7 +66,7 @@ export function DeployTab() {
                 </SelectContent>
               </Select>
             </div>
-            {!packageId && <DeployEntries choice={choice} onChange={(c) => { startOver(); setChoice(c); }} onShow={setFree} />}
+            {!packageId && <DeployEntries choice={choice} onChange={(c) => { startOver(); setChoice(c); }} onShow={(s) => { setFree(s); if (error) void composition.refetch(); }} />}
           </Section>
         </div>
 
@@ -75,7 +75,12 @@ export function DeployTab() {
             <Section title={t('pages.templates.deploy.contents.title')}>
               <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.contents.hint')}</p>
               {changed && <p className="text-sm text-amber-800 dark:text-amber-500" role="alert">{t('pages.templates.deploy.contents.changed')}</p>}
-              {error && <LoadError error={error} />}
+              {error && (
+                <>
+                  <LoadError error={error} />
+                  <Button variant="outline" size="sm" onClick={() => void composition.refetch()}>{t('common.retry')}</Button>
+                </>
+              )}
               {composition.isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
               {data && layout && (
                 <PackageEditor key={data.hash} file={data.file} layout={layout} onChange={(next) => setDraft({ of: data, layout: next })} naming emptyText={t('pages.templates.deploy.contents.empty')} />

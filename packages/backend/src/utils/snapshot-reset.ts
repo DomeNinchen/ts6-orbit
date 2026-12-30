@@ -33,7 +33,7 @@ function snapshotObject(snap: ParsedSnapshot, kind: SnapshotObjectKind, id: numb
  * no longer exists, or a field that cannot be set back, is skipped with the reason. Once TeamSpeak stops
  * answering, the rest fails without another command.
  */
-export async function resetItems(client: QueryClient, sid: number, snap: ParsedSnapshot, choices: SnapshotResetChoice[], opts: { dryRun?: boolean }): Promise<SnapshotResetOutcome[]> {
+export async function resetItems(client: QueryClient, sid: number, snap: ParsedSnapshot, choices: SnapshotResetChoice[], opts: { dryRun?: boolean; onStopped?: (message: string) => void }): Promise<SnapshotResetOutcome[]> {
   if (isForeign(snap, (await readLiveServer(client, sid)).uid)) throw new AppError(400, 'This snapshot is from another TeamSpeak server; its ids mean other groups and channels here, so nothing can be set back from it');
   const lists = new Map<SnapshotObjectKind, Map<number, string>>();
   const liveNames = async (kind: SnapshotObjectKind) => {
@@ -95,5 +95,6 @@ export async function resetItems(client: QueryClient, sid: number, snap: ParsedS
       for (const change of changes) if (failed.has(change.key)) Object.assign(change, { status: 'failed', message: failed.get(change.key) });
     }
   }
+  if (stopped !== undefined) opts.onStopped?.(stopped);
   return out;
 }

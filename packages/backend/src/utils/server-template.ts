@@ -362,7 +362,9 @@ export async function applyServerTemplate(
   const full = opts.mode !== 'add';
 
   // By the hash a second run finds what the first one created, also when it was renamed since.
-  const outcomes = await migrate(client, prisma, configId, sid, snap, { channels: opts.channels }, { dryRun: opts.dryRun, username: opts.username, from: `template:${templateHash(template)}`, append: !empty });
+  let stopped: string | undefined;
+  const onStopped = (message: string) => { stopped = message; };
+  const outcomes = await migrate(client, prisma, configId, sid, snap, { channels: opts.channels }, { dryRun: opts.dryRun, username: opts.username, from: `template:${templateHash(template)}`, append: !empty, onStopped });
   const changes: ServerTemplateChange[] = [];
   let ids = idsOn(now, snap, outcomes);
   const lockedOnServer = (ref: number) => now.channels.get(ids.channel.get(ref) ?? 0)?.fields.channel_flag_password === '1';
@@ -371,6 +373,9 @@ export async function applyServerTemplate(
   const passwords = template.channels.filter((c) => c.password && (ready.has(c.ref) || (full && ids.channel.has(c.ref) && !lockedOnServer(c.ref)))).map((c) => c.ref);
   const result: Applied = { outcomes, changes, passwords };
   let aligned: Array<Pick<SnapshotChannel, 'perms'>> = [];
+
+  // Asking on would only make it worse, and what belongs to things that are missing now comes with the next run.
+  if (stopped !== undefined) return { result: { ...result, stopped }, ids, snap, aligned };
 
   /** One command of its own; `to` is what the line shows. */
   const set = async (line: Pick<ServerTemplateChange, 'kind' | 'id' | 'name' | 'key'>, to: string, command: string, params: Record<string, unknown>) => {
@@ -385,7 +390,8 @@ export async function applyServerTemplate(
     if (!opts.dryRun) { now = await live(); ids = idsOn(now, snap, outcomes); }
     const { target, choices } = !full ? { target: now, choices: [] } : differences(now, snap, ids, new Set(outcomes.filter((o) => o.status === 'created').map((o) => `${o.kind}:${o.oldId}`)));
     aligned = choices.map((c) => ({ perms: new Map((c.perms ?? []).flatMap((perm) => { const v = target[LIST[c.kind]].get(c.id)!.perms.get(perm); return v ? [[perm, v] as const] : []; })) }));
-    if (choices.length) changes.push(...await resetItems(client, sid, target, choices, { dryRun: opts.dryRun }));
+    if (choices.length) changes.push(...await resetItems(client, sid, target, choices, { dryRun: opts.dryRun, onStopped }));
+    if (stopped !== undefined) return { result: { ...result, stopped }, ids, snap, aligned };
 
     for (const ref of passwords) {
       const password = opts.channels?.find((c) => c.id === ref)?.password;
@@ -397,22 +403,33 @@ export async function applyServerTemplate(
       await set({ kind: 'channel', id: fallbackId ?? 0, name: fallback.fields.channel_name, key: 'channel_flag_default' }, '1', 'channeledit', { cid: fallbackId, channel_flag_default: 1 });
     }
     // The order: every one that is not right below its neighbour in the template goes there. Between others of the server
-    // it is enough that they follow each other.
+    // it is enough that they follow each other. One that was moved under another parent since stays there. In a check
+    // the new ones, numbered -ref, are put where a run creates them.
+    const at = (ref: number) => ids.channel.get(ref) ?? (opts.dryRun && ready.has(ref) ? -ref : undefined);
     const siblings = new Map<number, number[]>();
     const placed = new Set(ids.channel.values());
     for (const c of full ? snap.channels.values() : []) {
-      const id = ids.channel.get(c.id);
-      const pid = c.pid === 0 ? 0 : ids.channel.get(c.pid);
-      const below = c.order === 0 ? 0 : ids.channel.get(c.order);
-      if (id === undefined || pid === undefined || below === undefined) continue;
+      const id = at(c.id);
+      const pid = c.pid === 0 ? 0 : at(c.pid);
+      if (id === undefined || pid === undefined) continue;
       if (!siblings.has(pid)) siblings.set(pid, snapshotOrder(now, [...now.channels.values()].filter((x) => x.pid === pid).map((x) => x.id)));
       const order = siblings.get(pid)!;
+      if (id > 0 && !order.includes(id)) continue;
+      let above = c.order;
+      while (above !== 0 && !order.includes(at(above) ?? 0)) above = snap.channels.get(above)!.order;
+      const below = above === 0 ? 0 : at(above)!;
+      if (id < 0) {
+        const next = below === 0 && !empty ? order.findIndex((x) => placed.has(x)) : order.indexOf(below) + 1;
+        order.splice(next < 0 ? order.length : next, 0, id);
+        placed.add(id);
+        continue;
+      }
       const ours = order.filter((x) => placed.has(x));
       const others = order.length - ours.length > (pid === 0 ? spare : 0);
       if (others && below === 0) continue;
       const among = others ? ours : order;
       if ((among[among.indexOf(id) - 1] ?? 0) === below) continue;
-      await set({ kind: 'channel', id, name: nameIn(now, 'channel', id), key: 'below' }, nameIn(snap, 'channel', c.order), 'channeledit', { cid: id, channel_order: below });
+      await set({ kind: 'channel', id, name: nameIn(now, 'channel', id), key: 'below' }, nameIn(snap, 'channel', above), 'channeledit', { cid: id, channel_order: below });
       order.splice(order.indexOf(id), 1);
       order.splice(order.indexOf(below) + 1, 0, id);
     }

@@ -13,7 +13,7 @@ import { CleanupScopes, isTyped, ON_SERVER, TypeServerName } from '@/components/
 import { DeployPreview, DeployResult, DeploySteps, workOf } from '@/components/templates/DeployReport';
 import { Option } from '@/components/templates/TemplateParts';
 import { Button } from '@/components/ui/button';
-import { deployTo, errorCode, holdPage, isPackageChanged, runJobs, targetName, type DeployJob, type DeployStep } from '@/lib/deploy';
+import { deployTo, errorCode, holdPage, isPackageChanged, runJobs, shownStatus, targetName, type DeployJob, type DeployStep } from '@/lib/deploy';
 import type { FullLayout } from '@/lib/package-layout';
 import { keyOf } from '@/lib/transfer-outcomes';
 
@@ -133,7 +133,7 @@ export function DeployRun({ content, phase, onPhase, onCheck, onChanged }: {
           <p className="text-xs text-muted-foreground">{t('pages.templates.deploy.run.hint')}</p>
         </Section>
       )}
-      <Progress steps={{ check: check.steps, run: results }[phase ?? 'run']} />
+      <Progress phase={phase} checked={phase === 'check' ? check.steps : checked} results={results} />
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => void deployAll()} confirmLabel={t(clearing.length ? 'pages.templates.deploy.clear.run' : 'pages.templates.deploy.run.confirm')}
         destructive={clearing.length > 0} confirmDisabled={!clearing.every((s) => isTyped(typed[s.target.key] ?? '', s.cleared!.serverName))}
         title={t('pages.templates.deploy.run.confirmTitle', { count: ready.length })} description={t(clearing.length ? 'pages.templates.deploy.clear.confirm' : `pages.templates.deploy.run.${settings.mode}`)}>
@@ -193,10 +193,19 @@ function HowSection({ layout, settings, onChange, clear, onClear, disabled }: {
   );
 }
 
-function Progress({ steps }: { steps: DeployStep[] }) {
+/** Says also when it is over: a screen reader is told nothing of the results themselves. */
+function Progress({ phase, checked, results }: { phase: DeployPhase; checked: DeployStep[]; results: DeployStep[] }) {
   const { t } = useTranslation();
+  const isCheck = phase === 'check' || (phase === null && checked.length > 0);
+  const steps = isCheck ? checked : results;
   const at = steps.findIndex((s) => s.status === 'running');
-  return <p className="text-sm empty:hidden" role="status">{at >= 0 && t('pages.templates.deploy.progress', { at: at + 1, total: steps.length, name: targetName(steps[at].target) })}</p>;
+  const count = (status: string) => steps.filter((s) => shownStatus(s) === status).length;
+  const over = () => (isCheck ? t('pages.templates.deploy.check.over') : t('pages.templates.deploy.run.over', { done: count('done'), partly: count('partly'), failed: count('failed') }));
+  return (
+    <p className="text-sm empty:hidden" role="status">
+      {at >= 0 ? t('pages.templates.deploy.progress', { at: at + 1, total: steps.length, name: targetName(steps[at].target) }) : phase === null && steps.length > 0 && over()}
+    </p>
+  );
 }
 
 function TargetNames({ steps }: { steps: DeployStep[] }) {

@@ -69,6 +69,9 @@ const formOf = (bot: MusicBotSummary): typeof EMPTY => ({
  * The form for a new music bot, or for `bot`. With `onSubmit` it hands over what was filled in instead of creating a bot,
  * and does not ask for what belongs to one server (#714).
  */
+/** A day, as the backend has it. */
+const IDLE_PAUSE_MAX = 1440;
+
 export function MusicBotDialog({ bot = null, onSubmit, onClose }: { bot?: MusicBotSummary | null; onSubmit?: (form: Record<string, unknown> & { name: string }) => void; onClose: () => void }) {
   const { t } = useTranslation();
   const newBot = useNewBotTarget();
@@ -89,6 +92,10 @@ export function MusicBotDialog({ bot = null, onSubmit, onClose }: { bot?: MusicB
   const inRange = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
   const voteSkipPercentValid = inRange(form.voteSkipPercent, 0, 100);
   const voteSkipMinValid = inRange(form.voteSkipMinVotes, 1, 100);
+  // Empty stands for the default name; an old name outside the limits does not stop other changes to its bot.
+  const nicknameLength = [...form.nickname.trim()].length;
+  const nicknameValid = (editBot ? form.nickname === editBot.nickname : form.nickname === '') || (nicknameLength >= 3 && nicknameLength <= 30);
+  const idlePauseValid = !form.idlePauseEnabled || inRange(String(form.idlePauseMinutes), 1, IDLE_PAUSE_MAX);
   const limitCountValid = inRange(form.requestLimitCount, 0, REQUEST_LIMIT_COUNT_MAX);
   const limitMinutesValid = inRange(form.requestLimitMinutes, 1, REQUEST_LIMIT_MINUTES_MAX);
   const queueMaxValid = inRange(form.requestQueueMax, 0, REQUEST_LIMIT_COUNT_MAX);
@@ -230,7 +237,8 @@ export function MusicBotDialog({ bot = null, onSubmit, onClose }: { bot?: MusicB
           )}
           <div>
             <Label className="text-xs" htmlFor="bot-nickname">{t('pages.musicBots.botsTab.nicknameLabel')}</Label>
-            <Input id="bot-nickname" value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} placeholder="MusicBot" />
+            <Input id="bot-nickname" value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} placeholder="MusicBot" aria-invalid={!nicknameValid} aria-describedby={nicknameValid ? undefined : 'bot-nickname-error'} />
+            {!nicknameValid && <p id="bot-nickname-error" className="text-[11px] text-destructive mt-1">{t('pages.musicBots.botPlayerCard.connection.kind.nickname')}</p>}
           </div>
           <div>
             <Label className="text-xs" htmlFor="bot-client-platform">{t('pages.musicBots.botsTab.clientPlatformLabel')}</Label>
@@ -380,12 +388,15 @@ export function MusicBotDialog({ bot = null, onSubmit, onClose }: { bot?: MusicB
                   id="bot-idle-pause"
                   type="number"
                   min={1}
-                  max={1440}
+                  max={IDLE_PAUSE_MAX}
                   step={1}
                   className="max-w-[8rem]"
                   value={form.idlePauseMinutes}
+                  aria-invalid={!idlePauseValid}
+                  aria-describedby={idlePauseValid ? undefined : 'bot-idle-pause-error'}
                   onChange={(e) => setForm({ ...form, idlePauseMinutes: Number(e.target.value) })}
                 />
+                {!idlePauseValid && <p id="bot-idle-pause-error" className="text-[11px] text-destructive mt-1">{t('pages.musicBots.botsTab.wholeNumberError', { min: 1, max: IDLE_PAUSE_MAX })}</p>}
               </div>
             )}
           </div>
@@ -574,7 +585,7 @@ export function MusicBotDialog({ bot = null, onSubmit, onClose }: { bot?: MusicB
               || (form.autoplayMode === 'radio' && !form.autoplayRadioStationId)
               || (form.voteSkipEnabled && (!voteSkipPercentValid || !voteSkipMinValid))
               || (form.normalizeLoudness && !loudnessTargetValid)
-              || !limitCountValid || !limitMinutesValid || !queueMaxValid
+              || !nicknameValid || !idlePauseValid || !limitCountValid || !limitMinutesValid || !queueMaxValid
             }
           >
             {t(editBot ? 'pages.musicBots.botsTab.save' : createLabel)}
