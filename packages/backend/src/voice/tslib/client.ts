@@ -348,6 +348,11 @@ export class Ts3Client extends EventEmitter {
     });
   }
 
+  /** How long nothing has come from the server; after a timeout, how long it has been gone. */
+  get silentSeconds(): number {
+    return (Date.now() - this.lastMessageTime) / 1000;
+  }
+
   /** Immediately close the socket without sending a disconnect command */
   forceClose(): void {
     this.release();

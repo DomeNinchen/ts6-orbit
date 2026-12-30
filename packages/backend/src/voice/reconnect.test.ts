@@ -7,6 +7,8 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import { Ts3Client } from './tslib/client.js';
 import { generateIdentity } from './tslib/identity.js';
 
@@ -232,6 +234,114 @@ test('bot: a nickname TeamSpeak refuses is final and says so', async () => {
   assert.equal(bot.failureKind, 'nickname');
   assert.equal(bot.hasFatalError, true);
   bot.ensureDisconnected();
+});
+
+/** A connected bot that plays silence; `decoded` has file and start second of every decoder. */
+async function playingBot() {
+  const { bot, client } = newBot();
+  client.sendVoice = () => undefined;
+  const decoded: [string, number][] = [];
+  (bot as any).pipeline.fileToPcmStream = (file: string, startSec: number) => {
+    decoded.push([file, startSec]);
+    return { stdout: Readable.from([Buffer.alloc(48000 * 4 * 5)]), process: new EventEmitter(), kill: () => undefined };
+  };
+  const connect = async () => {
+    const started = bot.start();
+    while (client.getState() !== 'init') await wait(10); // after a Stop the old connection ends first
+    accept(client);
+    await started;
+  };
+  const song = (file: string) => { const item = { id: file, title: file, filePath: file, duration: 5, source: 'local' as const }; bot.queue.add(item); return item; };
+  await connect();
+  song('one');
+  song('two');
+  await bot.play(bot.queue.next()!);
+  await wait(200);
+  /** The connection ends; `timeout` = seconds without a word from the server before. */
+  const lost = (timeout = 0) => {
+    Object.assign(client, { lastMessageTime: Date.now() - timeout * 1000 });
+    if (timeout) client.emit('error', new Error('Connection timeout - no response'));
+    (client as any).cleanup();
+  };
+  return { bot, client, decoded, connect, lost };
+}
+
+type Playing = Awaited<ReturnType<typeof playingBot>>;
+
+test('bot: what a lost connection cut off goes on, a song where it was last heard', async () => {
+  // What happens to the bot, and what it plays after the reconnect
+  const cases: Record<string, [(b: Playing) => unknown, string, 'where it was' | 'from the start']> = {
+    kick: [({ lost }) => { lost(); lost(); }, 'one', 'where it was'], // the second one: an attempt that failed in between
+    timeout: [({ lost }) => lost(30), 'one', 'from the start'], // nobody heard the last 30 s
+    'timeout while the song is starting': [({ bot, lost }) => { void bot.play(bot.queue.current!); lost(30); }, 'one', 'from the start'],
+    'alone in the channel': [({ bot, lost }) => { (bot as any)._idlePaused = true; bot.pause(); lost(); }, 'one', 'where it was'],
+    'taken out of the queue while it plays': [({ bot, lost }) => { bot.queue.removeAt(0); lost(); }, 'one', 'where it was'],
+    'taken out while the bot is away': [({ bot, lost }) => { lost(); bot.queue.removeAt(0); }, 'two', 'from the start'],
+    'another one chosen while the bot is away': [({ bot, lost }) => { lost(); bot.queue.playNow(1); }, 'two', 'from the start'],
+  };
+  for (const [name, [happens, song, where]] of Object.entries(cases)) {
+    const rig = await playingBot();
+    await happens(rig);
+    await rig.connect();
+    assert.equal(await rig.bot.continueCutOff(), true, name);
+    const [file, at] = rig.decoded.at(-1)!;
+    assert.deepEqual([rig.bot.status, file], ['playing', song], name);
+    assert.ok(where === 'where it was' ? at >= 0.1 && at < 1 : at === 0, `${name}: ${at} s`);
+    rig.bot.ensureDisconnected();
+  }
+});
+
+test('bot: nothing goes on after a pause, a Stop, another song or a cleared queue', async () => {
+  const cases: Record<string, (b: Playing) => unknown> = {
+    pause: ({ bot, lost, connect }) => { bot.pause(); lost(); return connect(); },
+    'pause and timeout': ({ bot, lost, connect }) => { bot.pause(); lost(30); return connect(); },
+    stop: async ({ bot, lost, connect }) => { lost(); await bot.stop(); await connect(); },
+    other: async ({ bot, lost, connect }) => { lost(); await connect(); await bot.play(bot.queue.next()!); },
+    cleared: ({ bot, lost, connect }) => { lost(); bot.queue.clear(); return connect(); },
+  };
+  for (const [name, happens] of Object.entries(cases)) {
+    const rig = await playingBot();
+    await happens(rig);
+    assert.equal(await rig.bot.continueCutOff(), false, name);
+    rig.bot.ensureDisconnected();
+  }
+});
+
+test('bot: a live broadcast cut off goes on as a retry, so that the queue follows when it is over', async () => {
+  const { bot, connect, lost } = await playingBot();
+  const live = { id: 'l', title: 'l', filePath: '', source: 'live' as const, streamUrl: 'https://example.com/l' };
+  (bot as any)._nowPlaying = live;
+  lost();
+  await connect();
+  const streams: unknown[] = [];
+  bot.playStream = async (item, opts) => { streams.push([item, opts]); };
+  assert.equal(await bot.continueCutOff(), true);
+  assert.deepEqual(streams, [[live, { continuing: true, liveRetry: 1 }]]);
+  bot.ensureDisconnected();
+});
+
+test('manager: autoplay starts again after Stop, but not over a pause, a queue, a rejoin or something just started', async () => {
+  const db = {
+    musicBot: { findUnique: async () => ({ id: 1, serverConfigId: 1, autoplayMode: 'song', autoplaySongId: 7 }) },
+    song: { findFirst: async () => ({ id: 7, title: 'Auto', filePath: 'auto', source: 'local' }) },
+    musicBlockEntry: { findMany: async () => [] },
+  };
+  const manager: any = new VoiceBotManager(db as any, null as any, { tryGetClient: () => null } as any);
+  const { bot } = newBot();
+  manager.bots.set(1, bot);
+  let played = 0;
+  bot.play = async () => { played++; };
+  const connected = async (status = 'connected') => { Object.assign(bot, { _status: status }); await manager.runAutoplayOnConnect(1, bot); return played; };
+  assert.equal(await connected(), 1);
+  assert.equal(await connected(), 1, 'cut off while it was paused');
+  await manager.stopBot(1, { rejoin: true });
+  assert.equal(await connected(), 1, 'a flow lets the bot join another channel');
+  await manager.stopBot(1);
+  assert.equal(await connected(), 2, 'Stop and Start');
+  await manager.stopBot(1);
+  assert.equal(await connected('playing'), 2, 'somebody was faster');
+  bot.queue.add({ id: 'x', title: 'x', filePath: 'x', source: 'local' });
+  assert.equal(await connected(), 2, 'a request is waiting');
 });
 
 /** A manager with one bot whose start() is replaced; `starts` counts the calls. */

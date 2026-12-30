@@ -1977,7 +1977,7 @@ export class FlowRunner {
     const channelPassword = data.channelPassword ? await ctx.resolveTemplate(data.channelPassword) : undefined;
     if (!botId) throw new Error('Voice Join: botId is required');
     // Reconnect bot with the specified channel as default
-    await mgr.stopBot(botId);
+    await mgr.stopBot(botId, { rejoin: true });
     const bot = mgr.getBot(botId);
     if (bot) {
       // Update the default channel before restart

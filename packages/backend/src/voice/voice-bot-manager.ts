@@ -723,13 +723,16 @@ export class VoiceBotManager extends EventEmitter {
     const bot = this.bots.get(id);
     if (!bot) throw new AppError(404, `Music bot ${id} not found`);
     this.clearReconnect(id);
+    bot.dropAutoplaySong();
     await bot.restart();
   }
 
-  async stopBot(id: number): Promise<void> {
+  /** `rejoin`: it is started again at once, by a flow that goes on with it, so its autoplay song does not start over. */
+  async stopBot(id: number, { rejoin = false } = {}): Promise<void> {
     const bot = this.bots.get(id);
     if (!bot) throw new AppError(404, `Music bot ${id} not found`);
     this.clearReconnect(id);
+    if (!rejoin) bot.dropAutoplaySong();
     await bot.stop();
   }
 
@@ -852,10 +855,10 @@ export class VoiceBotManager extends EventEmitter {
     }
   }
 
-  /** Starts the bot's configured autoplay track/station right after it
-   * connects, as long as it came up idle - never overrides a queue that
-   * survived a reconnect on the same bot instance. */
+  /** Right after the bot connected: goes on with what the lost connection cut off, else starts the
+   * configured autoplay track/station - never over a queue that survived on the same bot instance. */
   private async runAutoplayOnConnect(botId: number, bot: VoiceBot): Promise<void> {
+    if (await bot.continueCutOff()) return;
     if (bot.queue.length > 0) return;
 
     const dbBot = await this.prisma.musicBot.findUnique({ where: { id: botId } });
@@ -875,7 +878,9 @@ export class VoiceBotManager extends EventEmitter {
         filePath: song.filePath,
         source: song.source as any,
         sourceUrl: song.sourceUrl ?? undefined,
+        autoplay: true,
       };
+      if (bot.status !== 'connected') return; // somebody started something during the lookups
       bot.queue.insertNext(queueItem);
       await bot.play(queueItem);
     } else if (dbBot.autoplayMode === 'radio' && dbBot.autoplayRadioStationId) {
@@ -890,6 +895,7 @@ export class VoiceBotManager extends EventEmitter {
         source: 'radio',
         streamUrl: station.url,
       };
+      if (bot.status !== 'connected') return;
       await bot.playStream(queueItem);
     }
   }

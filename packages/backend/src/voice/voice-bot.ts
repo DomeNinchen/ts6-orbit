@@ -238,6 +238,10 @@ export class VoiceBot extends EventEmitter {
   private _pausedStream: QueueItem | null = null;
   /** A schedule switched to this station while requests were still queued: it starts once the queue has run out. */
   private pendingStation: QueueItem | null = null;
+  /** What a lost connection cut off, where (seconds), and whether it was the queue's current track; until something else is played. */
+  private cutOff: { item: QueueItem; at: number; queued: boolean } | null = null;
+  /** pause() is in force; the status alone does not tell once an error has replaced it. */
+  private held = false;
 
   // Streaming state (radio)
   private _isStreaming: boolean = false;
@@ -334,7 +338,11 @@ export class VoiceBot extends EventEmitter {
       this.stopIdleWatch();
       this.occupancy.reset();
       this.stopIcyPolling();
+      // A person's pause stays one. After a timeout, nobody heard what was sent since the server's last sign of life.
+      const item = this.held && !this._idlePaused ? null : this._nowPlaying;
+      const cutOff = item ? { item, at: Math.max(0, this.songPosition - this.client.silentSeconds), queued: this.queue.current === item } : this.cutOff;
       this.stopPlayback();
+      this.cutOff = cutOff;
       if (this.descriptionTimer) {
         clearInterval(this.descriptionTimer);
         this.descriptionTimer = null;
@@ -882,7 +890,7 @@ export class VoiceBot extends EventEmitter {
     await this.start();
   }
 
-  async play(item: QueueItem): Promise<void> {
+  async play(item: QueueItem, startSec = 0): Promise<void> {
     if (this._status !== 'connected' && this._status !== 'playing' && this._status !== 'paused') {
       throw botNotConnected();
     }
@@ -907,13 +915,35 @@ export class VoiceBot extends EventEmitter {
       if (epoch !== this.loopEpoch) return; // ... or while the song was measured
       this.songFilter = filter;
       this.songDuration = duration;
-      await this.startSong(item.filePath, 0);
+      await this.startSong(item.filePath, startSec);
     } catch (err) {
       this._status = 'connected';
       this._nowPlaying = null;
       this.emit('statusChange', this._status);
       throw err;
     }
+  }
+
+  /** Goes on with what a lost connection cut off, a song where it was; false when there was nothing or nothing is left of it. */
+  async continueCutOff(): Promise<boolean> {
+    const cut = this.cutOff;
+    this.cutOff = null;
+    if (!cut) return false;
+    if (cut.queued && this.queue.current !== cut.item) {
+      // Taken out or another one chosen in the meantime
+      const next = this.queue.current ?? this.queue.next();
+      if (next) await this.playItem(next);
+      return !!next;
+    }
+    // As a retry, a broadcast that is not reachable (any more) is tried again and then makes way for the queue
+    if (cut.item.streamUrl) await this.playStream(cut.item, { continuing: true, liveRetry: cut.item.source === 'live' ? 1 : undefined });
+    else await this.play(cut.item, cut.at);
+    return true;
+  }
+
+  /** Stopped on purpose: the bot's own autoplay song is over and must not look like a queue that waits. */
+  dropAutoplaySong(): void {
+    if (this.queue.current?.autoplay) this.queue.removeAt(0);
   }
 
   /** Plays a queue entry the way its kind needs: radio and live entries stream, everything else is a file. */
@@ -1123,6 +1153,7 @@ export class VoiceBot extends EventEmitter {
       this.stopDecoder();
     }
     this.client.sendVoiceStop();
+    this.held = true;
     this._status = 'paused';
     this.emit('statusChange', this._status);
   }
@@ -1138,6 +1169,7 @@ export class VoiceBot extends EventEmitter {
     }
     const item = this._nowPlaying;
     if (!item) return;
+    this.held = false;
     this._status = 'playing';
     this.emit('statusChange', this._status);
     this.startSong(item.filePath, this.songPosition).catch((err) => this.emit('error', err));
@@ -1445,6 +1477,8 @@ export class VoiceBot extends EventEmitter {
     this.songFilter = null;
     // Whatever was paused is over now (a new track, Stop, a disconnect): there is nothing left to resume
     this._pausedStream = null;
+    this.cutOff = null;
+    this.held = false;
     this._idlePaused = false;
     this.stopDecoder();
     this._isStreaming = false;
