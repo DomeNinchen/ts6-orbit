@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, Rocket, Trash2 } from 'lucide-react';
+import { Loader2, Rocket } from 'lucide-react';
 import type { MusicBotSummary } from '@ts6/common';
 import { musicBotsApi } from '@/api/music.api';
 import type { LibraryTemplate } from '@/api/bots.api';
@@ -14,24 +14,19 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { LoadError } from '@/components/shared/LoadingSpinner';
-import { LibraryEntryInfo } from './FlowLibrary';
+import { LibraryList } from '@/components/templates/LibraryList';
 import { errorReason } from '@/lib/ts-errors';
 
 // Music bot templates (#556): a bot's settings, avatar and autoplay station saved for the whole instance and
 // deployed like a copy onto another server (new identity, no passwords, default channel or playlists).
-
-function useTemplates(enabled = true) {
-  return useQuery({ queryKey: ['music-bot-templates'], queryFn: musicBotsApi.templates, enabled });
-}
 
 /** Save a bot as a template: new, or in place of an entry of one's own (next minor version). */
 export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const me = useAuthStore((s) => s.user);
-  const { data: entries, error } = useTemplates();
+  const { data: entries, error } = useQuery({ queryKey: ['music-bot-templates'], queryFn: musicBotsApi.templates });
   const own = (entries ?? []).filter((e) => me?.role === 'admin' || e.createdById === me?.id);
   const [name, setName] = useState(bot.name);
   const [description, setDescription] = useState('');
@@ -85,14 +80,25 @@ export function SaveMusicTemplateDialog({ bot, onClose }: { bot: MusicBotSummary
   );
 }
 
+/** The saved bots, in the dialog below and on the page Templates. */
+export function MusicTemplateList({ onDeploy }: { onDeploy?: (e: LibraryTemplate) => void }) {
+  const { t } = useTranslation();
+  return (
+    <LibraryList queryKey={['music-bot-templates']} list={musicBotsApi.templates} remove={musicBotsApi.deleteTemplate} empty={t('pages.musicBots.templates.empty')}
+      confirmDelete={(name) => t('pages.musicBots.templates.confirmDelete', { name })}
+      actions={onDeploy && ((e) => (
+        <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onDeploy(e)}>
+          <Rocket className="h-3.5 w-3.5 mr-1" /> {t('components.flowLibrary.deploy')}
+        </Button>
+      ))} />
+  );
+}
+
 /** The library: deploy onto a connection and voice port the user may use, delete one's own (admin: any). */
 export function MusicTemplatesDialog({ servers, serversError, onClose }: { servers: any[]; serversError: Error | null; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const me = useAuthStore((s) => s.user);
-  const { data: entries, isLoading, error } = useTemplates();
   const [deploying, setDeploying] = useState<LibraryTemplate | null>(null);
-  const [toDelete, setToDelete] = useState<LibraryTemplate | null>(null);
   const target = useNewBotTarget();
   const [form, setForm] = useState({ name: '', serverConfigId: '', voicePort: 9987 });
 
@@ -104,11 +110,6 @@ export function MusicTemplatesDialog({ servers, serversError, onClose }: { serve
       setDeploying(null);
     },
     onError: (err) => toast.error(t('pages.musicBots.templates.deployFailed'), { description: errorReason(err, t) }),
-  });
-  const remove = useMutation({
-    mutationFn: (e: LibraryTemplate) => musicBotsApi.deleteTemplate(e.id),
-    onSuccess: () => { toast.success(t('components.flowLibrary.deleted')); setToDelete(null); qc.invalidateQueries({ queryKey: ['music-bot-templates'] }); },
-    onError: (err) => toast.error(t('components.flowLibrary.deleteFailed'), { description: errorReason(err, t) }),
   });
   const startDeploy = (e: LibraryTemplate) => {
     setForm({ name: e.name, ...target.start });
@@ -145,28 +146,7 @@ export function MusicTemplatesDialog({ servers, serversError, onClose }: { serve
             {deploy.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.musicBots.botsTab.duplicate.working')}</p>}
           </div>
         ) : (
-          <div className="space-y-2">
-            {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
-            {error && !entries && <LoadError error={error} />}
-            {entries?.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.musicBots.templates.empty')}</p>}
-            <ul className="space-y-2">
-              {entries?.map((e) => (
-                <li key={e.id} className="rounded-lg border border-border bg-card/50 p-3 flex flex-wrap items-start gap-2">
-                  <LibraryEntryInfo entry={e} />
-                  <div className="flex items-center gap-1">
-                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => startDeploy(e)}>
-                      <Rocket className="h-3.5 w-3.5 mr-1" /> {t('components.flowLibrary.deploy')}
-                    </Button>
-                    {(me?.role === 'admin' || e.createdById === me?.id) && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" title={t('common.delete')} aria-label={t('common.delete')} onClick={() => setToDelete(e)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <MusicTemplateList onDeploy={startDeploy} />
         )}
         <DialogFooter>
           {deploying ? <>
@@ -177,9 +157,6 @@ export function MusicTemplatesDialog({ servers, serversError, onClose }: { serve
             </Button>
           </> : <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>}
         </DialogFooter>
-        <ConfirmDialog open={toDelete !== null} onOpenChange={(o) => { if (!o) setToDelete(null); }} destructive loading={remove.isPending}
-          title={t('components.flowLibrary.deleteTitle')} description={t('pages.musicBots.templates.confirmDelete', { name: toDelete?.name ?? '' })}
-          confirmLabel={t('common.delete')} onConfirm={() => toDelete && remove.mutate(toDelete)} />
       </DialogContent>
     </Dialog>
   );

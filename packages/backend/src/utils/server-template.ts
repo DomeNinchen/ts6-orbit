@@ -168,6 +168,30 @@ export async function exportServerTemplate(
   };
 }
 
+/**
+ * One group, or one channel with everything below it, as a file of its own for the template library (#714).
+ * Null when the snapshot does not have it. No channel is the default one: that is up to the server it comes to.
+ */
+export async function objectTemplate(snap: ParsedSnapshot, kind: SnapshotObjectKind, id: number): Promise<ServerTemplateFile | null> {
+  const part: ParsedSnapshot = { ...snap, serverGroups: new Map(), channelGroups: new Map(), channels: new Map() };
+  if (kind !== 'channel') {
+    const group = snap[LIST[kind]].get(id);
+    if (!group) return null;
+    part[LIST[kind]].set(id, group);
+    return (await exportServerTemplate(part, group.name, false, [])).template;
+  }
+  const root = snap.channels.get(id);
+  if (!root) return null;
+  const below = new Map<number, SnapshotChannel[]>();
+  for (const c of snap.channels.values()) below.set(c.pid, [...below.get(c.pid) ?? [], c]);
+  const take = (c: SnapshotChannel, pid: number) => {
+    part.channels.set(c.id, { ...c, pid, fields: { ...c.fields, channel_flag_default: '0' } });
+    for (const sub of below.get(c.id) ?? []) take(sub, c.id);
+  };
+  take(root, 0);
+  return (await exportServerTemplate(part, root.fields.channel_name, false, [])).template;
+}
+
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = (v: unknown): v is number => Number.isInteger(v) && Math.abs(v as number) <= 0xffffffff;
 /** More than any real server has; keeps a made-up file from running for hours. */

@@ -79,6 +79,7 @@ const Instance = lazy(() => import('@/pages/Instance'));
 const Miscellaneous = lazy(() => import('@/pages/Miscellaneous'));
 const SnapshotCompare = lazy(() => import('@/pages/SnapshotCompare'));
 const ServerMigration = lazy(() => import('@/pages/ServerMigration'));
+const Templates = lazy(() => import('@/pages/Templates'));
 const ServerTemplates = lazy(() => import('@/pages/ServerTemplates'));
 const AdvancedServerSettings = lazy(() => import('@/pages/AdvancedServerSettings'));
 const BotList = lazy(() => import('@/pages/BotList'));
@@ -140,6 +141,8 @@ export function App() {
               <Route path="/miscellaneous" element={<AdminRoute><WebQueryRoute><Miscellaneous /></WebQueryRoute></AdminRoute>} />
               <Route path="/snapshot-compare" element={<AdminRoute><WebQueryRoute><SnapshotCompare /></WebQueryRoute></AdminRoute>} />
               <Route path="/server-migration" element={<AdminRoute><WebQueryRoute><ServerMigration /></WebQueryRoute></AdminRoute>} />
+              {/* Sends away whoever may see none of its tabs. */}
+              <Route path="/templates" element={<Templates />} />
               <Route path="/server-templates" element={<AdminRoute><WebQueryRoute><ServerTemplates /></WebQueryRoute></AdminRoute>} />
               <Route path="/advanced-settings" element={<PermissionRoute permission="vserver.edit"><WebQueryRoute><AdvancedServerSettings /></WebQueryRoute></PermissionRoute>} />
               <Route path="/music-requests" element={<AdminRoute><MusicRequests /></AdminRoute>} />

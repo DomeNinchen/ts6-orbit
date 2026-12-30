@@ -46,6 +46,7 @@ import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Vol
 import { toast } from 'sonner';
 import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
+import { SaveToLibrary } from '@/components/templates/SaveToLibrary';
 
 /** The bulk edit dialog starts with nothing ticked, whatever the last one was used for. */
 const BULK_EDIT_START = {
@@ -467,7 +468,8 @@ export default function Channels() {
 
   // A selected sub-channel goes with its selected parent (channeldelete force=1), so only the
   // topmost selected channels are deleted; deleting the child as well would fail as "invalid ID".
-  const bulkDeleteTargets = () => {
+  // The template library saves a channel with everything below it, so there too only the topmost count.
+  const topmostSelected = () => {
     const list: any[] = Array.isArray(channelData) ? channelData : [];
     const parentOf = new Map(list.map((ch) => [Number(ch.cid), Number(ch.pid)]));
     const covered = (cid: number) => {
@@ -481,7 +483,7 @@ export default function Channels() {
 
   const runBulkDelete = async (skipBackup: boolean) => {
     setBulkDeleting(true);
-    const targets = bulkDeleteTargets();
+    const targets = topmostSelected();
     const results = await Promise.allSettled(targets.map((ch) => deleteChannel.mutateAsync({ cid: ch.id, skipBackup })));
     setBulkDeleting(false);
     setShowBulkDelete(false);
@@ -581,6 +583,7 @@ export default function Channels() {
           <Button size="sm" variant="outline" onClick={handleEditSelected}>
             <ListChecks className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.editSelected')}
           </Button>
+          <SaveToLibrary kind="channel" targets={topmostSelected} onSaved={() => setSelected(new Set())} />
           {canDelete && (
             <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setShowBulkDelete(true)}>
               <Trash2 className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.deleteSelected')}
@@ -806,7 +809,7 @@ export default function Channels() {
         open={showBulkDelete}
         onOpenChange={(open) => { setShowBulkDelete(open); deleteBackup.reset(); }}
         title={t('pages.channels.deleteSelected')}
-        description={t('pages.channels.bulkDeleteDescription', { count: showBulkDelete ? bulkDeleteTargets().length : 0 })}
+        description={t('pages.channels.bulkDeleteDescription', { count: showBulkDelete ? topmostSelected().length : 0 })}
         confirmLabel={t('common.delete')}
         destructive
         onConfirm={() => void deleteBackup.guard((skip) => void runBulkDelete(skip))}
@@ -815,7 +818,7 @@ export default function Channels() {
       >
         {showBulkDelete && (
           <ul className="max-h-40 overflow-y-auto rounded-md border border-border px-3 py-2 text-sm">
-            {bulkDeleteTargets().map((ch) => <li key={ch.id} className="truncate">{ch.name} <span className="font-mono-data text-[10px] text-muted-foreground">#{ch.id}</span></li>)}
+            {topmostSelected().map((ch) => <li key={ch.id} className="truncate">{ch.name} <span className="font-mono-data text-[10px] text-muted-foreground">#{ch.id}</span></li>)}
           </ul>
         )}
         <BackupStep step={deleteBackup} disabled={bulkDeleting} />

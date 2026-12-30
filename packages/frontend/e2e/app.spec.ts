@@ -116,6 +116,51 @@ test('what is ticked on one server is not ticked on the next', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Delete Selected' })).toHaveCount(0);
 });
 
+test('groups and channels are saved to the templates, can be looked at there and deleted', async ({ page }) => {
+  const { sgid } = (await alpha.ts.execute(SID, 'servergroupadd', { name: 'Alpha judges' }))[0];
+  await alpha.ts.execute(SID, 'servergroupaddperm', { sgid, permsid: 'i_client_talk_power', permvalue: 43, permnegated: 0, permskip: 1 });
+  await alpha.ts.execute(SID, 'channelcreate', { channel_name: 'Alpha balcony', channel_topic: 'Upstairs', channel_password: 'x', cpid: await cidOf('Alpha terrace'), channel_flag_permanent: 1 });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save to templates' }).click();
+    const dialog = page.getByTestId('save-to-library');
+    await expect(dialog.getByLabel('Description')).toHaveValue('From Alpha / Alpha server');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  };
+
+  await page.goto('/server-groups');
+  for (const name of ['Alpha judges', 'Admin Server Query']) await page.locator('[data-search-target^=sgroup-]', { hasText: name }).getByRole('checkbox').click();
+  await save();
+  const result = page.getByTestId('bulk-result');
+  await expect(result, 'the one that TeamSpeak keeps out of its snapshot is named').toContainText('Admin Server Query');
+  await expect(result).toContainText('groups of query logins');
+  await result.getByRole('button', { name: 'Close' }).first().click();
+  await page.goto('/channels');
+  // The subchannel goes with the one above it: one entry, not two.
+  for (const name of ['Alpha terrace', 'Alpha balcony']) await page.locator('[data-search-target^=channel-]', { hasText: name }).last().getByRole('checkbox').first().click();
+  await save();
+  await expect(page.getByText('Saved to the templates')).toBeVisible();
+
+  await page.goto('/templates');
+  const entries = page.getByTestId('library-entry');
+  await expect(entries).toHaveCount(1);
+  await entries.getByRole('button', { name: 'View' }).click();
+  await expect(page.getByTestId('object-view')).toContainText('43 (skip)');
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Channels' }).click();
+  await expect(entries).toHaveCount(1);
+  await entries.getByRole('button', { name: 'View' }).click();
+  const balcony = page.getByTestId('object-view').locator('details', { hasText: 'Alpha balcony' }).first();
+  await expect(balcony).toContainText('had a password');
+  await balcony.locator('summary').first().click();
+  await expect(balcony.getByText('Upstairs')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await entries.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
+  await expect(entries).toHaveCount(0);
+});
+
 test('a saved setting is on the TeamSpeak server, and only on the chosen one', async ({ page }) => {
   await signIn(page);
   await expect(page).toHaveURL(/\/dashboard$/);

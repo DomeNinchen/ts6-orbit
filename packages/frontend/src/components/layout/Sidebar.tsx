@@ -5,12 +5,13 @@ import {
   LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
   Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
-  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel, Activity, LifeBuoy,
+  BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award, Gavel, Activity, LifeBuoy, LibraryBig,
 } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Dialog, DialogDrawerContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { canShowAllServers } from '@/lib/server-scope';
+import { visibleTemplateTabs } from '@/lib/template-tabs';
 import { useUiStore } from '@/stores/ui.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { useServerStore } from '@/stores/server.store';
@@ -107,6 +108,8 @@ function getNavSections(t: TFunction) {
         { to: '/files', icon: FolderOpen, label: t('nav.items.files'), visible: may('files.manage'), ...needsWebQuery },
         { to: '/icons', icon: ImageIcon, label: t('nav.items.icons'), ...needsWebQuery },
         { to: '/messages', icon: Mail, label: t('nav.items.messages'), visible: may('messages.manage'), ...needsWebQuery },
+        // The library of the whole instance, not the selected server's.
+        { to: '/templates', icon: LibraryBig, label: t('nav.items.templates'), visible: (ctx: NavContext) => visibleTemplateTabs(ctx.can).length > 0 },
       ],
     },
     {
