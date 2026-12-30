@@ -125,4 +125,12 @@ test('a sidecar refusal keeps its reason but no IP address', () => {
   assert.equal(sidecarRefusalReason(new Error('Sidecar /peer/answer: 500 peer 7 not found\n')), 'peer 7 not found');
   const masked = sidecarRefusalReason(new Error('Sidecar /peer/ice: 500 bad candidate 203.0.113.7 2001:db8::1 port 50000'));
   assert.equal(masked, 'bad candidate x.x.x.x x.x.x.x port 50000');
+  const cases = { 'fe80::1': 'x.x.x.x', 'a:b': 'a:b', '::': 'x.x.x.x', 'xaa:bb:cc': 'xx.x.x.x', 'ABC:DEF:1.2.3.4': 'x.x.x.xx.x.x.x', 'host:80': 'host:80', 'g::h': 'gx.x.x.xh', 'aa:aa aa:aa:aa': 'aa:aa x.x.x.x', 'candidate:1 1 udp': 'candidate:1 1 udp' };
+  for (const [text, expected] of Object.entries(cases)) assert.equal(sidecarRefusalReason(text), expected, text);
+});
+
+test('sidecarRefusalReason: a long word of hex digits is no work', () => {
+  const t0 = performance.now();
+  for (const word of ['a'.repeat(200_000), `${'a'.repeat(200_000)}:`]) assert.equal(sidecarRefusalReason(word), word);
+  assert.ok(performance.now() - t0 < 1000);
 });

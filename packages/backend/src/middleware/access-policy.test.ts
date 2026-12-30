@@ -94,3 +94,11 @@ test('moderator may kick but not touch group membership; server-admin may both',
   assert.equal(run(open, 'server-admin', 'POST', '/6/members'), 'next');
   assert.equal(run(open, 'viewer', 'POST', '/5/kick'), 403);
 });
+
+test('slashes at the end make no difference, and many of them no work', () => {
+  const open: OpenRoute[] = [{ method: 'GET', path: '/a', permission: 'server.view' }];
+  const t0 = performance.now();
+  const cases: Record<string, 'next' | number> = { '/a': 'next', '/a/': 'next', '/a//': 'next', '//a': 403, '/a/b': 403, '/': 403, [`/a${'/'.repeat(200_000)}`]: 'next', [`/a${'/'.repeat(200_000)}x`]: 403 };
+  for (const [path, result] of Object.entries(cases)) assert.equal(run(open, 'viewer', 'GET', path), result, path.slice(0, 20));
+  assert.ok(performance.now() - t0 < 1000);
+});

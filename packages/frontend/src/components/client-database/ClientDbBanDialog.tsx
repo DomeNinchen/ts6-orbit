@@ -42,7 +42,7 @@ export function ClientDbBanDialog({ profiles, onClose, onDone }: ClientDbBanDial
   // Several profiles: the first press shows what would happen (R9), the second bans.
   const preview = useBulkPreview();
   const needsPreview = profiles.length > 1 && !preview.outcomes;
-  const nameOf = (o: BulkOutcome) => o.name.replace(/^#\d+ /, `${profiles.find((p) => p.cldbid === o.id)?.nickname || `#${o.id}`} `);
+  const nameOf = (o: BulkOutcome) => o.name.replace(/^#\d+ /, () => `${profiles.find((p) => p.cldbid === o.id)?.nickname || `#${o.id}`} `);
 
   const submit = () => {
     const request = { cldbids: profiles.map((p) => p.cldbid), targets: chosen, time: Number(duration), reason: reason.trim() || undefined };

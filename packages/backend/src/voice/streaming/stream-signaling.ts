@@ -43,7 +43,7 @@ export function sidecarRefusalReason(err: unknown): string {
   return message
     .replace(/^Sidecar \S+: \d+ /, '')
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, MASKED_IP)
-    .replace(/[0-9a-f]*:[0-9a-f]*:[0-9a-f:.]*/gi, MASKED_IP)
+    .replace(/(?<![0-9a-f])[0-9a-f]*:[0-9a-f]*:[0-9a-f:.]*/gi, MASKED_IP)
     .trim();
 }
 

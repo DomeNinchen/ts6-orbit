@@ -317,7 +317,8 @@ export function supportStats(cases: SupportCaseEntry[], days: number, dayKey: (m
 
 /** The room name with {client} and {supporter} filled in, cut to TeamSpeak's channel name limit. */
 export function supportRoomName(template: string, client: string, supporter: string): string {
-  const name = template.replace(/\{client\}/g, client).replace(/\{supporter\}/g, supporter);
+  // In one go and by a function: a nickname may contain "{supporter}" or "$&"
+  const name = template.replace(/\{(client|supporter)\}/g, (_all, who: string) => (who === 'client' ? client : supporter));
   return [...name].slice(0, SUPPORT_ROOM_NAME_MAX).join('');
 }
 
