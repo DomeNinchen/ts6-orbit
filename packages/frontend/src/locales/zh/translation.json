@@ -1,5 +1,6 @@
 {
   "common": {
+    "tooLongBytes": "",
     "live": "实时",
     "save": "保存",
     "saving": "保存中...",
@@ -83,7 +84,8 @@
       "musicOperator": "音乐操作员",
       "custom": "自定义角色",
       "portal": "自助门户"
-    }
+    },
+    "retry": ""
   },
   "nav": {
     "collapse": "折叠",
@@ -138,13 +140,16 @@
       "connectionJournal": "连接日志",
       "changeLog": "变更日志",
       "backups": "备份",
+      "systemState": "",
       "files": "文件",
       "icons": "图标",
       "complaints": "投诉",
       "support": "支持队列",
+      "moderation": "",
       "raidProtection": "袭击防护",
       "portal": "自助门户",
       "messages": "消息",
+      "templates": "",
       "serverLogs": "服务器日志",
       "queryConsole": "查询控制台",
       "instance": "实例",
@@ -154,8 +159,10 @@
       "botFlows": "机器人流程",
       "musicBots": "音乐机器人",
       "rankSystem": "等级系统",
-      "flowApprovals": "审批"
-    }
+      "flowApprovals": "审批",
+      "tickets": ""
+    },
+    "openTickets_other": ""
   },
   "layout": {},
   "portal": {
@@ -176,11 +183,31 @@
       "rank": {
         "name": "等级",
         "description": "用户可以查看自己的活跃时长、当前等级以及距离下一级还差多少；可选显示前 10 名。"
+      },
+      "favorites": {
+        "name": "",
+        "description": ""
+      },
+      "channel": {
+        "name": "",
+        "description": ""
+      },
+      "tickets": {
+        "name": "",
+        "description": ""
+      },
+      "reports": {
+        "name": "",
+        "description": ""
+      },
+      "warnings": {
+        "name": "",
+        "description": ""
       }
     },
     "privacy": {
       "title": "隐私",
-      "text": "登录时，服务器会通过 TeamSpeak 私信把验证码发给你。本门户的运营者会保存你的唯一 ID、昵称、你在 TeamSpeak 服务器上的数据库 ID，以及你关联和最近一次登录的时间。浏览器会保留登录状态（直到你退出）和语言设置；不设置任何 Cookie。"
+      "text": ""
     },
     "footer": {
       "label": "运营者信息",
@@ -253,6 +280,123 @@
       "leaderboard": "前 10 名",
       "leaderboardEmpty": "还没有人累计时长。",
       "you": "你"
+    },
+    "favorites": {
+      "intro": "",
+      "none": "",
+      "bot": "",
+      "nowPlaying": "",
+      "idle": "",
+      "noBots": "",
+      "mayNotPlay": "",
+      "play": "",
+      "delete": "",
+      "deleteTitle": "",
+      "deleteText": "",
+      "playing": "",
+      "queued": "",
+      "deleted": "",
+      "errors": {
+        "gone": "",
+        "botGone": ""
+      }
+    },
+    "channel": {
+      "introNone": "",
+      "introOwn": "",
+      "parent": "",
+      "autoDeleteAt": "",
+      "name": "",
+      "topic": "",
+      "password": "",
+      "newPassword": "",
+      "hasPassword": "",
+      "noPassword": "",
+      "removePassword": "",
+      "nameInvalid": "",
+      "topicInvalid": "",
+      "passwordInvalid": "",
+      "create": "",
+      "created": "",
+      "saved": "",
+      "delete": "",
+      "deleted": "",
+      "deleteTitle": "",
+      "deleteText": "",
+      "errors": {
+        "exists": "",
+        "gone": "",
+        "occupied": "",
+        "nameTaken": "",
+        "invalid": "",
+        "notSetUp": "",
+        "power": "",
+        "refused": ""
+      },
+      "autoDelete_other": "",
+      "people_other": "",
+      "deletePeople_other": ""
+    },
+    "tickets": {
+      "intro": "",
+      "messages": "",
+      "all": "",
+      "new": "",
+      "subject": "",
+      "text": "",
+      "send": "",
+      "sent": "",
+      "write": "",
+      "reopen": "",
+      "close": "",
+      "closedHint": "",
+      "byYou": "",
+      "byTeam": "",
+      "lastChange": "",
+      "status": {
+        "open": "",
+        "answered": "",
+        "closed": ""
+      },
+      "errors": {
+        "gone": "",
+        "invalid": "",
+        "limit": "",
+        "tooFast": ""
+      }
+    },
+    "reports": {
+      "intro": "",
+      "person": "",
+      "choose": "",
+      "byUid": "",
+      "uid": "",
+      "uidHint": "",
+      "text": "",
+      "send": "",
+      "sent": "",
+      "left": "",
+      "own": "",
+      "received": "",
+      "done": "",
+      "errors": {
+        "invalid": "",
+        "noClient": "",
+        "known": "",
+        "limit": "",
+        "self": ""
+      }
+    },
+    "warnings": {
+      "none": "",
+      "given": "",
+      "activeAt": "",
+      "expiredAt": "",
+      "liftedAt": "",
+      "permanent": "",
+      "active": "",
+      "expired": "",
+      "lifted": ""
     }
   },
   "pages": {
@@ -320,6 +464,30 @@
       "rank": {
         "leaderboard": "显示前 10 名",
         "leaderboardHint": "所有能打开此功能的人都会看到时长最多的 10 个客户端的昵称、小时数和名次。请在你的隐私政策中说明。"
+      },
+      "channel": {
+        "parent": "",
+        "parentHint": "",
+        "group": "",
+        "groupHint": "",
+        "choose": "",
+        "required": "",
+        "gone": "",
+        "notPermanent": "",
+        "days": "",
+        "daysHint": ""
+      },
+      "tickets": {
+        "where": "",
+        "days": "",
+        "daysHint": "",
+        "daysInvalid": ""
+      },
+      "reports": {
+        "hint": ""
+      },
+      "warnings": {
+        "hint": ""
       }
     },
     "noServerSelected": "未选择服务器",
@@ -487,7 +655,7 @@
       },
       "retention": {
         "title": "执行记录：保留与上限",
-        "maxRuntimeHint": "0 到 {{max}}；0 = 无限制。从开始时计算，跨重启也计入。运行更久的执行会在下一个节点前或延迟结束时以失败告终；已在进行中的网页查询命令或 HTTP 调用仍会完成。",
+        "maxRuntimeHint": "",
         "maxRuntimeLabel": "单次执行的最长运行时间（分钟）",
         "description": "每个机器人流程的执行历史（运行及其日志行）保留多久。对整个实例生效；更早的内容每小时清理。",
         "retentionLabel": "保留时长（天）",
@@ -881,6 +1049,63 @@
       },
       "resultCount_other": "{{count}} 条"
     },
+    "system": {
+      "title": "",
+      "subtitle": "",
+      "database": "",
+      "size": "",
+      "freeSpace": "",
+      "flowEngine": "",
+      "activeFlows": "",
+      "dropped24h": "",
+      "droppedHint": "",
+      "sidecar": "",
+      "sidecarHint": {
+        "off": "",
+        "disabled": ""
+      },
+      "process": "",
+      "processHint": "",
+      "memory": "",
+      "cpu": "",
+      "uptime": "",
+      "version": "",
+      "shared": "",
+      "sharedHint": "",
+      "perServer": "",
+      "teamSpeak": "",
+      "bots": {
+        "connected": "",
+        "reconnecting": "",
+        "disconnected": ""
+      },
+      "withoutServer": "",
+      "withoutServerHint": "",
+      "voicePort": "",
+      "musicBot": "",
+      "ssh": "",
+      "sshHint": "",
+      "sshConnected": "",
+      "virtualServer": "",
+      "forFlows": "",
+      "forJournal": "",
+      "commandListeners": "",
+      "unknown": "",
+      "measuring": "",
+      "state": {
+        "reachable": "",
+        "unreachable": "",
+        "running": "",
+        "stopped": "",
+        "off": "",
+        "disabled": "",
+        "connected": "",
+        "reconnecting": "",
+        "refused": "",
+        "noLogin": "",
+        "unused": ""
+      }
+    },
     "backups": {
       "title": "备份",
       "subtitle": "管理器数据库的备份：用户、服务器连接、流程、音乐机器人、设置和日志。仅管理员可见，因为备份包含密码哈希和加密的 TeamSpeak 凭据。音乐文件本身不包含在内。",
@@ -959,7 +1184,7 @@
       },
       "bulk": {
         "title": "删除前先备份",
-        "description": "在有人删除服务器分组、频道分组、频道或大量客户端档案之前，管理器会先备份：数据库加上该虚拟服务器的快照，即使上方已关闭快照功能。除计划备份外保留最新 10 个。快照不会恢复封禁、图标、踢出或移动，因此这些操作没有备份步骤。",
+        "description": "",
         "thresholdLabel": "一次从这么多档案备份",
         "thresholdHint": "{{min}} 到 {{max}}。低于该值时对话框会显示上次备份和“立即备份”。",
         "saved": "阈值已保存"
@@ -1620,7 +1845,7 @@
       "deleteDialogDescription": "从此 TeamSpeak 实例永久删除“{{name}}”（SID {{sid}}）。此操作无法撤销。",
       "deleteWhatGoes": "此服务器的一切都会一并删除：频道及其文件、服务器和频道分组、权限、客户端数据库、封禁、图标和令牌。",
       "deleteSnapshotNote": "备份中的快照只能恢复其中一部分：分组、频道和客户端档案，但不含封禁、图标或频道文件。要使用它，请新建一个虚拟服务器，并在那里部署该快照（杂项页面）。",
-      "deleteManagerData": "管理器为这台服务器保存的设置也会一并删除：用户对它的访问权、受保护分组、袭击防护，以及临时分组的提醒；它的支持队列和流程会被关闭。变更日志、统计、连接日志、袭击事件和支持请求会保留到各自的保留时长结束。",
+      "deleteManagerData": "",
       "deleteLastWarning": "这是此实例上的最后一个虚拟服务器。在创建新的之前，无人能连接。",
       "deleteFirstWarning": "这是实例的第一个服务器（SID 1），通常是客户端通过默认端口访问的那个。",
       "deleteTypeName": "输入服务器名称以确认：{{name}}",
@@ -1637,13 +1862,370 @@
       "cleanupProtected": "已移除的受保护分组：{{count}}",
       "cleanupTempGroups": "已结束的临时分组成员关系：{{count}}",
       "cleanupQueues": "已关闭的支持队列：{{count}}",
+      "cleanupTickets": "",
       "cleanupRaid": "已移除袭击防护设置",
       "cleanupFlows": "已关闭的流程：{{names}}",
       "cleanupNothing": "管理器没有为这台服务器保存过任何设置。",
       "cleanupWidgets": "以下嵌入组件仍指向已删除的服务器，在你编辑或删除它们之前会一直显示错误：{{names}}",
-      "cleanupHistory": "历史记录（变更日志、统计、连接日志、袭击事件、支持请求）会保留到各自的保留时长结束。",
+      "cleanupHistory": "",
       "cleanupFailed": "服务器已删除，但清理管理器为其保存的数据时失败：{{reason}}",
       "cleanupRanks": "等级系统已关闭（已计入的时长保留）"
+    },
+    "templates": {
+      "description": "",
+      "view": "",
+      "confirmDelete": "",
+      "empty": {
+        "serverGroup": "",
+        "channelGroup": "",
+        "channel": ""
+      },
+      "packages": {
+        "title": "",
+        "one": "",
+        "hint": "",
+        "empty": "",
+        "new": "",
+        "open": "",
+        "confirmDelete": "",
+        "saved": "",
+        "saveFailed": "",
+        "reloaded": "",
+        "start": {
+          "label": "",
+          "hint": "",
+          "empty": "",
+          "server": "",
+          "file": "",
+          "noServer": "",
+          "read": "",
+          "reading": ""
+        },
+        "editor": {
+          "hint": "",
+          "empty": "",
+          "sort": "",
+          "channels": "",
+          "up": "",
+          "down": "",
+          "in": "",
+          "out": "",
+          "remove": "",
+          "sameName": "",
+          "sameGroup": "",
+          "noName": "",
+          "longName": "",
+          "rename": "",
+          "count": "",
+          "countOf": "",
+          "names": "",
+          "times": ""
+        },
+        "leave": {
+          "title": "",
+          "description": "",
+          "confirm": ""
+        },
+        "add": {
+          "button": "",
+          "hint": "",
+          "done": "",
+          "replaced": "",
+          "skipped": ""
+        }
+      },
+      "deploy": {
+        "title": "",
+        "source": {
+          "title": "",
+          "label": "",
+          "pick": "",
+          "free": "",
+          "empty": "",
+          "twice": "",
+          "newBot": "",
+          "newBotRow": "",
+          "newBotHint": "",
+          "show": ""
+        },
+        "contents": {
+          "title": "",
+          "hint": "",
+          "changed": "",
+          "empty": ""
+        },
+        "saveAs": {
+          "button": "",
+          "hint": ""
+        },
+        "targets": {
+          "title": "",
+          "hint": ""
+        },
+        "mode": {
+          "title": "",
+          "full": "",
+          "fullHint": "",
+          "add": "",
+          "addHint": "",
+          "always": ""
+        },
+        "check": {
+          "title": "",
+          "names": "",
+          "outdated": "",
+          "nothing": "",
+          "notDeployed": "",
+          "over": ""
+        },
+        "status": {
+          "waiting": "",
+          "running": "",
+          "done": "",
+          "partly": "",
+          "failed": ""
+        },
+        "progress": "",
+        "run": {
+          "title": "",
+          "running": "",
+          "confirm": "",
+          "nothing": "",
+          "hint": "",
+          "full": "",
+          "add": "",
+          "leftOut": "",
+          "withoutBackup": "",
+          "over": "",
+          "button_other": "",
+          "confirmTitle_other": ""
+        },
+        "clear": {
+          "title": "",
+          "hint": "",
+          "aborted": "",
+          "cleared": "",
+          "would": "",
+          "confirm": "",
+          "run": "",
+          "full": "",
+          "keepOpen": "",
+          "changed": "",
+          "emptied": "",
+          "unknown": ""
+        }
+      },
+      "cleanup": {
+        "title": "",
+        "where": {
+          "title": "",
+          "hint": "",
+          "label": "",
+          "pick": ""
+        },
+        "what": {
+          "title": "",
+          "all": "",
+          "channels": "",
+          "serverGroups": "",
+          "channelGroups": "",
+          "permissions": "",
+          "musicBots": "",
+          "hint": ""
+        },
+        "list": {
+          "button": "",
+          "loading": "",
+          "outdated": "",
+          "title": "",
+          "nothing": "",
+          "planned": {
+            "delete": {
+              "channel_other": "",
+              "serverGroup_other": "",
+              "channelGroup_other": "",
+              "musicBot_other": ""
+            },
+            "clear": {
+              "channel_other": "",
+              "serverGroup_other": "",
+              "channelGroup_other": ""
+            }
+          },
+          "done": {
+            "delete": {
+              "channel_other": "",
+              "serverGroup_other": "",
+              "channelGroup_other": "",
+              "musicBot_other": ""
+            },
+            "clear": {
+              "channel_other": "",
+              "serverGroup_other": "",
+              "channelGroup_other": ""
+            }
+          },
+          "files": "",
+          "logins": "",
+          "permissions_other": "",
+          "failed_other": "",
+          "skipped_other": "",
+          "people_other": "",
+          "kept_other": "",
+          "references_other": "",
+          "ready_other": ""
+        },
+        "kept": {
+          "default": "",
+          "above-default": "",
+          "query-login": ""
+        },
+        "confirm": {
+          "title": "",
+          "type": "",
+          "description_other": ""
+        },
+        "run": {
+          "button": "",
+          "running": "",
+          "result": "",
+          "stopped": "",
+          "backup": "",
+          "over": ""
+        }
+      }
+    },
+    "serverTemplates": {
+      "title": "",
+      "create": {
+        "from": "",
+        "withServer": ""
+      },
+      "contents": {
+        "title": "",
+        "server": "",
+        "serverGroups_other": "",
+        "channelGroups_other": "",
+        "channels_other": "",
+        "musicBots_other": "",
+        "flows_other": ""
+      },
+      "leftOut": {
+        "title": "",
+        "flow": "",
+        "always": "",
+        "texts": "",
+        "members_other": "",
+        "channelMembers_other": "",
+        "clientPermissions_other": "",
+        "passwords_other": "",
+        "icons_other": "",
+        "banners_other": "",
+        "links_other": ""
+      },
+      "apply": {
+        "pickFile": "",
+        "notTemplate": "",
+        "withServer": "",
+        "checkHint": "",
+        "withMusicBots_other": "",
+        "withFlows_other": ""
+      },
+      "changes": {
+        "title": "",
+        "done": "",
+        "server": "",
+        "count_other": "",
+        "failed_other": ""
+      },
+      "musicBots": {
+        "title": "",
+        "hint": ""
+      },
+      "flows": {
+        "title": "",
+        "hint": "",
+        "ready": "",
+        "created": "",
+        "skipped": "",
+        "failed": "",
+        "open": "",
+        "afterStop": ""
+      },
+      "stopped": ""
+    },
+    "serverMigration": {
+      "title": "",
+      "description": "",
+      "sourceTitle": "",
+      "target": "",
+      "check": "",
+      "checking": "",
+      "checkHint": "",
+      "recheck": "",
+      "recheckHint": "",
+      "run": "",
+      "running": "",
+      "runningHint": "",
+      "withoutBackup": "",
+      "nothing": "",
+      "resultTitle": "",
+      "comparison": "",
+      "renamedNote": "",
+      "confirm": {
+        "title": "",
+        "description_other": ""
+      },
+      "rights": {
+        "title": "",
+        "ok": "",
+        "notChecked": "",
+        "unknown": "",
+        "missing": "",
+        "value": "",
+        "cannotGive_other": ""
+      },
+      "leftOut": {
+        "title": "",
+        "always": "",
+        "passwords_other": "",
+        "members_other": "",
+        "channelMembers_other": "",
+        "clientPermissions_other": "",
+        "icons_other": "",
+        "defaultChannel_other": ""
+      },
+      "create": {
+        "title": "",
+        "thereHint": "",
+        "alsoTaken": "",
+        "serverGroup_other": "",
+        "channelGroup_other": "",
+        "channel_other": "",
+        "there_other": "",
+        "skipped_other": ""
+      },
+      "passwords": {
+        "title": "",
+        "description": "",
+        "common": "",
+        "apply": "",
+        "without": "",
+        "open_other": ""
+      },
+      "stored": {
+        "title": "",
+        "description": "",
+        "empty": "",
+        "from": "",
+        "gone": "",
+        "deleteAll": "",
+        "deleteOne": "",
+        "deleteDescription": "",
+        "count_other": "",
+        "deleteTitle_other": "",
+        "deleted_other": ""
+      }
     },
     "snapshotCompare": {
       "title": "快照对比",
@@ -1655,7 +2237,7 @@
       "fileLabel": "文件 {{name}}",
       "backupLabel": "备份 {{time}}",
       "linkedMissing": "此备份中没有顶部所选虚拟服务器的快照。请选择要比较其快照的服务器。",
-      "description": "比较同一虚拟服务器的两种状态：快照（来自备份或文件）与当前状态，或两个快照互相比对。不会更改服务器上的任何内容；当前状态仅为本次比较实时读取，不会被保存。",
+      "description": "",
       "sourceType": "来源",
       "fromBackup": "从备份恢复",
       "fromFile": "从文件导入",
@@ -1663,12 +2245,28 @@
       "pickBackup": "选择备份",
       "pickFile": "选择快照文件",
       "noBackups": "没有备份包含此服务器的快照。只有在“备份”页面开启快照功能以及删除前，备份才包含 TeamSpeak 快照。你也可以选择一个快照文件。",
-      "scope": "服务器分组、频道分组、频道及其权限按 ID 分别对比：删除后又重新创建的分组会显示为已移除和新增。服务器设置、客户端权限和成员关系不参与对比。",
+      "scope": "",
       "compare": "对比",
       "comparing": "对比中...",
       "countLine": "{{added}} 个新增，{{removed}} 个移除，{{changed}} 个更改，{{unchanged}} 个相同",
-      "noDifferences": "没有差异：两侧的分组、频道和权限完全相同。",
-      "searchPlaceholder": "搜索名称、ID 或权限",
+      "countLineClients": "",
+      "channelMembersOnlyIn": "",
+      "notShown": "",
+      "member": "",
+      "memberHead": "",
+      "channelMemberHead": "",
+      "showAllMembers": "",
+      "unmatched": {
+        "client": "",
+        "channelClient": ""
+      },
+      "noDifferences": "",
+      "noOtherDifferences": "",
+      "memberOnlyIn": {
+        "before": "",
+        "after": ""
+      },
+      "searchPlaceholder": "",
       "kindFilter": "种类",
       "allKinds": "所有种类",
       "noMatch": "没有匹配的搜索结果。",
@@ -1703,7 +2301,7 @@
         "defaultDropped": "原本是默认频道；该设置不会被沿用，服务器保留其当前的默认频道。",
         "open": "恢复所选项（{{count}}）",
         "select": "选择要恢复的 {{name}}",
-        "description": "分组和频道会按快照中的权限重新创建，执行时使用管理器身份的权限。服务器上的其他内容不会更改。",
+        "description": "",
         "resultTitle": "恢复结果",
         "resultDescription": "哪些已创建、哪些被跳过、哪些无法完成。",
         "checking": "正在准备预览...",
@@ -1713,28 +2311,39 @@
         "otherName": "用其他名称创建",
         "newName": "新名称",
         "nameLimit": "最多 {{max}} 个字符。",
-        "members": "重新添加服务器分组成员（仅限仍在客户端数据库中的客户端）",
-        "newIdsNote": "恢复的分组和频道会获得新 ID。仍指向旧 ID 的地方不会被改动，但会在此列出。频道中的文件不包含在快照中。",
+        "members": "",
+        "newIdsNote": "",
         "backupNote": "会先自动为这个虚拟服务器创建一份备份。",
         "withoutBackup": "不备份直接恢复",
         "running": "恢复中...",
         "confirm": "恢复",
         "references": "仍指向旧 ID 的位置：",
-        "referencesAfter": "这些位置仍指向旧 ID，如有需要请改为 #{{newId}}：",
         "where": {
           "protected-group": "受保护分组（服务器分组页面）",
           "temporary-group": "临时分组成员关系（进行中）",
-          "support-queue": "支持队列（频道:字段）",
+          "support-queue": "",
           "raid-protection": "袭击防护",
+          "moderation": "",
+          "rank-system": "",
           "command-permission": "聊天命令权限",
           "command-admin-group": "聊天命令管理分组",
-          "flow": "机器人流程（流程 / 节点 / 字段）",
-          "music-bot": "音乐机器人的默认频道"
+          "flow": "",
+          "music-bot": "音乐机器人的默认频道",
+          "portal": "",
+          "online-count": "",
+          "dashboard-tile": "",
+          "widget": "",
+          "portal-channel": ""
         },
         "backupTaken": "已先创建备份：{{name}}",
         "noBackup": "已在未备份的情况下恢复。",
         "idMap": "旧 ID #{{oldId}} → 新 ID #{{newId}}",
         "permsSet": "已设置 {{count}}/{{total}} 项权限",
+        "clientFailure": {
+          "group-missing": "",
+          "group-ambiguous": "",
+          "stopped": ""
+        },
         "membersResult": "成员：已添加 {{added}} 名，{{missing}} 名已不在客户端数据库，{{failed}} 名失败",
         "status": {
           "ready": "将创建",
@@ -1742,11 +2351,25 @@
           "created": "创建时间",
           "failed": "失败",
           "skipped-name-taken": "名称已被占用",
-          "skipped-still-exists": "分组仍存在",
+          "skipped-still-exists": "",
           "skipped-not-in-snapshot": "快照中不存在",
           "skipped-invalid-name": "名称无效",
-          "skipped-parent-missing": "缺少父频道"
+          "skipped-parent-missing": "缺少父频道",
+          "skipped-password-undecided": "",
+          "skipped-already-restored": "",
+          "skipped-ambiguous": ""
         },
+        "switch": {
+          "title": "",
+          "hint": "",
+          "running": "",
+          "done": "",
+          "run_other": ""
+        },
+        "heldInChannels_other": "",
+        "membersKept_other": "",
+        "clientsInSnapshot_other": "",
+        "clientsResult_other": "",
         "title_other": "从快照恢复（{{count}}）",
         "permissions_other": "{{count}} 项权限",
         "membersInSnapshot_other": "快照中有 {{count}} 名成员",
@@ -1755,9 +2378,12 @@
         "failedHeading_other": "{{count}} 项未能完成"
       },
       "kinds": {
+        "server": "",
         "serverGroup": "服务器分组",
         "channelGroup": "频道分组",
-        "channel": "频道"
+        "channel": "频道",
+        "client": "",
+        "channelClient": ""
       },
       "status": {
         "added": "新建",
@@ -1785,10 +2411,93 @@
         "channel_maxclients": "最大客户端数",
         "channel_maxfamilyclients": "最大家庭客户端数",
         "channel_codec": "编解码器",
-        "channel_codec_quality": "编解码质量"
+        "channel_codec_quality": "编解码质量",
+        "channel_name_phonetic": "",
+        "channel_codec_latency_factor": "",
+        "channel_codec_is_unencrypted": "",
+        "channel_flag_maxclients_unlimited": "",
+        "channel_flag_maxfamilyclients_unlimited": "",
+        "channel_flag_maxfamilyclients_inherited": "",
+        "channel_banner_gfx_url": "",
+        "channel_banner_mode": "",
+        "channel_storage_quota": "",
+        "virtualserver_name": "",
+        "virtualserver_name_phonetic": "",
+        "virtualserver_nickname": "",
+        "virtualserver_welcomemessage": "",
+        "virtualserver_maxclients": "",
+        "virtualserver_reserved_slots": "",
+        "virtualserver_flag_password": "",
+        "virtualserver_password": "",
+        "virtualserver_hostmessage": "",
+        "virtualserver_hostmessage_mode": "",
+        "virtualserver_hostbanner_url": "",
+        "virtualserver_hostbanner_gfx_url": "",
+        "virtualserver_hostbanner_gfx_interval": "",
+        "virtualserver_hostbanner_mode": "",
+        "virtualserver_hostbutton_tooltip": "",
+        "virtualserver_hostbutton_url": "",
+        "virtualserver_hostbutton_gfx_url": "",
+        "virtualserver_icon_id": "",
+        "virtualserver_default_server_group": "",
+        "virtualserver_default_channel_group": "",
+        "virtualserver_default_channel_admin_group": "",
+        "virtualserver_needed_identity_security_level": "",
+        "virtualserver_mytsid_connect_only": "",
+        "virtualserver_min_client_version": "",
+        "virtualserver_min_android_version": "",
+        "virtualserver_min_ios_version": "",
+        "virtualserver_codec_encryption_mode": "",
+        "virtualserver_weblist_enabled": "",
+        "virtualserver_channel_temp_delete_delay_default": "",
+        "virtualserver_min_clients_in_channel_before_forced_silence": "",
+        "virtualserver_priority_speaker_dimm_modificator": "",
+        "virtualserver_complain_autoban_count": "",
+        "virtualserver_complain_autoban_time": "",
+        "virtualserver_complain_remove_time": "",
+        "virtualserver_antiflood_points_tick_reduce": "",
+        "virtualserver_antiflood_points_needed_command_block": "",
+        "virtualserver_antiflood_points_needed_ip_block": "",
+        "virtualserver_antiflood_points_needed_plugin_block": "",
+        "virtualserver_log_client": "",
+        "virtualserver_log_query": "",
+        "virtualserver_log_channel": "",
+        "virtualserver_log_permissions": "",
+        "virtualserver_log_server": "",
+        "virtualserver_log_filetransfer": "",
+        "virtualserver_max_download_total_bandwidth": "",
+        "virtualserver_max_upload_total_bandwidth": "",
+        "virtualserver_download_quota": "",
+        "virtualserver_upload_quota": "",
+        "virtualserver_storage_quota": "",
+        "virtualserver_max_homebases": "",
+        "virtualserver_homebase_storage_quota": "",
+        "virtualserver_created": "",
+        "virtualserver_unique_identifier": "",
+        "virtualserver_keypair": "",
+        "virtualserver_protocol_verify_keypair": "",
+        "virtualserver_webrtc_certificate": "",
+        "virtualserver_webrtc_private_key": "",
+        "virtualserver_accounting_token": ""
       },
+      "sideFirst": "",
+      "sideSecond": "",
+      "fromServer": "",
+      "connection": "",
+      "virtualServer": "",
+      "pickServer": "",
+      "noOtherServer": "",
+      "sameSide": "",
+      "scopeServers": "",
+      "foreign": "",
+      "differs": "",
+      "onlyOn": "",
+      "memberOnlyOn": "",
+      "countLineServers": "",
       "objectCount_other": "{{count}} 处差异",
-      "permissionCount_other": "{{count}} 项权限"
+      "permissionCount_other": "{{count}} 项权限",
+      "settingCount_other": "",
+      "memberCount_other": ""
     },
     "misc": {
       "identityUpdated": "身份已更新",
@@ -1799,15 +2508,20 @@
       "snapshotRestoreFailed": "恢复快照失败",
       "permissionsReset": "权限已重置为默认",
       "permissionsResetFailed": "重置权限失败",
-      "messageSent": "消息已发送",
       "messageSendFailed": "发送消息失败",
       "notValidSnapshot": "不是有效的快照文件",
       "globalMessage": "全局消息",
       "announcementPlaceholder": "重要公告...",
-      "allServers": "所有服务器",
-      "thisServerOnly": "仅本服务器",
-      "sentAnonymously": "以此实例上的“server”身份匿名发送到所有虚拟服务器。",
-      "sentUnderIdentity": "以你当前的查询身份（见下）仅发送到此服务器 - 非匿名。",
+      "messageHint": "",
+      "messagePreview": "",
+      "messageAllOf": "",
+      "messageStopped": "",
+      "messageSender": "",
+      "messageWillSend": "",
+      "messageWillSkip": "",
+      "messageCannot": "",
+      "messageDone": "",
+      "messageNoServers": "",
       "identity": "身份",
       "identityDescription": "你通过本应用进行的手动操作（例如重命名频道）在 TeamSpeak 自身日志中显示的昵称。与各服务器的机器人身份分开，后者仅用于机器人流程操作。",
       "current": "当前：{{name}}",
@@ -1831,7 +2545,11 @@
       "deployTypeName": "输入服务器名称以确认：{{name}}",
       "restore": "恢复",
       "resetAllPermissionsTitle": "重置所有权限？",
-      "resetAllPermissionsDescription": "这将永久删除当前所选服务器上的所有服务器分组、频道分组、客户端和频道权限，然后重建默认模板分组。此操作无法撤销。"
+      "resetAllPermissionsDescription": "这将永久删除当前所选服务器上的所有服务器分组、频道分组、客户端和频道权限，然后重建默认模板分组。此操作无法撤销。",
+      "compareTwoServers": "",
+      "messageSendTo_other": "",
+      "messageSentTo_other": "",
+      "messageMissed_other": ""
     },
     "clients": {
       "nickname": "昵称",
@@ -2019,7 +2737,7 @@
         "banned": "已封禁",
         "identity": "资料",
         "firstSeen": "首次出现",
-        "avatar": "有头像",
+        "avatar": "",
         "clientSeenAt": "最近一次于 {{date}} 见到的版本和操作系统。",
         "clientNotRecorded": "未记录",
         "clientNotRecordedHint": "仅在客户端连接期间可知，或者连接日志在其某次访问期间关注过此服务器时才有记录。",
@@ -2068,7 +2786,7 @@
         "newProfile": "再次连接的客户端会被视为新客户端并获得新的数据库 ID。此操作无法撤销。",
         "failed": "删除档案失败",
         "title_other": "删除 {{count}} 个档案？",
-        "consequences_other": "这将从服务器客户端数据库中移除这些档案，连同其自定义信息、头像、服务器分组成员关系、频道分组分配和客户端权限。",
+        "consequences_other": "",
         "connectedSkipped_other": "所选档案中有 {{count}} 个当前已连接，将被跳过。",
         "confirm_other": "删除 {{count}} 个档案",
         "done_other": "已删除 {{count}} 个档案"
@@ -2128,6 +2846,7 @@
       "welcomeMessage": "欢迎消息",
       "welcomeMessagePlaceholder": "客户端连接后立即显示",
       "hostMessage": "宿主播报",
+      "hostMessageHint": "",
       "hostMessageMode": "宿主播报模式",
       "dontShow": "不再显示",
       "showInChatLog": "在聊天记录中显示",
@@ -2185,11 +2904,262 @@
       "description": "你要找的页面不存在或已被移动。",
       "backToDashboard": "返回仪表盘"
     },
-    "complaints": {
-      "from": "来自",
-      "about": "关于",
-      "when": "何时",
-      "searchPlaceholder": "搜索投诉..."
+    "moderation": {
+      "subtitle": "",
+      "cases": "",
+      "allCases": "",
+      "file": "",
+      "caseNumber": "",
+      "caseTitle": "",
+      "assignee": "",
+      "nobody": "",
+      "reason": "",
+      "search": "",
+      "filters": {
+        "open": "",
+        "done": "",
+        "all": "",
+        "any": "",
+        "me": "",
+        "none": ""
+      },
+      "status": {
+        "open": "",
+        "done": ""
+      },
+      "sources": {
+        "complaint": "",
+        "portal": ""
+      },
+      "counts": {
+        "reports_other": "",
+        "warnings_other": "",
+        "notes_other": ""
+      },
+      "lastChange": "",
+      "noOpenCases": "",
+      "noMatch": "",
+      "emptyHint": "",
+      "cut": "",
+      "complaintsError": "",
+      "openFile": "",
+      "openFileHint": "",
+      "openFileSearch": "",
+      "onlineNow": "",
+      "onlineUnreadable": "",
+      "recorded": "",
+      "openUid": "",
+      "noClientFound": "",
+      "newCase": "",
+      "newCaseTitle": "",
+      "newCaseHint": "",
+      "firstNote": "",
+      "rename": "",
+      "about": "",
+      "openedBy": "",
+      "closedBy": "",
+      "by": "",
+      "close": "",
+      "closeTitle": "",
+      "closeHint": "",
+      "closeComplaints": "",
+      "closingNote": "",
+      "closingNoteOptional": "",
+      "reopen": "",
+      "deleteCase": "",
+      "deleteCaseTitle": "",
+      "deleteCaseDescription": "",
+      "reports": "",
+      "kicksAndBans": "",
+      "noKicksAndBans": "",
+      "group": "",
+      "ended": "",
+      "unnamed": "",
+      "lastConnected": "",
+      "protected": "",
+      "protectedHint": "",
+      "profileMissing": {
+        "unknown": "",
+        "unreachable": ""
+      },
+      "deleteFile": "",
+      "deleteFileTitle": "",
+      "deleteFileDescription": "",
+      "noCases": "",
+      "history": {
+        "title": "",
+        "hint": "",
+        "moves": "",
+        "empty": "",
+        "showAll": "",
+        "cut": "",
+        "movesCut": ""
+      },
+      "actions": {
+        "kick": "",
+        "channel-kick": "",
+        "ban": "",
+        "move": ""
+      },
+      "actors": {
+        "web": "",
+        "telegram": "",
+        "flow": "",
+        "raid": ""
+      },
+      "banLifted": "",
+      "banLiftedBy": "",
+      "suggestion": {
+        "title": "",
+        "actions": {
+          "kick": "",
+          "group": "",
+          "ban": "",
+          "banForever": ""
+        },
+        "apply": "",
+        "dismiss": "",
+        "dismissed": "",
+        "applied": "",
+        "unconfirmed": "",
+        "dismissTitle": "",
+        "dismissHint": "",
+        "effect": {
+          "kick": "",
+          "group": "",
+          "ban": ""
+        },
+        "blocked": {
+          "unknown": "",
+          "unreachable": "",
+          "protected": "",
+          "noRight": "",
+          "offline": ""
+        },
+        "because_other": "",
+        "reason_other": ""
+      },
+      "warnings": {
+        "title": "",
+        "one": "",
+        "empty": "",
+        "warn": "",
+        "give": "",
+        "newTitle": "",
+        "intoCase": "",
+        "withoutCase": "",
+        "expires": "",
+        "noExpiry": "",
+        "noExpiryHint": "",
+        "until": "",
+        "lift": "",
+        "liftTitle": "",
+        "liftedBy": "",
+        "states": {
+          "active": "",
+          "expired": "",
+          "lifted": ""
+        },
+        "told": "",
+        "notTold": "",
+        "noticeError": "",
+        "notify": "",
+        "notifyHint": "",
+        "notTellingHint": "",
+        "deleteTitle": "",
+        "deleteDescription": ""
+      },
+      "notes": {
+        "title": "",
+        "hint": "",
+        "new": "",
+        "add": "",
+        "empty": "",
+        "deleteTitle": "",
+        "deleteDescription": ""
+      },
+      "punishments": {
+        "title": "",
+        "button": "",
+        "newTitle": "",
+        "hint": "",
+        "group": "",
+        "choose": "",
+        "give": "",
+        "none": ""
+      },
+      "settings": {
+        "groupsTitle": "",
+        "groupsHint": "",
+        "groupsUnreadable": "",
+        "tooMany": "",
+        "blocked": {
+          "default": "",
+          "protected": ""
+        },
+        "complaintsTitle": "",
+        "complaints": "",
+        "complaintsHint": "",
+        "noticeTitle": "",
+        "noticeHint": "",
+        "ownTexts": "",
+        "texts": {
+          "expiring": "",
+          "permanent": ""
+        },
+        "timeZone": "",
+        "sampleReason": "",
+        "rulesTitle": "",
+        "rulesHint": "",
+        "noRules": "",
+        "rule": "",
+        "ruleWarnings": "",
+        "ruleDays": "",
+        "ruleAction": "",
+        "ruleDuration": "",
+        "ruleActions": {
+          "kick": "",
+          "group": "",
+          "ban": ""
+        },
+        "addRule": "",
+        "removeRule": "",
+        "ruleInvalid": "",
+        "historyTitle": "",
+        "historyHint": "",
+        "retention": ""
+      },
+      "toasts": {
+        "saved": "",
+        "deleted": "",
+        "created": "",
+        "closed": "",
+        "reopened": "",
+        "warned": "",
+        "warnedMessage": "",
+        "warnedOffline": "",
+        "warnedOfflineOnly": "",
+        "warnedWaiting": "",
+        "warnedNotTold": "",
+        "applied": "",
+        "dismissed": "",
+        "lifted": "",
+        "noteAdded": ""
+      },
+      "errors": {
+        "CASE_NOT_FOUND": "",
+        "CASE_STATUS_CHANGED": "",
+        "ASSIGNEE_NOT_ALLOWED": "",
+        "NOT_A_PUNISHMENT_GROUP": "",
+        "CLIENT_NOT_FOUND": "",
+        "SUGGESTION_UNCONFIRMED": "",
+        "SUGGESTION_CHANGED": "",
+        "CLIENT_OFFLINE": "",
+        "RULE_GROUP_NOT_ALLOWED": "",
+        "WARNING_LIFTED": "",
+        "ENTRY_GONE": ""
+      },
+      "activeWarnings_other": ""
     },
     "widgetPage": {
       "title": "TS 服务器组件",
@@ -2227,7 +3197,7 @@
         },
         "myBaseTheme": "我的基础主题",
         "myDesign": "我的布局",
-        "designDescription": "界面的布局与排版，独立于基础主题和强调色。覆盖下方的安装默认值，仅对你生效 - 只保存在此浏览器中。",
+        "designDescription": "",
         "installDefaultDesign": "安装默认布局",
         "installDefaultDesignDescription": "适用于所有未在上面设置自己布局的用户。",
         "designSetToast": "安装布局已设为 {{design}}",
@@ -2242,10 +3212,11 @@
             "description": "顶部导航、大字号、分区以分隔线代替卡片。"
           }
         },
-        "baseThemeDescription": "背景与表面配色，同时决定应用是浅色还是深色。覆盖下方的安装默认值，仅对你生效 - 只保存在此浏览器中。",
+        "baseThemeDescription": "",
         "resetToInstallDefault": "恢复为安装默认值",
         "myAccent": "我的强调色",
         "accentDescription": "按钮、链接与高亮 - 与上方基础主题独立，任意组合都可用。",
+        "saveFailed": "",
         "installDefaultBaseTheme": "安装默认基础主题",
         "installDefaultBaseThemeDescription": "适用于所有未在上面设置自己基础主题偏好的用户。",
         "installDefaultAccent": "安装默认强调色",
@@ -2421,7 +3392,10 @@
           "virtualServer": "虚拟服务器 {{sid}}",
           "reportTitle": "TS6 Orbit 连接诊断",
           "reportTime": "时间",
-          "reportVersion": "前端版本",
+          "versionUnknown": "",
+          "recentErrors": "",
+          "recentErrorsHint": "",
+          "noRecentErrors": "",
           "status": {
             "ok": "通过",
             "failed": "失败",
@@ -2571,9 +3545,11 @@
             "clients_ban": "封禁客户端",
             "clients_manage": "客户端详情，含 IP 地址、分组和描述",
             "clients_database": "客户端数据库",
+            "clients_avatars": "",
             "bans_view": "查看封禁列表",
             "bans_manage": "添加与移除封禁",
-            "complaints_manage": "处理投诉",
+            "moderation_view": "",
+            "moderation_manage": "",
             "channels_edit": "创建、编辑和移动频道",
             "channels_delete": "删除频道",
             "groups_members": "更改分组成员关系",
@@ -2583,14 +3559,15 @@
             "files_manage": "文件",
             "icons_manage": "上传与删除图标",
             "messages_manage": "离线消息",
-            "vserver_edit": "虚拟服务器设置、服务器消息",
+            "vserver_edit": "",
             "music_manage": "音乐机器人",
             "bots_manage": "机器人流程",
             "secrets_manage": "机器人流程的密钥",
             "ranks_manage": "等级系统",
             "telegram_use": "使用 Telegram 机器人",
             "bots_approve": "批准流程操作",
-            "widgets_manage": "嵌入组件和公开服务器页面"
+            "widgets_manage": "嵌入组件和公开服务器页面",
+            "tickets_manage": ""
           }
         },
         "editUserTitle": "编辑用户"
@@ -3160,6 +4137,7 @@
         "musicBotsHint": "",
         "supportQueueHint": "仅当此虚拟服务器开启了支持队列时才显示。",
         "onlineGroupsHint": "你选择的服务器分组中已连接的成员，及其所在频道。仅对可查看服务器分组的角色可见。",
+        "systemHint": "",
         "saved": "仪表盘布局已保存",
         "saveFailed": "无法保存布局",
         "dnd": {
@@ -3628,6 +4606,7 @@
       "errors": {
         "ALREADY_MEMBER": "该客户端已是此分组的永久成员。请改为对成员使用“设置截止时间”。",
         "TEMP_GROUP_EXISTS": "此客户端对此分组已有截止时间，请改为修改那个。",
+        "TEMP_GROUP_UNCONFIRMED": "",
         "GROUP_NOT_ASSIGNABLE": "无法将客户端放入此分组（默认、查询或模板分组）。",
         "CLIENT_NOT_FOUND": "此客户端已不在客户端数据库中。",
         "TEMP_GROUP_ENDED": "此成员关系已结束。"
@@ -3721,6 +4700,8 @@
       "wrongExportTypeChannel": "这是频道分组导出文件 - 请在“频道分组”页面导入",
       "notValidServerExport": "不是有效的服务器分组导出文件",
       "emptyExportFile": "文件中没有可导入的分组",
+      "importGroupWithoutName": "",
+      "importPermissionsNoList": "",
       "importFailedNoGroups": "无法创建任何分组",
       "importFailed": "导入失败 - {{reason}}",
       "importSummary": "已导入 {{total}} 个分组中的 {{imported}} 个，{{permCount}} 项权限",
@@ -3750,7 +4731,7 @@
       "noClientsFound": "未找到客户端",
       "clientChannelGroupsHeading": "{{name}} 的频道分组",
       "selectAClient": "选择客户端",
-      "selectClientHint": "从左侧面板选择客户端",
+      "selectClientHint": "",
       "noAssignmentsTitle": "无频道分组分配",
       "noAssignmentsDescription": "此客户端在任何频道中都没有非默认频道分组。",
       "moveAllToPlaceholder": "全部移动到...",
@@ -3773,6 +4754,8 @@
       "wrongExportTypeServer": "这是服务器分组导出文件 - 请在“服务器分组”页面导入",
       "notValidChannelExport": "不是有效的频道分组导出文件",
       "emptyExportFile": "文件中没有可导入的分组",
+      "importGroupWithoutName": "",
+      "importPermissionsNoList": "",
       "importFailedNoGroups": "无法创建任何分组",
       "importFailed": "导入失败 - {{reason}}",
       "importSummary": "已导入 {{total}} 个分组中的 {{imported}} 个，{{permCount}} 项权限",
@@ -3831,6 +4814,9 @@
       "codec": "编解码器",
       "opusVoice": "Opus 语音",
       "opusMusic": "Opus 音乐",
+      "emptyClears": "",
+      "notPermanentWarning": "",
+      "invalidMaxClients": "",
       "codecQuality": "编解码质量",
       "neededTalkPower": "所需发言权限",
       "permanent": "永久",
@@ -3978,6 +4964,20 @@
       "executions": {
         "button": "执行次数",
         "title": "最近 50 次执行",
+        "metrics": {
+          "title": "",
+          "period": "",
+          "day": "",
+          "runs": "",
+          "completed": "",
+          "failed": "",
+          "stopped": "",
+          "dropped": "",
+          "avg": "",
+          "hint": "",
+          "partial": "",
+          "days_other": ""
+        },
         "empty": "此流程尚未运行。",
         "pickOne": "点击一次执行以查看日志。",
         "logTitle": "#{{id}} 的日志",
@@ -3993,8 +4993,35 @@
           "awaiting_approval": "等待批准"
         },
         "waitingUntil": "直到 {{time}}",
+        "cancel": "",
+        "cancelled": "",
+        "cancelFailed": "",
+        "rerun": "",
+        "rerunOf": "",
+        "rerunTitle": "",
+        "rerunDescription": "",
+        "rerunUnchecked": "",
+        "rerunStarted": "",
+        "rerunFailed": "",
+        "errors": {
+          "EXECUTION_ENDED": "",
+          "RERUN_STATUS": "",
+          "RERUN_FLOW_OFF": "",
+          "RERUN_SERVER_OFF": "",
+          "RERUN_TRIGGER_GONE": "",
+          "RERUN_TRIGGER_UNKNOWN": "",
+          "RERUN_BUSY": "",
+          "RERUN_OTHER_CLIENT": ""
+        },
         "droppedRow_other": "丢弃 {{count}} 次 {{trigger}} 触发",
         "droppedDetail_other": "本分钟有 {{count}} 次触发未运行：该流程已达到最大并发执行数。"
+      },
+      "settings": {
+        "button": "",
+        "title": "",
+        "strictLabel": "",
+        "strictHint": "",
+        "saveHint": ""
       },
       "versions": {
         "button": "版本",
@@ -4124,7 +5151,7 @@
       "flowSaveFailed": "保存流程失败",
       "placeholderReference": "占位符参考",
       "save": "保存",
-      "connectHint": "点击输入端口或节点以连接 — ESC 取消",
+      "connectHint": "",
       "canvasHint": "从输出点拖出即可连接 · 点击连线删除 · 悬停连线并点击圆环可折弯",
       "inputPortTitle": "输入：{{port}}",
       "outputPortTitle": "输出：{{port}}",
@@ -4349,7 +5376,7 @@
           "label": "对可自行恢复的错误重试",
           "off": "关闭（只尝试一次）",
           "attempts": "最多 {{count}} 次尝试",
-          "hint": "只在可能自行恢复的错误后重试该操作：无法连接、超时、服务器繁忙（HTTP 408/429/502/503/504）、TeamSpeak 的命令洪泛限制。尝试之间会等待 2 秒、4 秒、8 秒、16 秒。权限不足、客户端或频道不存在、封禁（3329）或参数错误会立即失败。最后一次尝试后操作照常失败（若连了错误输出则走错误输出，否则本次运行结束）；temp.attempts 保存已尝试的次数。超时的请求仍可能已经送达。等待过程不会在 backend 重启后继续。"
+          "hint": ""
         },
         "switch": {
           "caseLabel": "分支 {{n}}（表达式）",
@@ -4788,7 +5815,7 @@
           "45": "服务器管理员",
           "50": "查询管理员"
         },
-        "nothingSelected": "在左侧勾选权限以应用。",
+        "nothingSelected": "",
         "colPermission": "权限",
         "colValue": "值",
         "applyAdd": "添加到此类型的所有分组...",
@@ -4809,8 +5836,8 @@
       "noClientsFound": "未找到客户端",
       "choosePlaceholder": "选择频道...",
       "searchPermissionsPlaceholder": "搜索权限...",
-      "overviewExplanation": "此客户端在所选频道中实际拥有的每项权限，以及各自的来源层级。当多个层级授予同一权限时，胜出的那个会高亮，遵循 TeamSpeak 权限文档中的层级顺序：频道内客户端 高于 频道分组，高于 频道，高于 客户端，高于 服务器分组 - 服务器分组或客户端条目上的 Skip 标记会使其免受频道和频道分组层级影响。其他来源仍会列出，以便结果始终可以用肉眼核对。",
-      "selectClientHint": "从左侧面板选择客户端",
+      "overviewExplanation": "",
+      "selectClientHint": "",
       "chooseChannelHint": "选择频道以查看其在其中的权限",
       "noPermissionsApply": "此客户端在此频道没有适用的权限",
       "colPermission": "权限",
@@ -4818,8 +5845,8 @@
       "colValue": "值",
       "selectPermission": "选择权限",
       "assignmentsOf": "{{label}} 的分配",
-      "findExplanation": "在左侧选择一项权限，即可查看它在全部五个层级中的实际分配位置。点击结果可在编辑器中打开。TeamSpeak 自带的查询只报告权限在何处设置，而不报告设为何值 - 下方每个数值都是之后按对象逐个读回的。",
-      "selectPermissionHint": "从左侧面板选择权限",
+      "findExplanation": "",
+      "selectPermissionHint": "",
       "notAssignedAnywhere": "此权限在此服务器上没有任何分配",
       "colTier": "层级",
       "colAssignedTo": "分配给",
@@ -4861,7 +5888,7 @@
       "setValuesEllipsis": "设置数值...",
       "remove": "移除",
       "stagedEditHint": "更改会像其他编辑一样暂存 - 按“保存”写入。",
-      "selectEntityHint": "从左侧面板选择对象",
+      "selectEntityHint": "",
       "removeFileTarget": "移除此文件目标",
       "removeFromComparison": "从对比中移除",
       "chooseIcon": "选择图标",
@@ -4906,7 +5933,6 @@
       "channelFallback": "频道 #{{id}}",
       "serverGroupFallback": "服务器分组 #{{id}}",
       "channelGroupFallback": "频道分组 #{{id}}",
-      "notValidGroupExport": "不是有效的分组导出文件",
       "failedToReadFile": "读取文件失败 - 请确认是有效的导出文件",
       "notValidPermissionExport": "不是有效的权限导出文件",
       "fileContainsNoGroups": "文件中没有分组",
@@ -4987,6 +6013,8 @@
           "connecting": "正在连接服务器…",
           "connectingRetry": "正在连接服务器…（重试 {{attempt}}/{{max}}）",
           "retrying": "无法连接。{{time}} 后进行第 {{attempt}}/{{max}} 次重试。",
+          "connectingRetryEndless": "",
+          "retryingEndless": "",
           "gaveUp": "无法连接。重试 {{max}} 次后放弃。",
           "final": "无法连接。机器人不会自行重试。",
           "pressStart": "按“开始”重试。",
@@ -5106,7 +6134,7 @@
           "replaceFailed": "无法替换身份。",
           "clonesHint": "如果同时有 TeamSpeak 客户端使用同一身份连接，服务器可能会拒绝该机器人（权限 i_client_max_clones_uid）。",
           "raiseTitle": "提升安全等级",
-          "raiseHint": "部分服务器要求更高的安全等级。提升等级会保留唯一 ID；每提升一级所需时间约为上一级的两倍，且只占用一个 CPU 核心：30 级大约需要 1 小时，32 到 34 级需要数小时，36 级大约需要两天（此处最高为 {{max}}）。每达到一级都会立即保存，并从机器人下次连接起生效。同一时间只能提升一个机器人。",
+          "raiseHint": "",
           "start": "开始",
           "stop": "取消",
           "running": "正在提升：第 {{level}} 级，共 {{target}} 级，已运行 {{elapsed}}。",
@@ -5125,6 +6153,8 @@
         "leaveEmptyIfNone": "没有则留空",
         "volumeLabel": "音量（{{percent}}%）",
         "autoStartLabel": "服务器启动时自动开始",
+        "keepReconnectingLabel": "",
+        "keepReconnectingHint": "",
         "autoplayLabel": "连接时自动播放",
         "autoplayHint": "每次此机器人连接时自动启动（手动启动、服务器重启或重连）- 仅在空闲启动时进行，绝不打断已排队的内容。",
         "idlePauseLabel": "无人在线时暂停",
@@ -5140,6 +6170,16 @@
         "voteSkipHintHint": "新曲目开始时，机器人会在频道聊天中发一行简短提示，让听众知道可以投票跳过。",
         "fairQueueLabel": "公平队列",
         "fairQueueHint": "多人点播时会轮流播放：每轮每人一首，所以不会有人排在别人长长的列表后面干等。机器人自己添加的曲目（流程、自动播放）也算作同一个人。“立即播放”仍然可以插队。",
+        "wholeNumberError": "",
+        "requestLimitsLabel": "",
+        "requestLimitsHint": "",
+        "requestLimitCountLabel": "",
+        "requestLimitMinutesLabel": "",
+        "requestQueueMaxLabel": "",
+        "exemptGroupsLabel": "",
+        "exemptGroupsHint": "",
+        "exemptGroupsNeedWebQuery": "",
+        "exemptGroupUnknown": "",
         "clientPlatformLabel": "上报的操作系统",
         "clientPlatformHint": "显示在 TeamSpeak 服务器的客户端信息中，同时搭配一个真实的 TeamSpeak 6 客户端版本。机器人下次连接时生效。",
         "normalizeLoudnessLabel": "响度均衡",
@@ -5171,6 +6211,7 @@
         "playlistLoaded": "播放列表已加载",
         "loadPlaylistFailed": "加载播放列表失败",
         "namePlaceholder": "我的音乐机器人",
+        "playlistBlocked_other": "",
         "botsCount_other": "{{count}} 个音乐机器人"
       },
       "libraryTab": {
@@ -5319,11 +6360,40 @@
         "moveDown": "下移",
         "removeFromQueue": "从队列移除"
       },
+      "blocklistTab": {
+        "title": "",
+        "hint": "",
+        "adminOnly": "",
+        "addLabel": "",
+        "kindLabel": "",
+        "add": "",
+        "empty": "",
+        "remove": "",
+        "removeFailed": "",
+        "kind": {
+          "word": "",
+          "domain": "",
+          "channel": "",
+          "url": ""
+        },
+        "placeholder": {
+          "word": "",
+          "domain": "",
+          "channel": "",
+          "url": ""
+        },
+        "kindHint": {
+          "word": "",
+          "domain": "",
+          "channel": "",
+          "url": ""
+        }
+      },
       "permissionsTab": {
         "adminBypassGroups": "管理员豁免分组",
         "adminBypassHint": "在此勾选的任何分组的成员都可以使用下方所有聊天命令，不受各自限制影响。",
         "noWebQueryTitle": "此连接无网页查询权限",
-        "noWebQueryHint": "没有网页查询 API 密钥时，机器人无法查询发送者的服务器分组，因此无法在此分配分组。对所有人开放的命令（!play、!stream、!np）对所有用户可用；其他命令仍会被拒绝。",
+        "noWebQueryHint": "",
         "chatCommandPermissions": "聊天命令权限",
         "everyone": "所有人",
         "noGroupAssigned": "未分配分组 - 不可用",
@@ -5465,7 +6535,8 @@
           "flow-import": "从流程接管",
           "decay": "等级流失",
           "identity-changed": "此 ID 上的其他身份",
-          "bonus": "奖励"
+          "bonus": "奖励",
+          "file-import": ""
         }
       },
       "bonus": {
@@ -5485,6 +6556,49 @@
         "unknownChannel": "未知频道 #{{id}}",
         "addChannel": "添加频道系数",
         "flowNote": "其他奖励——参加活动、来自你网站的 webhook、惩罚——请使用机器人流程节点「增加等级时长」。"
+      },
+      "file": {
+        "export": "",
+        "import": "",
+        "csv": "",
+        "json": "",
+        "title": "",
+        "description": "",
+        "mode": "",
+        "replace": "",
+        "add": "",
+        "replaceHint": "",
+        "addHint": "",
+        "checking": "",
+        "preview": "",
+        "status": {
+          "new": "",
+          "changed": "",
+          "unchanged": "",
+          "unknown": ""
+        },
+        "duplicates": "",
+        "unknownHint": "",
+        "duplicatesHint": "",
+        "times": "",
+        "result": "",
+        "inFile": "",
+        "now": "",
+        "after": "",
+        "confirm": "",
+        "problems": {
+          "unknown": "",
+          "version": "",
+          "columns": "",
+          "row": "",
+          "empty": "",
+          "tooMany": ""
+        },
+        "exported_other": "",
+        "withoutUid_other": "",
+        "imported_other": "",
+        "leftOut_other": "",
+        "groupsFollow_other": ""
       },
       "members_other": "{{count}} 个客户端有已计入的时长"
     },
@@ -5506,7 +6620,8 @@
       "approvedToast": "已批准 — 流程继续。",
       "rejectedToast": "已拒绝 — 流程将沿“已拒绝”分支继续。",
       "gone": "已有其他人处理了此审批，或者它已过期。",
-      "flowOff": "流程在此期间已被关闭，其运行已取消。",
+      "flowOff": "",
+      "restarting": "",
       "decideFailed": "无法保存决定。",
       "status": {
         "approved": "已批准",
@@ -5516,9 +6631,47 @@
       },
       "elsewhere_other": "",
       "eventData_other": "触发数据（{{count}} 个值）"
+    },
+    "tickets": {
+      "subtitle": "",
+      "search": "",
+      "status": {
+        "open": "",
+        "answered": "",
+        "closed": ""
+      },
+      "filters": {
+        "active": "",
+        "closed": "",
+        "all": ""
+      },
+      "none": "",
+      "noMatch": "",
+      "emptyHint": "",
+      "cut": "",
+      "all": "",
+      "from": "",
+      "closedByUser": "",
+      "answer": "",
+      "answerReopens": "",
+      "answerHint": "",
+      "send": "",
+      "close": "",
+      "delete": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "toasts": {
+        "answered": "",
+        "closed": "",
+        "deleted": ""
+      }
     }
   },
   "components": {
+    "uncheckedBans": {
+      "tooComplex_other": "",
+      "untried_other": ""
+    },
     "areaHeight": {
       "label": "",
       "auto": "",
@@ -5732,6 +6885,18 @@
       "failed": "备份失败：{{reason}}",
       "skip": "不备份直接删除"
     },
+    "bulkUndo": {
+      "title": "",
+      "description": "",
+      "undo": "",
+      "until": "",
+      "undoneBy": "",
+      "undoOf": "",
+      "failed": "",
+      "clientDbBan": "",
+      "own": "",
+      "done_other": ""
+    },
     "bulkResult": {
       "summary": "{{total}} 项中已完成 {{ok}} 项。",
       "counts": "已跳过：{{skipped}}，失败：{{failed}}。",
@@ -5746,7 +6911,23 @@
         "already-there": "已在该频道",
         "online": "当前已连接 - TeamSpeak 不会删除该档案",
         "no-value": "没有可封禁的内容（例如未知 IP）",
-        "not-found": "已不存在"
+        "not-found": "已不存在",
+        "changed": "",
+        "server-stopped": "",
+        "not-in-snapshot": "",
+        "name-taken": "",
+        "still-exists": "",
+        "already-restored": "",
+        "ambiguous": "",
+        "invalid-name": "",
+        "parent-missing": "",
+        "password-undecided": "",
+        "no-new-id": "",
+        "gone": "",
+        "taken": "",
+        "several-servers": "",
+        "by-hand": "",
+        "not-allowed": ""
       },
       "unknownError": "未知错误",
       "preview": {
@@ -5947,6 +7128,20 @@
       "noViewers": "无观看者连接",
       "clientHash": "客户端 #{{id}}",
       "kick": "踢出"
+    },
+    "objectLibrary": {
+      "button": "",
+      "from": "",
+      "hint": {
+        "serverGroup": "",
+        "channelGroup": "",
+        "channel": ""
+      },
+      "notSaved": "",
+      "tooMany": "",
+      "replace": "",
+      "hadPassword": "",
+      "saved_other": ""
     },
     "flowLibrary": {
       "tab": "我的模板",
@@ -6321,6 +7516,56 @@
         "i_ft_needed_directory_create_power": "所需权限值：创建文件夹"
       },
       "filledCount_other": "已设置 {{count}} 项"
+    },
+    "clientAvatar": {
+      "alt": "",
+      "delete": "",
+      "deleteTitle": "",
+      "deleteDescription": "",
+      "deleted": "",
+      "deleteFailed": ""
+    },
+    "teamSpeakText": {
+      "toolbar": "",
+      "sample": "",
+      "bold": "",
+      "italic": "",
+      "underline": "",
+      "color": "",
+      "size": "",
+      "link": "",
+      "image": "",
+      "list": "",
+      "align": "",
+      "colors": {
+        "red": "",
+        "orange": "",
+        "yellow": "",
+        "green": "",
+        "cyan": "",
+        "blue": "",
+        "purple": "",
+        "gray": ""
+      },
+      "sizes": {
+        "+3": "",
+        "+2": "",
+        "+1": "",
+        "-1": "",
+        "-2": ""
+      },
+      "alignments": {
+        "left": "",
+        "center": "",
+        "right": ""
+      },
+      "bytes": "",
+      "preview": "",
+      "imageFailed": "",
+      "imageTitle": "",
+      "imageHint": "",
+      "imageChannel": "",
+      "imageNone": ""
     },
     "editChannelDialog": {
       "title": "编辑频道",
@@ -7264,6 +8509,7 @@
       "tsRefused": "",
       "connectionUnavailable": "",
       "roleForbidden": "",
+      "avatarGone": "",
       "entryGone": "",
       "entryExists": "",
       "systemError": "",
@@ -7290,6 +8536,40 @@
       "avatarTooManyPixels": "",
       "avatarType": "",
       "avatarUnreadable": "",
+      "otherServer": "",
+      "apiKeyScope": "",
+      "migrationRunning": "",
+      "queryGroup": "",
+      "packageChanged": "",
+      "packageInvalid": "",
+      "musicBotTwice": "",
+      "tooManyChannels": "",
+      "packageTooLarge": "",
+      "templateInvalid": "",
+      "passwordsUndecided": "",
+      "undoNotFound": "",
+      "undoNotYours": "",
+      "undoDone": "",
+      "undoRunning": "",
+      "undoExpired": "",
+      "musicBlockedWord": "",
+      "musicBlockedDomain": "",
+      "musicBlockedChannel": "",
+      "musicBlockedUrl": "",
+      "requestLimit": "",
+      "queueLimit": "",
+      "blockExists": "",
+      "blocklistFull": "",
+      "blockValueLong": "",
+      "blockWordEmpty": "",
+      "blockWordWildcards": "",
+      "blockDomainInvalid": "",
+      "blockChannelInvalid": "",
+      "blockUrlInvalid": "",
+      "banCheckFailed": "",
+      "cleanupName": "",
+      "cleanupChanged": "",
+      "cleanupBackupFailed": "",
       "videoStreamLimit_other": "",
       "videoStreamServerLimit_other": "",
       "hiddenBots_other": ""
