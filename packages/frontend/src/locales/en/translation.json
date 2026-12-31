@@ -306,12 +306,7 @@
       "introNone": "Here you can create a channel of your own. You get a channel group in it with the rights the admin set up for this.",
       "introOwn": "This is your own channel, as it is in TeamSpeak right now.",
       "parent": "Your channel is created below \"{{name}}\".",
-      "autoDelete_one": "If nobody is in it or in a channel below it for {{count}} day, the channel is deleted automatically.",
-      "autoDelete_other": "If nobody is in it or in a channel below it for {{count}} days, the channel is deleted automatically.",
       "autoDeleteAt": "If it stays empty, that happens from {{date}}.",
-      "people_zero": "Nobody is in it right now.",
-      "people_one": "{{count}} person is in it right now.",
-      "people_other": "{{count}} people are in it right now.",
       "name": "Name",
       "topic": "Topic (optional)",
       "password": "Password (optional)",
@@ -329,8 +324,6 @@
       "deleted": "\"{{name}}\" is deleted.",
       "deleteTitle": "Delete your own channel?",
       "deleteText": "\"{{name}}\" is deleted with every channel below it and all files in it. This cannot be undone.",
-      "deletePeople_one": "{{count}} person is in it right now and lands in the server's default channel.",
-      "deletePeople_other": "{{count}} people are in it right now and land in the server's default channel.",
       "errors": {
         "exists": "You already have an own channel.",
         "gone": "Your own channel does not exist any more, or belongs to somebody else now.",
@@ -340,7 +333,13 @@
         "notSetUp": "The channel or the channel group the admin chose for own channels does not exist any more. Please ask an admin.",
         "power": "This portal's TeamSpeak login lacks a permission for this. Please ask an admin.",
         "refused": "TeamSpeak refused this. Please ask an admin; the reason is in the log of this portal."
-      }
+      },
+      "autoDelete_one": "If nobody is in it or in a channel below it for {{count}} day, the channel is deleted automatically.",
+      "autoDelete_other": "If nobody is in it or in a channel below it for {{count}} days, the channel is deleted automatically.",
+      "people_one": "{{count}} person is in it right now.",
+      "people_other": "{{count}} people are in it right now.",
+      "deletePeople_one": "{{count}} person is in it right now and lands in the server's default channel.",
+      "deletePeople_other": "{{count}} people are in it right now and land in the server's default channel."
     },
     "tickets": {
       "intro": "Write to the team of this server. You see the answer here, and it also reaches you in TeamSpeak.",
@@ -2015,19 +2014,19 @@
         "progress": "Server {{at}} of {{total}}: {{name}}",
         "run": {
           "title": "6. Deploy",
-          "button_one": "Deploy to {{count}} server",
-          "button_other": "Deploy to {{count}} servers",
           "running": "Deploying...",
           "confirm": "Deploy",
           "nothing": "There is no server that something can be deployed to.",
           "hint": "This can take minutes, because the manager waits when TeamSpeak slows it down. If you open another page of the manager, it goes on, and the results are in the change log. If you close or reload the page in the browser, the servers after the current one are left out.",
-          "confirmTitle_one": "Deploy to {{count}} server?",
-          "confirmTitle_other": "Deploy to {{count}} servers?",
           "full": "Groups and channels of the same name lose the permissions and settings they have on these servers. Nothing is deleted. A backup of each server is taken first:",
           "add": "What is on these servers stays as it is, only what is missing is added. A backup of each server is taken first:",
           "leftOut": "Left out, because the check failed or there is nothing to do:",
           "withoutBackup": "Deploy to this server without a backup",
-          "over": "Deploy finished. Done: {{done}}, done in part: {{partly}}, failed: {{failed}}."
+          "over": "Deploy finished. Done: {{done}}, done in part: {{partly}}, failed: {{failed}}.",
+          "button_one": "Deploy to {{count}} server",
+          "button_other": "Deploy to {{count}} servers",
+          "confirmTitle_one": "Deploy to {{count}} server?",
+          "confirmTitle_other": "Deploy to {{count}} servers?"
         },
         "clear": {
           "title": "Clear the servers first",
@@ -2108,6 +2107,8 @@
               "channelGroup_other": "Permissions of {{count}} channel groups removed"
             }
           },
+          "files": "The files in the deleted channels go with them, and no backup brings them back.",
+          "logins": "This connection may not read all query logins and API keys. So the list may hold groups that a user of one of them has the permissions from.",
           "permissions_one": "{{count}} permission",
           "permissions_other": "{{count}} permissions",
           "failed_one": "{{count}} failed:",
@@ -2120,8 +2121,6 @@
           "kept_other": "{{count}} are not deleted",
           "references_one": "{{count}} setting of the manager names something on this list and leads nowhere afterwards",
           "references_other": "{{count}} settings of the manager name something on this list and lead nowhere afterwards",
-          "files": "The files in the deleted channels go with them, and no backup brings them back.",
-          "logins": "This connection may not read all query logins and API keys. So the list may hold groups that a user of one of them has the permissions from.",
           "ready_one": "The list is ready: {{count}} entry.",
           "ready_other": "The list is ready: {{count}} entries."
         },
@@ -2132,9 +2131,9 @@
         },
         "confirm": {
           "title": "Clean up {{name}}?",
+          "type": "Type the name of the virtual server to confirm: {{name}}",
           "description_one": "What is on the list is deleted or loses its permissions: {{count}} entry. A backup with a snapshot is taken first; without it nothing is deleted.",
-          "description_other": "What is on the list is deleted or loses its permissions: {{count}} entries. A backup with a snapshot is taken first; without it nothing is deleted.",
-          "type": "Type the name of the virtual server to confirm: {{name}}"
+          "description_other": "What is on the list is deleted or loses its permissions: {{count}} entries. A backup with a snapshot is taken first; without it nothing is deleted."
         },
         "run": {
           "button": "Clean up",
@@ -2154,6 +2153,7 @@
       },
       "contents": {
         "title": "In the package:",
+        "server": "server settings",
         "serverGroups_one": "{{count}} server group",
         "serverGroups_other": "{{count}} server groups",
         "channelGroups_one": "{{count}} channel group",
@@ -2163,11 +2163,13 @@
         "musicBots_one": "{{count}} music bot",
         "musicBots_other": "{{count}} music bots",
         "flows_one": "{{count}} bot flow",
-        "flows_other": "{{count}} bot flows",
-        "server": "server settings"
+        "flows_other": "{{count}} bot flows"
       },
       "leftOut": {
         "title": "Not in the package",
+        "flow": "The flow \"{{name}}\": {{reason}}",
+        "always": "Files in channels, bans, global variables, music bots, and the credentials, clients, music titles and support queues in bot flows",
+        "texts": "Descriptions, messages and the conditions of bot flows come along as text. Read them through before you pass the file on.",
         "members_one": "{{count}} server group membership",
         "members_other": "{{count}} server group memberships",
         "channelMembers_one": "{{count}} client's channel group",
@@ -2181,20 +2183,17 @@
         "banners_one": "{{count}} picture address that leads to a file on this server",
         "banners_other": "{{count}} picture addresses that lead to files on this server",
         "links_one": "{{count}} link to a client, a channel or a file: its text stays, the link does not",
-        "links_other": "{{count}} links to clients, channels or files: their text stays, the links do not",
-        "flow": "The flow \"{{name}}\": {{reason}}",
-        "always": "Files in channels, bans, global variables, music bots, and the credentials, clients, music titles and support queues in bot flows",
-        "texts": "Descriptions, messages and the conditions of bot flows come along as text. Read them through before you pass the file on."
+        "links_other": "{{count}} links to clients, channels or files: their text stays, the links do not"
       },
       "apply": {
         "pickFile": "Choose a file",
         "notTemplate": "This file is not a server template.",
         "withServer": "Also apply the server settings",
+        "checkHint": "The check changes nothing. It shows what would be created and changed.",
         "withMusicBots_one": "Create {{count}} music bot (not connected)",
         "withMusicBots_other": "Create {{count}} music bots (not connected)",
         "withFlows_one": "Add {{count}} bot flow (switched off)",
-        "withFlows_other": "Add {{count}} bot flows (switched off)",
-        "checkHint": "The check changes nothing. It shows what would be created and changed."
+        "withFlows_other": "Add {{count}} bot flows (switched off)"
       },
       "changes": {
         "title": "Permissions and settings that change",
@@ -2248,14 +2247,15 @@
         "title": "Rights of the connection",
         "ok": "The connection of the target server has every right that is needed.",
         "notChecked": "Whether the connection may change the settings listed below is not checked beforehand. What TeamSpeak refuses is named in the result.",
-        "cannotGive_one": "The connection of the target server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
-        "cannotGive_other": "The connection of the target server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:",
         "unknown": "The connection of the target server may not look up its own rights (b_client_permissionoverview_own). What is missing only shows in the result.",
         "missing": "The connection of the target server lacks these rights. What needs them will fail and is named in the result:",
-        "value": "needed: {{need}}, has: {{has}}"
+        "value": "needed: {{need}}, has: {{has}}",
+        "cannotGive_one": "The connection of the target server may not assign {{count}} permission: it lacks the grant for it. The new groups and channels will be without it:",
+        "cannotGive_other": "The connection of the target server may not assign {{count}} permissions: it lacks the grant for them. The new groups and channels will be without them:"
       },
       "leftOut": {
         "title": "Does not come along",
+        "always": "Files in channels, bans and the server settings",
         "passwords_one": "The password of {{count}} channel: TeamSpeak keeps only a hash of it (see below)",
         "passwords_other": "The passwords of {{count}} channels: TeamSpeak keeps only a hash of them (see below)",
         "members_one": "{{count}} server group membership: clients have other database IDs on every server",
@@ -2267,11 +2267,12 @@
         "icons_one": "{{count}} icon picture: the setting comes along, the picture has to be uploaded on the Icons page",
         "icons_other": "{{count}} icon pictures: the setting comes along, the pictures have to be uploaded on the Icons page",
         "defaultChannel_one": "The default channel: the selected server keeps its own",
-        "defaultChannel_other": "The default channel: the selected server keeps its own",
-        "always": "Files in channels, bans and the server settings"
+        "defaultChannel_other": "The default channel: the selected server keeps its own"
       },
       "create": {
         "title": "What happens",
+        "thereHint": "A group or channel of this name is on the selected server. New subchannels go below the channel that is there. What differs is shown by the comparison afterwards.",
+        "alsoTaken": "This name is taken as well.",
         "serverGroup_one": "{{count}} server group is created",
         "serverGroup_other": "{{count}} server groups are created",
         "channelGroup_one": "{{count}} channel group is created",
@@ -2280,8 +2281,6 @@
         "channel_other": "{{count}} channels are created",
         "there_one": "{{count}} is there already and stays as it is",
         "there_other": "{{count}} are there already and stay as they are",
-        "thereHint": "A group or channel of this name is on the selected server. New subchannels go below the channel that is there. What differs is shown by the comparison afterwards.",
-        "alsoTaken": "This name is taken as well.",
         "skipped_one": "{{count}} is left out",
         "skipped_other": "{{count}} are left out"
       },
@@ -2300,13 +2299,13 @@
         "empty": "Nothing has been restored or transferred onto this virtual server yet.",
         "from": "from {{name}}",
         "gone": "no longer on the server",
-        "count_one": "{{count}} assignment",
-        "count_other": "{{count}} assignments",
         "deleteAll": "Delete all",
         "deleteOne": "Delete the assignment of {{name}}",
+        "deleteDescription": "Groups and channels stay as they are. The manager then no longer knows which new ID belongs to which old one: old IDs can no longer be switched, and a later restore may create something a second time.",
+        "count_one": "{{count}} assignment",
+        "count_other": "{{count}} assignments",
         "deleteTitle_one": "Delete {{count}} assignment?",
         "deleteTitle_other": "Delete {{count}} assignments?",
-        "deleteDescription": "Groups and channels stay as they are. The manager then no longer knows which new ID belongs to which old one: old IDs can no longer be switched, and a later restore may create something a second time.",
         "deleted_one": "{{count}} assignment deleted",
         "deleted_other": "{{count}} assignments deleted"
       }
@@ -2423,14 +2422,6 @@
         "noBackup": "Restored without a backup.",
         "idMap": "old ID #{{oldId}} → new ID #{{newId}}",
         "permsSet": "{{count}} of {{total}} permissions set",
-        "heldInChannels_one": "{{count}} assignment in channels that still exist",
-        "heldInChannels_other": "{{count}} assignments in channels that still exist",
-        "membersKept_one": "{{count}} has another channel group there by now",
-        "membersKept_other": "{{count}} have another channel group there by now",
-        "clientsInSnapshot_one": "{{count}} client gets its channel group and own permissions in it back",
-        "clientsInSnapshot_other": "{{count}} clients get their channel group and own permissions in it back",
-        "clientsResult_one": "Channel group and own permissions: {{restored}} of {{count}} client added again, {{missing}} no longer in the client database",
-        "clientsResult_other": "Channel groups and own permissions: {{restored}} of {{count}} clients added again, {{missing}} no longer in the client database",
         "clientFailure": {
           "group-missing": "This channel group is not on the server",
           "group-ambiguous": "This channel group was brought back more than once",
@@ -2451,6 +2442,22 @@
           "skipped-already-restored": "Already restored",
           "skipped-ambiguous": "Restored several times"
         },
+        "switch": {
+          "title": "Switch to the new IDs",
+          "hint": "These places still name the old ID. Ticked ones get the new ID; every change is in the change log, and a bot flow gets a new version. Free text in flows (messages, web addresses, variables) is not searched.",
+          "running": "Switching...",
+          "done": "Switched",
+          "run_one": "Switch {{count}} place",
+          "run_other": "Switch {{count}} places"
+        },
+        "heldInChannels_one": "{{count}} assignment in channels that still exist",
+        "heldInChannels_other": "{{count}} assignments in channels that still exist",
+        "membersKept_one": "{{count}} has another channel group there by now",
+        "membersKept_other": "{{count}} have another channel group there by now",
+        "clientsInSnapshot_one": "{{count}} client gets its channel group and own permissions in it back",
+        "clientsInSnapshot_other": "{{count}} clients get their channel group and own permissions in it back",
+        "clientsResult_one": "Channel group and own permissions: {{restored}} of {{count}} client added again, {{missing}} no longer in the client database",
+        "clientsResult_other": "Channel groups and own permissions: {{restored}} of {{count}} clients added again, {{missing}} no longer in the client database",
         "title_one": "Restore from the snapshot ({{count}})",
         "title_other": "Restore from the snapshot ({{count}})",
         "permissions_one": "{{count}} permission",
@@ -2462,15 +2469,7 @@
         "skippedHeading_one": "{{count}} skipped",
         "skippedHeading_other": "{{count}} skipped",
         "failedHeading_one": "{{count}} not possible",
-        "failedHeading_other": "{{count}} not possible",
-        "switch": {
-          "title": "Switch to the new IDs",
-          "hint": "These places still name the old ID. Ticked ones get the new ID; every change is in the change log, and a bot flow gets a new version. Free text in flows (messages, web addresses, variables) is not searched.",
-          "run_one": "Switch {{count}} place",
-          "run_other": "Switch {{count}} places",
-          "running": "Switching...",
-          "done": "Switched"
-        }
+        "failedHeading_other": "{{count}} not possible"
       },
       "kinds": {
         "server": "Server settings",
@@ -2575,14 +2574,6 @@
         "virtualserver_webrtc_private_key": "WebRTC key",
         "virtualserver_accounting_token": "License token"
       },
-      "objectCount_one": "{{count}} difference",
-      "objectCount_other": "{{count}} differences",
-      "permissionCount_one": "{{count}} permission",
-      "permissionCount_other": "{{count}} permissions",
-      "settingCount_one": "{{count}} different",
-      "settingCount_other": "{{count}} different",
-      "memberCount_one": "{{count}} member",
-      "memberCount_other": "{{count}} members",
       "sideFirst": "This server",
       "sideSecond": "Other server",
       "fromServer": "Another server",
@@ -2596,7 +2587,15 @@
       "differs": "Different",
       "onlyOn": "Only on: {{side}}",
       "memberOnlyOn": "only known on: {{side}}",
-      "countLineServers": "{{removed}} only left, {{added}} only right, {{changed}} different, {{unchanged}} the same"
+      "countLineServers": "{{removed}} only left, {{added}} only right, {{changed}} different, {{unchanged}} the same",
+      "objectCount_one": "{{count}} difference",
+      "objectCount_other": "{{count}} differences",
+      "permissionCount_one": "{{count}} permission",
+      "permissionCount_other": "{{count}} permissions",
+      "settingCount_one": "{{count}} different",
+      "settingCount_other": "{{count}} different",
+      "memberCount_one": "{{count}} member",
+      "memberCount_other": "{{count}} members"
     },
     "misc": {
       "identityUpdated": "Identity updated",
@@ -2620,12 +2619,6 @@
       "messageWillSkip": "Will be skipped",
       "messageCannot": "Not possible",
       "messageDone": "Sent",
-      "messageSendTo_one": "Send to {{count}} server",
-      "messageSendTo_other": "Send to {{count}} servers",
-      "messageSentTo_one": "Message sent to {{count}} server",
-      "messageSentTo_other": "Message sent to {{count}} servers",
-      "messageMissed_one": "Message did not reach {{count}} server",
-      "messageMissed_other": "Message did not reach {{count}} servers",
       "messageNoServers": "There is no connection with WebQuery.",
       "identity": "Identity",
       "identityDescription": "The nickname your manual actions through this app (e.g. renaming a channel) show as in TeamSpeak's own logs. Separate from any per-server Bot Identity, which only covers bot-flow actions.",
@@ -2651,7 +2644,13 @@
       "restore": "Restore",
       "resetAllPermissionsTitle": "Reset All Permissions?",
       "resetAllPermissionsDescription": "This permanently deletes every server group, channel group, client, and channel permission on the currently selected server, then recreates the default template groups. This cannot be undone.",
-      "compareTwoServers": "Compare with another server"
+      "compareTwoServers": "Compare with another server",
+      "messageSendTo_one": "Send to {{count}} server",
+      "messageSendTo_other": "Send to {{count}} servers",
+      "messageSentTo_one": "Message sent to {{count}} server",
+      "messageSentTo_other": "Message sent to {{count}} servers",
+      "messageMissed_one": "Message did not reach {{count}} server",
+      "messageMissed_other": "Message did not reach {{count}} servers"
     },
     "clients": {
       "nickname": "Nickname",
@@ -3104,8 +3103,6 @@
       "ended": "ended on {{date}}",
       "unnamed": "Unknown client",
       "lastConnected": "Last connected on {{date}}",
-      "activeWarnings_one": "{{count}} active warning",
-      "activeWarnings_other": "{{count}} active warnings",
       "protected": "Protected",
       "protectedHint": "This client is in a protected server group. Only an admin can warn them or give them a punishment group.",
       "profileMissing": {
@@ -3141,8 +3138,6 @@
       "banLiftedBy": "lifted by {{name}} on {{date}}",
       "suggestion": {
         "title": "Suggestion",
-        "because_one": "{{count}} active warning, counted over the last {{days}} days.",
-        "because_other": "{{count}} active warnings, counted over the last {{days}} days.",
         "actions": {
           "kick": "kick from the server",
           "group": "server group {{name}} for {{duration}}",
@@ -3161,15 +3156,17 @@
           "group": "The client gets the server group now; it is taken away by itself when the time is over. If they already have it for a time, the later end counts. The reason is not shown to them.",
           "ban": "The client is banned now, also when they are offline. They see the reason."
         },
-        "reason_one": "{{count}} active warning",
-        "reason_other": "{{count}} active warnings",
         "blocked": {
           "unknown": "TeamSpeak no longer knows this client, or never did, so there is nobody to do this to.",
           "unreachable": "TeamSpeak does not answer right now.",
           "protected": "This client is in a protected server group. Only an admin can carry this out.",
           "noRight": "Your role lacks the right for this action.",
           "offline": "The client is offline, so there is nobody to kick."
-        }
+        },
+        "because_one": "{{count}} active warning, counted over the last {{days}} days.",
+        "because_other": "{{count}} active warnings, counted over the last {{days}} days.",
+        "reason_one": "{{count}} active warning",
+        "reason_other": "{{count}} active warnings"
       },
       "warnings": {
         "title": "Warnings",
@@ -3290,7 +3287,9 @@
         "RULE_GROUP_NOT_ALLOWED": "A rule still gives a group that is no longer among the punishment groups. Change that rule first.",
         "WARNING_LIFTED": "Somebody else has already lifted this warning.",
         "ENTRY_GONE": "This entry has already been deleted."
-      }
+      },
+      "activeWarnings_one": "{{count}} active warning",
+      "activeWarnings_other": "{{count}} active warnings"
     },
     "widgetPage": {
       "title": "TS Server Widget",
@@ -5162,8 +5161,6 @@
           "title": "Executions by period",
           "period": "Period",
           "day": "24 h",
-          "days_one": "{{count}} day",
-          "days_other": "{{count}} days",
           "runs": "Runs",
           "completed": "Done",
           "failed": "Failed",
@@ -5171,7 +5168,9 @@
           "dropped": "Dropped",
           "avg": "Ø time",
           "hint": "Ø time: runs that are done or failed, waits included.",
-          "partial": "The stored history only reaches back to {{since}}."
+          "partial": "The stored history only reaches back to {{since}}.",
+          "days_one": "{{count}} day",
+          "days_other": "{{count}} days"
         },
         "empty": "This flow has not run yet.",
         "pickOne": "Click an execution to see its log.",
@@ -5188,10 +5187,6 @@
           "awaiting_approval": "Awaiting approval"
         },
         "waitingUntil": "until {{time}}",
-        "droppedRow_one": "{{count}} {{trigger}} trigger dropped",
-        "droppedRow_other": "{{count}} {{trigger}} triggers dropped",
-        "droppedDetail_one": "{{count}} trigger in this minute did not run: the flow was already running its maximum number of concurrent executions.",
-        "droppedDetail_other": "{{count}} triggers in this minute did not run: the flow was already running its maximum number of concurrent executions.",
         "cancel": "Cancel",
         "cancelled": "Execution #{{id}} cancelled",
         "cancelFailed": "The execution could not be cancelled.",
@@ -5211,7 +5206,11 @@
           "RERUN_TRIGGER_UNKNOWN": "This execution is from before the trigger was saved along with it. The flow has several of this kind, so it is not known which one started it.",
           "RERUN_BUSY": "This flow is already running its maximum number of concurrent executions.",
           "RERUN_OTHER_CLIENT": "The ID in the trigger data belongs to \"{{name}}\" by now, no longer to the person who triggered the flow."
-        }
+        },
+        "droppedRow_one": "{{count}} {{trigger}} trigger dropped",
+        "droppedRow_other": "{{count}} {{trigger}} triggers dropped",
+        "droppedDetail_one": "{{count}} trigger in this minute did not run: the flow was already running its maximum number of concurrent executions.",
+        "droppedDetail_other": "{{count}} triggers in this minute did not run: the flow was already running its maximum number of concurrent executions."
       },
       "settings": {
         "button": "Settings",
@@ -6427,10 +6426,10 @@
         "addedToQueue": "Added to queue",
         "enqueueFailed": "Failed to enqueue",
         "playlistLoaded": "Playlist loaded",
-        "playlistBlocked_one": "{{count}} blocked title was left out.",
-        "playlistBlocked_other": "{{count}} blocked titles were left out.",
         "loadPlaylistFailed": "Failed to load playlist",
         "namePlaceholder": "My Music Bot",
+        "playlistBlocked_one": "{{count}} blocked title was left out.",
+        "playlistBlocked_other": "{{count}} blocked titles were left out.",
         "botsCount_one": "{{count}} music bot",
         "botsCount_other": "{{count}} music bots"
       },
@@ -6782,17 +6781,11 @@
         "addChannel": "Add channel factor",
         "flowNote": "For any other bonus - joining an event, a webhook from your website, a penalty - use the bot-flow node Give Rank Time."
       },
-      "members_one": "{{count}} client with counted time",
-      "members_other": "{{count}} clients with counted time",
       "file": {
         "export": "Export",
         "import": "Import",
         "csv": "CSV (spreadsheet)",
         "json": "JSON",
-        "exported_one": "{{count}} client exported",
-        "exported_other": "{{count}} clients exported",
-        "withoutUid_one": "{{count}} client is missing: TeamSpeak no longer knows its unique ID.",
-        "withoutUid_other": "{{count}} clients are missing: TeamSpeak no longer knows their unique ID.",
         "title": "Import rank data",
         "description": "From {{file}}. Clients are matched by their unique ID; those not in the file stay as they are.",
         "mode": "Times already stored",
@@ -6817,12 +6810,6 @@
         "now": "Now",
         "after": "After",
         "confirm": "Import",
-        "imported_one": "{{count}} client imported",
-        "imported_other": "{{count}} clients imported",
-        "leftOut_one": "{{count}} unknown client left out.",
-        "leftOut_other": "{{count}} unknown clients left out.",
-        "groupsFollow_one": "The rank group of {{count}} client is being updated.",
-        "groupsFollow_other": "The rank groups of {{count}} clients are being updated.",
         "problems": {
           "unknown": "The file holds no rank data: an export of this page or a CSV file is needed.",
           "version": "The file comes from a newer version of the manager and cannot be read.",
@@ -6830,8 +6817,20 @@
           "row": "Entry or line {{line}} cannot be read: it needs a unique ID and a number of hours from 0, without a thousands separator.",
           "empty": "The file holds no entries.",
           "tooMany": "The file has more than {{max}} entries. Split it up."
-        }
-      }
+        },
+        "exported_one": "{{count}} client exported",
+        "exported_other": "{{count}} clients exported",
+        "withoutUid_one": "{{count}} client is missing: TeamSpeak no longer knows its unique ID.",
+        "withoutUid_other": "{{count}} clients are missing: TeamSpeak no longer knows their unique ID.",
+        "imported_one": "{{count}} client imported",
+        "imported_other": "{{count}} clients imported",
+        "leftOut_one": "{{count}} unknown client left out.",
+        "leftOut_other": "{{count}} unknown clients left out.",
+        "groupsFollow_one": "The rank group of {{count}} client is being updated.",
+        "groupsFollow_other": "The rank groups of {{count}} clients are being updated."
+      },
+      "members_one": "{{count}} client with counted time",
+      "members_other": "{{count}} clients with counted time"
     },
     "flowApprovals": {
       "title": "Approvals",
@@ -7130,11 +7129,11 @@
       "until": "possible until {{date}}",
       "undoneBy": "Taken back by {{user}} on {{date}}",
       "undoOf": "Takes back the bulk action \"{{action}}\" that {{user}} ran on {{date}}.",
-      "done_one": "Taken back for {{count}} target",
-      "done_other": "Taken back for {{count}} targets",
       "failed": "The bulk action could not be taken back",
       "clientDbBan": "Ban in the client database",
-      "own": "My bulk actions of the last 24 hours ({{count}})"
+      "own": "My bulk actions of the last 24 hours ({{count}})",
+      "done_one": "Taken back for {{count}} target",
+      "done_other": "Taken back for {{count}} targets"
     },
     "bulkResult": {
       "summary": "{{ok}} of {{total}} done.",
@@ -7372,8 +7371,6 @@
     },
     "objectLibrary": {
       "button": "Save to templates",
-      "saved_one": "Saved to the templates",
-      "saved_other": "{{count}} entries saved to the templates",
       "from": "From {{server}}",
       "hint": {
         "serverGroup": "Saves each group with its permissions in the template library, to use it on other servers.",
@@ -7383,7 +7380,9 @@
       "notSaved": "Members, channel passwords, custom icons and links to files or clients of this server are not saved.",
       "tooMany": "At most {{max}} at once.",
       "replace": "Replace saved entries of the same name, where you may (yours; an admin any)",
-      "hadPassword": "had a password"
+      "hadPassword": "had a password",
+      "saved_one": "Saved to the templates",
+      "saved_other": "{{count}} entries saved to the templates"
     },
     "flowLibrary": {
       "tab": "My templates",
@@ -8795,12 +8794,6 @@
       "undoDone": "This bulk action was already taken back by {{names}}.",
       "undoRunning": "This bulk action is being taken back right now.",
       "undoExpired": "The 24 hours to take this bulk action back are over.",
-      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "hiddenBots_one": "a music bot on another virtual server",
-      "hiddenBots_other": "{{count}} music bots on other virtual servers",
       "musicBlockedWord": "This title is blocked on this server: it contains the blocked word \"{{detail}}\".",
       "musicBlockedDomain": "This title is blocked on this server: it comes from the blocked site {{detail}}.",
       "musicBlockedChannel": "This title is blocked on this server: it comes from the blocked channel \"{{detail}}\".",
@@ -8818,7 +8811,13 @@
       "banCheckFailed": "The browser could not start the check of the ban rules. Reload the page.",
       "cleanupName": "The typed name is not the name of this virtual server, so nothing was deleted. Please list or check again.",
       "cleanupChanged": "Something changed on the virtual server since the list was made, so nothing was deleted. Please list or check again.",
-      "cleanupBackupFailed": "The backup before the clean-up failed, so nothing was deleted: {{detail}}"
+      "cleanupBackupFailed": "The backup before the clean-up failed, so nothing was deleted: {{detail}}",
+      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "hiddenBots_one": "a music bot on another virtual server",
+      "hiddenBots_other": "{{count}} music bots on other virtual servers"
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",
