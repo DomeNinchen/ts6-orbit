@@ -99,9 +99,7 @@ jobs:
 
             Before merging: this needs the same treatment as every other
             user-visible change in this repo - a frontend version bump and a
-            CHANGELOG.md entry naming what language(s) changed. Ask Claude
-            to take care of that in its own branch/PR before this one goes in
-            (or fold this diff into that PR and close this one).
+            CHANGELOG.md entry naming what language(s) changed.
           pull_request_base_branch_name: "main"
         env:
           # A classic PAT with the "repo" scope, NOT the ambient GITHUB_TOKEN
