@@ -306,12 +306,7 @@
       "introNone": "Hier kannst du dir einen eigenen Channel anlegen. Du bekommst darin eine eigene Channel-Gruppe mit den Rechten, die der Admin dafür vorgesehen hat.",
       "introOwn": "Das ist dein eigener Channel, so wie er gerade in TeamSpeak steht.",
       "parent": "Dein Channel wird unter „{{name}}“ angelegt.",
-      "autoDelete_one": "Ist {{count}} Tag lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
-      "autoDelete_other": "Ist {{count}} Tage lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
       "autoDeleteAt": "Bleibt er leer, passiert das ab dem {{date}}.",
-      "people_zero": "Gerade ist niemand darin.",
-      "people_one": "Gerade ist {{count}} Person darin.",
-      "people_other": "Gerade sind {{count}} Personen darin.",
       "name": "Name",
       "topic": "Thema (optional)",
       "password": "Passwort (optional)",
@@ -329,8 +324,6 @@
       "deleted": "„{{name}}“ ist gelöscht.",
       "deleteTitle": "Eigenen Channel löschen?",
       "deleteText": "„{{name}}“ wird mit allen Channels darunter und allen Dateien darin gelöscht. Das lässt sich nicht rückgängig machen.",
-      "deletePeople_one": "Gerade ist {{count}} Person darin; sie landet im Standard-Channel des Servers.",
-      "deletePeople_other": "Gerade sind {{count}} Personen darin; sie landen im Standard-Channel des Servers.",
       "errors": {
         "exists": "Du hast schon einen eigenen Channel.",
         "gone": "Deinen eigenen Channel gibt es nicht mehr, oder er gehört inzwischen jemand anderem.",
@@ -340,7 +333,13 @@
         "notSetUp": "Den Channel oder die Channel-Gruppe, die der Admin für eigene Channels ausgewählt hat, gibt es nicht mehr. Bitte wende dich an einen Admin.",
         "power": "Dem TeamSpeak-Zugang dieses Portals fehlt ein Recht dafür. Bitte wende dich an einen Admin.",
         "refused": "TeamSpeak hat das abgelehnt. Bitte wende dich an einen Admin; der Grund steht im Log dieses Portals."
-      }
+      },
+      "autoDelete_one": "Ist {{count}} Tag lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
+      "autoDelete_other": "Ist {{count}} Tage lang niemand in ihm oder einem Channel darunter, wird der Channel automatisch gelöscht.",
+      "people_one": "Gerade ist {{count}} Person darin.",
+      "people_other": "Gerade sind {{count}} Personen darin.",
+      "deletePeople_one": "Gerade ist {{count}} Person darin; sie landet im Standard-Channel des Servers.",
+      "deletePeople_other": "Gerade sind {{count}} Personen darin; sie landen im Standard-Channel des Servers."
     },
     "tickets": {
       "intro": "Schreib dem Team dieses Servers. Die Antwort siehst du hier, und sie erreicht dich auch in TeamSpeak.",
@@ -2015,19 +2014,19 @@
         "progress": "Server {{at}} von {{total}}: {{name}}",
         "run": {
           "title": "6. Ausrollen",
-          "button_one": "Auf {{count}} Server ausrollen",
-          "button_other": "Auf {{count}} Server ausrollen",
           "running": "Wird ausgerollt...",
           "confirm": "Ausrollen",
           "nothing": "Es gibt keinen Server, auf den etwas ausgerollt werden kann.",
           "hint": "Das kann Minuten dauern, weil der Manager wartet, wenn TeamSpeak ihn bremst. Öffnest du eine andere Seite des Managers, läuft es weiter, und die Ergebnisse stehen im Änderungsprotokoll. Schließt du die Seite im Browser oder lädst sie neu, werden die Server nach dem aktuellen ausgelassen.",
-          "confirmTitle_one": "Auf {{count}} Server ausrollen?",
-          "confirmTitle_other": "Auf {{count}} Server ausrollen?",
           "full": "Gleichnamige Gruppen und Channels verlieren auf diesen Servern ihre bisherigen Rechte und Einstellungen. Gelöscht wird nichts. Vorher wird von jedem Server ein Backup angelegt:",
           "add": "Was auf diesen Servern ist, bleibt, wie es ist, nur Fehlendes kommt dazu. Vorher wird von jedem Server ein Backup angelegt:",
           "leftOut": "Nicht dabei, weil die Prüfung fehlgeschlagen ist oder es nichts zu tun gibt:",
           "withoutBackup": "Auf diesen Server ohne Backup ausrollen",
-          "over": "Ausrollen abgeschlossen. Fertig: {{done}}, teilweise fertig: {{partly}}, fehlgeschlagen: {{failed}}."
+          "over": "Ausrollen abgeschlossen. Fertig: {{done}}, teilweise fertig: {{partly}}, fehlgeschlagen: {{failed}}.",
+          "button_one": "Auf {{count}} Server ausrollen",
+          "button_other": "Auf {{count}} Server ausrollen",
+          "confirmTitle_one": "Auf {{count}} Server ausrollen?",
+          "confirmTitle_other": "Auf {{count}} Server ausrollen?"
         },
         "clear": {
           "title": "Server vorher leeren",
@@ -2108,6 +2107,8 @@
               "channelGroup_other": "Rechte von {{count}} Channel-Gruppen entfernt"
             }
           },
+          "files": "Die Dateien in den gelöschten Channels gehen mit verloren, und keine Sicherung bringt sie zurück.",
+          "logins": "Diese Verbindung darf nicht alle Query-Logins und API-Schlüssel lesen. Auf der Liste können darum Gruppen stehen, aus denen einer dieser Nutzer seine Rechte hat.",
           "permissions_one": "{{count}} Recht",
           "permissions_other": "{{count}} Rechte",
           "failed_one": "{{count}} fehlgeschlagen:",
@@ -2120,8 +2121,6 @@
           "kept_other": "{{count}} werden nicht gelöscht",
           "references_one": "{{count}} Einstellung des Managers nennt etwas aus dieser Liste und führt danach ins Leere",
           "references_other": "{{count}} Einstellungen des Managers nennen etwas aus dieser Liste und führen danach ins Leere",
-          "files": "Die Dateien in den gelöschten Channels gehen mit verloren, und keine Sicherung bringt sie zurück.",
-          "logins": "Diese Verbindung darf nicht alle Query-Logins und API-Schlüssel lesen. Auf der Liste können darum Gruppen stehen, aus denen einer dieser Nutzer seine Rechte hat.",
           "ready_one": "Die Liste ist fertig: {{count}} Eintrag.",
           "ready_other": "Die Liste ist fertig: {{count}} Einträge."
         },
@@ -2132,9 +2131,9 @@
         },
         "confirm": {
           "title": "{{name}} aufräumen?",
+          "type": "Gib zur Bestätigung den Namen des virtuellen Servers ein: {{name}}",
           "description_one": "Was auf der Liste steht, wird gelöscht oder verliert seine Rechte: {{count}} Eintrag. Vorher wird eine Sicherung mit Snapshot erstellt; ohne sie wird nichts gelöscht.",
-          "description_other": "Was auf der Liste steht, wird gelöscht oder verliert seine Rechte: {{count}} Einträge. Vorher wird eine Sicherung mit Snapshot erstellt; ohne sie wird nichts gelöscht.",
-          "type": "Gib zur Bestätigung den Namen des virtuellen Servers ein: {{name}}"
+          "description_other": "Was auf der Liste steht, wird gelöscht oder verliert seine Rechte: {{count}} Einträge. Vorher wird eine Sicherung mit Snapshot erstellt; ohne sie wird nichts gelöscht."
         },
         "run": {
           "button": "Aufräumen",
@@ -2154,6 +2153,7 @@
       },
       "contents": {
         "title": "Im Paket:",
+        "server": "Servereinstellungen",
         "serverGroups_one": "{{count}} Servergruppe",
         "serverGroups_other": "{{count}} Servergruppen",
         "channelGroups_one": "{{count}} Channel-Gruppe",
@@ -2163,11 +2163,13 @@
         "musicBots_one": "{{count}} Musik-Bot",
         "musicBots_other": "{{count}} Musik-Bots",
         "flows_one": "{{count}} Bot-Flow",
-        "flows_other": "{{count}} Bot-Flows",
-        "server": "Servereinstellungen"
+        "flows_other": "{{count}} Bot-Flows"
       },
       "leftOut": {
         "title": "Nicht im Paket",
+        "flow": "Der Flow „{{name}}“: {{reason}}",
+        "always": "Dateien in Channels, Bans, globale Variablen, Musik-Bots sowie Zugangsdaten, Clients, Musiktitel und Support-Warteschlangen in Bot-Flows",
+        "texts": "Beschreibungen, Nachrichten und die Bedingungen von Bot-Flows kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst.",
         "members_one": "{{count}} Mitgliedschaft in einer Servergruppe",
         "members_other": "{{count}} Mitgliedschaften in Servergruppen",
         "channelMembers_one": "{{count}} Channel-Gruppen-Zuweisung eines Clients",
@@ -2181,20 +2183,17 @@
         "banners_one": "{{count}} Bild-Adresse, die auf eine Datei dieses Servers zeigt",
         "banners_other": "{{count}} Bild-Adressen, die auf Dateien dieses Servers zeigen",
         "links_one": "{{count}} Link zu einem Client, Channel oder einer Datei: Der Text bleibt, der Link nicht",
-        "links_other": "{{count}} Links zu Clients, Channels oder Dateien: Der Text bleibt, der Link nicht",
-        "flow": "Der Flow „{{name}}“: {{reason}}",
-        "always": "Dateien in Channels, Bans, globale Variablen, Musik-Bots sowie Zugangsdaten, Clients, Musiktitel und Support-Warteschlangen in Bot-Flows",
-        "texts": "Beschreibungen, Nachrichten und die Bedingungen von Bot-Flows kommen als Text mit. Lies sie durch, bevor du die Datei weitergibst."
+        "links_other": "{{count}} Links zu Clients, Channels oder Dateien: Der Text bleibt, der Link nicht"
       },
       "apply": {
         "pickFile": "Datei wählen",
         "notTemplate": "Diese Datei ist keine Server-Vorlage.",
         "withServer": "Auch die Servereinstellungen übernehmen",
+        "checkHint": "Die Prüfung ändert nichts. Sie zeigt, was angelegt und geändert würde.",
         "withMusicBots_one": "{{count}} Musik-Bot anlegen (nicht verbunden)",
         "withMusicBots_other": "{{count}} Musik-Bots anlegen (nicht verbunden)",
         "withFlows_one": "{{count}} Bot-Flow übernehmen (ausgeschaltet)",
-        "withFlows_other": "{{count}} Bot-Flows übernehmen (ausgeschaltet)",
-        "checkHint": "Die Prüfung ändert nichts. Sie zeigt, was angelegt und geändert würde."
+        "withFlows_other": "{{count}} Bot-Flows übernehmen (ausgeschaltet)"
       },
       "changes": {
         "title": "Rechte und Einstellungen, die geändert werden",
@@ -2248,14 +2247,15 @@
         "title": "Rechte der Verbindung",
         "ok": "Die Verbindung des Zielservers hat alle nötigen Rechte.",
         "notChecked": "Ob die Verbindung die unten genannten Einstellungen ändern darf, wird vorher nicht geprüft. Was TeamSpeak ablehnt, steht im Ergebnis.",
-        "cannotGive_one": "Die Verbindung des Zielservers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
-        "cannotGive_other": "Die Verbindung des Zielservers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:",
         "unknown": "Die Verbindung des Zielservers darf ihre eigenen Rechte nicht abfragen (b_client_permissionoverview_own). Was fehlt, zeigt erst das Ergebnis.",
         "missing": "Der Verbindung des Zielservers fehlen diese Rechte. Was sie braucht, schlägt fehl und wird im Ergebnis genannt:",
-        "value": "nötig: {{need}}, vorhanden: {{has}}"
+        "value": "nötig: {{need}}, vorhanden: {{has}}",
+        "cannotGive_one": "Die Verbindung des Zielservers darf {{count}} Recht nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlt es dann:",
+        "cannotGive_other": "Die Verbindung des Zielservers darf {{count}} Rechte nicht vergeben, weil ihr das Grant dafür fehlt. Den neuen Gruppen und Channels fehlen sie dann:"
       },
       "leftOut": {
         "title": "Kommt nicht mit",
+        "always": "Dateien in Channels, Bans und die Servereinstellungen",
         "passwords_one": "Das Passwort von {{count}} Channel: TeamSpeak speichert davon nur einen Hash (siehe unten)",
         "passwords_other": "Die Passwörter von {{count}} Channels: TeamSpeak speichert davon nur einen Hash (siehe unten)",
         "members_one": "{{count}} Mitgliedschaft in einer Servergruppe: Clients haben auf jedem Server andere Datenbank-IDs",
@@ -2267,11 +2267,12 @@
         "icons_one": "{{count}} Icon-Bild: Die Einstellung kommt mit, das Bild muss auf der Icons-Seite hochgeladen werden",
         "icons_other": "{{count}} Icon-Bilder: Die Einstellung kommt mit, die Bilder müssen auf der Icons-Seite hochgeladen werden",
         "defaultChannel_one": "Der Standard-Channel: Der ausgewählte Server behält seinen eigenen",
-        "defaultChannel_other": "Der Standard-Channel: Der ausgewählte Server behält seinen eigenen",
-        "always": "Dateien in Channels, Bans und die Servereinstellungen"
+        "defaultChannel_other": "Der Standard-Channel: Der ausgewählte Server behält seinen eigenen"
       },
       "create": {
         "title": "Was passiert",
+        "thereHint": "Eine Gruppe oder ein Channel mit diesem Namen ist auf dem ausgewählten Server. Neue Unterchannels kommen unter den vorhandenen Channel. Was sich unterscheidet, zeigt danach der Vergleich.",
+        "alsoTaken": "Dieser Name ist auch vergeben.",
         "serverGroup_one": "{{count}} Servergruppe wird angelegt",
         "serverGroup_other": "{{count}} Servergruppen werden angelegt",
         "channelGroup_one": "{{count}} Channel-Gruppe wird angelegt",
@@ -2280,8 +2281,6 @@
         "channel_other": "{{count}} Channels werden angelegt",
         "there_one": "{{count}} gibt es dort schon, er bleibt unverändert",
         "there_other": "{{count}} gibt es dort schon, sie bleiben unverändert",
-        "thereHint": "Eine Gruppe oder ein Channel mit diesem Namen ist auf dem ausgewählten Server. Neue Unterchannels kommen unter den vorhandenen Channel. Was sich unterscheidet, zeigt danach der Vergleich.",
-        "alsoTaken": "Dieser Name ist auch vergeben.",
         "skipped_one": "{{count}} wird ausgelassen",
         "skipped_other": "{{count}} werden ausgelassen"
       },
@@ -2300,13 +2299,13 @@
         "empty": "Auf diesem virtuellen Server wurde noch nichts wiederhergestellt oder übertragen.",
         "from": "von {{name}}",
         "gone": "nicht mehr auf dem Server",
-        "count_one": "{{count}} Zuordnung",
-        "count_other": "{{count}} Zuordnungen",
         "deleteAll": "Alle löschen",
         "deleteOne": "Zuordnung von {{name}} löschen",
+        "deleteDescription": "Gruppen und Channels bleiben, wie sie sind. Der Manager weiß danach aber nicht mehr, welche neue ID zu welcher alten gehört: Alte IDs lassen sich nicht mehr umstellen, und eine spätere Wiederherstellung kann etwas ein zweites Mal anlegen.",
+        "count_one": "{{count}} Zuordnung",
+        "count_other": "{{count}} Zuordnungen",
         "deleteTitle_one": "{{count}} Zuordnung löschen?",
         "deleteTitle_other": "{{count}} Zuordnungen löschen?",
-        "deleteDescription": "Gruppen und Channels bleiben, wie sie sind. Der Manager weiß danach aber nicht mehr, welche neue ID zu welcher alten gehört: Alte IDs lassen sich nicht mehr umstellen, und eine spätere Wiederherstellung kann etwas ein zweites Mal anlegen.",
         "deleted_one": "{{count}} Zuordnung gelöscht",
         "deleted_other": "{{count}} Zuordnungen gelöscht"
       }
@@ -2423,14 +2422,6 @@
         "noBackup": "Ohne Backup wiederhergestellt.",
         "idMap": "alte ID #{{oldId}} → neue ID #{{newId}}",
         "permsSet": "{{count}} von {{total}} Rechten gesetzt",
-        "heldInChannels_one": "{{count}} Zuordnung in Channels, die es noch gibt",
-        "heldInChannels_other": "{{count}} Zuordnungen in Channels, die es noch gibt",
-        "membersKept_one": "{{count}} hat dort inzwischen eine andere Channelgruppe",
-        "membersKept_other": "{{count}} haben dort inzwischen eine andere Channelgruppe",
-        "clientsInSnapshot_one": "{{count}} Client bekommt darin seine Channelgruppe und eigenen Rechte zurück",
-        "clientsInSnapshot_other": "{{count}} Clients bekommen darin ihre Channelgruppe und eigenen Rechte zurück",
-        "clientsResult_one": "Channelgruppe und eigene Rechte: {{restored}} von {{count}} Client wieder eingetragen, {{missing}} nicht mehr in der Client-Datenbank",
-        "clientsResult_other": "Channelgruppen und eigene Rechte: {{restored}} von {{count}} Clients wieder eingetragen, {{missing}} nicht mehr in der Client-Datenbank",
         "clientFailure": {
           "group-missing": "Diese Channelgruppe ist nicht auf dem Server",
           "group-ambiguous": "Diese Channelgruppe wurde mehrfach wiederhergestellt",
@@ -2451,6 +2442,22 @@
           "skipped-already-restored": "Schon wiederhergestellt",
           "skipped-ambiguous": "Mehrfach wiederhergestellt"
         },
+        "switch": {
+          "title": "Auf die neuen IDs umstellen",
+          "hint": "Diese Stellen nennen noch die alte ID. Angehakte bekommen die neue; jede Änderung steht im Änderungsprotokoll, und ein Bot-Flow bekommt eine neue Version. Freier Text in Flows (Nachrichten, Webadressen, Variablen) wird nicht durchsucht.",
+          "running": "Wird umgestellt...",
+          "done": "Umgestellt",
+          "run_one": "{{count}} Stelle umstellen",
+          "run_other": "{{count}} Stellen umstellen"
+        },
+        "heldInChannels_one": "{{count}} Zuordnung in Channels, die es noch gibt",
+        "heldInChannels_other": "{{count}} Zuordnungen in Channels, die es noch gibt",
+        "membersKept_one": "{{count}} hat dort inzwischen eine andere Channelgruppe",
+        "membersKept_other": "{{count}} haben dort inzwischen eine andere Channelgruppe",
+        "clientsInSnapshot_one": "{{count}} Client bekommt darin seine Channelgruppe und eigenen Rechte zurück",
+        "clientsInSnapshot_other": "{{count}} Clients bekommen darin ihre Channelgruppe und eigenen Rechte zurück",
+        "clientsResult_one": "Channelgruppe und eigene Rechte: {{restored}} von {{count}} Client wieder eingetragen, {{missing}} nicht mehr in der Client-Datenbank",
+        "clientsResult_other": "Channelgruppen und eigene Rechte: {{restored}} von {{count}} Clients wieder eingetragen, {{missing}} nicht mehr in der Client-Datenbank",
         "title_one": "Aus dem Snapshot wiederherstellen ({{count}})",
         "title_other": "Aus dem Snapshot wiederherstellen ({{count}})",
         "permissions_one": "{{count}} Recht",
@@ -2462,15 +2469,7 @@
         "skippedHeading_one": "{{count}} übersprungen",
         "skippedHeading_other": "{{count}} übersprungen",
         "failedHeading_one": "{{count}} nicht möglich",
-        "failedHeading_other": "{{count}} nicht möglich",
-        "switch": {
-          "title": "Auf die neuen IDs umstellen",
-          "hint": "Diese Stellen nennen noch die alte ID. Angehakte bekommen die neue; jede Änderung steht im Änderungsprotokoll, und ein Bot-Flow bekommt eine neue Version. Freier Text in Flows (Nachrichten, Webadressen, Variablen) wird nicht durchsucht.",
-          "run_one": "{{count}} Stelle umstellen",
-          "run_other": "{{count}} Stellen umstellen",
-          "running": "Wird umgestellt...",
-          "done": "Umgestellt"
-        }
+        "failedHeading_other": "{{count}} nicht möglich"
       },
       "kinds": {
         "server": "Servereinstellungen",
@@ -2575,14 +2574,6 @@
         "virtualserver_webrtc_private_key": "WebRTC-Schlüssel",
         "virtualserver_accounting_token": "Lizenz-Token"
       },
-      "objectCount_one": "{{count}} Unterschied",
-      "objectCount_other": "{{count}} Unterschiede",
-      "permissionCount_one": "{{count}} Recht",
-      "permissionCount_other": "{{count}} Rechte",
-      "settingCount_one": "{{count}} unterschiedlich",
-      "settingCount_other": "{{count}} unterschiedlich",
-      "memberCount_one": "{{count}} Mitglied",
-      "memberCount_other": "{{count}} Mitglieder",
       "sideFirst": "Dieser Server",
       "sideSecond": "Anderer Server",
       "fromServer": "Anderer Server",
@@ -2596,7 +2587,15 @@
       "differs": "Unterschiedlich",
       "onlyOn": "Nur auf: {{side}}",
       "memberOnlyOn": "nur bekannt auf: {{side}}",
-      "countLineServers": "{{removed}} nur links, {{added}} nur rechts, {{changed}} unterschiedlich, {{unchanged}} gleich"
+      "countLineServers": "{{removed}} nur links, {{added}} nur rechts, {{changed}} unterschiedlich, {{unchanged}} gleich",
+      "objectCount_one": "{{count}} Unterschied",
+      "objectCount_other": "{{count}} Unterschiede",
+      "permissionCount_one": "{{count}} Recht",
+      "permissionCount_other": "{{count}} Rechte",
+      "settingCount_one": "{{count}} unterschiedlich",
+      "settingCount_other": "{{count}} unterschiedlich",
+      "memberCount_one": "{{count}} Mitglied",
+      "memberCount_other": "{{count}} Mitglieder"
     },
     "misc": {
       "identityUpdated": "Identität aktualisiert",
@@ -2620,12 +2619,6 @@
       "messageWillSkip": "Wird übersprungen",
       "messageCannot": "Geht nicht",
       "messageDone": "Gesendet",
-      "messageSendTo_one": "An {{count}} Server senden",
-      "messageSendTo_other": "An {{count}} Server senden",
-      "messageSentTo_one": "Nachricht an {{count}} Server gesendet",
-      "messageSentTo_other": "Nachricht an {{count}} Server gesendet",
-      "messageMissed_one": "Nachricht hat {{count}} Server nicht erreicht",
-      "messageMissed_other": "Nachricht hat {{count}} Server nicht erreicht",
       "messageNoServers": "Keine Verbindung mit WebQuery vorhanden.",
       "identity": "Identität",
       "identityDescription": "Der Nickname, unter dem deine manuellen Aktionen über diese App (z. B. das Umbenennen eines Channels) in TeamSpeaks eigenen Logs erscheinen. Getrennt von einer serverbezogenen Bot-Identität, die nur Bot-Flow-Aktionen betrifft.",
@@ -2651,7 +2644,13 @@
       "restore": "Wiederherstellen",
       "resetAllPermissionsTitle": "Alle Berechtigungen zurücksetzen?",
       "resetAllPermissionsDescription": "Dies löscht dauerhaft jede Servergruppen-, Channel-Gruppen-, Client- und Channel-Berechtigung auf dem aktuell ausgewählten Server und erstellt anschließend die Standard-Vorlagengruppen neu. Dies kann nicht rückgängig gemacht werden.",
-      "compareTwoServers": "Mit anderem Server vergleichen"
+      "compareTwoServers": "Mit anderem Server vergleichen",
+      "messageSendTo_one": "An {{count}} Server senden",
+      "messageSendTo_other": "An {{count}} Server senden",
+      "messageSentTo_one": "Nachricht an {{count}} Server gesendet",
+      "messageSentTo_other": "Nachricht an {{count}} Server gesendet",
+      "messageMissed_one": "Nachricht hat {{count}} Server nicht erreicht",
+      "messageMissed_other": "Nachricht hat {{count}} Server nicht erreicht"
     },
     "clients": {
       "nickname": "Nickname",
@@ -3104,8 +3103,6 @@
       "ended": "beendet am {{date}}",
       "unnamed": "Unbekannter Client",
       "lastConnected": "Zuletzt verbunden am {{date}}",
-      "activeWarnings_one": "{{count}} gültige Verwarnung",
-      "activeWarnings_other": "{{count}} gültige Verwarnungen",
       "protected": "Geschützt",
       "protectedHint": "Dieser Client ist in einer geschützten Servergruppe. Nur ein Admin kann ihn verwarnen oder ihm eine Strafgruppe geben.",
       "profileMissing": {
@@ -3141,8 +3138,6 @@
       "banLiftedBy": "aufgehoben von {{name}} am {{date}}",
       "suggestion": {
         "title": "Vorschlag",
-        "because_one": "{{count}} gültige Verwarnung, gezählt über die letzten {{days}} Tage.",
-        "because_other": "{{count}} gültige Verwarnungen, gezählt über die letzten {{days}} Tage.",
         "actions": {
           "kick": "vom Server kicken",
           "group": "Servergruppe {{name}} für {{duration}}",
@@ -3161,15 +3156,17 @@
           "group": "Der Client bekommt die Servergruppe jetzt, nach Ablauf wird sie von selbst entzogen. Hat er sie schon auf Zeit, zählt das spätere Ende. Den Grund sieht er nicht.",
           "ban": "Der Client wird jetzt gesperrt, auch wenn er offline ist. Er sieht den Grund."
         },
-        "reason_one": "{{count}} gültige Verwarnung",
-        "reason_other": "{{count}} gültige Verwarnungen",
         "blocked": {
           "unknown": "TeamSpeak kennt diesen Client nicht mehr oder hat ihn nie gekannt, der Vorschlag lässt sich also nicht ausführen.",
           "unreachable": "TeamSpeak antwortet gerade nicht.",
           "protected": "Dieser Client ist in einer geschützten Servergruppe. Nur ein Admin kann das ausführen.",
           "noRight": "Deiner Rolle fehlt das Recht für diese Maßnahme.",
           "offline": "Der Client ist offline, es gibt also niemanden zu kicken."
-        }
+        },
+        "because_one": "{{count}} gültige Verwarnung, gezählt über die letzten {{days}} Tage.",
+        "because_other": "{{count}} gültige Verwarnungen, gezählt über die letzten {{days}} Tage.",
+        "reason_one": "{{count}} gültige Verwarnung",
+        "reason_other": "{{count}} gültige Verwarnungen"
       },
       "warnings": {
         "title": "Verwarnungen",
@@ -3290,7 +3287,9 @@
         "RULE_GROUP_NOT_ALLOWED": "Eine Regel vergibt noch eine Gruppe, die nicht mehr zu den Strafgruppen gehört. Ändere zuerst diese Regel.",
         "WARNING_LIFTED": "Jemand anders hat diese Verwarnung schon aufgehoben.",
         "ENTRY_GONE": "Dieser Eintrag wurde schon gelöscht."
-      }
+      },
+      "activeWarnings_one": "{{count}} gültige Verwarnung",
+      "activeWarnings_other": "{{count}} gültige Verwarnungen"
     },
     "widgetPage": {
       "title": "TS-Server-Widget",
@@ -4304,8 +4303,8 @@
         "botFlowsHint": "Erscheint nur, wenn dieser Server Bot-Flows hat.",
         "musicBotsHint": "Erscheint nur, wenn dieser Server Musik-Bots hat. Nur für Rollen, die Musik-Bots verwalten dürfen.",
         "supportQueueHint": "Erscheint nur, wenn auf diesem virtuellen Server eine Support-Warteschlange eingeschaltet ist.",
-        "systemHint": "Wie es dem Manager selbst geht: Datenbank, Flow-Engine, Streaming-Sidecar, SSH-Verbindungen. Nur für Administratoren.",
         "onlineGroupsHint": "Die verbundenen Mitglieder der Servergruppen, die du auswählst, mit ihrem Channel. Nur für Rollen, die Servergruppen sehen dürfen.",
+        "systemHint": "Wie es dem Manager selbst geht: Datenbank, Flow-Engine, Streaming-Sidecar, SSH-Verbindungen. Nur für Administratoren.",
         "saved": "Dashboard-Layout gespeichert",
         "saveFailed": "Das Layout konnte nicht gespeichert werden",
         "dnd": {
@@ -5162,8 +5161,6 @@
           "title": "Ausführungen nach Zeitraum",
           "period": "Zeitraum",
           "day": "24 Std.",
-          "days_one": "{{count}} Tag",
-          "days_other": "{{count}} Tage",
           "runs": "Läufe",
           "completed": "Fertig",
           "failed": "Fehler",
@@ -5171,7 +5168,9 @@
           "dropped": "Verworfen",
           "avg": "Ø Dauer",
           "hint": "Ø Dauer: Läufe, die fertig oder fehlgeschlagen sind, samt Wartezeiten.",
-          "partial": "Die gespeicherte Historie reicht nur bis {{since}} zurück."
+          "partial": "Die gespeicherte Historie reicht nur bis {{since}} zurück.",
+          "days_one": "{{count}} Tag",
+          "days_other": "{{count}} Tage"
         },
         "empty": "Dieser Flow ist noch nicht gelaufen.",
         "pickOne": "Eine Ausführung anklicken, um ihr Log zu sehen.",
@@ -5188,10 +5187,6 @@
           "awaiting_approval": "Wartet auf Freigabe"
         },
         "waitingUntil": "bis {{time}}",
-        "droppedRow_one": "{{count}} {{trigger}}-Auslösung verworfen",
-        "droppedRow_other": "{{count}} {{trigger}}-Auslösungen verworfen",
-        "droppedDetail_one": "{{count}} Auslösung in dieser Minute wurde nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
-        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
         "cancel": "Abbrechen",
         "cancelled": "Ausführung #{{id}} abgebrochen",
         "cancelFailed": "Die Ausführung konnte nicht abgebrochen werden.",
@@ -5211,7 +5206,11 @@
           "RERUN_TRIGGER_UNKNOWN": "Diese Ausführung stammt aus der Zeit, bevor der Auslöser mitgespeichert wurde. Der Flow hat mehrere dieser Art, daher ist nicht bekannt, welcher sie gestartet hat.",
           "RERUN_BUSY": "Von diesem Flow läuft schon die Höchstzahl gleichzeitiger Ausführungen.",
           "RERUN_OTHER_CLIENT": "Die ID aus den Auslöserdaten gehört inzwischen „{{name}}“ und nicht mehr der Person, die den Flow ausgelöst hat."
-        }
+        },
+        "droppedRow_one": "{{count}} {{trigger}}-Auslösung verworfen",
+        "droppedRow_other": "{{count}} {{trigger}}-Auslösungen verworfen",
+        "droppedDetail_one": "{{count}} Auslösung in dieser Minute wurde nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
+        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen."
       },
       "settings": {
         "button": "Einstellungen",
@@ -6427,10 +6426,10 @@
         "addedToQueue": "Zur Warteschlange hinzugefügt",
         "enqueueFailed": "Einreihen fehlgeschlagen",
         "playlistLoaded": "Playlist geladen",
-        "playlistBlocked_one": "{{count}} gesperrter Titel wurde ausgelassen.",
-        "playlistBlocked_other": "{{count}} gesperrte Titel wurden ausgelassen.",
         "loadPlaylistFailed": "Playlist konnte nicht geladen werden",
         "namePlaceholder": "Mein Musik-Bot",
+        "playlistBlocked_one": "{{count}} gesperrter Titel wurde ausgelassen.",
+        "playlistBlocked_other": "{{count}} gesperrte Titel wurden ausgelassen.",
         "botsCount_one": "{{count}} Musik-Bot",
         "botsCount_other": "{{count}} Musik-Bots"
       },
@@ -6782,17 +6781,11 @@
         "addChannel": "Channel-Faktor hinzufügen",
         "flowNote": "Für jeden anderen Bonus - Teilnahme an einem Event, ein Webhook von deiner Website, eine Strafe - nimm den Bot-Flow-Knoten Rangzeit vergeben."
       },
-      "members_one": "{{count}} Client mit gezählter Zeit",
-      "members_other": "{{count}} Clients mit gezählter Zeit",
       "file": {
         "export": "Exportieren",
         "import": "Importieren",
         "csv": "CSV (Tabellenkalkulation)",
         "json": "JSON",
-        "exported_one": "{{count}} Client exportiert",
-        "exported_other": "{{count}} Clients exportiert",
-        "withoutUid_one": "{{count}} Client fehlt: TeamSpeak kennt seine eindeutige ID nicht mehr.",
-        "withoutUid_other": "{{count}} Clients fehlen: TeamSpeak kennt ihre eindeutige ID nicht mehr.",
         "title": "Rangdaten importieren",
         "description": "Aus {{file}}. Verglichen wird über die eindeutige ID; Clients, die nicht in der Datei stehen, bleiben unverändert.",
         "mode": "Vorhandene Zeiten",
@@ -6817,12 +6810,6 @@
         "now": "Jetzt",
         "after": "Danach",
         "confirm": "Importieren",
-        "imported_one": "{{count}} Client importiert",
-        "imported_other": "{{count}} Clients importiert",
-        "leftOut_one": "{{count}} unbekannter Client ausgelassen.",
-        "leftOut_other": "{{count}} unbekannte Clients ausgelassen.",
-        "groupsFollow_one": "Die Ranggruppe von {{count}} Client wird gerade angepasst.",
-        "groupsFollow_other": "Die Ranggruppen von {{count}} Clients werden gerade angepasst.",
         "problems": {
           "unknown": "Die Datei enthält keine Rangdaten: Erwartet wird ein Export dieser Seite oder eine CSV-Datei.",
           "version": "Die Datei stammt aus einer neueren Version des Managers und kann nicht gelesen werden.",
@@ -6830,8 +6817,20 @@
           "row": "Eintrag oder Zeile {{line}} ist nicht lesbar: Nötig sind eine eindeutige ID und eine Stundenzahl ab 0 ohne Tausendertrennzeichen.",
           "empty": "Die Datei enthält keine Einträge.",
           "tooMany": "Die Datei hat mehr als {{max}} Einträge. Teile sie auf."
-        }
-      }
+        },
+        "exported_one": "{{count}} Client exportiert",
+        "exported_other": "{{count}} Clients exportiert",
+        "withoutUid_one": "{{count}} Client fehlt: TeamSpeak kennt seine eindeutige ID nicht mehr.",
+        "withoutUid_other": "{{count}} Clients fehlen: TeamSpeak kennt ihre eindeutige ID nicht mehr.",
+        "imported_one": "{{count}} Client importiert",
+        "imported_other": "{{count}} Clients importiert",
+        "leftOut_one": "{{count}} unbekannter Client ausgelassen.",
+        "leftOut_other": "{{count}} unbekannte Clients ausgelassen.",
+        "groupsFollow_one": "Die Ranggruppe von {{count}} Client wird gerade angepasst.",
+        "groupsFollow_other": "Die Ranggruppen von {{count}} Clients werden gerade angepasst."
+      },
+      "members_one": "{{count}} Client mit gezählter Zeit",
+      "members_other": "{{count}} Clients mit gezählter Zeit"
     },
     "flowApprovals": {
       "title": "Freigaben",
@@ -7130,11 +7129,11 @@
       "until": "möglich bis {{date}}",
       "undoneBy": "Zurückgenommen von {{user}} am {{date}}",
       "undoOf": "Nimmt die Massenaktion „{{action}}“ zurück, die {{user}} am {{date}} ausgeführt hat.",
-      "done_one": "Für {{count}} Ziel zurückgenommen",
-      "done_other": "Für {{count}} Ziele zurückgenommen",
       "failed": "Die Massenaktion konnte nicht zurückgenommen werden",
       "clientDbBan": "Sperre in der Client-Datenbank",
-      "own": "Meine Massenaktionen der letzten 24 Stunden ({{count}})"
+      "own": "Meine Massenaktionen der letzten 24 Stunden ({{count}})",
+      "done_one": "Für {{count}} Ziel zurückgenommen",
+      "done_other": "Für {{count}} Ziele zurückgenommen"
     },
     "bulkResult": {
       "summary": "{{ok}} von {{total}} erledigt.",
@@ -7372,8 +7371,6 @@
     },
     "objectLibrary": {
       "button": "In Vorlagen speichern",
-      "saved_one": "In den Vorlagen gespeichert",
-      "saved_other": "{{count}} Einträge in den Vorlagen gespeichert",
       "from": "Von {{server}}",
       "hint": {
         "serverGroup": "Speichert jede Gruppe mit ihren Rechten in der Vorlagen-Bibliothek, um sie auf anderen Servern zu nutzen.",
@@ -7383,7 +7380,9 @@
       "notSaved": "Mitglieder, Channel-Passwörter, eigene Icons und Links zu Dateien oder Clients dieses Servers werden nicht gespeichert.",
       "tooMany": "Höchstens {{max}} auf einmal.",
       "replace": "Gespeicherte Einträge mit gleichem Namen ersetzen, soweit du darfst (deine eigenen, als Admin alle)",
-      "hadPassword": "hatte ein Passwort"
+      "hadPassword": "hatte ein Passwort",
+      "saved_one": "In den Vorlagen gespeichert",
+      "saved_other": "{{count}} Einträge in den Vorlagen gespeichert"
     },
     "flowLibrary": {
       "tab": "Meine Vorlagen",
@@ -8795,12 +8794,6 @@
       "undoDone": "Diese Massenaktion hat {{names}} bereits zurückgenommen.",
       "undoRunning": "Diese Massenaktion wird gerade zurückgenommen.",
       "undoExpired": "Die 24 Stunden, um diese Massenaktion zurückzunehmen, sind vorbei.",
-      "videoStreamLimit_one": "Im ganzen Manager darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamLimit_other": "Im ganzen Manager dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "videoStreamServerLimit_other": "Auf dieser Serververbindung dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
-      "hiddenBots_one": "ein Musikbot auf einem anderen virtuellen Server",
-      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern",
       "musicBlockedWord": "Dieser Titel ist auf diesem Server gesperrt: Er enthält das gesperrte Wort „{{detail}}“.",
       "musicBlockedDomain": "Dieser Titel ist auf diesem Server gesperrt: Er kommt von der gesperrten Seite {{detail}}.",
       "musicBlockedChannel": "Dieser Titel ist auf diesem Server gesperrt: Er kommt vom gesperrten Kanal „{{detail}}“.",
@@ -8818,7 +8811,13 @@
       "banCheckFailed": "Der Browser konnte die Prüfung der Sperren nicht starten. Lade die Seite neu.",
       "cleanupName": "Der eingegebene Name ist nicht der Name dieses virtuellen Servers, darum wurde nichts gelöscht. Bitte neu auflisten oder prüfen.",
       "cleanupChanged": "Auf dem virtuellen Server hat sich seit der Liste etwas geändert, darum wurde nichts gelöscht. Bitte neu auflisten oder prüfen.",
-      "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht: {{detail}}"
+      "cleanupBackupFailed": "Die Sicherung vor dem Aufräumen ist fehlgeschlagen, darum wurde nichts gelöscht: {{detail}}",
+      "videoStreamLimit_one": "Im ganzen Manager darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamLimit_other": "Im ganzen Manager dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamServerLimit_one": "Auf dieser Serververbindung darf nur ein Videostream gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "videoStreamServerLimit_other": "Auf dieser Serververbindung dürfen höchstens {{count}} Videostreams gleichzeitig laufen. Belegt durch: {{names}}. Stoppe Streams, bis wieder Platz ist, oder ein Admin erhöht das Limit unter Einstellungen → Streaming.",
+      "hiddenBots_one": "ein Musikbot auf einem anderen virtuellen Server",
+      "hiddenBots_other": "{{count}} Musikbots auf anderen virtuellen Servern"
     },
     "ts": {
       "nothingChanged": "TeamSpeak hat nichts geändert: Den Eintrag gibt es dort nicht mehr, oder er war schon so",
