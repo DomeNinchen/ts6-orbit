@@ -9,6 +9,7 @@ Formerly *TS6 Manager Fork*, based on [clusterzx/ts6-manager](https://github.com
 
 ![Backend version](https://img.shields.io/github/package-json/v/DomeNinchen/ts6-orbit?filename=packages%2Fbackend%2Fpackage.json&label=backend)
 ![Frontend version](https://img.shields.io/github/package-json/v/DomeNinchen/ts6-orbit?filename=packages%2Ffrontend%2Fpackage.json&label=frontend)
+[![Sidecar version](https://img.shields.io/badge/sidecar-v4.1.0-blue)](packages/sidecar/version.go)
 ![License](https://img.shields.io/badge/license-GPLv3-green.svg)
 ![AI assisted](https://img.shields.io/badge/AI%20assisted-project-00ADD8.svg)
 
@@ -70,8 +71,23 @@ All five permission layers, with a side-by-side comparison that highlights the d
 
 **Only for some features:**
 
-- **SSH ServerQuery** for bot flows that react to server events, live events in the Query console, and the Files and Icons pages. Everything else works over WebQuery alone.
+- **SSH ServerQuery** for bot flows that react to server events, live events in the Query console, channel files, icons and TeamSpeak client avatars. To download or upload files, Orbit also needs access to the TeamSpeak file-transfer port.
 - **UDP `50000-50100` open on the host** for video streaming. Every viewer takes four or five of these ports, so the range is enough for about 20 viewers over all streams. This traffic cannot go through an HTTP reverse proxy. On a home server, also set `ICE_ANNOUNCE_IPS` to the host's LAN IP in `.env`, or the video stays black for viewers on that network.
+
+### Network ports
+
+These are the defaults. Use the actual ports configured on your TeamSpeak server. Only allow the connections you need.
+
+| From → To | Port | Purpose |
+| --- | --- | --- |
+| Browser or reverse proxy → Orbit host | TCP `3000` | Web interface and API via nginx (container port `8080`). Behind a reverse proxy, restrict this port to the proxy. |
+| Orbit backend → TeamSpeak | TCP `10080` | HTTP WebQuery for server management. Restrict access to the backend. |
+| Orbit backend → TeamSpeak | TCP `10022` | SSH ServerQuery for events and file commands, including client avatars. |
+| Orbit backend → TeamSpeak | TCP `30033` | File transfers, including icons and avatars. |
+| Music bots → TeamSpeak | UDP `9987` | Voice connection. Each virtual server has its own voice port. |
+| Video viewers ↔ Orbit host | UDP `50000–50100` | WebRTC media for video streaming. |
+
+**Internal ports:** nginx reaches the backend on TCP `3001` (also bound to `127.0.0.1` on the host). The backend reaches the sidecar on TCP `9800` over the Docker network. Keep both ports private.
 
 ## Quick Start (Docker)
 
@@ -91,6 +107,8 @@ Starting from a fresh server? The wiki's [Install on Debian 13](https://github.c
    echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
    ```
 
+   For a remote server, set `FRONTEND_URL` in `.env` to the address you will use in your browser, including the scheme and any non-default port (for example, `https://orbit.example.com`). Leave off `/setup`.
+
 3. Create the shared Docker network, once per host. The compose file expects it to exist.
 
    ```bash
@@ -102,14 +120,14 @@ Starting from a fresh server? The wiki's [Install on Debian 13](https://github.c
    ```bash
    docker compose up -d --build
    ```
-
+5. Create your admin account at `http://localhost:3000/setup` if your browser runs on the Docker host. From another machine, open `/setup` at the address you configured above, for example `https://orbit.example.com/setup` behind an HTTPS reverse proxy or `http://192.168.1.10:3000/setup` on a trusted LAN. Replace the example address with your own.
 5. Open `http://localhost:3000/setup` and create your admin account.
 6. Add your TeamSpeak server under **Settings → Connections**: host, WebQuery port and API key (the key can stay empty, see above). **Test** checks WebQuery, SSH query, file transfer, the voice port and the video sidecar one by one and says what to fix; **Test these values** does the same in the form before you save.
 
 **Good to know before you go live:**
 
 - **Behind a reverse proxy, set `TRUST_PROXY`** to the number of proxies in front of the backend: `1` (default) for the frontend container alone, `2` with a host nginx or Coolify in front. **Settings → Network** shows the right value. A wrong value makes rate limits, the Connection Journal, the Change Log and IP bans see the wrong address. See [Deployment](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment) and, if you ever ban yourself, [Troubleshooting](https://github.com/DomeNinchen/ts6-orbit/wiki/Troubleshooting#an-ip-ban-locked-me-out-or-does-not-catch-the-visitor).
-- **The containers run without root.** The frontend's nginx listens on port `8080` inside its container. The `volume-init` service fixes the volume ownership on every start and then exits, so `Exited (0)` for it is normal. Bind mounts need a one-time `chown -R 1000:1000`. See [Running unprivileged](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#running-unprivileged).
+- **The frontend, backend and sidecar run without root.** The frontend's nginx listens on port `8080` inside its container. On startup, `volume-init` runs as root to set ownership of the data and music volumes, then exits. `Exited (0)` is normal for this service. Bind mounts need a one-time `chown -R 1000:1000`. See [Running unprivileged](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#running-unprivileged).
 
 - **Local changes to the stack go into `docker-compose.override.yml`**, never into `docker-compose.yml`: Compose loads the override automatically and `git pull` keeps working. `docker-compose.override.example.yml` shows one, giving each container its own LAN IP (macvlan, Unraid `br0`). See [Own LAN IPs per container](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#own-lan-ips-per-container).
 
@@ -147,7 +165,7 @@ Starting from a fresh server? The wiki's [Install on Debian 13](https://github.c
 - **Telegram bot**: optional and off by default. A user links their own Telegram account with a one-time code, and the bot then works in a private chat with exactly that user's role and server access: who is online, move, kick and ban (with confirmation), give a server group, message a client or the whole server; it connects outward to Telegram only, so no public address is needed. Admins set it up under Settings → Telegram with a bot made with @BotFather. While it is used, nicknames, channel names and message texts go to Telegram. → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Telegram-Bot)
 
 - **Security**: six built-in roles (admin, server admin, moderator, bot operator, music operator, viewer) built from individual permissions, editable and joined by roles of your own, with access per server and virtual server checked by the backend, two-factor sign-in, Single Sign-On via OpenID Connect, and encrypted stored credentials. → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Users-and-Roles)
-- **Privacy**: no third-party requests, no HTTP cookies, and only what is needed stored in the browser. This describes the software and is not legal advice. → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Privacy-and-Hosting)
+- **Privacy**: by default, the browser loads the web interface and its fonts from your own server. Orbit sets no HTTP cookies and uses local storage for the session and preferences. The backend contacts GitHub for update checks and external services you use, such as YouTube or Telegram. → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Privacy-and-Hosting)
 - **Appearance**: two layouts (Cockpit and Lounge), eleven themes and ten accent colours, as an installation default that each user can override for their own account (it follows them to every device), and a global search (Ctrl+K) that opens any page, settings tab, client (online or from the client database), channel, group, flow or music bot the role may use. → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Themes-and-Appearance)
 - **Language**: English, German, French, Polish, Russian, Simplified Chinese and Brazilian Portuguese; all but English and German are translated by the community on [Crowdin](https://crowdin.com/project/ts6forkmanager), and texts not translated yet show in English. Dates and times follow the chosen language.
 - **Administration**: users with their profile pictures and sessions, yt-dlp cookies, debug switches, scheduled restarts, update status, and a page that shows how the manager itself is doing (database, flow engine, streaming sidecar, SSH connections). → [Wiki](https://github.com/DomeNinchen/ts6-orbit/wiki/Administration)
