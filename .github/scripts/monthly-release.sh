@@ -87,7 +87,19 @@ for month in $months; do
 
   notes_file=$(mktemp)
   {
-    printf '%s\n' "$notes"
+    # GitHub limits release bodies to 125,000 characters. With LC_ALL=C,
+    # count bytes conservatively and keep whole lines, leaving room for the footer.
+    printf '%s\n' "$notes" | awk '
+      !truncated {
+        size += length($0) + 1
+        if (size > 119000) {
+          print "\n_Release notes shortened. See CHANGELOG.md below for the full list._"
+          truncated = 1
+        } else {
+          print
+        }
+      }
+    '
     printf '\n---\n\nEvery change since the fork started is in [CHANGELOG.md](https://github.com/%s/blob/main/CHANGELOG.md). This tag marks the state of `main` at the end of %s.\n' "$repo" "$heading"
   } >"$notes_file"
 
@@ -109,7 +121,6 @@ for month in $months; do
 done
 
 if ((${#failed[@]})); then
-  echo "Not published: ${failed[*]}. A 403 \"Resource not accessible by integration\" on a month" >&2
-  echo "before this workflow existed needs the RELEASE_TOKEN secret (see release.yml)." >&2
+  echo "Not published: ${failed[*]}. See the gh errors above." >&2
   exit 1
 fi
