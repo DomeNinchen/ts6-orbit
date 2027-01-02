@@ -74,6 +74,17 @@ All five permission layers, with a side-by-side comparison that highlights the d
 - **SSH ServerQuery** for bot flows that react to server events, live events in the Query console, channel files, icons and TeamSpeak client avatars. To download or upload files, Orbit also needs access to the TeamSpeak file-transfer port.
 - **UDP `50000-50100` open on the host** for video streaming. Every viewer takes four or five of these ports, so the range is enough for about 20 viewers over all streams. This traffic cannot go through an HTTP reverse proxy. On a home server, also set `ICE_ANNOUNCE_IPS` to the host's LAN IP in `.env`, or the video stays black for viewers on that network.
 
+### Supported environments
+
+| Environment | Status |
+| --- | --- |
+| Linux with Docker Compose | ✅ Recommended |
+| Debian 13 | ✅ Documented installation |
+| Unraid | ✅ Documented configuration |
+| Coolify | ✅ Documented deployment |
+| Windows with Docker Desktop | ⚠️ Not officially tested |
+| Native Windows installation | ❌ Not officially supported |
+
 ### Network ports
 
 These are the defaults. Use the actual ports configured on your TeamSpeak server. Only allow the connections you need.
@@ -132,6 +143,22 @@ Starting from a fresh server? The wiki's [Install on Debian 13](https://github.c
 - **Local changes to the stack go into `docker-compose.override.yml`**, never into `docker-compose.yml`: Compose loads the override automatically and `git pull` keeps working. `docker-compose.override.example.yml` shows one, giving each container its own LAN IP (macvlan, Unraid `br0`). See [Own LAN IPs per container](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#own-lan-ips-per-container).
 
 [Configuration](https://github.com/DomeNinchen/ts6-orbit/wiki/Configuration) lists every environment variable.
+
+## Updating
+
+To update TS6 Orbit to the latest version from `main`, run the following command inside your installation directory.
+
+```bash
+git pull --autostash && docker compose up -d --build
+```
+
+Database migrations are applied automatically during startup.
+
+- Create a backup before updating.
+- Keep local deployment changes in `docker-compose.override.yml`.
+- Check **Settings → Update Status** to verify your installed versions.
+
+See [Deployment](https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#updating) for further details.
 
 ## Features
 
