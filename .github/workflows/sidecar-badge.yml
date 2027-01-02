@@ -1,0 +1,66 @@
+name: Sidecar version badge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/sidecar/version.go
+      - .github/workflows/sidecar-badge.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sidecar-badge
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Sync the README badge with version.go
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+
+          pattern = r'[0-9]+\.[0-9]+\.[0-9]+'
+          source = Path('packages/sidecar/version.go').read_text(encoding='utf-8')
+          versions = re.findall(r'^\s*const\s+Version\s*=\s*"(' + pattern + r')"\s*(?://.*)?$', source, re.M)
+          if len(versions) != 1:
+              raise SystemExit('Expected one sidecar Version in X.Y.Z format')
+
+          readme = Path('README.md')
+          original = readme.read_bytes().decode('utf-8')
+          badge = r'(\[!\[Sidecar version\]\(https://img\.shields\.io/badge/sidecar-v)' + pattern + r'(?=-)'
+          updated, count = re.subn(badge, lambda m: m[1] + versions[0], original)
+          if count != 1:
+              raise SystemExit('Expected exactly one Sidecar version badge in README.md')
+          if updated != original:
+              readme.write_bytes(updated.encode('utf-8'))
+              print('Updated sidecar badge to v' + versions[0])
+          else:
+              print('Sidecar badge already matches v' + versions[0])
+
+      # Reuse the token configured for Crowdin PRs. The fallback needs
+      # "Allow GitHub Actions to create and approve pull requests".
+      - name: Create or refresh the badge pull request
+        uses: peter-evans/create-pull-request@ed93a59139395e0bda6bede05b747788823fdab4 # v8.1.7
+        with:
+          token: ${{ secrets.GH_TOKEN || github.token }}
+          branch: automation/sidecar-badge
+          base: main
+          add-paths: README.md
+          commit-message: Sync the README sidecar badge with version.go
+          title: Update the sidecar version badge
+          body: |
+            Keep the README badge in sync with `packages/sidecar/version.go`.
+            This change only updates the displayed version.
